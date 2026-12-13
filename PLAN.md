@@ -36,10 +36,22 @@ Dinero: siempre `numeric` con moneda explícita (ARS / USD / USDT / BTC…) y **
 
 ---
 
-## 2. APIs (todo gratis) — a validar en el spike de Fase 0
+## 2. APIs (todo gratis) — validadas en Fase 0
 
-| Necesidad                                       | Candidata principal               | Fallback                                 |
-| ----------------------------------------------- | --------------------------------- | ---------------------------------------- |
+Detalle, endpoints y resultados de la prueba en [docs/data-providers.md](docs/data-providers.md).
+
+| Necesidad | Proveedor | Respaldo |
+| --- | --- | --- |
+| Dólar en vivo | DolarApi | Bluelytics |
+| Dólar histórico (desde 2018) | ArgentinaDatos | — |
+| CEDEARs / acciones AR (vivo + histórico) | Data912 | Yahoo `.BA` |
+| FCI (PER3A = Balanz Performance III A) | ArgentinaDatos | — |
+| Cripto (precio + logos) | CoinGecko | Binance API pública |
+| Logos acciones/CEDEARs | Parqet | Financial Modeling Prep + logo manual |
+
+Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un solo lugar si una API cambia, sin problemas de CORS ni keys expuestas.
+
+----------------------------------------------- | --------------------------------- | ---------------------------------------- |
 | Dólar en vivo (oficial, MEP, CCL, blue, cripto) | DolarApi.com                      | Bluelytics                               |
 | Dólar histórico (para llevar 2019→hoy a USD)    | ArgentinaDatos API                | Bluelytics histórico                     |
 | Cripto (precio, histórico, logos)               | CoinGecko (plan demo)             | Binance API pública (ticker sin key)     |
@@ -61,7 +73,7 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 1. **Devengo estimado diario:** un cron calcula el interés del día con el APY de cada bolsillo (flexible y fijo) → saldo "en vivo" estimado.
 2. **Conciliación con el CSV:** cuando importás el CSV (dedupe por `Transaction ID`), los estimados se reemplazan por los reales y se muestra el desvío. El fixed term se modela como depósito con fecha de desbloqueo y pago trimestral esperado.
 
-**¿Binance?** Tiene API key de **solo lectura** gratis → sync automático de saldo y trades por cron. Mientras tanto, import del historial (mejor en CSV que en PDF).
+**¿Binance?** Tiene API key de **solo lectura** gratis → sync automático de saldo y trades por cron. Por ahora: import del PDF de órdenes (5 compras de BTC) y las compras nuevas se cargan a mano.
 
 **¿Gastos automáticos (MP, MODO, Santander, Apple Pay)?** Viable sin pagar nada:
 
@@ -95,12 +107,12 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 
 ## 5. Fases
 
-### Fase 0 — Fundaciones _(ahora)_
+### Fase 0 — Fundaciones _(cerrada el 13/12/2026, salvo el deploy automático)_
 
-- [ ] Bootstrap del repo (Vite + React + TS, estructura, lint, Vitest) y primer push a `main`.
-- [ ] Worker en Cloudflare con deploy automático en cada push.
-- [ ] Spike de APIs de la tabla de §2: confirmar cobertura (tus 12 CEDEARs, PER3A, BTC/USDT/NEXO), límites y calidad. Resultado: tabla final de proveedores.
-- [ ] Leer y destilar **antiwebslop** + tu guía de ilustraciones a un documento `docs/taste-rules.md`: reglas prohibidas que se usan como checklist en cada diseño y cada PR.
+- [x] Bootstrap del repo (Vite + React + TS, estructura, Biome, Vitest) y primer push a `main`.
+- [ ] Worker en Cloudflare con deploy automático en cada push. _(Config lista; falta conectar el repo en Workers Builds desde el dashboard.)_
+- [x] Spike de APIs: cobertura confirmada para los 12 CEDEARs, PER3A y BTC/USDT/NEXO → [docs/data-providers.md](docs/data-providers.md).
+- [x] Antiwebslop (129 patrones) + guía de ilustraciones destilados en [docs/taste-rules.md](docs/taste-rules.md), con la lista de choques a debatir.
 - ✅ _Validás: proveedores elegidos y reglas anti-slop._
 
 ### Fase 1 — Branding _(Carril D, Claude Design)_
@@ -180,8 +192,7 @@ Orden propuesto (cada paso deployado y usable):
 
 ## 6. Lo que necesito de vos
 
-1. **Cloudflare MCP:** en esta sesión no lo veo conectado. O lo conectás, o uso `wrangler` con tu login (te paso el comando para que lo corras vos).
-2. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
-3. **Claude Design:** el Claude Design standalone cierra el 14/12/2026 y pasa a vivir dentro de Claude (artifacts de diseño). Arrancamos el branding directamente ahí.
-4. **Binance:** si podés, exportá el historial en CSV (y más adelante una API key de solo lectura, que cargás vos como secret).
-5. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).
+1. **Workers Builds:** conectar el repo `facuscuderi/financitapp` al Worker `financitapp` desde el dashboard (pasos en el chat de la Fase 0).
+2. **Choques de taste:** revisar la sección 2 de [docs/taste-rules.md](docs/taste-rules.md) y decidir cada uno antes del branding.
+3. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
+4. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).

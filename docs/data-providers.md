@@ -1,0 +1,42 @@
+# Proveedores de datos
+
+Probados el 13/12/2026 contra la cartera real (12 CEDEARs + PER3A en Balanz, BTC en Binance, USDT/NEXO en Nexo). Todos gratis y sin API key, salvo donde se indica.
+
+Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, guarda en cache (KV) y en Supabase el histórico, y la app lee de ahí. Si un proveedor se cae o cambia, se toca un solo archivo.
+
+## Elegidos
+
+| Dato | Proveedor | Endpoint | Resultado de la prueba |
+|---|---|---|---|
+| Dólar en vivo (oficial, blue, MEP, CCL, mayorista, cripto, tarjeta) | DolarApi | `https://dolarapi.com/v1/dolares` | OK. MEP 1.665,40 / CCL 1.761,20. Mismo orden que el resumen de Balanz. |
+| Dólar histórico diario | ArgentinaDatos | `https://api.argentinadatos.com/v1/cotizaciones/dolares/{casa}` | OK. MEP desde 29/10/2018: cubre todo el sheet desde 2019. |
+| CEDEARs y acciones AR en vivo (ARS) | Data912 | `https://data912.com/live/arg_cedears` · `/live/arg_stocks` · `/live/arg_bonds` | OK. 1.065 CEDEARs. Los 12 de la cartera presentes, desvío vs. Balanz entre -0,6% y +0,3%. |
+| CEDEARs histórico (OHLC diario) | Data912 | `https://data912.com/historical/cedears/{TICKER}` | OK. MELI desde 2018. |
+| FCI (valor cuotaparte) | ArgentinaDatos | `https://api.argentinadatos.com/v1/finanzas/fci/{categoria}/ultimo` (y `/{fecha}`) | OK. PER3A = **Balanz Performance III Clase A**: vcp 10.789,645 / 1000 × 112.216,60 cp = $1.210.777, igual al resumen. INSTITUA = Balanz Institucional Clase A. |
+| Cripto en vivo + 24h + logos | CoinGecko (plan público) | `/api/v3/simple/price`, `/api/v3/coins/markets` | OK. BTC, USDT, NEXO en USD y ARS. Límite bajo: el Worker cachea, nunca el browser. |
+| Cripto respaldo | Binance API pública | `https://api.binance.com/api/v3/ticker/price` | OK. BTCUSDT, NEXOUSDT. |
+| Logos acciones/CEDEARs/ETFs | Parqet | `https://assets.parqet.com/logos/symbol/{TICKER}?format=png` | OK. Cuadrados, consistentes, 100×100. Para ETFs muestra la gestora (GLD → State Street). |
+| Logos respaldo | Financial Modeling Prep | `https://financialmodelingprep.com/image-stock/{TICKER}.png` | OK pero desparejo (GLD trae un banner). Solo si Parqet no tiene. |
+
+## Descartados
+
+| Proveedor | Motivo |
+|---|---|
+| API de CAFCI | 403 desde fuera del browser. ArgentinaDatos ya trae los mismos datos. |
+| Yahoo Finance (`.BA`) | Funciona, pero no es oficial y puede cortarse. Queda como último respaldo de CEDEARs. |
+| logo.dev | Requiere crear cuenta y token. No suma sobre Parqet. |
+| Bluelytics | Funciona; redundante con DolarApi + ArgentinaDatos. |
+
+## Mapeos necesarios
+
+- Ticker CEDEAR → ticker de logo/subyacente: `BRKB → BRK-B`, `YPFD → YPF`. Tabla de alias por activo, editable.
+- Logo manual: cada activo puede tener un logo subido a mano (R2) que pisa al del proveedor.
+- FCI: el código de Balanz (PER3A, INSTITUA) se mapea al nombre del fondo + clase en ArgentinaDatos. El valor que muestra Balanz es vcp / 1000.
+
+## Fuentes sin API (importación)
+
+| Plataforma | Cómo entra la data |
+|---|---|
+| Balanz | Import de `ordenes.xlsx` y `resultados_por_info_completa.xlsx`. Dedupe por id de orden / boleto. |
+| Nexo | Import del CSV de transacciones. Dedupe por `Transaction ID`. Interés diario estimado por cron entre imports. |
+| Binance | Import del PDF de órdenes spot (5 compras de BTC, nov-2026). Las compras nuevas se cargan a mano. |
