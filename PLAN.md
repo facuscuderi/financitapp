@@ -1,0 +1,187 @@
+# Financitapp — Plan de ejecución
+
+> Fuente de verdad del producto: el Google Doc del proyecto. Fuente de verdad visual: Claude Design.
+> Este archivo es el roadmap vivo: cada fase se tilda acá a medida que se cierra.
+
+---
+
+## 0. Cómo trabajamos
+
+- **Dos carriles en paralelo** para no bloquearnos:
+  - **Carril D (diseño):** branding → design system → pantallas → landing unlog → login. Todo en Claude Design, vos validás ahí. **No se codea UI sin pantalla validada.**
+  - **Carril T (técnico, sin UI):** infra, modelo de datos, motor de cálculo, importadores, precios. Avanza mientras vos validás diseño.
+- Los dos carriles se juntan en la **Fase 5 (construcción de UI)**.
+- Código: push directo a `main`, deploy automático a Cloudflare en cada push.
+- Cada fase cierra con un **checkpoint de validación tuyo** (✅ marcado abajo).
+
+---
+
+## 1. Stack propuesto
+
+| Capa                  | Elección                                                                                                                                                                                | Por qué                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Front                 | **React + TypeScript + Vite**, SPA                                                                                                                                                      | App de un solo usuario detrás de login: SPA = navegación instantánea, sin SSR que esperar.                    |
+| Routing / data        | **TanStack Router + TanStack Query** (cache persistida en IndexedDB)                                                                                                                    | Prefetch al hover/intención, cambio de página sin spinners, datos que abren al instante y se revalidan atrás. |
+| Estilos               | **CSS con tokens propios** (variables CSS generadas desde el DS) — Tailwind v4 solo como motor, **sin su paleta ni escalas default**                                                    | DS 100% nuestro, cero look "de librería".                                                                     |
+| Primitivas accesibles | **Radix Primitives / Base UI** (headless, sin estilos)                                                                                                                                  | Foco, teclado, portales de modales/sheets resueltos; lo visual es 100% nuestro.                               |
+| Motion                | **Motion (ex Framer Motion)** + CSS para lo chico                                                                                                                                       | Microinteracciones con springs finos, layout animations.                                                      |
+| Gráficos              | **visx + D3** (primitivas), componentes de chart propios                                                                                                                                | Nada de Recharts/Chart.js con look genérico; control total del pixel.                                         |
+| Íconos                | **@solar-icons/react**, siempre `linear`                                                                                                                                                | Pedido del doc.                                                                                               |
+| Back / DB / Auth      | **Supabase** (Postgres + Auth + RLS)                                                                                                                                                    | Pedido del doc. Login con magic link o passkey.                                                               |
+| Edge                  | **Cloudflare Workers** (assets estáticos + API) · **Cron Triggers** (precios, devengo Nexo) · **KV / Cache API** (cache de cotizaciones) · **Email Workers** (automatización de gastos) | Todo en el free tier.                                                                                         |
+| PWA                   | vite-plugin-pwa                                                                                                                                                                         | Ícono iOS/Android, instalable.                                                                                |
+| Tests                 | Vitest para el motor de cálculo                                                                                                                                                         | La plata no se testea a ojo.                                                                                  |
+
+Dinero: siempre `numeric` con moneda explícita (ARS / USD / USDT / BTC…) y **snapshot de tipo de cambio por fecha**, para poder ver todo en ARS o USD históricamente.
+
+---
+
+## 2. APIs (todo gratis) — a validar en el spike de Fase 0
+
+| Necesidad                                       | Candidata principal               | Fallback                                 |
+| ----------------------------------------------- | --------------------------------- | ---------------------------------------- |
+| Dólar en vivo (oficial, MEP, CCL, blue, cripto) | DolarApi.com                      | Bluelytics                               |
+| Dólar histórico (para llevar 2019→hoy a USD)    | ArgentinaDatos API                | Bluelytics histórico                     |
+| Cripto (precio, histórico, logos)               | CoinGecko (plan demo)             | Binance API pública (ticker sin key)     |
+| CEDEARs / acciones AR (precio en pesos)         | Data912 (mercado AR en vivo)      | Yahoo Finance tickers `.BA` (no oficial) |
+| FCI (valor cuotaparte, ej. PER3A)               | API de CAFCI                      | ArgentinaDatos FCI                       |
+| Logos de acciones/CEDEARs                       | logo.dev (free con token público) | Financial Modeling Prep image URL        |
+| Logos cripto                                    | CoinGecko                         | —                                        |
+
+Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un solo lugar si una API cambia, sin problemas de CORS ni keys expuestas.
+
+---
+
+## 3. Respuestas a las dudas del doc (viabilidad)
+
+**¿Balanz se puede leer directo?** No hay API pública para cuentas retail, y yo no puedo loguearme con tu usuario y clave. Pero no hace falta: los exports que bajaste (`ordenes.xlsx` + `resultados_por_info_completa.xlsx`) tienen todo el histórico (órdenes desde abr-2025, lotes, dividendos, MEP/CCL de cada operación). Armamos un **importador de esos exports**; los repetís cuando quieras y deduplica por id de orden. Los precios en vivo salen de la API de mercado, no de Balanz.
+
+**¿Nexo actualizado todos los días?** Nexo no tiene API para usuarios. Solución en dos capas:
+
+1. **Devengo estimado diario:** un cron calcula el interés del día con el APY de cada bolsillo (flexible y fijo) → saldo "en vivo" estimado.
+2. **Conciliación con el CSV:** cuando importás el CSV (dedupe por `Transaction ID`), los estimados se reemplazan por los reales y se muestra el desvío. El fixed term se modela como depósito con fecha de desbloqueo y pago trimestral esperado.
+
+**¿Binance?** Tiene API key de **solo lectura** gratis → sync automático de saldo y trades por cron. Mientras tanto, import del historial (mejor en CSV que en PDF).
+
+**¿Gastos automáticos (MP, MODO, Santander, Apple Pay)?** Viable sin pagar nada:
+
+- **Mails de notificación → Email Worker:** MP, MODO y Santander mandan un mail por cada transferencia/pago. Un filtro de Gmail los reenvía a una dirección de Cloudflare, el Worker los parsea (monto, comercio, hora, medio) y crea un movimiento **"a confirmar"**.
+- **Apple Pay NFC → Atajo de iOS:** la automatización "Transacción" de Wallet dispara un Atajo con comercio y monto que pega a nuestra API.
+- **Bandeja "A confirmar":** cada movimiento llega con botones rápidos: _Todo mío · Mitad con Agos · Personalizado_. Débito/saldo → daily del mes; crédito → mes siguiente o cuotas.
+
+**¿Cuándo vence la tarjeta?** Cada tarjeta guarda su **calendario de cierres/vencimientos** (lo cargás una vez cuando el banco lo publica, con regla por defecto si falta un mes). El mes de impacto de cada consumo en crédito se calcula solo contra ese calendario.
+
+**Vender para gastar vs. vender para rotar:** el **cash dentro de cada plataforma es un activo más**. Vender META deja pesos en Balanz (no es ganancia ni egreso, es rotación); comprar GOOGL los consume. Solo un **retiro explícito** sale de inversiones y aparece como ingreso en finanzas personales. Las transferencias entre plataformas (USDT de Nexo → Binance) son movimientos internos, no P&L. Así los gráficos y el beneficio histórico dan bien.
+
+---
+
+## 4. Modelo de dominio (resumen)
+
+**Finanzas personales**
+
+- `movimiento`: monto, moneda, fecha, medio de pago (débito/saldo, crédito, transferencia), categoría, **tipo** (daily · recurrente · cuota · único del mes · vivir solo/fijo), mes de impacto calculado.
+- `cuota`: plan de N cuotas (2–24) que genera las imputaciones mes a mes.
+- `reparto`: qué parte es mía y qué parte de otra persona (100%, 50%, 1/3, custom).
+- `cuenta compartida` (Agustina, Yami, Agos): saldo corrido "quién le debe a quién", gastos que paga cada uno (incluye cuotas que paga otro y yo debo mi parte, montos variables como Netflix), pagos/liquidaciones. Lo de familia **también** impacta en el gasto global (mi parte); la cuenta es el "aislado".
+- Agos: el daily compartido **no** genera deuda (queda la base modelada para que a futuro ella tenga cuenta).
+- `freelance`: facturas, impuestos, neto → alimenta el ingreso del mes.
+
+**Inversiones**
+
+- `plataforma` (Balanz, Nexo, Binance…) · `activo` (CEDEAR, acción, FCI, bono, cripto, stable) · `operación` (compra, venta, dividendo, interés, cupón, comisión, transferencia, exchange, depósito/retiro) · `lote` (para costo y resultado realizado/no realizado, como Balanz).
+- Métricas: tenencia, costo, P&L realizado + no realizado + dividendos + intereses, en ARS y USD (MEP de cada fecha), por período (24h, 7d, 1m, 6m, 1a, histórico). Vistas Total / Tradicional / Cripto.
+
+---
+
+## 5. Fases
+
+### Fase 0 — Fundaciones _(ahora)_
+
+- [ ] Bootstrap del repo (Vite + React + TS, estructura, lint, Vitest) y primer push a `main`.
+- [ ] Worker en Cloudflare con deploy automático en cada push.
+- [ ] Spike de APIs de la tabla de §2: confirmar cobertura (tus 12 CEDEARs, PER3A, BTC/USDT/NEXO), límites y calidad. Resultado: tabla final de proveedores.
+- [ ] Leer y destilar **antiwebslop** + tu guía de ilustraciones a un documento `docs/taste-rules.md`: reglas prohibidas que se usan como checklist en cada diseño y cada PR.
+- ✅ _Validás: proveedores elegidos y reglas anti-slop._
+
+### Fase 1 — Branding _(Carril D, Claude Design)_
+
+- [ ] Concepto y personalidad de marca (2–3 rutas para elegir).
+- [ ] Logo, isotipo, favicon, íconos PWA iOS/Android.
+- [ ] Color: escala de grises con matices (light + dark), **un** primario de uso puntual, verdes/rojos de data con escalas, success/error.
+- [ ] Tipografía (texto + numérica tabular para montos).
+- [ ] Sistema de ilustraciones: reglas, grilla, trazo, cuándo animadas y cuándo estáticas (propuesta: animadas solo en momentos clave — empty states, success, landing; estáticas en el resto).
+- [ ] Lenguaje de gráficos y principios de motion.
+- ✅ _Validás el branding completo._
+
+### Fase 2 — Design System _(Carril D)_
+
+- [ ] Tokens (color, tipo, espacio, radios, sombras, motion) light/dark.
+- [ ] Componentes base: botones, inputs de monto, selects, toggles (incluido el theme toggle con microinteracción de drag), tabs, chips, tablas, modales, sheets, toasts, command/search.
+- [ ] Componentes de gráficos: línea/área, barras, torta/donut, sparkline, stat tiles.
+- [ ] Shell: sidebar izquierda reordenable por drag + contenedor de contenido con radius al 100%.
+- [ ] Spec de microinteracciones por componente.
+- ✅ _Validás el DS._
+
+### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
+
+- [ ] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth.
+- [ ] Motor de cálculo en TypeScript puro con tests: mes de impacto, cuotas, repartos, saldos de cuentas compartidas, lotes, P&L, conversión de monedas.
+- [ ] Workers de precios + cron + histórico de tipo de cambio.
+
+### Fase T2 — Migración de data _(Carril T)_
+
+- [ ] Sheet "Gastos personales" 2019→hoy: parser del formato ancho (meses en columnas), detección de cuotas `N/M`, recurrentes (negrita/itálica), Daily track, Vivir solo, Gastos familia, Freelance.
+- [ ] Balanz (órdenes + resultados), Nexo (CSV, 1.512 movimientos), Binance (órdenes BTC).
+- [ ] **Reporte de conciliación**: tenencias calculadas vs. el resumen de Balanz al 11/12/2026 (12 CEDEARs + PER3A, $11.353.028) y saldos reales de Nexo/Binance. Lo que no cierre, se lista para que lo revises.
+- ✅ _Validás que los números cierran._
+
+### Fase 3 — Pantallas _(Carril D)_
+
+- [ ] Inicio / resumen general.
+- [ ] Gasto del mes (global) · Daily · Recurrentes y fijos (vivir solo con UI propia) · Cuotas.
+- [ ] Cuentas compartidas (familia y novia) + **imagen para compartir por WhatsApp** (lista del mes + saldo, alta calidad, copiar/compartir con un botón).
+- [ ] Freelance.
+- [ ] Inversiones: Total / Tradicional / Cripto, filtros de período, detalle de activo, operaciones.
+- [ ] Carga y edición manual de todo + bandeja "A confirmar".
+- [ ] Configuración (theme, tarjetas y cierres, personas, plataformas).
+- [ ] Estados: vacíos, error, carga, success con ilustraciones.
+- [ ] Mobile correcto de cada pantalla.
+- ✅ _Validás pantallas._
+
+### Fase 4 — Landing unlog + Login _(Carril D)_
+
+- [ ] Landing mínima + login.
+- ✅ _Validás._
+
+### Fase 5 — Construcción de UI _(los carriles se juntan)_
+
+Orden propuesto (cada paso deployado y usable):
+
+1. DS en código (tokens + componentes + charts) + shell.
+2. Finanzas personales: carga manual, gasto del mes, daily, recurrentes, cuotas → **acá ya podés dejar el sheet**.
+3. Cuentas compartidas + imagen para WhatsApp.
+4. Inversiones.
+5. Freelance + Configuración.
+6. Landing + login + PWA.
+
+### Fase 6 — Automatización
+
+- [ ] Email Worker (MP / MODO / Santander) → bandeja "A confirmar".
+- [ ] Atajo de iOS para Apple Pay.
+- [ ] Sync Binance con API key de solo lectura.
+- [ ] Devengo diario de Nexo + conciliación por CSV.
+
+### Fase 7 — Pulido y futuro
+
+- [ ] Performance (budget de carga, prefetch), accesibilidad, QA visual contra Claude Design.
+- [ ] Base para multiusuario (cuenta de Agos, daily compartido).
+
+---
+
+## 6. Lo que necesito de vos
+
+1. **Cloudflare MCP:** en esta sesión no lo veo conectado. O lo conectás, o uso `wrangler` con tu login (te paso el comando para que lo corras vos).
+2. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
+3. **Claude Design:** el Claude Design standalone cierra el 14/12/2026 y pasa a vivir dentro de Claude (artifacts de diseño). Arrancamos el branding directamente ahí.
+4. **Binance:** si podés, exportá el historial en CSV (y más adelante una API key de solo lectura, que cargás vos como secret).
+5. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).
