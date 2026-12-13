@@ -117,12 +117,16 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 
 ### Fase 1 — Branding _(Carril D, Claude Design)_
 
-- [ ] Concepto y personalidad de marca (2–3 rutas para elegir).
-- [ ] Logo, isotipo, favicon, íconos PWA iOS/Android.
-- [ ] Color: escala de grises con matices (light + dark), **un** primario de uso puntual, verdes/rojos de data con escalas, success/error.
-- [ ] Tipografía (texto + numérica tabular para montos).
-- [ ] Sistema de ilustraciones: reglas, grilla, trazo, cuándo animadas y cuándo estáticas (propuesta: animadas solo en momentos clave — empty states, success, landing; estáticas en el resto).
-- [ ] Lenguaje de gráficos y principios de motion.
+Canvas: [Financitapp — Rutas de marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GMo) (láminas "Marca · 01–05").
+
+- [x] Concepto y personalidad de marca: 3 rutas, elegida **A "Partida doble"** (grises cálidos de papel, cobalto puntual, Schibsted Grotesk) _(13/12/2026)_.
+- [x] Logo: elegido el **14 "Cuotas"**, anillo de 6 tramos con 4 pagados, siempre monocromático; versión chica a ≤20 px _(13/12/2026)_.
+- [ ] Favicon e íconos PWA iOS/Android: propuestos en Marca · 05, falta exportar los archivos.
+- [ ] Color: propuesto en Marca · 02 (grises 0–900 claro/oscuro, cobalto solo en la interfaz, escalas de suba/baja).
+- [x] Cifras: centavos con el mismo color del número al 60 %, mismo tamaño y peso _(pedido de Facu, 13/12/2026)_. Formato argentino, signo explícito, menos tipográfico. En tablas, dígitos tabulares con punto y coma de ancho normal (en Schibsted el `tnum` también ensancha los separadores).
+- [ ] Tipografía: propuesta en Marca · 03 (Schibsted Grotesk, una sola familia).
+- [ ] Sistema de ilustraciones: propuesto en Marca · 04 (trazo 1,5, acento cobalto único, animadas solo en vacíos, éxito, error, landing y login).
+- [ ] Lenguaje de gráficos, motion y voz: propuestos en Marca · 04 y 05.
 - ✅ _Validás el branding completo._
 
 ### Fase 2 — Design System _(Carril D)_
