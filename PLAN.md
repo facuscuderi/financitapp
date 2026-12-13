@@ -115,19 +115,17 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 - [x] Antiwebslop (129 patrones) + guía de ilustraciones destilados en [docs/taste-rules.md](docs/taste-rules.md), con la lista de choques a debatir.
 - ✅ _Validás: proveedores elegidos y reglas anti-slop._
 
-### Fase 1 — Branding _(Carril D, Claude Design)_
+### Fase 1 — Branding _(Carril D, Claude Design)_ — **cerrada 13/12/2026**
 
-Canvas: [Financitapp — Rutas de marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GMo) (láminas "Marca · 01–05").
+Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GMo) (láminas Marca · 01–05). Resumen para el código: [docs/brand.md](docs/brand.md).
 
-- [x] Concepto y personalidad de marca: 3 rutas, elegida **A "Partida doble"** (grises cálidos de papel, cobalto puntual, Schibsted Grotesk) _(13/12/2026)_.
-- [x] Logo: elegido el **14 "Cuotas"**, anillo de 6 tramos con 4 pagados, siempre monocromático; versión chica a ≤20 px _(13/12/2026)_.
-- [ ] Favicon e íconos PWA iOS/Android: propuestos en Marca · 05, falta exportar los archivos.
-- [ ] Color: propuesto en Marca · 02 (grises 0–900 claro/oscuro, cobalto solo en la interfaz, escalas de suba/baja).
-- [x] Cifras: centavos con el mismo color del número al 60 %, mismo tamaño y peso _(pedido de Facu, 13/12/2026)_. Formato argentino, signo explícito, menos tipográfico. En tablas, dígitos tabulares con punto y coma de ancho normal (en Schibsted el `tnum` también ensancha los separadores).
-- [ ] Tipografía: propuesta en Marca · 03 (Schibsted Grotesk, una sola familia).
-- [ ] Sistema de ilustraciones: propuesto en Marca · 04 (trazo 1,5, acento cobalto único, animadas solo en vacíos, éxito, error, landing y login).
-- [ ] Lenguaje de gráficos, motion y voz: propuestos en Marca · 04 y 05.
-- ✅ _Validás el branding completo._
+- [x] Concepto: de 3 rutas, elegida **A "Partida doble"** (grises cálidos de papel, cobalto puntual, Schibsted Grotesk).
+- [x] Logo: **"Cuotas"**, anillo de 6 tramos con 4 pagados, siempre monocromático; versión chica a ≤20 px.
+- [x] Favicon SVG (claro/oscuro) en `public/`. Los PNG de PWA iOS/Android se exportan al armar la PWA (Fase 5).
+- [x] Color: grises 0–900 claro/oscuro, cobalto solo en la interfaz, escalas de suba/baja.
+- [x] Tipografía y cifras: Schibsted Grotesk; formato argentino; centavos al 60 % del color del número _(pedido de Facu)_; dígitos tabulares solo en tablas, con separadores de ancho normal.
+- [x] Íconos Solar lineal, lenguaje de gráficos, ilustración, movimiento y voz.
+- ✅ _Validado por Facu el 13/12/2026._
 
 ### Fase 2 — Design System _(Carril D)_
 
