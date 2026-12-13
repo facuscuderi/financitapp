@@ -102,22 +102,22 @@ Fuentes: los 129 patrones de [antiwebslop.com/patrones-de-slop](https://antiwebs
 
 ---
 
-## 2. Choques con el doc (a debatir con Facu)
+## 2. Choques con el doc
 
-Pedidos del proyecto que rozan un patrón. Propuesta para cada uno; nada de esto se diseña sin acordarlo.
+Pedidos del proyecto que rozan un patrón. Las filas marcadas **Decidido** las definió Facu el 13/12/2026; el resto son propuestas que se confirman al verlas en Claude Design.
 
-| Pedido | Patrón que roza | Propuesta |
-|---|---|---|
-| Contenedor de contenido con radius (el layout base) | Tarjetas dentro de tarjetas | El contenedor es la única superficie con radius. Adentro se ordena con espacio, divisores y tipografía, no con más tarjetas. |
-| Dashboard con números importantes (patrimonio, gasto del mes) | Cifra enorme + etiqueta chica · KPIs de plantilla | Un solo número protagonista por pantalla, acompañado de su contexto real (variación, período, comparación). Nunca una fila de 4 tiles iguales. |
-| Escala de grises como base | Grises fríos sin matiz | Grises con un matiz propio (definido en branding), en varios pasos, no slate/zinc. |
-| Precios en vivo | Punto que late "en vivo" · "Actualizado hace 2 min" | Hora real de la última cotización, sin animación. Se marca solo si el dato está viejo. |
-| Microinteracciones suaves | Rebotes elásticos | Springs sin rebote visible (amortiguación crítica). Duraciones cortas. |
-| Montos que se actualizan | Cifras que cuentan desde 0 | Nunca animar al cargar. Al cambiar un valor, transición mínima de dígitos (solo los que cambian). |
-| Dashboard con varios bloques | Grilla bento | La grilla sale del contenido de cada pantalla, no de un patrón de tamaños variados. |
-| Confirmar borrados | Un modal para todo | Borrado inmediato con "Deshacer" en un toast; modal solo para lo irreversible (borrar un mes, una cuenta). |
-| Estados por color (pagado, pendiente, cuota 3/6) | Una insignia de color por estado | Estados en escala de grises + forma/texto. Color solo para verde/rojo de data y error. |
-| Tema oscuro | Oscuro con neón | Oscuro con los mismos grises con matiz y el primario de siempre, sin glow. |
+| Pedido | Patrón que roza | Estado | Regla |
+|---|---|---|---|
+| Contenedor de contenido con radius (el layout base) | Tarjetas dentro de tarjetas | **Decidido** | Se permiten superficies anidadas si los radios están claramente diferenciados y encajan: radio interior = radio exterior − padding (radios concéntricos). Cada nivel con su token de radio; nunca el mismo radio en dos niveles seguidos. |
+| Dashboard con números importantes (patrimonio, gasto del mes) | Cifra enorme + etiqueta chica · KPIs de plantilla | **Decidido** | Los números grandes van si están bien jerarquizados: un protagonista claro por pantalla, el resto en escalones menores, siempre con contexto real (variación, período, comparación). Nunca una fila de tiles iguales con el mismo peso. |
+| Escala de grises como base | Grises fríos sin matiz | Propuesta | Grises con un matiz propio (definido en branding), en varios pasos, no slate/zinc. |
+| Precios en vivo | Punto que late "en vivo" · "Actualizado hace 2 min" | **Decidido** | Indicador animado permitido en **un solo lugar** de la app, para un dato puntual que lo amerite (a definir en diseño). En el resto: hora real de la última cotización, sin animación, y aviso solo si el dato está viejo. |
+| Microinteracciones suaves | Rebotes elásticos | Propuesta | Springs sin rebote visible (amortiguación crítica). Duraciones cortas. |
+| Montos que se actualizan | Cifras que cuentan desde 0 | Propuesta | Nunca animar al cargar. Al cambiar un valor, transición mínima de dígitos (solo los que cambian). |
+| Dashboard con varios bloques | Grilla bento | Propuesta | La grilla sale del contenido de cada pantalla, no de un patrón de tamaños variados. |
+| Confirmar borrados | Un modal para todo | Propuesta | Borrado inmediato con "Deshacer" en un toast; modal solo para lo irreversible (borrar un mes, una cuenta). |
+| Estados por color (pagado, pendiente, cuota 3/6) | Una insignia de color por estado | Propuesta | Estados en escala de grises + forma/texto. Color solo para verde/rojo de data y error. |
+| Tema oscuro | Oscuro con neón | Propuesta | Oscuro con los mismos grises con matiz y el primario de siempre, sin glow. |
 
 ---
 
