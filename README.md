@@ -22,4 +22,4 @@ npm run deploy     # build + wrangler deploy (el deploy normal es automático en
 
 ## Flujo
 
-Push directo a `main` → Cloudflare Workers Builds compila y despliega.
+Push directo a `main` → Cloudflare Workers Builds compila y despliega en https://financitapp.facundoscuderi00.workers.dev

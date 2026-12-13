@@ -107,10 +107,10 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 
 ## 5. Fases
 
-### Fase 0 — Fundaciones _(cerrada el 13/12/2026, salvo el deploy automático)_
+### Fase 0 — Fundaciones _(cerrada el 13/12/2026)_
 
 - [x] Bootstrap del repo (Vite + React + TS, estructura, Biome, Vitest) y primer push a `main`.
-- [ ] Worker en Cloudflare con deploy automático en cada push. _(Config lista; falta conectar el repo en Workers Builds desde el dashboard.)_
+- [x] Worker en Cloudflare con deploy automático en cada push (Workers Builds). Producción: https://financitapp.facundoscuderi00.workers.dev
 - [x] Spike de APIs: cobertura confirmada para los 12 CEDEARs, PER3A y BTC/USDT/NEXO → [docs/data-providers.md](docs/data-providers.md).
 - [x] Antiwebslop (129 patrones) + guía de ilustraciones destilados en [docs/taste-rules.md](docs/taste-rules.md), con la lista de choques a debatir.
 - ✅ _Validás: proveedores elegidos y reglas anti-slop._
@@ -192,7 +192,5 @@ Orden propuesto (cada paso deployado y usable):
 
 ## 6. Lo que necesito de vos
 
-1. **Workers Builds:** conectar el repo `facuscuderi/financitapp` al Worker `financitapp` desde el dashboard (pasos en el chat de la Fase 0).
-2. **Choques de taste:** revisar la sección 2 de [docs/taste-rules.md](docs/taste-rules.md) y decidir cada uno antes del branding.
-3. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
-4. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).
+1. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
+2. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).
