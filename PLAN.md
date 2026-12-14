@@ -142,7 +142,10 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 ### Fase 3 — Pantallas _(Carril D)_
 
-- [ ] Inicio / resumen general.
+Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M5uBwM), armado con los componentes reales del design system.
+
+
+- [ ] Inicio / resumen general. _Primera versión del Dashboard en el canvas, esperando validación._
 - [ ] Gasto del mes (global) · Daily · Recurrentes y fijos (vivir solo con UI propia) · Cuotas.
 - [ ] Cuentas compartidas (familia y novia) + **imagen para compartir por WhatsApp** (lista del mes + saldo, alta calidad, copiar/compartir con un botón).
 - [ ] Freelance.
