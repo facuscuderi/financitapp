@@ -259,7 +259,7 @@ var ROWS = [
   { id: 9, dia: 'Miércoles 2', desc: 'Spotify', sub: '03:00 · Visa Galicia', cat: 'Servicios', icon: 'music-note-2', medio: 'Crédito', importe: -3499 }
 ];
 var COLS = [
-  { key: 'desc', label: 'Movimiento', lead: { icon: function (r) { return r.icon; }, sub: function (r) { return r.sub; } } },
+  { key: 'desc', label: 'Movimiento', lead: { sub: function (r) { return r.sub; } } },
   { key: 'cat', label: 'Categoría', tag: true, width: 150 },
   { key: 'medio', label: 'Medio', muted: true, width: 160 },
   { key: 'importe', label: 'Importe', amount: true, tone: 'gain', sign: 'always', sortable: true, width: 150 }
@@ -456,7 +456,7 @@ var ROWS = [
   { id: 4, desc: 'Cena con Agos', sub: '09/12 · la mitad', cat: 'Salidas', icon: 'wineglass', importe: -17969.74 }
 ];
 var COLS = [
-  { key: 'desc', label: 'Movimiento', lead: { icon: function (r) { return r.icon; }, sub: function (r) { return r.sub; } } },
+  { key: 'desc', label: 'Movimiento', lead: { sub: function (r) { return r.sub; } } },
   { key: 'cat', label: 'Categoría', tag: true, width: 180 },
   { key: 'importe', label: 'Importe', amount: true, tone: 'gain', sign: 'always', width: 160 }
 ];

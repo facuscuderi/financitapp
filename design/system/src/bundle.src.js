@@ -146,7 +146,7 @@
     var rest = omit(p, ['variant', 'size', 'icon', 'iconOnly', 'kbd', 'className', 'children', 'iconRight']);
     var isz = size === 'lg' ? 20 : size === 'sm' ? 16 : 18;
     return h('button', Object.assign({ type: 'button' }, rest, {
-      className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size, p.iconOnly && 'fa-btn--icon', p.className)
+      className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size, p.iconOnly && 'fa-btn--icon', p.iconRight && 'has-icon-r', p.className)
     }), p.icon && h(Icon, { name: p.icon, size: isz }),
       p.iconOnly ? null : p.children,
       p.iconRight && h(Icon, { name: p.iconRight, size: isz }),
@@ -380,7 +380,8 @@
     var sf = useState(function () { return day0(value || today); }), focus = sf[0], setFocus = sf[1];
     var sm = useState(function () { var b = value || today; return new Date(b.getFullYear(), b.getMonth(), 1); }), view = sm[0], setView = sm[1];
     var sd = useState(0), dir = sd[0], setDir = sd[1];
-    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false);
+    var smode = useState('days'), mode = smode[0], setMode = smode[1];
+    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false), yearsRef = useRef(null);
     useOutside(root, function () { setOpen(false); }, open);
     function emit(d) { setInner(d); if (p.onChange) p.onChange(d); }
     function blocked(d) { return (p.min && day0(d) < day0(p.min)) || (p.max && day0(d) > day0(p.max)); }
@@ -402,14 +403,20 @@
     function toggle() {
       if (open) { setOpen(false); return; }
       var b = day0(value || today);
-      setFocus(b); setDir(0); setView(new Date(b.getFullYear(), b.getMonth(), 1)); setOpen(true);
+      setFocus(b); setDir(0); setMode('days'); setView(new Date(b.getFullYear(), b.getMonth(), 1)); setOpen(true);
     }
     useEffect(function () {
       if (!open) return undefined;
-      function f(e) { if (e.key === 'Escape') { setOpen(false); if (btn.current) btn.current.focus(); } }
+      function f(e) { if (e.key !== 'Escape') return; if (mode === 'months') { setMode('days'); return; } setOpen(false); if (btn.current) btn.current.focus(); }
       document.addEventListener('keydown', f);
       return function () { document.removeEventListener('keydown', f); };
-    }, [open]);
+    }, [open, mode]);
+    // Al abrir la vista de años, el año elegido queda centrado en la lista.
+    useLayoutEffect(function () {
+      if (mode !== 'months' || !yearsRef.current) return;
+      var el = yearsRef.current.querySelector('.is-sel') || yearsRef.current.querySelector('.is-now');
+      if (el) yearsRef.current.scrollTop = el.offsetTop - yearsRef.current.clientHeight / 2 + el.offsetHeight / 2;
+    }, [mode]);
     useLayoutEffect(function () {
       if (!open || !grid.current) return;
       if (kbd.current || !grid.current.contains(document.activeElement)) {
@@ -429,6 +436,24 @@
       e.preventDefault(); kbd.current = true; setFocus(n); show(n);
     }
     var y = view.getFullYear(), m = view.getMonth(), days = monthDays(y, m);
+    var yMin = p.min ? p.min.getFullYear() : today.getFullYear() - 60, yMax = p.max ? p.max.getFullYear() : today.getFullYear() + 10;
+    var YEARS = [];
+    for (var yy = yMax; yy >= yMin; yy--) YEARS.push(yy);
+    function monthOff(yr, mo) {
+      return (p.min && new Date(yr, mo + 1, 0) < day0(p.min)) || (p.max && new Date(yr, mo, 1) > day0(p.max));
+    }
+    function goMonth(yr, mo) {
+      var d = new Date(yr, mo, Math.min(focus.getDate(), new Date(yr, mo + 1, 0).getDate()));
+      setDir(0); setView(new Date(yr, mo, 1)); setFocus(d); setMode('days'); kbd.current = true;
+    }
+    function stepYear(n) { var ny = Math.max(yMin, Math.min(yMax, y + n)); setView(new Date(ny, m, 1)); }
+    function onYearsKey(e) {
+      var k = e.key;
+      if (k !== 'ArrowDown' && k !== 'ArrowUp') return;
+      e.preventDefault(); stepYear(k === 'ArrowDown' ? -1 : 1);
+      var list = yearsRef.current;
+      requestAnimationFrame(function () { var el = list && list.querySelector('.is-sel'); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } });
+    }
     var hh = value ? value.getHours() : 12, mm = value ? Math.round(value.getMinutes() / step) * step % 60 : 0;
     var HOURS = [], MINS = [];
     for (var i = 0; i < 24; i++) HOURS.push(i);
@@ -457,12 +482,37 @@
             })),
             h('div', { className: 'fa-cal__month' },
               h('div', { className: 'fa-cal__head' },
-                h('div', { className: 'fa-cal__title', 'aria-live': 'polite' }, cap(MES[m]), h('span', null, ' ' + y)),
-                h('div', { className: 'fa-cal__nav' },
+                h('button', {
+                  type: 'button', className: cx('fa-cal__title', mode === 'months' && 'is-open'), 'aria-live': 'polite', 'aria-expanded': mode === 'months',
+                  'aria-label': (mode === 'months' ? 'Volver a los días de ' : 'Elegir mes y año, ahora ') + MES[m] + ' ' + y,
+                  onClick: function () { setMode(mode === 'months' ? 'days' : 'months'); }
+                }, mode === 'months' ? String(y) : cap(MES[m]), mode === 'days' && h('span', null, String(y)), h(Icon, { name: 'alt-arrow-down', size: 14 })),
+                mode === 'days' ? h('div', { className: 'fa-cal__nav' },
                   h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-left', 'aria-label': 'Mes anterior', onClick: function () { var d = addMonths(focus, -1); setFocus(d); show(d); } }),
-                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Mes siguiente', onClick: function () { var d = addMonths(focus, 1); setFocus(d); show(d); } }))),
-              h('div', { className: 'fa-cal__dow', 'aria-hidden': true }, DIA_C.map(function (d) { return h('span', { key: d }, d); })),
-              h('div', { key: y + '-' + m, ref: grid, role: 'grid', 'aria-label': cap(MES[m]) + ' ' + y, onKeyDown: onGridKey,
+                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Mes siguiente', onClick: function () { var d = addMonths(focus, 1); setFocus(d); show(d); } }))
+                : h('div', { className: 'fa-cal__nav' },
+                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-left', 'aria-label': 'Año anterior', disabled: y <= yMin, onClick: function () { stepYear(-1); } }),
+                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Año siguiente', disabled: y >= yMax, onClick: function () { stepYear(1); } }))),
+              mode === 'months' && h('div', { className: 'fa-cal__picker' },
+                h('div', { className: 'fa-cal__years', ref: yearsRef, role: 'listbox', 'aria-label': 'Año', onKeyDown: onYearsKey },
+                  YEARS.map(function (yr) {
+                    return h('button', {
+                      key: yr, type: 'button', role: 'option', 'aria-selected': yr === y, tabIndex: yr === y ? 0 : -1,
+                      className: cx('fa-cal__year', yr === y && 'is-sel', yr === today.getFullYear() && 'is-now'),
+                      onClick: function () { setView(new Date(yr, m, 1)); }
+                    }, yr);
+                  })),
+                h('div', { className: 'fa-cal__months', role: 'group', 'aria-label': 'Mes de ' + y },
+                  MES_C.map(function (lbl, mo) {
+                    var sel = value && value.getFullYear() === y && value.getMonth() === mo;
+                    var now = today.getFullYear() === y && today.getMonth() === mo;
+                    return h('button', {
+                      key: mo, type: 'button', disabled: monthOff(y, mo), 'aria-label': cap(MES[mo]) + ' ' + y, 'aria-current': now ? 'date' : undefined,
+                      className: cx('fa-cal__mon', sel && 'is-sel', now && 'is-now'), onClick: function () { goMonth(y, mo); }
+                    }, cap(lbl));
+                  }))),
+              mode === 'days' && h('div', { className: 'fa-cal__dow', 'aria-hidden': true }, DIA_C.map(function (d) { return h('span', { key: d }, d); })),
+              mode === 'days' && h('div', { key: y + '-' + m, ref: grid, role: 'grid', 'aria-label': cap(MES[m]) + ' ' + y, onKeyDown: onGridKey,
                 className: cx('fa-cal__grid', dir > 0 && 'is-next', dir < 0 && 'is-prev') },
                 days.map(function (d) {
                   var out = d.getMonth() !== m, sel = sameDay(d, value), now = sameDay(d, today), f = sameDay(d, focus), off = blocked(d);
@@ -484,19 +534,47 @@
             h(Button, { variant: 'primary', size: 'sm', onClick: function () { setOpen(false); if (btn.current) btn.current.focus(); } }, 'Listo')))));
   }
 
+  // Como el de iOS: al apretar la perilla crece como una lente; se puede arrastrar y al soltar va al lado más cercano.
+  var SW_TRAVEL = 20;
   function Toggle(p) {
     var sc = useState(!!p.defaultChecked), inner = sc[0], setInner = sc[1];
     var on = p.checked !== undefined ? p.checked : inner;
     var sp = useState(false), press = sp[0], setPress = sp[1];
+    var sx = useState(null), dragX = sx[0], setDragX = sx[1];
+    var drag = useRef(null), skipClick = useRef(false);
     var autoId = useId();
-    function flip() { if (p.disabled) return; setInner(!on); if (p.onChange) p.onChange(!on); }
-    function release() { setPress(false); }
+    function set(v) { if (p.disabled || v === on) return; setInner(v); if (p.onChange) p.onChange(v); }
+    function end(e, commit) {
+      var d = drag.current;
+      drag.current = null; setPress(false); setDragX(null);
+      if (!d) return;
+      if (d.moved) { skipClick.current = true; if (commit) set(d.x > 0.5); }
+    }
     var sw = h('button', {
       type: 'button', role: 'switch', id: autoId, 'aria-checked': on, disabled: p.disabled,
-      'aria-label': p.label ? undefined : p['aria-label'], className: cx('fa-switch', on && 'is-on', press && 'is-pressed'), onClick: flip,
-      onPointerDown: function (e) { if (e.button === 0 && !p.disabled) setPress(true); },
-      onPointerUp: release, onPointerLeave: release, onPointerCancel: release
-    }, h('span', { className: 'fa-switch__fill', 'aria-hidden': true }), h('span', { className: 'fa-switch__knob', 'aria-hidden': true }));
+      'aria-label': p.label ? undefined : p['aria-label'],
+      className: cx('fa-switch', on && 'is-on', press && 'is-pressed', dragX != null && 'is-drag'),
+      style: dragX != null ? { '--x': dragX } : undefined,
+      onClick: function () { if (skipClick.current) { skipClick.current = false; return; } set(!on); },
+      onPointerDown: function (e) {
+        if (e.button !== 0 || p.disabled) return;
+        drag.current = { sx: e.clientX, base: on ? 1 : 0, x: on ? 1 : 0, moved: false };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+        setPress(true);
+      },
+      onPointerMove: function (e) {
+        var d = drag.current;
+        if (!d) return;
+        var dx = e.clientX - d.sx;
+        if (!d.moved && Math.abs(dx) < 3) return;
+        d.moved = true; d.x = Math.max(0, Math.min(1, d.base + dx / SW_TRAVEL));
+        setDragX(d.x);
+      },
+      onPointerUp: function (e) { end(e, true); },
+      onPointerCancel: function (e) { end(e, false); },
+      onLostPointerCapture: function (e) { if (drag.current) end(e, true); }
+    }, h('span', { className: 'fa-switch__track', 'aria-hidden': true }, h('span', { className: 'fa-switch__fill' })),
+      h('span', { className: 'fa-switch__knob', 'aria-hidden': true }));
     if (!p.label) return sw;
     return h('div', { className: cx('fa-switchrow', p.disabled && 'is-disabled', p.className) },
       h('label', { htmlFor: autoId, className: 'fa-switchrow__text' },
@@ -744,9 +822,8 @@
       if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
       if (c.tag) return v == null || v === '' ? null : h('span', { className: 'fa-tag' }, v);
       if (c.lead) {
-        var ic = typeof c.lead.icon === 'function' ? c.lead.icon(r) : c.lead.icon, sub = c.lead.sub ? c.lead.sub(r) : null;
+        var sub = c.lead.sub ? c.lead.sub(r) : null;
         return h('div', { className: 'fa-cell-lead' },
-          ic && h('span', { className: 'fa-cell-lead__icon' }, h(Icon, { name: ic, size: 18 })),
           h('div', { className: 'fa-cell-lead__text' },
             h('div', { className: 'fa-cell-lead__name' }, v),
             sub && h('div', { className: 'fa-cell-lead__sub' }, sub)));

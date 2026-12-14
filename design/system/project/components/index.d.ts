@@ -92,8 +92,8 @@ export interface TableColumn<R = Record<string, unknown>> {
   render?: (value: unknown, row: R) => React.ReactNode;
   /** Muestra el valor como etiqueta. */
   tag?: boolean;
-  /** Celda principal: ícono en un cuadrado, nombre y segunda línea. */
-  lead?: { icon?: string | ((row: R) => string); sub?: (row: R) => React.ReactNode };
+  /** Celda principal: nombre y una segunda línea en gris. */
+  lead?: { sub?: (row: R) => React.ReactNode };
 }
 export interface TableProps<R = Record<string, unknown>> {
   columns: TableColumn<R>[]; rows: R[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };

@@ -70,7 +70,7 @@ Campo de texto: trazo gris suave, ícono que se enciende al escribir y un sufijo
 **Qué le pasás:** `label`, `placeholder`, `hint`, `error` (reemplaza al hint y pinta el borde), `icon`, `suffix`, `size` (`md` o `lg`), y lo demás de un `<input>`.
 
 - Para importes usá `AmountInput`; para fechas, `DatePicker`.
-- Reposo `line-control`, hover `line-control-hover`, con foco `line-control-focus`. Sin anillo con mouse; el anillo cobalto aparece solo si llegaste con Tab.
+- Reposo `line-control` y con foco `line-control-focus`. Sin hover: el campo no cambia al pasar el mouse. Sin anillo con mouse; el anillo cobalto aparece solo si llegaste con Tab.
 - Texto a 14 px, placeholder en gris 400.
 """,
 "AmountInput": """
@@ -106,19 +106,20 @@ Fecha (y hora, si querés) con un popover a medida: atajos a la izquierda, calen
 - Atajos por defecto: Hoy, Ayer, Hace una semana, Principio de mes.
 - Semana de lunes a domingo. Hoy va en cobalto con un punto; el día elegido, con fondo cobalto.
 - Al cambiar de mes la grilla se desliza hacia el lado que fuiste.
+- Tocá el título del mes para saltar lejos: a la izquierda una lista de años que scrollea (el elegido queda centrado) y a la derecha los doce meses. Dos toques y estás en cualquier fecha. Rango por defecto: 60 años atrás y 10 adelante, o lo que marquen `min` y `max`.
 - La hora es una rueda: se scrollea con snap al centro, se toca o va con flechas. Sin `time`, elegir un día cierra el popover.
-- Teclado: flechas por día y semana, Re Pág y Av Pág por mes, Inicio y Fin de la semana, Enter elige, Esc cierra.
+- Teclado: flechas por día y semana, Re Pág y Av Pág por mes, Inicio y Fin de la semana, Enter elige, Esc cierra. En la lista de años, flechas arriba y abajo; Esc vuelve a los días.
 """,
 
 "Toggle": """
 # Toggle
 
-Switch de encendido con perilla de vidrio. Al apretarlo la perilla se estira; al cambiar viaja estirándose y el cobalto la sigue desde atrás como un líquido.
+Switch de encendido con perilla de vidrio, con el gesto del de iOS: al apretar, la perilla crece como una lente casi transparente que deja ver el riel; se puede arrastrar y al soltar va al lado más cercano. Un toque simple cambia de lado.
 
 **Qué le pasás:** `label`, `hint`, `checked` o `defaultChecked`, `onChange(valor)`, `disabled`. Sin `label`, pasale `aria-label`.
 
-- 46 × 28 px. Pista `track` apagada, `accent-fill` prendida; perilla `glass-knob` con `shadow-glass`.
-- El movimiento usa `ease-press` y dos tiempos (el borde que va adelante sale primero). Sin rebote.
+- 52 × 32 px, perilla de 26. Riel `track` apagado, `accent-fill` prendido y siguiendo a la perilla mientras la arrastrás; perilla `glass-knob`, que apretada pasa a `glass-lens`.
+- Movimiento con `ease-press`, sin rebote. Con movimiento reducido, cambia directo.
 - Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón.
 """,
 "ThemeToggle": """
@@ -190,7 +191,7 @@ Tabla de movimientos con vida: encabezado en una banda gris redondeada, filas co
 
 **Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render? }`.
 
-- `lead: { icon: fila => nombre, sub: fila => texto }` arma la celda principal: ícono en un cuadrado, nombre y una segunda línea en gris.
+- `lead: { sub: fila => texto }` arma la celda principal: nombre y una segunda línea en gris. Sin íconos: la categoría ya va como etiqueta.
 - `tag: true` muestra el valor como etiqueta (categoría).
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
 - Sin bordes verticales; divisores de 1 px entre filas que desaparecen en el hover.

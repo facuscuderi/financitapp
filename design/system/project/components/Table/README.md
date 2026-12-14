@@ -6,7 +6,7 @@ Tabla de movimientos con vida: encabezado en una banda gris redondeada, filas co
 
 **Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render? }`.
 
-- `lead: { icon: fila => nombre, sub: fila => texto }` arma la celda principal: ícono en un cuadrado, nombre y una segunda línea en gris.
+- `lead: { sub: fila => texto }` arma la celda principal: nombre y una segunda línea en gris. Sin íconos: la categoría ya va como etiqueta.
 - `tag: true` muestra el valor como etiqueta (categoría).
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
 - Sin bordes verticales; divisores de 1 px entre filas que desaparecen en el hover.

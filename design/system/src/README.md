@@ -25,7 +25,7 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 
 - `bg` es el fondo de la app; `surface` es la hoja de contenido, los paneles y los inputs; `surface-raised` es lo que flota (menús, modales, tooltips); `sunken` es el hover y las pistas.
 - Texto en `ink`, secundario en `ink-2`, terciario en `ink-3`. Los tres pasan 4,5:1 sobre `bg`, `surface` y `sunken` en los dos temas.
-- Bordes de 1 px: `line` para paneles y divisores, `line-strong` para botones secundarios y chips, `line-control` (un gris suave) para inputs, selects y el date picker, que se oscurece a `line-control-hover` y `line-control-focus`.
+- Bordes de 1 px: `line` para paneles y divisores, `line-strong` para botones secundarios y chips, `line-control` (un gris suave) para inputs, selects y el date picker, que pasa a `line-control-focus` con el foco. Los campos no cambian con el hover.
 - **Cobalto (`accent`, `accent-fill`) solo para foco, la acción principal (una por pantalla), la selección y el dato destacado de un gráfico.** El logo nunca va en cobalto.
 - Texto sobre `accent-fill` en `on-accent`. Fondos suaves con `accent-soft`, `up-soft`, `down-soft`.
 - Los estados (pagado, pendiente, cuota 3 de 6) van en grises con texto o forma, no con un color por estado.
@@ -46,23 +46,23 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 - Botones, inputs y chips nunca en forma de pastilla. `radius-full` es solo para la pista de switches y badges numéricos.
 - Superficies anidadas con radios concéntricos (radio interior = exterior − padding).
 - Bordes antes que sombras: los paneles no tienen sombra. `shadow-sm` para lo que flota cerca (menús, tooltips, el ítem que arrastrás) y `shadow-lg` para modales, sheets y toasts.
-- Vidrio solo en perillas: la del toggle de tema y la del switch (`glass-fill`, `glass-knob`, `glass-edge`, `shadow-glass`). En ningún otro componente.
+- Vidrio solo en perillas: la del toggle de tema y la del switch (`glass-fill`, `glass-knob`, `glass-lens`, `glass-edge`, `shadow-glass`). En ningún otro componente.
 - Scroll: nada muestra la barra nativa. Las listas, tablas, el sidebar y el contenido usan `ScrollArea`: el borde se desvanece del lado donde queda contenido y una barra fina y flotante aparece al pasar el mouse y al scrollear.
-- Tablas: encabezado en una banda `sunken` redondeada, filas de 48 a 56 px, hover en pastilla, grupos por día con su total. Los gastos van en tinta y solo los ingresos en verde.
+- Tablas: encabezado en una banda `sunken` redondeada, filas de 48 a 54 px, divisores rectos, hover en pastilla, sin íconos (la categoría va como etiqueta), grupos por día con su total. Los gastos van en tinta y solo los ingresos en verde.
 
 ## Movimiento
 
 - Duraciones: `dur-fast` 120 ms (hover, toggles, foco), `dur-base` 180 ms (menús, tooltips, tabs), `dur-slow` 280 ms (paneles, cambios de vista), `dur-reveal` 560 ms (cambio de tema), `dur-ring` 90 ms por tramo del anillo.
 - Curvas sin rebote: `ease-out` para casi todo y `ease-press` para apretar y soltar. Animá opacidad y posición; nunca `transition: all`.
 - Press: los botones se hunden a 97 % en 60 ms y vuelven en `dur-base`. Nada rebota.
-- Tabs: la activa suma su ícono y el indicador se estira y desliza al ancho nuevo. Sidebar: una pastilla `nav-active` muy suave se desliza al ítem elegido. Switch: la perilla se estira al viajar y el cobalto la sigue.
+- Tabs: la activa suma su ícono y el indicador se estira y desliza al ancho nuevo. Sidebar: una pastilla `nav-active` muy suave se desliza al ítem elegido. Switch: al apretar, la perilla crece como una lente y se puede arrastrar; el cobalto la sigue.
 - Cambio de tema: el tema nuevo se abre en círculo desde el toggle.
 - Lo que se arrastra (el toggle de tema, los ítems del sidebar) sigue al puntero sin transición y se acomoda al soltar.
 - Con `prefers-reduced-motion` todo pasa sin animación.
 
 ## Estados y foco
 
-- Hover: fondo `sunken` o borde un paso más oscuro. Nada se eleva.
+- Hover: fondo `sunken`. Los campos de formulario no tienen hover. Nada se eleva.
 - Foco: solo con teclado. El anillo sólido `focus` de 2 px separado 2 px aparece cuando llegás con Tab o flechas, en todos los controles. Con mouse no se marca nada; en los campos el borde se oscurece a `ink-2` y listo.
 - Press: el fondo baja un paso (`press` o `accent-fill-press`) mientras se hunde.
 - Deshabilitado: 45 % de opacidad y cursor bloqueado; el texto deshabilitado va en `ink-disabled`.
