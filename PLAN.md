@@ -51,17 +51,6 @@ Detalle, endpoints y resultados de la prueba en [docs/data-providers.md](docs/da
 
 Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un solo lugar si una API cambia, sin problemas de CORS ni keys expuestas.
 
------------------------------------------------ | --------------------------------- | ---------------------------------------- |
-| Dólar en vivo (oficial, MEP, CCL, blue, cripto) | DolarApi.com                      | Bluelytics                               |
-| Dólar histórico (para llevar 2019→hoy a USD)    | ArgentinaDatos API                | Bluelytics histórico                     |
-| Cripto (precio, histórico, logos)               | CoinGecko (plan demo)             | Binance API pública (ticker sin key)     |
-| CEDEARs / acciones AR (precio en pesos)         | Data912 (mercado AR en vivo)      | Yahoo Finance tickers `.BA` (no oficial) |
-| FCI (valor cuotaparte, ej. PER3A)               | API de CAFCI                      | ArgentinaDatos FCI                       |
-| Logos de acciones/CEDEARs                       | logo.dev (free con token público) | Financial Modeling Prep image URL        |
-| Logos cripto                                    | CoinGecko                         | —                                        |
-
-Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un solo lugar si una API cambia, sin problemas de CORS ni keys expuestas.
-
 ---
 
 ## 3. Respuestas a las dudas del doc (viabilidad)
@@ -127,7 +116,7 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 - [x] Íconos Solar lineal, lenguaje de gráficos, ilustración, movimiento y voz.
 - ✅ _Validado por Facu el 13/12/2026._
 
-### Fase 2 — Design System _(Carril D)_
+### Fase 2 — Design System _(Carril D)_ — **cerrada 14/12/2026**
 
 - [x] Tokens (color, tipo, espacio, radios, sombras, motion) light/dark.
 - [x] Componentes base: botones, inputs de monto, selects, toggles (incluido el theme toggle con microinteracción de drag), tabs, chips, tablas, modales, sheets, toasts, command/search.
@@ -135,7 +124,8 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 - [x] Shell: sidebar izquierda reordenable por drag + contenedor de contenido con radius al 100%.
 - [x] Spec de microinteracciones por componente (en el README de cada componente).
 - Design system publicado: [Financitapp — Design System](https://claude.ai/artifact/FkQb8NfwTmvxT79K65TR4f). Fuentes en `design/system/`.
-- ⏳ _Validás el DS._
+- [x] Cuatro rondas de ajustes con Facu: botones con press, foco solo con teclado, perillas de vidrio (tema y switch tipo iOS), íconos siempre lineales, sidebar por secciones, tabla agrupada por día, DatePicker con años y meses, ScrollArea con bordes que se desvanecen.
+- ✅ _Validado por Facu el 14/12/2026._
 
 ### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
 
