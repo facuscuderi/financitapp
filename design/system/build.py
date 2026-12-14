@@ -8,11 +8,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-SCR = os.path.dirname(HERE)
 PROJ = os.path.join(HERE, "project")
 QA = os.path.join(HERE, "qa")
-ICON_DIR = os.path.join(SCR, "brandgen", "icons")
-FONT_DIR = os.path.join(SCR, "dl_fonts")
+ICON_DIR = os.path.join(HERE, "vendor", "icons")
+FONT_DIR = os.path.join(HERE, "vendor", "fonts")
 
 
 def write(rel, text, root=PROJ):

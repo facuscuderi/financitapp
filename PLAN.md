@@ -14,6 +14,16 @@
 - Código: push directo a `main`, deploy automático a Cloudflare en cada push.
 - Cada fase cierra con un **checkpoint de validación tuyo** (✅ marcado abajo).
 
+### Cómo gastar menos del plan
+
+- **Un chat por unidad de trabajo:** una pantalla (o un grupo chico de pantallas), una ronda de ajustes, una tarea técnica. Al validarse, chat nuevo. El contexto vive en el repo: `CLAUDE.md` (slugs, rutas, reglas), `PLAN.md` (estado), `docs/spec.md` (la spec en texto) y las fuentes en `design/`. Un chat nuevo arranca leyendo eso, no la conversación anterior.
+- **Arranque de cada chat en una línea:** "Fase 3, pantalla X" o "ajustes a Y: …". Con eso alcanza.
+- **Feedback en tanda:** todos los comentarios de una pantalla juntos en un mensaje (o como comentarios en el canvas), en vez de ida y vuelta de a uno.
+- **Revisión acotada:** se revisa solo lo que cambió, en claro y oscuro, con medidas leídas del código antes que capturas. Nada de recorrer todo el sistema en cada ronda.
+- **Publicar solo lo que cambió**, nunca los ~60 archivos del design system enteros.
+- **Carril T en sesiones aparte:** el motor de cálculo, los importadores y la migración son tareas de código con tests que pueden correr en paralelo en su propia sesión, con un modelo más barato cuando el trabajo es mecánico (parsers, tests, migraciones).
+- **Orden de pantallas por valor:** primero las que definen patrones (Dashboard, Gasto del mes, Cuentas compartidas, Inversiones); las demás reusan esos patrones y salen más rápido.
+
 ---
 
 ## 1. Stack propuesto

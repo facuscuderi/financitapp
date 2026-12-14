@@ -7,3 +7,8 @@ dist
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# QA local del design system
+design/system/qa/
+design/system/__pycache__/
+design/system/assets/
