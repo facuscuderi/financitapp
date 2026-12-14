@@ -1,4 +1,4 @@
-<!-- @dsCard group="Navegación" height=150 -->
+<!-- @dsCard group="Navegación" height=150 subtitle="La activa suma su ícono" -->
 <!doctype html>
 <html lang="es">
 <head>
@@ -12,8 +12,8 @@ var F = window.Financitapp, h = React.createElement, useState = React.useState;
 function Demo() {
   return h(React.Fragment, null,
     h('div', { style: { width: '100%' } }, h(F.Tabs, { 'aria-label': 'Secciones', items: [
-      { value: 'resumen', label: 'Resumen' }, { value: 'mov', label: 'Movimientos', count: 128 },
-      { value: 'cuotas', label: 'Cuotas', count: 9 }, { value: 'inv', label: 'Inversiones' }] })),
+      { value: 'resumen', label: 'Resumen', icon: 'chart-2' }, { value: 'mov', label: 'Movimientos', icon: 'bill-list', count: 128 },
+      { value: 'cuotas', label: 'Cuotas', icon: 'calendar', count: 9 }, { value: 'inv', label: 'Inversiones', icon: 'graph-up' }] })),
     h(F.Tabs, { variant: 'segmented', 'aria-label': 'Período', defaultValue: 'mes', items: [
       { value: 'mes', label: 'Mes' }, { value: 'tri', label: 'Trimestre' }, { value: 'anio', label: 'Año' }] }));
 }

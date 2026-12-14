@@ -1,0 +1,30 @@
+<!-- @dsCard group="Estructura" height=330 subtitle="Barra fina y flotante, como en macOS" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ScrollArea</title>
+<style>
+.box { width: 320px; height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.row { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 18px; }
+.row span:first-child { color: var(--ink-2); }
+.note { max-width: 260px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var M = ['Coto', 'Netflix', 'Expensas', 'Nafta', 'Farmacia', 'Spotify', 'Verdulería', 'Cena con Agos', 'Luz', 'Gas', 'Internet', 'Gimnasio', 'Regalo Yami', 'Uber', 'Kiosco'];
+var A = [48210, 8999, 98700, 62400, 15340, 3499, 11200, 17969.74, 24500, 18300, 21999, 32000, 45000, 6800, 2100];
+function Demo() {
+  return h(React.Fragment, null,
+    h(F.ScrollArea, { className: 'box' }, M.map(function (m, i) {
+      return h('div', { key: m, className: 'row' }, h('span', null, m), h(F.Amount, { value: -A[i], size: 'sm', tabular: true }));
+    })),
+    h('p', { className: 'note' }, 'Scrolleá la lista: la barra aparece, se agranda al pasar por encima y se esconde sola. La podés agarrar o tocar la pista para saltar.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

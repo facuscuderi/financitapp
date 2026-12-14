@@ -6,7 +6,8 @@ type Tone = 'neutral' | 'auto' | 'up' | 'down';
 export interface LogoProps { variant?: 'lockup' | 'mark'; size?: number; animate?: boolean; filled?: number; label?: string; className?: string }
 export declare function Logo(props: LogoProps): React.ReactElement;
 
-export interface IconProps { name: IconName; size?: number; label?: string; className?: string; style?: React.CSSProperties }
+/** `filled` usa la versión Solar bold (`<name>-bold`) si existe; para lo activo de la navegación. */
+export interface IconProps { name: IconName; size?: number; filled?: boolean; label?: string; className?: string; style?: React.CSSProperties }
 export declare function Icon(props: IconProps): React.ReactElement;
 
 export interface AmountProps {
@@ -80,11 +81,17 @@ export interface TableColumn<R = Record<string, unknown>> {
 export interface TableProps<R = Record<string, unknown>> {
   columns: TableColumn<R>[]; rows: R[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
+  /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
+  maxHeight?: number | string;
 }
 export declare function Table(props: TableProps): React.ReactElement;
 
 export interface Datum { label: string; value: number; title?: string }
-export interface LineChartProps { data: Datum[]; currency?: string | null; height?: number; highlight?: number; label?: string; zero?: boolean }
+export interface LineChartProps {
+  data: Datum[]; currency?: string | null; height?: number; highlight?: number; label?: string; zero?: boolean;
+  /** Valores del período anterior, alineados con `data`; se dibujan punteados. */
+  compare?: Array<number | null>; seriesLabel?: string; compareLabel?: string;
+}
 export declare function LineChart(props: LineChartProps): React.ReactElement;
 export interface BarChartProps extends LineChartProps { barWidth?: number }
 export declare function BarChart(props: BarChartProps): React.ReactElement;
@@ -103,6 +110,16 @@ export declare function Toaster(props: { toasts: (ToastProps & { id: string })[]
 export interface PanelProps { title?: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; flush?: boolean; children?: React.ReactNode }
 export declare function Panel(props: PanelProps): React.ReactElement;
 
+export interface ScrollAreaProps {
+  children?: React.ReactNode; axis?: 'y' | 'x' | 'both'; maxHeight?: number | string;
+  className?: string; style?: React.CSSProperties; as?: string;
+  viewportAs?: string; viewportClassName?: string; viewportStyle?: React.CSSProperties;
+  viewportProps?: Record<string, unknown>; viewportRef?: React.Ref<HTMLElement>;
+  onScroll?: (e: React.UIEvent<HTMLElement>) => void;
+}
+/** Contenedor con scroll y barra flotante tipo macOS. */
+export declare function ScrollArea(props: ScrollAreaProps): React.ReactElement;
+
 export interface AppShellProps { sidebar: React.ReactNode; title?: React.ReactNode; eyebrow?: React.ReactNode; actions?: React.ReactNode; height?: number; children?: React.ReactNode }
 export declare function AppShell(props: AppShellProps): React.ReactElement;
 
@@ -117,7 +134,7 @@ declare global {
       TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; Toggle: typeof Toggle; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet;
-      Toast: typeof Toast; Toaster: typeof Toaster; Panel: typeof Panel; AppShell: typeof AppShell;
+      Toast: typeof Toast; Toaster: typeof Toaster; Panel: typeof Panel; ScrollArea: typeof ScrollArea; AppShell: typeof AppShell;
       formatAmount: typeof formatAmount; formatCompact: typeof formatCompact; parseAmount: typeof parseAmount; icons: IconName[];
     };
   }

@@ -1,16 +1,19 @@
-<!-- @dsCard group="Estructura" height=296 -->
+<!-- @dsCard group="Estructura" height=330 -->
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <title>Panel</title>
 <style>
-.wrap { width: 560px; }
-.item { display: flex; align-items: center; gap: 12px; height: 48px; border-bottom: 1px solid var(--line); font-size: 15px; }
-.item:last-child { border-bottom: 0; }
+.wrap { width: 460px; }
+.item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 6px 0;
+  border-bottom: 1px solid var(--line); font-size: 15px; line-height: 20px; }
 .item .fa-icon { color: var(--icon); }
-.item .what { flex: 1; }
-.item .when { font-size: 13px; color: var(--ink-3); width: 120px; }
+.what { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n { flex-shrink: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); font-feature-settings: "tnum" 1; }
+.total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.total .fa-amount { color: var(--ink); font-weight: 600; font-size: 15px; line-height: 20px; }
 </style>
 </head>
 <body>
@@ -18,19 +21,20 @@
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var ITEMS = [
-  ['Heladera Samsung', 'cuota 4 de 12', 'en 3 días', 58320.5],
-  ['Pasajes a Bariloche', 'cuota 2 de 6', 'en 9 días', 71450],
-  ['Notebook', 'cuota 11 de 12', 'en 18 días', 94100]
+  ['Heladera Samsung', '4/12', 58320.5],
+  ['Pasajes a Bariloche', '2/6', 71450],
+  ['Notebook', '11/12', 94100]
 ];
 function Demo() {
+  var total = ITEMS.reduce(function (s, it) { return s + it[2]; }, 0);
   return h('div', { className: 'wrap' }, h(F.Panel, {
-    title: 'Cuotas que vienen', subtitle: 'Próximos 30 días',
+    title: 'Cuotas del próximo resumen', subtitle: 'Visa Galicia, cierra el 26/12',
     action: h(F.Button, { variant: 'ghost', size: 'sm', iconRight: 'alt-arrow-right' }, 'Ver todas')
   }, ITEMS.map(function (it) {
-    return h('div', { key: it[0], className: 'item' }, h(F.Icon, { name: 'calendar' }),
-      h('span', { className: 'what' }, it[0], h('span', { className: 'fa-demo__label', style: { marginLeft: 8 } }, it[1])),
-      h('span', { className: 'when' }, it[2]), h(F.Amount, { value: it[3], size: 'sm', tabular: true }));
-  })));
+    return h('div', { key: it[0], className: 'item' }, h(F.Icon, { name: 'card' }),
+      h('span', { className: 'what' }, h('span', { className: 'name' }, it[0]), h('span', { className: 'n' }, it[1])),
+      h(F.Amount, { value: it[2], size: 'sm', tabular: true }));
+  }), h('div', { className: 'total' }, 'Total en cuotas', h(F.Amount, { value: total, size: 'sm', tabular: true }))));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

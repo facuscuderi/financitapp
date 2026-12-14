@@ -1,4 +1,4 @@
-<!-- @dsCard group="Datos" height=352 -->
+<!-- @dsCard group="Datos" height=400 subtitle="Pasá el mouse: recorre los meses" -->
 <!doctype html>
 <html lang="es">
 <head>
@@ -6,6 +6,8 @@
 <title>LineChart</title>
 <style>
 .wrap { width: 100%; }
+.head { display: flex; align-items: baseline; gap: 10px; margin: -4px 0 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.head .fa-amount--md { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -13,10 +15,14 @@
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var V = [8.21, 8.35, 8.3, 8.72, 9.05, 9.0, 9.48, 9.9, 10.12, 10.4, 10.86, 11.32];
+var P = [6.1, 6.25, 6.4, 6.38, 6.7, 6.95, 7.1, 7.32, 7.4, 7.71, 7.95, 8.12];
 var DATA = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].map(function (m, i) { return { label: m, title: m + ' 2026', value: V[i] * 1e6 }; });
 function Demo() {
   return h('div', { className: 'wrap' }, h(F.Panel, { title: 'Patrimonio', subtitle: 'Cierre de cada mes, en pesos' },
-    h(F.LineChart, { data: DATA, height: 200, label: 'Patrimonio por mes' })));
+    h('div', { className: 'head' },
+      h(F.Amount, { value: 11320000, size: 'md', decimals: 0 }),
+      h(F.Amount, { value: 37.9, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'up', size: 'sm' }), 'en el año'),
+    h(F.LineChart, { data: DATA, compare: P.map(function (v) { return v * 1e6; }), seriesLabel: '2026', compareLabel: '2025', height: 220, label: 'Patrimonio por mes' })));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

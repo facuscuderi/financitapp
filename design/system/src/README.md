@@ -46,18 +46,24 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 - Botones, inputs y chips nunca en forma de pastilla. `radius-full` es solo para la pista de switches y badges numéricos.
 - Superficies anidadas con radios concéntricos (radio interior = exterior − padding).
 - Bordes antes que sombras: los paneles no tienen sombra. `shadow-sm` para lo que flota cerca (menús, tooltips, el ítem que arrastrás) y `shadow-lg` para modales, sheets y toasts.
+- Vidrio en un solo lugar: la perilla del toggle de tema (`glass-fill`, `glass-edge`, `shadow-glass`). En ningún otro componente.
+- Scroll: nada muestra la barra nativa. Las listas, tablas, el sidebar y el contenido usan `ScrollArea`, con una barra fina y flotante tipo macOS que aparece al scrollear.
 
 ## Movimiento
 
-- Duraciones: `dur-fast` 120 ms (hover, toggles, foco), `dur-base` 180 ms (menús, tooltips, tabs), `dur-slow` 280 ms (paneles, cambios de vista), `dur-ring` 90 ms por tramo del anillo.
-- Una sola curva, `ease-out`, sin rebote. Animá solo opacidad y posición; nunca `transition: all`.
+- Duraciones: `dur-fast` 120 ms (hover, toggles, foco), `dur-base` 180 ms (menús, tooltips, tabs), `dur-slow` 280 ms (paneles, cambios de vista), `dur-reveal` 560 ms (cambio de tema), `dur-ring` 90 ms por tramo del anillo.
+- Curvas sin rebote: `ease-out` para casi todo y `ease-press` para apretar y soltar. Animá opacidad y posición; nunca `transition: all`.
+- Press: los botones se hunden a 97 % en 60 ms y vuelven en `dur-base`. Nada rebota.
+- Tabs: la activa suma su ícono y el indicador se estira y desliza al ancho nuevo. Sidebar: el ícono activo pasa a relleno con un pop corto.
+- Cambio de tema: el tema nuevo se abre en círculo desde el toggle.
 - Lo que se arrastra (el toggle de tema, los ítems del sidebar) sigue al puntero sin transición y se acomoda al soltar.
 - Con `prefers-reduced-motion` todo pasa sin animación.
 
 ## Estados y foco
 
 - Hover: fondo `sunken` o borde un paso más oscuro. Nada se eleva.
-- Foco de teclado: anillo sólido `focus` de 2 px separado 2 px, en todos los controles.
+- Foco: solo con teclado. El anillo sólido `focus` de 2 px separado 2 px aparece cuando llegás con Tab o flechas, en todos los controles. Con mouse no se marca nada; en los campos el borde se oscurece a `ink-2` y listo.
+- Press: el fondo baja un paso (`press` o `accent-fill-press`) mientras se hunde.
 - Deshabilitado: 45 % de opacidad y cursor bloqueado; el texto deshabilitado va en `ink-disabled`.
 - Error: borde y mensaje en `down`, con el qué pasó y qué hacer.
 - Borrados: inmediatos con «Deshacer» en un `Toast`. Modal solo para lo irreversible.
@@ -65,6 +71,8 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 ## Íconos e ilustración
 
 - Solar en su versión *linear*, trazo 1,5, con `Icon` (vienen embebidos en el bundle; la lista está en `Financitapp.icons` y en `assets/Icons/`).
+- Lo activo de la navegación usa la versión *bold* (rellena) del mismo ícono: `Icon filled`. Solo en el sidebar y la perilla del tema.
+- Para cerrar y quitar, la cruz simple (`close`), sin círculo.
 - En reposo `icon`, activos `ink`, deshabilitados `ink-disabled`. Un ícono acompaña a una palabra; no va en un cuadrado arriba de un título.
 - Sin emojis, sin chispas, sin flechas al final de cada link.
 - Las ilustraciones son piezas reales del producto (una fila de gasto, una cuota 3 de 6) en trazo 1,5, con un solo acento cobalto. Se animan solo en vacíos, éxito, error, landing y login.
@@ -72,7 +80,8 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 ## Gráficos
 
 - Una idea por gráfico. Grilla horizontal de 1 px en `data-grid`, sin ejes cerrados.
-- Línea en `data-base`, barras en `data-muted`, y un solo dato en `data-highlight` (el último punto, el mes en curso).
+- Línea en `data-base` con curva monótona y un área que se desvanece; barras en `data-muted`; un solo dato en `data-highlight` (el último punto, el mes en curso).
+- La comparación con el período anterior va punteada en gris. Al pasar el mouse la línea se recorre y lo que viene después se apaga.
 - Distribuciones con `RingChart`: el anillo segmentado de la marca, en grises del más oscuro al más claro.
 - Tooltip con el dato completo; el eje en formato compacto.
 

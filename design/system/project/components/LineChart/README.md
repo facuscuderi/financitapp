@@ -1,9 +1,11 @@
 # LineChart
 
-Evolución en el tiempo: una línea en `data-base`, el último punto en cobalto y el dato completo al pasar el mouse.
+Evolución en el tiempo: curva suave en `data-base` con un área que se desvanece, el último punto en cobalto y, si querés, el período anterior punteado para comparar.
 
-**Qué le pasás:** `data` (`{ label, value, title? }`), `currency`, `height`, `highlight` (índice; por defecto el último), `zero` (el eje arranca en 0; por defecto se ajusta al rango de los datos), `label` (descripción accesible).
+**Qué le pasás:** `data` (`{ label, value, title? }`), `compare` (valores del período anterior, alineados con `data`), `seriesLabel` y `compareLabel` (leyenda), `currency`, `height`, `highlight` (índice; por defecto el último), `zero` (el eje arranca en 0; por defecto se ajusta al rango de los datos), `label` (descripción accesible).
 
-- Una idea por gráfico. Si hay dos series, son dos gráficos.
+- Al pasar el mouse la línea se recorre: lo que viene después del punto se apaga, aparece una guía y el tooltip muestra el importe, la variación contra el mes anterior y el valor de la comparación.
+- La curva es monótona: suave, pero no inventa picos entre meses.
 - El eje Y usa formato compacto (`$ 11,3 M`); el tooltip muestra el importe completo.
-- Sin área, sin ejes cerrados, sin leyenda para una sola serie.
+- La comparación va siempre punteada en gris 400. Más de dos series: son dos gráficos.
+- Quieto al cargar: no se dibuja ni cuenta.

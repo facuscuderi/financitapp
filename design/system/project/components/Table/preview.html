@@ -1,4 +1,4 @@
-<!-- @dsCard group="Datos" height=400 -->
+<!-- @dsCard group="Datos" height=400 subtitle="Encabezado fijo y scroll flotante" -->
 <!doctype html>
 <html lang="es">
 <head>
@@ -15,7 +15,11 @@ var ROWS = [
   { id: 3, fecha: '10/12', desc: 'Netflix', cat: 'Servicios', cuenta: 'Visa Galicia', importe: -8999 },
   { id: 4, fecha: '09/12', desc: 'Cena con Agos (mitad)', cat: 'Salidas', cuenta: 'Mercado Pago', importe: -17969.74 },
   { id: 5, fecha: '08/12', desc: 'Nafta', cat: 'Auto', cuenta: 'Efectivo', importe: -62400 },
-  { id: 6, fecha: '05/12', desc: 'Landing freelance', cat: 'Ingresos', cuenta: 'Mercado Pago', importe: 480000 }
+  { id: 6, fecha: '05/12', desc: 'Landing freelance', cat: 'Ingresos', cuenta: 'Mercado Pago', importe: 480000 },
+  { id: 7, fecha: '04/12', desc: 'Farmacia', cat: 'Salud', cuenta: 'Visa Galicia', importe: -15340 },
+  { id: 8, fecha: '03/12', desc: 'Expensas', cat: 'Casa', cuenta: 'Galicia', importe: -98700 },
+  { id: 9, fecha: '02/12', desc: 'Spotify', cat: 'Servicios', cuenta: 'Visa Galicia', importe: -3499 },
+  { id: 10, fecha: '01/12', desc: 'Verdulería', cat: 'Supermercado', cuenta: 'Efectivo', importe: -11200 }
 ];
 var COLS = [
   { key: 'fecha', label: 'Fecha', width: 72, muted: true, sortable: true },
@@ -26,7 +30,7 @@ var COLS = [
 ];
 function Demo() {
   var total = ROWS.reduce(function (s, r) { return s + r.importe; }, 0);
-  return h('div', { style: { width: '100%' } }, h(F.Table, { caption: 'Movimientos de diciembre', columns: COLS, rows: ROWS, footer: { desc: 'Saldo del período', importe: total } }));
+  return h('div', { style: { width: '100%' } }, h(F.Table, { caption: 'Movimientos de diciembre', columns: COLS, rows: ROWS, maxHeight: 340, footer: { desc: 'Saldo del período', importe: total } }));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

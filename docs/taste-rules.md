@@ -13,7 +13,7 @@ Fuentes: los 129 patrones de [antiwebslop.com/patrones-de-slop](https://antiwebs
 - Franja de color a un costado o barra gruesa arriba de una tarjeta.
 - Borde finito + sombra enorme.
 - Botones e inputs en forma de pastilla.
-- Glassmorphism (vidrio esmerilado).
+- Glassmorphism (vidrio esmerilado). Única excepción, pedida por Facu: la perilla del toggle de tema.
 - Todos los botones con estilo primario.
 - Gráficos de adorno sin datos reales.
 - Un spinner como único contenido mientras carga.

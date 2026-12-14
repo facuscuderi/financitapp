@@ -16,7 +16,7 @@
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var NAV = [
-  { id: 'inicio', label: 'Inicio', icon: 'home-2' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
   { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
   { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
   { id: 'tarjetas', label: 'Tarjetas', icon: 'card' },
@@ -27,6 +27,7 @@ var NAV = [
 ];
 
 var V = [8.21, 8.35, 8.3, 8.72, 9.05, 9.0, 9.48, 9.9, 10.12, 10.4, 10.86, 11.32];
+var P = [6.1, 6.25, 6.4, 6.38, 6.7, 6.95, 7.1, 7.32, 7.4, 7.71, 7.95, 8.12].map(function (v) { return v * 1e6; });
 var LINE = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].map(function (m, i) { return { label: m, title: m + ' 2026', value: V[i] * 1e6 }; });
 var RING = [{ label: 'Casa', value: 312000 }, { label: 'Supermercado', value: 184500 }, { label: 'Auto', value: 96000 }, { label: 'Salidas', value: 72300 }, { label: 'Otros', value: 89600 }];
 var ROWS = [
@@ -43,13 +44,13 @@ var COLS = [
 ];
 function Demo() {
   return h(F.AppShell, {
-    height: 800, eyebrow: 'Diciembre 2026', title: 'Resumen',
+    height: 800, eyebrow: 'Diciembre 2026', title: 'Dashboard',
     actions: h(React.Fragment, null,
       h(F.Tabs, { variant: 'segmented', 'aria-label': 'Período', items: [{ value: 'mes', label: 'Mes' }, { value: 'anio', label: 'Año' }] }),
       h(F.Button, { icon: 'download-minimalistic' }, 'Exportar'),
       h(F.Button, { variant: 'primary', icon: 'add-circle' }, 'Cargar gasto')),
     sidebar: h(F.Sidebar, {
-      items: NAV, defaultActive: 'inicio', onSearch: function () {},
+      items: NAV, defaultActive: 'dashboard', onSearch: function () {},
       footer: h(React.Fragment, null, h('span', { className: 'user' }, h(F.Icon, { name: 'user-circle', size: 20 }), 'Facu'), h(F.ThemeToggle, null))
     })
   },
@@ -58,7 +59,7 @@ function Demo() {
       h(F.Stat, { label: 'Gastado en diciembre', value: 842310.15, size: 'md', delta: 12.1, invertDelta: true, hint: 'vs. noviembre' }),
       h(F.Stat, { label: 'Agos te debe', value: 8984.87, size: 'md', hint: '3 movimientos sin saldar' })),
     h('div', { className: 'grid' },
-      h(F.Panel, { title: 'Patrimonio', subtitle: 'Cierre de cada mes' }, h(F.LineChart, { data: LINE, height: 200 })),
+      h(F.Panel, { title: 'Patrimonio', subtitle: 'Cierre de cada mes' }, h(F.LineChart, { data: LINE, compare: P, seriesLabel: '2026', compareLabel: '2025', height: 186 })),
       h(F.Panel, { title: 'En qué se fue diciembre' }, h(F.RingChart, { data: RING, size: 150, thickness: 18, legend: false, totalLabel: 'Gastado' }))),
     h(F.Panel, { title: 'Últimos movimientos', action: h(F.Button, { variant: 'ghost', size: 'sm', iconRight: 'alt-arrow-right' }, 'Ver todos') },
       h(F.Table, { columns: COLS, rows: ROWS })));

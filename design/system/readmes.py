@@ -59,6 +59,8 @@ Botón de acción; `primary` en cobalto se usa una sola vez por pantalla, para l
 - `danger` solo para lo que borra; pedí confirmación o ofrecé «Deshacer» en un `Toast`.
 - `ghost` para acciones de bajo peso dentro de paneles y para cerrar.
 - No pongas dos `primary` juntos ni un `primary` dentro de un `Toast`.
+- Al apretarlo se hunde a 97 % (92 % si es solo ícono) en 60 ms y el fondo baja un paso (`accent-fill-press` o `press`); al soltar vuelve en `dur-base` con `ease-press`, sin rebote.
+- Con mouse no queda anillo de foco; el anillo aparece solo si llegaste con Tab.
 """,
 "TextField": """
 # TextField
@@ -70,6 +72,7 @@ Campo de texto de una línea con label, ayuda y error.
 - El label va siempre visible arriba; el placeholder da un ejemplo real, no repite el label.
 - El error dice qué pasó y qué hacer: «Esa fecha no existe. Revisá el día.»
 - Para importes usá `AmountInput`, no este campo.
+- Al hacer clic el borde se oscurece a `ink-2` y nada más. El anillo cobalto aparece solo si llegaste con Tab.
 """,
 "AmountInput": """
 # AmountInput
@@ -107,13 +110,15 @@ Interruptor para preferencias que se aplican al instante, con label y ayuda opci
 "ThemeToggle": """
 # ThemeToggle
 
-Interruptor de tema claro/oscuro que se arrastra: la perilla sigue al dedo, cruza los íconos y al soltar se acomoda del lado más cercano.
+Interruptor de tema claro/oscuro con perilla de vidrio: se estira al apretarla, sigue al dedo, el sol gira y se apaga mientras entra la luna, y el tema nuevo se abre en círculo desde el toggle.
 
 **Qué le pasás:** nada para el uso común (lee y escribe `data-theme` en `<html>`). Opcionales: `theme` y `onChange(tema)` para controlarlo, `applyToDocument={false}` si el tema lo maneja otra capa.
 
 - Un toque sin arrastrar también cambia; Enter y espacio desde el teclado.
 - Vive en el pie del sidebar. No lo dupliques en configuración.
-- El snap usa `dur-base` y `ease-out`; durante el arrastre no hay transición.
+- La perilla es la única pieza de vidrio de la app (`glass-fill`, `glass-edge`, `shadow-glass`). No lo uses en otro lado.
+- El cambio de tema usa View Transitions: círculo de `dur-reveal` con `ease-out`. Sin soporte o con movimiento reducido, el tema cambia directo.
+- Mientras la apretás la perilla pasa de 28 a 36 px; durante el arrastre no hay transición de posición.
 """,
 "Chip": """
 # Chip
@@ -124,16 +129,18 @@ Filtro que se prende y apaga, o etiqueta aplicada que se puede quitar.
 
 - Prendido se invierte (`ink` de fondo): se lee de lejos sin usar color.
 - En una fila de filtros, el primero es «Todos».
-- Las etiquetas quitables muestran el filtro aplicado; el botón de la cruz dice «Quitar …».
+- Las etiquetas quitables muestran el filtro aplicado; el botón de la cruz dice «Quitar …». La cruz es la simple (`close`), sin círculo.
 """,
 "Tabs": """
 # Tabs
 
-Pestañas para cambiar de vista dentro de una pantalla, con un indicador que se desliza.
+Pestañas para cambiar de vista dentro de una pantalla. La activa suma su ícono a la izquierda y pasa a negrita; el indicador se desliza y se estira al ancho nuevo.
 
 **Qué le pasás:** `items` (`{ value, label, count?, icon? }`), `value` o `defaultValue`, `onChange`, `variant` (`line` para secciones, `segmented` para períodos o modos), `aria-label`.
 
 - `line` debajo del título de la pantalla; `segmented` en la barra de acciones o arriba de un gráfico.
+- El ícono se muestra solo en la activa: entra con opacidad y escala mientras el texto se corre. Si un ítem no tiene ícono, cambia solo el texto.
+- El ancho del texto se reserva en negrita, así las demás pestañas no saltan.
 - El conteo es un dato, no un aviso: no lo pintes.
 - Las flechas izquierda y derecha mueven entre pestañas.
 """,
@@ -146,7 +153,9 @@ Navegación principal de escritorio: logo, buscador, secciones reordenables arra
 
 - Arrastrá un ítem para moverlo; los demás le hacen lugar. Con teclado: Alt y flechas.
 - Guardá el orden que devuelve `onReorder` en las preferencias del usuario.
-- El ítem activo es una hoja blanca con borde, igual que el contenedor de contenido.
+- El ítem activo es una hoja blanca con borde, igual que el contenedor de contenido, y su ícono pasa a la versión rellena (Solar bold) con un pequeño pop.
+- El primer ítem es «Dashboard», el centro de todo.
+- Si las secciones no entran, la lista scrollea con `ScrollArea` y el pie queda fijo.
 - `badge` solo para cosas pendientes de verdad (dos gastos compartidos sin saldar).
 """,
 "CommandMenu": """
@@ -170,17 +179,20 @@ Tabla de movimientos y listados con importes tabulares alineados a la derecha, o
 - Las columnas `amount` usan `Amount` tabular; con `tone: 'auto'` y `sign: 'always'` el signo y el color dicen si entra o sale.
 - Las columnas de contexto (fecha, categoría, cuenta) van `muted`.
 - Sin cebra ni bordes verticales: solo divisores de 1 px en `line`.
+- Con `maxHeight` el encabezado queda fijo y el cuerpo scrollea con la barra flotante de `ScrollArea`. Si es más ancha que su lugar, scrollea de costado igual.
 """,
 "LineChart": """
 # LineChart
 
-Evolución en el tiempo: una línea en `data-base`, el último punto en cobalto y el dato completo al pasar el mouse.
+Evolución en el tiempo: curva suave en `data-base` con un área que se desvanece, el último punto en cobalto y, si querés, el período anterior punteado para comparar.
 
-**Qué le pasás:** `data` (`{ label, value, title? }`), `currency`, `height`, `highlight` (índice; por defecto el último), `zero` (el eje arranca en 0; por defecto se ajusta al rango de los datos), `label` (descripción accesible).
+**Qué le pasás:** `data` (`{ label, value, title? }`), `compare` (valores del período anterior, alineados con `data`), `seriesLabel` y `compareLabel` (leyenda), `currency`, `height`, `highlight` (índice; por defecto el último), `zero` (el eje arranca en 0; por defecto se ajusta al rango de los datos), `label` (descripción accesible).
 
-- Una idea por gráfico. Si hay dos series, son dos gráficos.
+- Al pasar el mouse la línea se recorre: lo que viene después del punto se apaga, aparece una guía y el tooltip muestra el importe, la variación contra el mes anterior y el valor de la comparación.
+- La curva es monótona: suave, pero no inventa picos entre meses.
 - El eje Y usa formato compacto (`$ 11,3 M`); el tooltip muestra el importe completo.
-- Sin área, sin ejes cerrados, sin leyenda para una sola serie.
+- La comparación va siempre punteada en gris 400. Más de dos series: son dos gráficos.
+- Quieto al cargar: no se dibuja ni cuenta.
 """,
 "BarChart": """
 # BarChart
@@ -210,7 +222,7 @@ Diálogo centrado para una tarea corta que interrumpe: dividir un gasto, confirm
 
 **Qué le pasás:** `open`, `onClose`, `title`, `description`, `footer` (botones), `size` (`sm`, `md`, `lg`), `autoFocus`, `contained`.
 
-- Se cierra con Esc, con la cruz o tocando el velo.
+- Se cierra con Esc, con la cruz simple (`close`) o tocando el velo.
 - El pie lleva la acción principal a la derecha y «Cancelar» en `ghost` a su izquierda.
 - Para ver o editar el detalle de algo, usá `Sheet`.
 """,
@@ -244,6 +256,8 @@ Bloque de contenido dentro de una pantalla: título, bajada, una acción liviana
 
 - Borde de 1 px en `line`, radio `radius-lg`, padding `space-5`. Sin sombra.
 - Los paneles se separan con `space-6`.
+- Las filas de listas van en 15/20, no en el 15/23 de los párrafos. Los nombres largos se cortan con puntos suspensivos en vez de partirse en dos líneas.
+- Las cuotas se escriben `4/12`, sin la palabra «cuota». No muestres «en 3 días»: las cuotas se pagan juntas en el resumen de la tarjeta, así que se agrupan por resumen y cierran con el total.
 """,
 "AppShell": """
 # AppShell
@@ -255,5 +269,17 @@ La estructura de escritorio: el sidebar sobre el fondo y el contenido en una hoj
 - El fondo es `bg`; la hoja es `surface` con borde `line` y 8 px de margen.
 - El encabezado queda fijo al hacer scroll dentro de la hoja.
 - Contenido en columna con `space-6` entre bloques y `space-10` de padding horizontal.
+""",
+"ScrollArea": """
+# ScrollArea
+
+Contenedor con scroll y barra flotante tipo macOS: fina, sin pista, aparece al scrollear y se esconde sola.
+
+**Qué le pasás:** `children`, `axis` (`y` por defecto, `x` o `both`), `maxHeight`, `className` y `style` del contenedor, `viewportClassName`, `viewportAs` (por ejemplo `ul`), `viewportProps` y `viewportRef` para lo que scrollea, `as` para la etiqueta de afuera, `onScroll`.
+
+- La barra nativa no se ve. La flotante mide 6 px, pasa a 8 px y se oscurece cuando la tocás; se puede agarrar y tocar la pista para saltar.
+- Aparece al scrollear y se va 900 ms después. Colores `scroll-thumb` y `scroll-thumb-hover`.
+- Ya la usan `Table`, `Sidebar`, `Select`, `CommandMenu`, `Modal`, `Sheet` y el contenido de `AppShell`. Usala para cualquier otra lista que scrollee.
+- Lo que quede con scroll nativo afuera de esto usa la barra fina del sistema con los mismos colores.
 """,
 }

@@ -12,6 +12,7 @@ SCR = os.path.dirname(HERE)
 PROJ = os.path.join(HERE, "project")
 QA = os.path.join(HERE, "qa")
 ICON_DIR = os.path.join(SCR, "brandgen", "icons")
+ICON_BOLD_DIR = os.path.join(SCR, "brandgen", "icons-bold")
 FONT_DIR = os.path.join(SCR, "dl_fonts")
 
 
@@ -76,6 +77,8 @@ tk("icon", "{gray-500}", "{gray-500}", "Íconos en reposo (3:1 o más sobre toda
 tk("accent", "{cobalt-500}", "#6A87FF", "Texto y marcas cobalto: selección, link, check, borde en foco. 4,9:1 o más sobre bg, surface y sunken. En oscuro se aclaró de #5B7BFF a #6A87FF.")
 tk("accent-fill", "{cobalt-500}", "#3D5EF5", "Fondo del botón principal y del switch encendido. Una acción principal por pantalla.")
 tk("accent-fill-hover", "{cobalt-600}", "{cobalt-500}", "Hover del botón principal.")
+tk("accent-fill-press", "{cobalt-700}", "{cobalt-600}", "Botón principal mientras se aprieta.")
+tk("press", "{gray-200}", "{gray-200}", "Fondo de botones secundarios y ghost mientras se aprietan.")
 tk("on-accent", "#FFFFFF", "#FFFFFF", "Texto sobre accent-fill (5,1:1 en oscuro, 6,8:1 en claro).")
 tk("accent-soft", "{cobalt-50}", "#1E2547", "Fondo de selección suave; accent encima llega a 4,5:1.")
 tk("accent-inverse", "{cobalt-300}", "{cobalt-500}", "Acción dentro de un toast, que usa los colores invertidos (ink de fondo).")
@@ -89,6 +92,10 @@ tk("data-highlight", "{accent}", "{accent}", "El dato destacado: el último punt
 tk("data-muted", "{gray-300}", "{gray-300}", "Barras y series que no son el foco.")
 tk("data-grid", "{gray-100}", "{gray-200}", "Grilla horizontal de 1 px. Sin ejes cerrados.")
 tk("knob", "#FFFFFF", "{gray-900}", "Perilla del switch.")
+tk("glass-fill", "rgba(255, 255, 255, 0.58)", "rgba(255, 255, 255, 0.10)", "Perilla del toggle de tema: vidrio. Única pieza de vidrio de la app.")
+tk("glass-edge", "rgba(255, 255, 255, 0.90)", "rgba(255, 255, 255, 0.22)", "Borde y brillo superior de la perilla de vidrio.")
+tk("scroll-thumb", "rgba(28, 27, 24, 0.32)", "rgba(242, 240, 235, 0.30)", "Barra de scroll flotante en reposo.")
+tk("scroll-thumb-hover", "rgba(28, 27, 24, 0.50)", "rgba(242, 240, 235, 0.50)", "Barra de scroll cuando la agarrás o pasás por encima.")
 tk("scrim", "rgba(28, 27, 24, 0.32)", "rgba(0, 0, 0, 0.56)", "Velo detrás de modales, sheets y el buscador.")
 
 fonts = [
@@ -141,6 +148,7 @@ tokens = {
     "shadow": {"tokens": [
         {"name": "shadow-sm", "value": {"light": "0 1px 2px rgba(28, 27, 24, 0.06), 0 4px 12px rgba(28, 27, 24, 0.06)", "dark": "0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.32)"}, "usage": "Menús, tooltips, knob del tema, ítem que se arrastra."},
         {"name": "shadow-lg", "value": {"light": "0 2px 6px rgba(28, 27, 24, 0.06), 0 16px 40px rgba(28, 27, 24, 0.12)", "dark": "0 2px 6px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.48)"}, "usage": "Modales, sheets, buscador, toasts."},
+        {"name": "shadow-glass", "value": {"light": "inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(28, 27, 24, 0.06), 0 1px 2px rgba(28, 27, 24, 0.10), 0 3px 10px rgba(28, 27, 24, 0.10)", "dark": "inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.4)"}, "usage": "Perilla de vidrio del toggle de tema: brillo arriba, sombra corta abajo."},
     ]},
     "size": {"tokens": [
         {"name": "control-sm", "value": "28px", "usage": "Alto de botones chicos y chips."},
@@ -152,10 +160,12 @@ tokens = {
         {"name": "dur-fast", "value": "120ms", "usage": "Hover, toggles, foco."},
         {"name": "dur-base", "value": "180ms", "usage": "Menús, tooltips, indicador de tabs, snap del toggle de tema."},
         {"name": "dur-slow", "value": "280ms", "usage": "Modales, sheets, cambios de vista."},
+        {"name": "dur-reveal", "value": "560ms", "usage": "Cambio de tema: el tema nuevo se abre en círculo desde el toggle."},
         {"name": "dur-ring", "value": "90ms", "usage": "Cada tramo del anillo en la animación del logo."},
     ]},
     "easing": {"tokens": [
-        {"name": "ease-out", "value": "cubic-bezier(0.2, 0, 0, 1)", "usage": "La única curva: salida rápida, llegada suave, sin rebote. Animá solo opacidad y posición."},
+        {"name": "ease-out", "value": "cubic-bezier(0.2, 0, 0, 1)", "usage": "La curva de casi todo: salida rápida, llegada suave, sin rebote. Animá opacidad y posición."},
+        {"name": "ease-press", "value": "cubic-bezier(0.3, 0, 0.2, 1)", "usage": "Apretar y soltar botones y la perilla del tema: firme al hundirse, suave al volver. Sin rebote."},
     ]},
 }
 write("tokens.json", json.dumps(tokens, ensure_ascii=False, indent=1) + "\n")
@@ -196,10 +206,13 @@ for fn in sorted(os.listdir(ICON_DIR)):
     s = open(os.path.join(ICON_DIR, fn), encoding="utf-8").read()
     inner = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
     icons[fn[:-4]] = inner
+for fn in sorted(os.listdir(ICON_BOLD_DIR)):
+    s = open(os.path.join(ICON_BOLD_DIR, fn), encoding="utf-8").read()
+    icons[fn[:-4] + "-bold"] = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
 
 COMPONENTS = ["Logo", "Icon", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "Toggle", "ThemeToggle",
               "Chip", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
-              "Modal", "Sheet", "Toast", "Panel", "AppShell"]
+              "Modal", "Sheet", "Toast", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()
 src = src.replace("/*ICONS*/{}", json.dumps(icons, ensure_ascii=False))
 header = "/* @ds-bundle: " + json.dumps({"format": 4, "namespace": "Financitapp", "components": [{"name": c} for c in COMPONENTS]}) + " */\n"
@@ -269,6 +282,10 @@ for fn in sorted(os.listdir(ICON_DIR)):
     s = open(os.path.join(ICON_DIR, fn), encoding="utf-8").read().replace('width="1em" height="1em"', 'width="24" height="24"')
     s = s.replace('stroke="currentColor"', 'stroke="#57534C"')
     write(os.path.join("Icons", fn), s.strip() + "\n", ASSETS)
+for fn in sorted(os.listdir(ICON_BOLD_DIR)):
+    s = open(os.path.join(ICON_BOLD_DIR, fn), encoding="utf-8").read().replace('width="1em" height="1em"', 'width="24" height="24"')
+    s = s.replace('fill="currentColor"', 'fill="#57534C"')
+    write(os.path.join("Icons", fn[:-4] + "-bold.svg"), s.strip() + "\n", ASSETS)
 write("assets/Logos/README.md", open(os.path.join(HERE, "src", "logos.md"), encoding="utf-8").read())
 write("assets/Icons/README.md", open(os.path.join(HERE, "src", "icons.md"), encoding="utf-8").read())
 

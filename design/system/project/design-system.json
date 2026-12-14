@@ -67,33 +67,47 @@
     "alt-arrow-down.svg",
     "alt-arrow-right.svg",
     "bell.svg",
+    "bill-list-bold.svg",
     "bill-list.svg",
+    "calendar-bold.svg",
     "calendar.svg",
+    "card-bold.svg",
     "card.svg",
+    "chart-2-bold.svg",
     "chart-2.svg",
     "check-circle.svg",
     "close-circle.svg",
+    "close.svg",
     "copy.svg",
     "document-text.svg",
     "download-minimalistic.svg",
     "filter.svg",
+    "graph-up-bold.svg",
     "graph-up.svg",
     "hamburger-menu.svg",
+    "home-2-bold.svg",
     "home-2.svg",
     "magnifer.svg",
     "menu-dots.svg",
+    "moon-bold.svg",
     "moon.svg",
+    "pie-chart-2-bold.svg",
     "pie-chart-2.svg",
     "refresh.svg",
     "settings.svg",
     "share.svg",
     "sort-vertical.svg",
+    "sun-2-bold.svg",
     "sun-2.svg",
     "trash-bin-minimalistic.svg",
     "undo-left.svg",
     "user-circle.svg",
+    "users-group-rounded-bold.svg",
     "users-group-rounded.svg",
-    "wallet-2.svg"
+    "wallet-2-bold.svg",
+    "wallet-2.svg",
+    "widget-5-bold.svg",
+    "widget-5.svg"
    ],
    "files": {
     "add-circle.svg": {
@@ -281,6 +295,90 @@
      "blob": "341f428dd8e418d584cd3cccea618679",
      "size": 933,
      "type": "image/svg+xml"
+    },
+    "bill-list-bold.svg": {
+     "name": "bill-list-bold.svg",
+     "blob": "4e517c3ab4a598265ecc18e45846563b",
+     "size": 1830,
+     "type": "image/svg+xml"
+    },
+    "calendar-bold.svg": {
+     "name": "calendar-bold.svg",
+     "blob": "594c7aec8585c70990cf3b1e90e5b258",
+     "size": 1899,
+     "type": "image/svg+xml"
+    },
+    "card-bold.svg": {
+     "name": "card-bold.svg",
+     "blob": "21b62181b4c68a3cb6994fb689315659",
+     "size": 940,
+     "type": "image/svg+xml"
+    },
+    "chart-2-bold.svg": {
+     "name": "chart-2-bold.svg",
+     "blob": "8546bf9d1edecaf20d0de5d62709f5d8",
+     "size": 1198,
+     "type": "image/svg+xml"
+    },
+    "close.svg": {
+     "name": "close.svg",
+     "blob": "284b2de610368569319fa01cff423438",
+     "size": 234,
+     "type": "image/svg+xml"
+    },
+    "graph-up-bold.svg": {
+     "name": "graph-up-bold.svg",
+     "blob": "c0c2a1adf167d1d79063b03b30a7ad06",
+     "size": 1025,
+     "type": "image/svg+xml"
+    },
+    "home-2-bold.svg": {
+     "name": "home-2-bold.svg",
+     "blob": "86263d12ec0ccea13bb03a8cbba2b9e5",
+     "size": 759,
+     "type": "image/svg+xml"
+    },
+    "moon-bold.svg": {
+     "name": "moon-bold.svg",
+     "blob": "3a89bc77beb1a69128caef6381552f4c",
+     "size": 387,
+     "type": "image/svg+xml"
+    },
+    "pie-chart-2-bold.svg": {
+     "name": "pie-chart-2-bold.svg",
+     "blob": "e61815d406c6b35969699f34f6e3499f",
+     "size": 1071,
+     "type": "image/svg+xml"
+    },
+    "sun-2-bold.svg": {
+     "name": "sun-2-bold.svg",
+     "blob": "ae5b7d8906fde991a64a71aea2a67248",
+     "size": 1896,
+     "type": "image/svg+xml"
+    },
+    "users-group-rounded-bold.svg": {
+     "name": "users-group-rounded-bold.svg",
+     "blob": "99acba70f464e40a724d7b9d9fe720b4",
+     "size": 954,
+     "type": "image/svg+xml"
+    },
+    "wallet-2-bold.svg": {
+     "name": "wallet-2-bold.svg",
+     "blob": "daf20d269a4be34c6c66154ce5a86145",
+     "size": 1854,
+     "type": "image/svg+xml"
+    },
+    "widget-5-bold.svg": {
+     "name": "widget-5-bold.svg",
+     "blob": "a493a8714eaf9885e9fade668c4b1780",
+     "size": 1938,
+     "type": "image/svg+xml"
+    },
+    "widget-5.svg": {
+     "name": "widget-5.svg",
+     "blob": "762a88359b82b2a90864d6d6cdae4efb",
+     "size": 1858,
+     "type": "image/svg+xml"
     }
    }
   }
@@ -292,8 +390,8 @@
  },
  "lastChange": {
   "by": "Facu",
-  "at": "2026-12-14T12:15:25.000Z",
+  "at": "2026-12-14T12:46:28.000Z",
   "via": "Claude Code",
-  "note": "Primera versión del design system: tokens, 23 componentes, logos e íconos."
+  "note": "Ronda 2: press y foco solo con teclado, toggle de tema con vidrio y revelado, tabs con ícono, Dashboard, ScrollArea, line chart nuevo, X simple y panel de cuotas."
  }
 }

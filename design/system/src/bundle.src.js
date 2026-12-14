@@ -18,6 +18,21 @@
     return o;
   }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+  // ---------- foco solo con teclado ----------
+  // El anillo de foco aparece cuando navegás con teclado (Tab, flechas) y se va al tocar con el mouse.
+  if (typeof document !== 'undefined' && !window.__faModality) {
+    window.__faModality = true;
+    var NAV_KEYS = { Tab: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, PageUp: 1, PageDown: 1 };
+    document.addEventListener('keydown', function (e) {
+      if (!NAV_KEYS[e.key]) return;
+      var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      if (e.key !== 'Tab' && typing) return;
+      document.documentElement.setAttribute('data-fa-kbd', '');
+    }, true);
+    document.addEventListener('pointerdown', function () { document.documentElement.removeAttribute('data-fa-kbd'); }, true);
+  }
 
   // ---------- numbers (formato argentino) ----------
   var MINUS = '−', NB = ' ';
@@ -55,10 +70,11 @@
   // ---------- Icon ----------
   function Icon(p) {
     var size = p.size || 20;
+    var key = p.filled && ICONS[p.name + '-bold'] ? p.name + '-bold' : p.name;
     return h('svg', {
       className: cx('fa-icon', p.className), width: size, height: size, viewBox: '0 0 24 24',
       'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label,
-      style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[p.name] || '' }
+      style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[key] || '' }
     });
   }
 
@@ -265,7 +281,7 @@
           sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
           h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
-        open && h('ul', { id: id + '-list', role: 'listbox', className: 'fa-pop fa-select__list' },
+        open && h(ScrollArea, { className: 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } },
           opts.map(function (o, i) {
             return h('li', {
               key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
@@ -295,52 +311,90 @@
       sw);
   }
 
-  // ---------- ThemeToggle (arrastrable) ----------
+  // ---------- ThemeToggle (arrastrable, perilla de vidrio) ----------
   function docTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  // El tema nuevo se abre en círculo desde el toggle (View Transitions). Sin soporte o con movimiento reducido, cambia directo.
+  function setDocTheme(next, from) {
+    var root = document.documentElement;
+    if (!from || !document.startViewTransition || reduced()) { root.setAttribute('data-theme', next); return; }
+    var r = from.getBoundingClientRect(), cx0 = r.left + r.width / 2, cy0 = r.top + r.height / 2;
+    var rad = Math.hypot(Math.max(cx0, window.innerWidth - cx0), Math.max(cy0, window.innerHeight - cy0));
+    root.classList.add('fa-vt');
+    var vt = document.startViewTransition(function () { root.setAttribute('data-theme', next); });
+    vt.ready.then(function () {
+      root.animate({ clipPath: ['circle(0px at ' + cx0 + 'px ' + cy0 + 'px)', 'circle(' + rad + 'px at ' + cx0 + 'px ' + cy0 + 'px)'] },
+        { duration: 560, easing: 'cubic-bezier(0.2, 0, 0, 1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(function () {});
+    vt.finished.then(function () { root.classList.remove('fa-vt'); }, function () { root.classList.remove('fa-vt'); });
+  }
+  var TT_INNER = 62, TT_KNOB = 28, TT_PRESS = 36;
   function ThemeToggle(p) {
     var stt = useState(function () { return p.defaultTheme || docTheme(); }), inner = stt[0], setInner = stt[1];
     var cur = p.theme || inner;
-    var MAX = 64 - 28 - 4;
     var sd = useState(null), drag = sd[0], setDrag = sd[1];
+    var self = useRef(null);
     function apply(next) {
       setInner(next);
-      if (p.applyToDocument !== false) document.documentElement.setAttribute('data-theme', next);
+      if (p.applyToDocument !== false) setDocTheme(next, self.current);
       if (p.onChange) p.onChange(next);
     }
-    var base = cur === 'dark' ? MAX : 0;
-    var x = drag ? Math.max(0, Math.min(MAX, base + drag.dx)) : base;
-    var t = x / MAX;
+    var pressed = !!drag;
+    var kw = pressed ? TT_PRESS : TT_KNOB;
+    var max = TT_INNER - 2 - kw;
+    var t = cur === 'dark' ? 1 : 0;
+    if (drag && drag.moved) t = Math.max(0, Math.min(1, t + drag.dx / (TT_INNER - 2 - TT_PRESS)));
+    var x = t * max;
     function down(e) { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ x0: e.clientX, dx: 0, moved: false }); }
     function move(e) { if (!drag) return; var dx = e.clientX - drag.x0; setDrag({ x0: drag.x0, dx: dx, moved: drag.moved || Math.abs(dx) > 3 }); }
     function up() {
       if (!drag) return;
-      var next = drag.moved ? (x > MAX / 2 ? 'dark' : 'light') : (cur === 'dark' ? 'light' : 'dark');
+      var next = drag.moved ? (t > 0.5 ? 'dark' : 'light') : (cur === 'dark' ? 'light' : 'dark');
       setDrag(null);
       if (next !== cur) apply(next);
     }
     return h('button', {
-      type: 'button', role: 'switch', 'aria-checked': cur === 'dark', 'aria-label': p['aria-label'] || 'Tema oscuro',
-      className: cx('fa-theme', drag && drag.moved && 'is-dragging', p.className),
+      ref: self, type: 'button', role: 'switch', 'aria-checked': cur === 'dark', 'aria-label': p['aria-label'] || 'Tema oscuro',
+      className: cx('fa-theme', pressed && 'is-pressed', drag && drag.moved && 'is-dragging', cur === 'dark' && 'is-dark', p.className),
+      style: { '--t': t },
       onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: function () { setDrag(null); },
       onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(cur === 'dark' ? 'light' : 'dark'); } }
     },
       h(Icon, { name: 'sun-2', size: 16, className: 'fa-theme__end fa-theme__sun' }),
       h(Icon, { name: 'moon', size: 16, className: 'fa-theme__end fa-theme__moon' }),
-      h('span', { className: 'fa-theme__knob', style: { transform: 'translateX(' + x + 'px)' } },
-        h(Icon, { name: 'sun-2', size: 16, style: { opacity: 1 - t } }),
-        h(Icon, { name: 'moon', size: 16, style: { opacity: t } })));
+      h('span', { className: 'fa-theme__knob', style: { width: kw + 'px', transform: 'translateX(' + x + 'px)' } },
+        h(Icon, { name: 'sun-2', filled: true, size: 16, className: 'fa-theme__glyph fa-theme__glyph--sun' }),
+        h(Icon, { name: 'moon', filled: true, size: 16, className: 'fa-theme__glyph fa-theme__glyph--moon' })));
   }
 
   // ---------- Tabs ----------
+  // La tab activa suma su ícono a la izquierda y el indicador se desliza al ancho nuevo.
   function Tabs(p) {
     var items = p.items || [];
     var sv = useState(p.defaultValue != null ? p.defaultValue : (items[0] && items[0].value)), inner = sv[0], setInner = sv[1];
     var value = p.value !== undefined ? p.value : inner;
-    var refs = useRef({});
-    var si = useState(null), ind = si[0], setInd = si[1];
-    function measure() { var el = refs.current[value]; if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth }); }
-    useLayoutEffect(measure, [value, items.length]);
-    useEffect(function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); }, []);
+    var refs = useRef({}), indRef = useRef(null), pos = useRef(null), raf = useRef(0);
+    function target() { var el = refs.current[value]; return el ? { x: el.offsetLeft, w: el.offsetWidth } : null; }
+    function paint(s) { var n = indRef.current; if (!n || !s) return; n.style.width = s.w + 'px'; n.style.transform = 'translateX(' + s.x + 'px)'; }
+    function follow(animate) {
+      cancelAnimationFrame(raf.current);
+      var from = pos.current, t0 = performance.now(), D = 300;
+      function step(now) {
+        var to = target();
+        if (!to) return;
+        var k = !animate || !from || reduced() ? 1 : Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        var s = from && k < 1 ? { x: from.x + (to.x - from.x) * e, w: from.w + (to.w - from.w) * e } : to;
+        pos.current = s; paint(s);
+        if (now - t0 < D) raf.current = requestAnimationFrame(step);
+      }
+      step(t0);
+    }
+    useLayoutEffect(function () { follow(true); return function () { cancelAnimationFrame(raf.current); }; }, [value, items.length]);
+    useEffect(function () {
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { follow(false); });
+      function f() { follow(false); }
+      window.addEventListener('resize', f);
+      return function () { window.removeEventListener('resize', f); };
+    }, []);
     function choose(v) { setInner(v); if (p.onChange) p.onChange(v); }
     function onKey(e, i) {
       var n = items.length, j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : -1;
@@ -348,14 +402,15 @@
       e.preventDefault(); choose(items[j].value); refs.current[items[j].value].focus();
     }
     return h('div', { role: 'tablist', 'aria-label': p['aria-label'], className: cx('fa-tabs', 'fa-tabs--' + (p.variant || 'line'), p.className) },
-      ind && h('span', { className: 'fa-tabs__ind', 'aria-hidden': true, style: { width: ind.w + 'px', transform: 'translateX(' + ind.x + 'px)' } }),
+      h('span', { className: 'fa-tabs__ind', 'aria-hidden': true, ref: indRef }),
       items.map(function (it, i) {
         var on = it.value === value;
         return h('button', {
           key: it.value, ref: function (el) { refs.current[it.value] = el; }, type: 'button', role: 'tab',
-          'aria-selected': on, tabIndex: on ? 0 : -1, className: cx('fa-tab', on && 'is-on'),
+          'aria-selected': on, tabIndex: on ? 0 : -1, className: cx('fa-tab', on && 'is-on', it.icon && 'has-icon'),
           onClick: function () { choose(it.value); }, onKeyDown: function (e) { onKey(e, i); }
-        }, it.icon && h(Icon, { name: it.icon, size: 16 }), it.label,
+        }, it.icon && h('span', { className: 'fa-tab__icon', 'aria-hidden': true }, h(Icon, { name: it.icon, size: 16 })),
+          h('span', { className: 'fa-tab__label', 'data-label': it.label }, it.label),
           it.count != null && h('span', { className: 'fa-tab__count' }, it.count));
       }));
   }
@@ -371,7 +426,84 @@
       }, p.icon && h(Icon, { name: p.icon, size: 16 }), p.label,
         p.count != null && h('span', { className: 'fa-chip__count' }, p.count)),
       p.onRemove && h('button', { type: 'button', className: 'fa-chip__x', 'aria-label': 'Quitar ' + p.label, onClick: p.onRemove },
-        h(Icon, { name: 'close-circle', size: 16 })));
+        h(Icon, { name: 'close', size: 14 })));
+  }
+
+  // ---------- ScrollArea (barra flotante tipo macOS) ----------
+  // Esconde la barra nativa y dibuja una fina encima del contenido: aparece al scrollear, se agranda al pasar por encima
+  // y se va sola. Se puede agarrar y tocar la pista para saltar.
+  function setRef(r, el) { if (typeof r === 'function') r(el); else if (r) r.current = el; }
+  function ScrollArea(p) {
+    var axis = p.axis || 'y';
+    var root = useRef(null), vp = useRef(null), ty = useRef(null), tx = useRef(null), timer = useRef(0), drag = useRef(null), ro = useRef(null);
+    function bar(c, sz, pos, thumb, dir) {
+      if (!thumb) return;
+      var track = c - 8;
+      if (sz <= c + 1 || track <= 0) { thumb.parentNode.style.display = 'none'; return; }
+      thumb.parentNode.style.display = '';
+      var size = Math.max(28, track * c / sz), off = (pos / (sz - c)) * (track - size);
+      thumb.style[dir === 'Y' ? 'height' : 'width'] = size + 'px';
+      thumb.style.transform = 'translate' + dir + '(' + off + 'px)';
+    }
+    function measure() {
+      var el = vp.current;
+      if (!el) return;
+      if (axis !== 'x') bar(el.clientHeight, el.scrollHeight, el.scrollTop, ty.current, 'Y');
+      if (axis !== 'y') bar(el.clientWidth, el.scrollWidth, el.scrollLeft, tx.current, 'X');
+    }
+    function wake() {
+      var r = root.current;
+      if (!r) return;
+      r.classList.add('is-scrolling');
+      clearTimeout(timer.current);
+      timer.current = setTimeout(function () { r.classList.remove('is-scrolling'); }, 900);
+    }
+    useLayoutEffect(function () {
+      measure();
+      if (!window.ResizeObserver || !vp.current) return;
+      if (!ro.current) { ro.current = new ResizeObserver(function () { measure(); }); ro.current.observe(vp.current); }
+      Array.prototype.forEach.call(vp.current.children, function (c) { ro.current.observe(c); });
+    });
+    useEffect(function () { return function () { if (ro.current) ro.current.disconnect(); clearTimeout(timer.current); }; }, []);
+    function down(e, dir) {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      var el = vp.current, hz = dir === 'x', thumb = (hz ? tx : ty).current;
+      var c = hz ? el.clientWidth : el.clientHeight, sz = hz ? el.scrollWidth : el.scrollHeight;
+      var size = hz ? thumb.offsetWidth : thumb.offsetHeight, track = c - 8;
+      if (e.target !== thumb) {
+        var rect = e.currentTarget.getBoundingClientRect(), at = (hz ? e.clientX - rect.left : e.clientY - rect.top) - size / 2;
+        var to = Math.max(0, Math.min(1, at / Math.max(1, track - size))) * (sz - c);
+        if (hz) el.scrollLeft = to; else el.scrollTop = to;
+      }
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current = { hz: hz, start: hz ? e.clientX : e.clientY, from: hz ? el.scrollLeft : el.scrollTop, k: (sz - c) / Math.max(1, track - size) };
+      root.current.classList.add('is-grabbing');
+    }
+    function move(e) {
+      var d = drag.current;
+      if (!d) return;
+      var delta = (d.hz ? e.clientX : e.clientY) - d.start;
+      if (d.hz) vp.current.scrollLeft = d.from + delta * d.k; else vp.current.scrollTop = d.from + delta * d.k;
+    }
+    function up() { drag.current = null; if (root.current) root.current.classList.remove('is-grabbing'); wake(); }
+    function barEl(dir, ref) {
+      return h('div', {
+        className: 'fa-scroll__bar fa-scroll__bar--' + dir, 'aria-hidden': true,
+        onPointerDown: function (e) { down(e, dir); }, onPointerMove: move, onPointerUp: up, onPointerCancel: up
+      }, h('div', { className: 'fa-scroll__thumb', ref: ref }));
+    }
+    var vprops = Object.assign({}, p.viewportProps, {
+      ref: function (el) { vp.current = el; setRef(p.viewportRef, el); },
+      className: cx('fa-scroll__vp', 'is-' + axis, p.viewportClassName),
+      style: p.viewportStyle,
+      onScroll: function (e) { measure(); wake(); if (p.onScroll) p.onScroll(e); }
+    });
+    return h(p.as || 'div', {
+      ref: root, className: cx('fa-scroll', p.className),
+      style: p.maxHeight ? Object.assign({}, p.style, { maxHeight: p.maxHeight }) : p.style
+    }, h(p.viewportAs || 'div', vprops, p.children),
+      axis !== 'x' && barEl('y', ty), axis !== 'y' && barEl('x', tx));
   }
 
   // ---------- Table ----------
@@ -397,7 +529,7 @@
       if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
       return v;
     }
-    return h('div', { className: cx('fa-table-wrap', p.className) },
+    return h(ScrollArea, { className: cx('fa-table-wrap', p.maxHeight && 'is-sticky', p.className), axis: p.maxHeight ? 'both' : 'x', maxHeight: p.maxHeight },
       h('table', { className: 'fa-table' },
         p.caption && h('caption', { className: 'fa-sr' }, p.caption),
         h('thead', null, h('tr', null, cols.map(function (c) {
@@ -467,10 +599,29 @@
     return { min: min, max: max, y: function (v) { return T + ih - (v - min) / (max - min) * ih; } };
   }
 
+  function fx(v) { return v.toFixed(1); }
+  // Curva monótona (Fritsch–Carlson): suave sin inventar picos entre meses.
+  function monotone(pts) {
+    var n = pts.length, i;
+    if (!n) return '';
+    if (n === 1) return 'M' + fx(pts[0][0]) + ' ' + fx(pts[0][1]);
+    var dx = [], m = [], t = [];
+    for (i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1); }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    var d = 'M' + fx(pts[0][0]) + ' ' + fx(pts[0][1]);
+    for (i = 0; i < n - 1; i++) {
+      var a = pts[i], b = pts[i + 1], k = dx[i] / 3;
+      d += 'C' + fx(a[0] + k) + ' ' + fx(a[1] + t[i] * k) + ' ' + fx(b[0] - k) + ' ' + fx(b[1] - t[i + 1] * k) + ' ' + fx(b[0]) + ' ' + fx(b[1]);
+    }
+    return d;
+  }
   function LineChart(p) {
-    var data = p.data || [], H = p.height || 220, ref = useRef(null), W = useWidth(ref, 560);
-    var L = 64, R = 16, T = 12, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B;
-    var sc = scaleY(data, T, ih, !!p.zero), y = sc.y;
+    var data = p.data || [], cmp = p.compare || null, H = p.height || 220, ref = useRef(null), W = useWidth(ref, 560);
+    var uid = 'fa' + useId().replace(/[^a-zA-Z0-9]/g, '');
+    var L = 56, R = 12, T = 14, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B, base = T + ih;
+    var all = data.concat(cmp ? cmp.filter(function (v) { return v != null; }).map(function (v) { return { value: v }; }) : []);
+    var sc = scaleY(all, T, ih, !!p.zero), y = sc.y;
     var step = iw / Math.max(1, data.length - 1);
     function x(i) { return data.length < 2 ? L + iw / 2 : L + i * step; }
     var hi = p.highlight == null ? data.length - 1 : p.highlight;
@@ -479,25 +630,50 @@
       var r = ref.current.getBoundingClientRect();
       setHov(Math.max(0, Math.min(data.length - 1, Math.round((e.clientX - r.left - L) / step))));
     }
-    var path = data.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.value).toFixed(1); }).join('');
+    var line = monotone(data.map(function (d, i) { return [x(i), y(d.value)]; }));
+    var area = data.length ? line + 'L' + fx(x(data.length - 1)) + ' ' + base + 'L' + fx(x(0)) + ' ' + base + 'Z' : '';
+    var cmpLine = cmp ? monotone(cmp.map(function (v, i) { return [x(i), y(v)]; })) : null;
     var ticks = [0, 1, 2, 3, 4].map(function (k) { return sc.min + (sc.max - sc.min) * k / 4; });
-    var show = hov != null ? hov : null;
-    return h('div', { className: cx('fa-chart', p.className), ref: ref, onPointerMove: onMove, onPointerLeave: function () { setHov(null); } },
-      h('svg', { width: W, height: H, role: 'img', 'aria-label': p.label || 'Gráfico de línea' },
-        ticks.map(function (t, k) {
-          return h('g', { key: k },
-            h('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), className: 'fa-chart__grid' }),
-            h('text', { x: L - 10, y: y(t) + 4, textAnchor: 'end', className: 'fa-chart__ylab' }, formatCompact(t, p.currency)));
-        }),
-        data.map(function (d, i) {
-          return h('text', { key: 'x' + i, x: x(i), y: H - 8, textAnchor: 'middle', className: cx('fa-chart__xlab', i === hi && 'is-hi') }, d.label);
-        }),
-        show != null && h('line', { x1: x(show), x2: x(show), y1: T, y2: T + ih, className: 'fa-chart__guide' }),
-        h('path', { d: path, className: 'fa-chart__line' }),
-        data[hi] && h('circle', { cx: x(hi), cy: y(data[hi].value), r: 4.5, className: 'fa-chart__dot is-hi' }),
-        show != null && show !== hi && h('circle', { cx: x(show), cy: y(data[show].value), r: 4, className: 'fa-chart__dot' })),
-      show != null && h(Tip, { x: x(show), y: y(data[show].value) - 12, W: W, title: data[show].title || data[show].label },
-        h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' })));
+    var show = hov, cut = show != null ? x(show) : null;
+    var prev = show != null && show > 0 ? data[show - 1] : null;
+    var pct = prev && prev.value ? (data[show].value - prev.value) / Math.abs(prev.value) * 100 : null;
+    return h('div', { className: cx('fa-chart', 'fa-linechart', p.className) },
+      cmp && h('div', { className: 'fa-chart__legend' },
+        h('span', { className: 'fa-chart__key' }, p.seriesLabel || 'Este año'),
+        h('span', { className: 'fa-chart__key is-cmp' }, p.compareLabel || 'Año anterior')),
+      h('div', { className: 'fa-chart__plot', ref: ref, onPointerMove: onMove, onPointerLeave: function () { setHov(null); } },
+        h('svg', { width: W, height: H, role: 'img', 'aria-label': p.label || 'Gráfico de línea' },
+          h('defs', null,
+            h('linearGradient', { id: uid + 'g', x1: 0, y1: 0, x2: 0, y2: 1 },
+              h('stop', { offset: '0%', className: 'fa-chart__stop-a' }), h('stop', { offset: '100%', className: 'fa-chart__stop-b' })),
+            h('clipPath', { id: uid + 'c' }, h('rect', { x: 0, y: 0, width: cut != null ? cut : W, height: H }))),
+          ticks.map(function (t, k) {
+            return h('g', { key: k },
+              h('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), className: cx('fa-chart__grid', k === 0 && 'is-base') }),
+              h('text', { x: L - 12, y: y(t) + 4, textAnchor: 'end', className: 'fa-chart__ylab' }, formatCompact(t, p.currency)));
+          }),
+          data.map(function (d, i) {
+            return h('text', { key: 'x' + i, x: x(i), y: H - 8, textAnchor: 'middle', className: cx('fa-chart__xlab', i === hi && 'is-hi', i === show && 'is-hov') }, d.label);
+          }),
+          cmpLine && h('path', { d: cmpLine, className: 'fa-chart__cmp' }),
+          h('path', { d: area, fill: 'url(#' + uid + 'g)', className: 'fa-chart__area', clipPath: 'url(#' + uid + 'c)' }),
+          cut != null && h('path', { d: line, className: 'fa-chart__line is-after' }),
+          h('path', { d: line, className: 'fa-chart__line', clipPath: 'url(#' + uid + 'c)' }),
+          show != null && h('line', { x1: x(show), x2: x(show), y1: T, y2: base, className: 'fa-chart__guide' }),
+          data[hi] && show !== hi && h('g', { className: show != null ? 'is-dim' : undefined },
+            h('circle', { cx: x(hi), cy: y(data[hi].value), r: 9, className: 'fa-chart__halo' }),
+            h('circle', { cx: x(hi), cy: y(data[hi].value), r: 4.5, className: 'fa-chart__dot is-hi' })),
+          show != null && h('g', null,
+            h('circle', { cx: x(show), cy: y(data[show].value), r: 10, className: cx('fa-chart__halo', show !== hi && 'is-hov') }),
+            h('circle', { cx: x(show), cy: y(data[show].value), r: 4.5, className: cx('fa-chart__dot', show === hi && 'is-hi') }))),
+        show != null && h(Tip, { x: x(show), y: y(data[show].value) - 16, W: W, title: data[show].title || data[show].label },
+          h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' }),
+          pct != null && h('div', { className: 'fa-tip__row' },
+            h(Amount, { value: pct, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'auto', size: 'sm' }),
+            h('span', null, 'vs. ' + String(prev.label).toLowerCase())),
+          cmp && cmp[show] != null && h('div', { className: 'fa-tip__row' },
+            h('span', null, p.compareLabel || 'Año anterior'),
+            h(Amount, { value: cmp[show], currency: p.currency, size: 'sm', decimals: 0 })))));
   }
 
   function barPath(x, y, w, base, r) {
@@ -609,8 +785,8 @@
           h('div', null,
             h('h2', { className: 'fa-modal__title', id: id }, p.title),
             p.description && h('p', { className: 'fa-modal__desc' }, p.description)),
-          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close-circle', 'aria-label': 'Cerrar', onClick: p.onClose })),
-        h('div', { className: 'fa-modal__body' }, p.children),
+          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close', 'aria-label': 'Cerrar', onClick: p.onClose })),
+        h(ScrollArea, { className: 'fa-modal__scroll', viewportClassName: 'fa-modal__body' }, p.children),
         p.footer && h('div', { className: 'fa-modal__foot' }, p.footer)));
   }
   function Sheet(p) {
@@ -624,8 +800,8 @@
           h('div', null,
             p.eyebrow && h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow),
             h('h2', { className: 'fa-sheet__title', id: id }, p.title)),
-          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close-circle', 'aria-label': 'Cerrar', onClick: p.onClose })),
-        h('div', { className: 'fa-sheet__body' }, p.children),
+          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close', 'aria-label': 'Cerrar', onClick: p.onClose })),
+        h(ScrollArea, { className: 'fa-sheet__scroll', viewportClassName: 'fa-sheet__body' }, p.children),
         p.footer && h('div', { className: 'fa-sheet__foot' }, p.footer)));
   }
   function Toast(p) {
@@ -634,7 +810,7 @@
       h('span', { className: 'fa-toast__msg' }, p.children || p.message),
       p.action && h('button', { type: 'button', className: 'fa-toast__action', onClick: p.action.onClick }, p.action.label),
       p.onClose && h('button', { type: 'button', className: 'fa-toast__x', 'aria-label': 'Cerrar aviso', onClick: p.onClose },
-        h(Icon, { name: 'close-circle', size: 16 })));
+        h(Icon, { name: 'close', size: 16 })));
   }
   function Toaster(p) {
     return h('div', { className: cx('fa-toaster', p.contained && 'is-contained'), 'aria-live': 'polite' },
@@ -672,7 +848,7 @@
             role: 'combobox', 'aria-expanded': true, 'aria-controls': id + '-l', 'aria-activedescendant': flat.length ? id + '-i' + act : undefined
           }),
           h('kbd', { className: 'fa-kbd' }, 'Esc')),
-        h('div', { className: 'fa-cmd__list', role: 'listbox', id: id + '-l' },
+        h(ScrollArea, { className: 'fa-cmd__scroll', viewportClassName: 'fa-cmd__list', viewportProps: { role: 'listbox', id: id + '-l' } },
           groups.length ? groups.map(function (g) {
             return h('div', { key: g.label, className: 'fa-cmd__group', role: 'group', 'aria-label': g.label },
               h('div', { className: 'fa-cmd__glabel', 'aria-hidden': true }, g.label),
@@ -708,7 +884,8 @@
       var r1 = requestAnimationFrame(function () { r2 = requestAnimationFrame(function () { setSettle(null); }); }), r2;
       return function () { cancelAnimationFrame(r1); if (r2) cancelAnimationFrame(r2); };
     }, [settle]);
-    function select(id) { setInner(id); if (p.onSelect) p.onSelect(id); }
+    var sp = useState(null), pop = sp[0], setPop = sp[1];
+    function select(id) { if (id !== active) setPop(id); setInner(id); if (p.onSelect) p.onSelect(id); }
     function commit(list) { setItems(list); if (p.onReorder) p.onReorder(list); }
     function target(d) { return Math.max(0, Math.min(items.length - 1, d.i + Math.round(d.dy / STEP))); }
     function moveItem(from, to) { var l = items.slice(), m = l.splice(from, 1)[0]; l.splice(to, 0, m); return l; }
@@ -752,7 +929,7 @@
       p.onSearch && h('button', { type: 'button', className: 'fa-sidebar__search', onClick: p.onSearch },
         h(Icon, { name: 'magnifer', size: 16 }), h('span', null, 'Buscar'), h('kbd', { className: 'fa-kbd' }, 'Ctrl K')),
       h('div', { className: 'fa-sidebar__label' }, p.sectionLabel || 'Tu espacio'),
-      h('ul', { className: cx('fa-sidebar__list', drag && drag.on && 'is-dragging', settle && 'is-settling') },
+      h(ScrollArea, { className: 'fa-sidebar__scroll', viewportAs: 'ul', viewportClassName: cx('fa-sidebar__list', drag && drag.on && 'is-dragging', settle && 'is-settling') },
         items.map(function (it, i) {
           var lifted = drag && drag.on && drag.i === i, settling = settle && settle.id === it.id;
           var ty = settling ? settle.rem : shift(i);
@@ -767,7 +944,7 @@
             onPointerCancel: function () { setDrag(null); },
             onClick: function () { if (suppress.current) { suppress.current = false; return; } select(it.id); },
             onKeyDown: function (e) { onKey(e, i); }
-          }, it.icon && h(Icon, { name: it.icon, size: 18 }),
+          }, it.icon && h(Icon, { name: it.icon, size: 18, filled: it.id === active, className: pop === it.id ? 'is-pop' : undefined }),
             h('span', { className: 'fa-navitem__label' }, it.label),
             it.badge != null && h('span', { className: 'fa-navitem__badge' }, it.badge)));
         })),
@@ -788,7 +965,7 @@
   function AppShell(p) {
     return h('div', { className: cx('fa-shell', p.className), style: p.height ? { height: p.height + 'px' } : undefined },
       p.sidebar,
-      h('main', { className: 'fa-shell__main' },
+      h(ScrollArea, { as: 'main', className: 'fa-shell__main', viewportClassName: 'fa-shell__vp' },
         (p.title || p.actions) && h('header', { className: 'fa-shell__head' },
           h('div', null,
             p.eyebrow && h('div', { className: 'fa-shell__eyebrow' }, p.eyebrow),
@@ -802,7 +979,7 @@
     TextField: TextField, AmountInput: AmountInput, Select: Select, Toggle: Toggle, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
-    Modal: Modal, Sheet: Sheet, Toast: Toast, Toaster: Toaster, Panel: Panel, AppShell: AppShell,
+    Modal: Modal, Sheet: Sheet, Toast: Toast, Toaster: Toaster, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
     formatAmount: formatAmount, formatCompact: formatCompact, parseAmount: parseAR,
     icons: Object.keys(ICONS)
   };

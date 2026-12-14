@@ -7,3 +7,4 @@ Tabla de movimientos y listados con importes tabulares alineados a la derecha, o
 - Las columnas `amount` usan `Amount` tabular; con `tone: 'auto'` y `sign: 'always'` el signo y el color dicen si entra o sale.
 - Las columnas de contexto (fecha, categoría, cuenta) van `muted`.
 - Sin cebra ni bordes verticales: solo divisores de 1 px en `line`.
+- Con `maxHeight` el encabezado queda fijo y el cuerpo scrollea con la barra flotante de `ScrollArea`. Si es más ancha que su lugar, scrollea de costado igual.
