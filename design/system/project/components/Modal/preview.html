@@ -1,0 +1,32 @@
+<!-- @dsCard group="Superposiciones" height=490 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modal</title>
+<style>
+.fa-demo__stage { width: 100%; height: 440px; background: var(--bg); }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  var s = useState(true), open = s[0], setOpen = s[1];
+  return h('div', { className: 'fa-demo__stage' },
+    !open && h('div', { className: 'fa-demo' }, h(F.Button, { onClick: function () { setOpen(true); } }, 'Abrir de nuevo')),
+    h(F.Modal, {
+      open: open, contained: true, onClose: function () { setOpen(false); }, title: 'Dividir gasto',
+      description: 'La cena del sábado salió $ 35.939,48.',
+      footer: h(React.Fragment, null,
+        h(F.Button, { variant: 'ghost', onClick: function () { setOpen(false); } }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: function () { setOpen(false); } }, 'Dividir'))
+    },
+      h(F.Select, { label: 'Con quién', defaultValue: 'agos', options: [{ value: 'agos', label: 'Agos', icon: 'user-circle' }, { value: 'yami', label: 'Yami', icon: 'user-circle' }, { value: 'agustina', label: 'Agustina', icon: 'user-circle' }] }),
+      h(F.AmountInput, { label: 'Le toca pagar', defaultValue: 17969.74, size: 'md', hint: 'La mitad. Podés cambiarlo.' })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

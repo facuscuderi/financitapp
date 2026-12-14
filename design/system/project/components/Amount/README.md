@@ -1,0 +1,12 @@
+# Amount
+
+Muestra un importe en formato argentino con los centavos al 60 % de opacidad del mismo color.
+
+**Qué le pasás:** `value` (número), `currency` (`"$"` por defecto, `"US$"`, o `null` para cripto y porcentajes), `unit` (`"BTC"`, `"%"`), `decimals` (2), `sign` (`"always"` para mostrar `+`), `tone` (`"neutral"`, `"auto"`, `"up"`, `"down"`), `size` (`xl`, `lg`, `md`, `sm` que hereda), `tabular`.
+
+- El negativo usa el menos tipográfico (U+2212) y un espacio fino: `− $ 82.733,00`.
+- `tone="auto"` pinta con `up` o `down` según el signo. El signo siempre está: el color nunca es la única pista.
+- `tabular` solo dentro de tablas y columnas; las cifras grandes usan dígitos proporcionales.
+- Los puntos y comas quedan con su ancho natural aunque la cifra sea tabular.
+- Los centavos se atenúan en pesos y dólares; en porcentajes y cripto los decimales van llenos.
+- No animes el número contando: cambia de una.

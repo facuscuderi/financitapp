@@ -1,0 +1,21 @@
+<!-- @dsCard group="Superposiciones" height=220 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Toast</title>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h(React.Fragment, null,
+    h(F.Toast, { message: 'Movimiento borrado.', action: { label: 'Deshacer', onClick: function () {} } }),
+    h(F.Toast, { icon: 'check-circle' }, 'Agos te pagó ', h(F.Amount, { value: 8984.87, size: 'sm' }), '. Quedaron a mano.'),
+    h(F.Toast, { icon: 'refresh', onClose: function () {} }, 'No pudimos sincronizar Balanz. Reintentamos en 5 minutos.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!-- @dsCard group="Navegación" height=570 subtitle="Ctrl K desde cualquier pantalla" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CommandMenu</title>
+<style>
+.fa-demo__stage { width: 100%; height: 520px; background: var(--bg); }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var GROUPS = [
+  { label: 'Acciones', items: [
+    { id: 'g', label: 'Cargar gasto', icon: 'add-circle', kbd: 'G' },
+    { id: 'i', label: 'Cargar ingreso', icon: 'add-circle', kbd: 'I' },
+    { id: 'd', label: 'Dividir un gasto con Agos', icon: 'users-group-rounded', keywords: 'compartido' }] },
+  { label: 'Movimientos', items: [
+    { id: 'm1', label: 'Coto', icon: 'bill-list', hint: '$ 48.210,00 el 12/12' },
+    { id: 'm2', label: 'Netflix', icon: 'bill-list', hint: '$ 8.999,00 el 10/12' }] },
+  { label: 'Ir a', items: [
+    { id: 'c', label: 'Cuotas', icon: 'calendar' }, { id: 'r', label: 'Inversiones', icon: 'graph-up' }] }
+];
+function Demo() {
+  return h('div', { className: 'fa-demo__stage' }, h(F.CommandMenu, { open: true, contained: true, groups: GROUPS, onClose: function () {} }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!-- @dsCard group="Navegación" height=560 subtitle="Arrastrá un ítem para reordenar" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<style>
+.frame { height: 512px; width: 264px; background: var(--bg); border-radius: var(--radius-lg); border: 1px solid var(--line); overflow: hidden; }
+.user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.user .fa-icon { color: var(--icon); }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var NAV = [
+  { id: 'inicio', label: 'Inicio', icon: 'home-2' },
+  { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+  { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+  { id: 'tarjetas', label: 'Tarjetas', icon: 'card' },
+  { id: 'compartidos', label: 'Compartidos', icon: 'users-group-rounded', badge: 2 },
+  { id: 'cuotas', label: 'Cuotas', icon: 'calendar' },
+  { id: 'inversiones', label: 'Inversiones', icon: 'graph-up' },
+  { id: 'reportes', label: 'Reportes', icon: 'pie-chart-2' }
+];
+
+function Demo() {
+  return h('div', { className: 'frame' }, h(F.Sidebar, {
+    items: NAV, defaultActive: 'inicio', onSearch: function () {},
+    footer: h(React.Fragment, null, h('span', { className: 'user' }, h(F.Icon, { name: 'user-circle', size: 20 }), 'Facu'), h(F.ThemeToggle, null))
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

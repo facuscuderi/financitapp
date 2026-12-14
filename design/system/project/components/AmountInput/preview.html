@@ -1,0 +1,24 @@
+<!-- @dsCard group="Formularios" height=160 subtitle="Escribís y se formatea solo" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AmountInput</title>
+<style>
+.row { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; width: 100%; align-items: start; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  var s = useState(128450.5), v = s[0], setV = s[1];
+  return h('div', { className: 'row' },
+    h(F.AmountInput, { label: 'Importe', defaultValue: 128450.5, onChange: setV, hint: v == null ? 'Usá coma para los centavos.' : 'Se guarda como ' + F.formatAmount(v) + '.' }),
+    h(F.AmountInput, { label: 'En dólares', currency: 'US$', size: 'md', hint: 'Cotización MEP del día.' }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

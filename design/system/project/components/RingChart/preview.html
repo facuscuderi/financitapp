@@ -1,0 +1,26 @@
+<!-- @dsCard group="Datos" height=330 subtitle="El anillo de la marca, en grises" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RingChart</title>
+<style>
+.wrap { width: 100%; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var DATA = [
+  { label: 'Casa', value: 312000 }, { label: 'Supermercado', value: 184500 }, { label: 'Auto', value: 96000 },
+  { label: 'Salidas', value: 72300 }, { label: 'Servicios', value: 58400 }, { label: 'Otros', value: 31200 }
+];
+function Demo() {
+  return h('div', { className: 'wrap' }, h(F.Panel, { title: 'En qué se fue diciembre' },
+    h(F.RingChart, { data: DATA, totalLabel: 'Gastado', label: 'Gastos de diciembre por categoría' })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

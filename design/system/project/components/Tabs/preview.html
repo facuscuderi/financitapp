@@ -1,0 +1,23 @@
+<!-- @dsCard group="Navegación" height=150 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tabs</title>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h(React.Fragment, null,
+    h('div', { style: { width: '100%' } }, h(F.Tabs, { 'aria-label': 'Secciones', items: [
+      { value: 'resumen', label: 'Resumen' }, { value: 'mov', label: 'Movimientos', count: 128 },
+      { value: 'cuotas', label: 'Cuotas', count: 9 }, { value: 'inv', label: 'Inversiones' }] })),
+    h(F.Tabs, { variant: 'segmented', 'aria-label': 'Período', defaultValue: 'mes', items: [
+      { value: 'mes', label: 'Mes' }, { value: 'tri', label: 'Trimestre' }, { value: 'anio', label: 'Año' }] }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!-- @dsCard group="Cifras" height=432 subtitle="Formato argentino, centavos al 60 %" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Amount</title>
+<style>
+.row { display: flex; align-items: baseline; gap: 16px; }
+.row .fa-demo__label { width: 120px; }
+.tab { display: grid; grid-template-columns: auto; justify-items: end; margin-top: 8px; font-size: 13px; line-height: 22px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Row(label, el) { return h('div', { className: 'row' }, h('span', { className: 'fa-demo__label' }, label), el); }
+function Demo() {
+  return h(React.Fragment, null,
+    Row('figura xl', h(F.Amount, { value: 1210777.32, size: 'xl' })),
+    Row('lg, dólares', h(F.Amount, { value: 7812.4, currency: 'US$', size: 'lg' })),
+    Row('md, a favor', h(F.Amount, { value: 4212910.5, sign: 'always', tone: 'auto', size: 'md' })),
+    Row('md, en contra', h(F.Amount, { value: -82733, tone: 'auto', size: 'md' })),
+    Row('cripto', h(F.Amount, { value: 0.10277, currency: null, unit: 'BTC', decimals: 5, size: 'md' })),
+    Row('porcentaje', h(F.Amount, { value: 2.4, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'auto', size: 'md' })),
+    Row('tabular', h('div', { className: 'tab' },
+      h(F.Amount, { value: 1210777.32, tabular: true, size: 'sm' }),
+      h(F.Amount, { value: 48210, tabular: true, size: 'sm' }),
+      h(F.Amount, { value: -9.5, tabular: true, size: 'sm', tone: 'auto' }))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

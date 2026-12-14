@@ -1,0 +1,26 @@
+<!-- @dsCard group="Marca" height=384 subtitle="Solar lineal, trazo 1,5" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Icon</title>
+<style>
+.grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: 100%; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; border-radius: var(--radius-sm); color: var(--icon); }
+.cell:hover { background: var(--sunken); color: var(--ink); }
+.cell span { font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: center; word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'grid' }, F.icons.map(function (n) {
+    return h('div', { key: n, className: 'cell' }, h(F.Icon, { name: n, size: 24 }), h('span', null, n));
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

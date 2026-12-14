@@ -1,0 +1,299 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-14T12:15:25.000Z"
+ },
+ "title": "Financitapp",
+ "namespace": "Financitapp",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18"
+  },
+  {
+   "name": "react-dom",
+   "version": "18"
+  }
+ ],
+ "sections": {},
+ "groups": [
+  "Logos",
+  "Icons"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "anillo-tinta.svg",
+    "anillo-papel.svg",
+    "anillo-chico-tinta.svg",
+    "anillo-chico-papel.svg"
+   ],
+   "files": {
+    "anillo-tinta.svg": {
+     "name": "anillo-tinta.svg",
+     "blob": "391995b440b5d51b9c2e3aff0fcdc7cb",
+     "size": 527,
+     "type": "image/svg+xml"
+    },
+    "anillo-papel.svg": {
+     "name": "anillo-papel.svg",
+     "blob": "8d07d931f09dcc20358ff71706c87b7c",
+     "size": 527,
+     "type": "image/svg+xml"
+    },
+    "anillo-chico-tinta.svg": {
+     "name": "anillo-chico-tinta.svg",
+     "blob": "8081f3f620ab55aed427cba8f9e271c5",
+     "size": 525,
+     "type": "image/svg+xml"
+    },
+    "anillo-chico-papel.svg": {
+     "name": "anillo-chico-papel.svg",
+     "blob": "7c5d92fc0aa3cadf4b2226ae14df226b",
+     "size": 525,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Icons": {
+   "name": "Icons",
+   "tile": "s",
+   "order": [
+    "add-circle.svg",
+    "alt-arrow-down.svg",
+    "alt-arrow-right.svg",
+    "bell.svg",
+    "bill-list.svg",
+    "calendar.svg",
+    "card.svg",
+    "chart-2.svg",
+    "check-circle.svg",
+    "close-circle.svg",
+    "copy.svg",
+    "document-text.svg",
+    "download-minimalistic.svg",
+    "filter.svg",
+    "graph-up.svg",
+    "hamburger-menu.svg",
+    "home-2.svg",
+    "magnifer.svg",
+    "menu-dots.svg",
+    "moon.svg",
+    "pie-chart-2.svg",
+    "refresh.svg",
+    "settings.svg",
+    "share.svg",
+    "sort-vertical.svg",
+    "sun-2.svg",
+    "trash-bin-minimalistic.svg",
+    "undo-left.svg",
+    "user-circle.svg",
+    "users-group-rounded.svg",
+    "wallet-2.svg"
+   ],
+   "files": {
+    "add-circle.svg": {
+     "name": "add-circle.svg",
+     "blob": "253674c68203983b0c372d7fb4cfccf3",
+     "size": 271,
+     "type": "image/svg+xml"
+    },
+    "alt-arrow-down.svg": {
+     "name": "alt-arrow-down.svg",
+     "blob": "18f2c5c94a4a9aa9f0d42cd0edc31393",
+     "size": 217,
+     "type": "image/svg+xml"
+    },
+    "alt-arrow-right.svg": {
+     "name": "alt-arrow-right.svg",
+     "blob": "84072520ec163475b9b13fb950c4395b",
+     "size": 217,
+     "type": "image/svg+xml"
+    },
+    "bell.svg": {
+     "name": "bell.svg",
+     "blob": "9ff66b30bab37c0d0ee03110839be883",
+     "size": 653,
+     "type": "image/svg+xml"
+    },
+    "bill-list.svg": {
+     "name": "bill-list.svg",
+     "blob": "3025fef388d0b2bc31b053bce3746091",
+     "size": 1060,
+     "type": "image/svg+xml"
+    },
+    "calendar.svg": {
+     "name": "calendar.svg",
+     "blob": "0e4fb5f4e8e7e8891865ac5554ea5d0b",
+     "size": 964,
+     "type": "image/svg+xml"
+    },
+    "card.svg": {
+     "name": "card.svg",
+     "blob": "262fe727c3176af5700cf4e2bf018344",
+     "size": 536,
+     "type": "image/svg+xml"
+    },
+    "chart-2.svg": {
+     "name": "chart-2.svg",
+     "blob": "54e35b6d153606498e723c6450177163",
+     "size": 1070,
+     "type": "image/svg+xml"
+    },
+    "check-circle.svg": {
+     "name": "check-circle.svg",
+     "blob": "5db9fa5938a36a4a34c4b19180172d79",
+     "size": 277,
+     "type": "image/svg+xml"
+    },
+    "close-circle.svg": {
+     "name": "close-circle.svg",
+     "blob": "7a47f7d2ccd5f11434922e03322aac86",
+     "size": 293,
+     "type": "image/svg+xml"
+    },
+    "copy.svg": {
+     "name": "copy.svg",
+     "blob": "51007b63e2417bce212a033012ed0862",
+     "size": 600,
+     "type": "image/svg+xml"
+    },
+    "document-text.svg": {
+     "name": "document-text.svg",
+     "blob": "4ca7cb94970d8f022120f6a5673f39a5",
+     "size": 535,
+     "type": "image/svg+xml"
+    },
+    "download-minimalistic.svg": {
+     "name": "download-minimalistic.svg",
+     "blob": "9970d1220cfc2d6b456be9dc2b0ea488",
+     "size": 397,
+     "type": "image/svg+xml"
+    },
+    "filter.svg": {
+     "name": "filter.svg",
+     "blob": "12f253537dd5ee45a78292e38fb48032",
+     "size": 957,
+     "type": "image/svg+xml"
+    },
+    "graph-up.svg": {
+     "name": "graph-up.svg",
+     "blob": "c25a0aa95cd78424cd49f2d47d5d9482",
+     "size": 639,
+     "type": "image/svg+xml"
+    },
+    "hamburger-menu.svg": {
+     "name": "hamburger-menu.svg",
+     "blob": "866e9a0335d5cb5ea3b2ba6a76dc5749",
+     "size": 252,
+     "type": "image/svg+xml"
+    },
+    "home-2.svg": {
+     "name": "home-2.svg",
+     "blob": "f0177bcd7d60248b22ab62481baf4514",
+     "size": 649,
+     "type": "image/svg+xml"
+    },
+    "magnifer.svg": {
+     "name": "magnifer.svg",
+     "blob": "163efa9a191147ac4e7e94fcefe4172f",
+     "size": 262,
+     "type": "image/svg+xml"
+    },
+    "menu-dots.svg": {
+     "name": "menu-dots.svg",
+     "blob": "726dc1384898852d30aab5c172e2d384",
+     "size": 283,
+     "type": "image/svg+xml"
+    },
+    "moon.svg": {
+     "name": "moon.svg",
+     "blob": "2ae7687b2ca3b5fe975ceb171ad9e206",
+     "size": 467,
+     "type": "image/svg+xml"
+    },
+    "pie-chart-2.svg": {
+     "name": "pie-chart-2.svg",
+     "blob": "1a651d75fc6a2300d43e0555a8df69fa",
+     "size": 1040,
+     "type": "image/svg+xml"
+    },
+    "refresh.svg": {
+     "name": "refresh.svg",
+     "blob": "9a89f4728cedc6333347c596645bd09d",
+     "size": 499,
+     "type": "image/svg+xml"
+    },
+    "settings.svg": {
+     "name": "settings.svg",
+     "blob": "90789246d225a9aafac6b6ccf66f1371",
+     "size": 2443,
+     "type": "image/svg+xml"
+    },
+    "share.svg": {
+     "name": "share.svg",
+     "blob": "90341ed60350d508d38253f3650a690c",
+     "size": 723,
+     "type": "image/svg+xml"
+    },
+    "sort-vertical.svg": {
+     "name": "sort-vertical.svg",
+     "blob": "c6fdea4656598134715207cf5a108840",
+     "size": 296,
+     "type": "image/svg+xml"
+    },
+    "sun-2.svg": {
+     "name": "sun-2.svg",
+     "blob": "7f132e93f68e63681f85940ad1ba45f9",
+     "size": 516,
+     "type": "image/svg+xml"
+    },
+    "trash-bin-minimalistic.svg": {
+     "name": "trash-bin-minimalistic.svg",
+     "blob": "9f4866ef2a1d7b91337c032bf2ad7d87",
+     "size": 590,
+     "type": "image/svg+xml"
+    },
+    "undo-left.svg": {
+     "name": "undo-left.svg",
+     "blob": "f048af66f08689ad57d0900331ee64da",
+     "size": 447,
+     "type": "image/svg+xml"
+    },
+    "user-circle.svg": {
+     "name": "user-circle.svg",
+     "blob": "0889bd731688395a42055feb36e5e03d",
+     "size": 348,
+     "type": "image/svg+xml"
+    },
+    "users-group-rounded.svg": {
+     "name": "users-group-rounded.svg",
+     "blob": "24c2ee10749ca770a21c5ce3bfc8f9c4",
+     "size": 426,
+     "type": "image/svg+xml"
+    },
+    "wallet-2.svg": {
+     "name": "wallet-2.svg",
+     "blob": "341f428dd8e418d584cd3cccea618679",
+     "size": 933,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Facu",
+  "at": "2026-12-14T12:15:25.000Z",
+  "via": "Claude Code",
+  "note": "Primera versión del design system: tokens, 23 componentes, logos e íconos."
+ }
+}

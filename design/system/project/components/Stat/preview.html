@@ -1,0 +1,24 @@
+<!-- @dsCard group="Cifras" height=170 subtitle="Tarjeta de cifra con variación" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Stat</title>
+<style>
+.row { display: flex; align-items: flex-end; gap: 56px; width: 100%; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.Stat, { label: 'Disponible hoy', value: 1210777.32, size: 'xl', delta: 2.4, hint: 'vs. noviembre' }),
+    h(F.Stat, { label: 'Gastado en diciembre', value: 842310.15, size: 'md', delta: 12.1, invertDelta: true, hint: 'vs. noviembre' }),
+    h(F.Stat, { label: 'Agos te debe', value: 8984.87, size: 'md', hint: '3 movimientos sin saldar' }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

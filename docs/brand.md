@@ -31,7 +31,7 @@ Grises cálidos (matiz de papel), mismo matiz en claro y oscuro.
 | 200 | `#E2E0DA` | `#2F2D29` |
 | 300 | `#CFCCC4` | `#3E3B36` |
 | 400 | `#A9A59C` | `#5C5850` |
-| 500 | `#75716A` | `#9A958B` |
+| 500 | `#6E6A63` | `#9A958B` |
 | 600 | `#66625B` | `#ADA89E` |
 | 700 | `#57534C` | `#C2BDB3` |
 | 800 | `#2E2C28` | `#DAD6CD` |
@@ -41,14 +41,19 @@ Roles: fondo de la app 50 (oscuro 0), superficie 0 (oscuro 50), superficie hundi
 texto 900, secundario 700, terciario 500, deshabilitado 300.
 
 **Cobalto**, el único color de la interfaz (la marca no lo usa): 50 `#EEF1FF`, 100 `#DCE2FF`,
-200 `#B5C2FF`, 300 `#8A9EFF`, 400 `#5B7BFF` (oscuro), 500 `#2346E8` (claro), 600 `#1A36B8`,
-700 `#142A8C`. Solo para foco, acción principal (una por pantalla), selección y el dato destacado
+200 `#B5C2FF`, 300 `#8A9EFF`, 400 `#5B7BFF`, 500 `#2346E8` (claro), 600 `#1A36B8`,
+700 `#142A8C`. En oscuro el acento es `#6A87FF` y el relleno del botón principal `#3D5EF5`. Solo para foco, acción principal (una por pantalla), selección y el dato destacado
 de un gráfico.
 
 **Datos**: verde y rojo solo para suba/baja o a favor/en contra.
-Sube 50 `#E6F4EC`, 200 `#B7DFC6`, 400 `#6BBF8E`, 600 `#1F8A4C`, 800 `#136135`; en oscuro `#3DD68C`.
-Baja 50 `#FBEAE8`, 200 `#F4BDB7`, 400 `#E8786C`, 600 `#D33A2C`, 800 `#9C2318`; en oscuro `#FF6B5E`.
+Sube 50 `#E6F4EC`, 200 `#B7DFC6`, 400 `#6BBF8E`, 600 `#187A42`, 800 `#136135`; en oscuro `#3DD68C`.
+Baja 50 `#FBEAE8`, 200 `#F4BDB7`, 400 `#E8786C`, 600 `#C4352A`, 800 `#9C2318`; en oscuro `#FF6B5E`.
 Las intensidades (heatmaps, categorías) van en grises.
+
+**Ajustes de contraste (Fase 2).** Para pasar AA (4,5:1) también sobre la superficie hundida, el
+gris 500 claro bajó de `#75716A` a `#6E6A63`, el verde 600 de `#1F8A4C` a `#187A42`, el rojo 600 de
+`#D33A2C` a `#C4352A` y el acento oscuro de `#5B7BFF` a `#6A87FF`. Los bordes de controles usan
+`#858178` (claro) y `#76726A` (oscuro) para llegar a 3:1. Los tokens finales viven en el design system.
 
 ## Tipografía y cifras
 

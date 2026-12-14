@@ -1,0 +1,30 @@
+<!-- @dsCard group="Formularios" height=330 subtitle="Abrilo: también va con teclado" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Select</title>
+<style>
+.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var CUENTAS = [
+  { value: 'mp', label: 'Mercado Pago', icon: 'wallet-2', hint: '$ 312.400' },
+  { value: 'galicia', label: 'Visa Galicia', icon: 'card', hint: '$ 88.120' },
+  { value: 'efectivo', label: 'Efectivo', icon: 'wallet-2', hint: '$ 42.000' },
+  { value: 'balanz', label: 'Balanz', icon: 'graph-up', hint: 'US$ 7.812' }
+];
+var CATS = ['Casa', 'Supermercado', 'Auto', 'Salidas', 'Servicios'].map(function (c) { return { value: c, label: c }; });
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.Select, { label: 'Cuenta', options: CUENTAS, defaultValue: 'mp', defaultOpen: true }),
+    h(F.Select, { label: 'Categoría', options: CATS, placeholder: 'Elegí una categoría' }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

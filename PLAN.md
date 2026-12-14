@@ -129,12 +129,13 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 ### Fase 2 — Design System _(Carril D)_
 
-- [ ] Tokens (color, tipo, espacio, radios, sombras, motion) light/dark.
-- [ ] Componentes base: botones, inputs de monto, selects, toggles (incluido el theme toggle con microinteracción de drag), tabs, chips, tablas, modales, sheets, toasts, command/search.
-- [ ] Componentes de gráficos: línea/área, barras, torta/donut, sparkline, stat tiles.
-- [ ] Shell: sidebar izquierda reordenable por drag + contenedor de contenido con radius al 100%.
-- [ ] Spec de microinteracciones por componente.
-- ✅ _Validás el DS._
+- [x] Tokens (color, tipo, espacio, radios, sombras, motion) light/dark.
+- [x] Componentes base: botones, inputs de monto, selects, toggles (incluido el theme toggle con microinteracción de drag), tabs, chips, tablas, modales, sheets, toasts, command/search.
+- [x] Componentes de gráficos: línea, barras, anillo segmentado y stat. _Sparkline queda para Fase 3 si una pantalla lo pide._
+- [x] Shell: sidebar izquierda reordenable por drag + contenedor de contenido con radius al 100%.
+- [x] Spec de microinteracciones por componente (en el README de cada componente).
+- Design system publicado: [Financitapp — Design System](https://claude.ai/artifact/FkQb8NfwTmvxT79K65TR4f). Fuentes en `design/system/`.
+- ⏳ _Validás el DS._
 
 ### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
 

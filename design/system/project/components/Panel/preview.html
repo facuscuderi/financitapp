@@ -1,0 +1,38 @@
+<!-- @dsCard group="Estructura" height=296 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel</title>
+<style>
+.wrap { width: 560px; }
+.item { display: flex; align-items: center; gap: 12px; height: 48px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.item:last-child { border-bottom: 0; }
+.item .fa-icon { color: var(--icon); }
+.item .what { flex: 1; }
+.item .when { font-size: 13px; color: var(--ink-3); width: 120px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var ITEMS = [
+  ['Heladera Samsung', 'cuota 4 de 12', 'en 3 días', 58320.5],
+  ['Pasajes a Bariloche', 'cuota 2 de 6', 'en 9 días', 71450],
+  ['Notebook', 'cuota 11 de 12', 'en 18 días', 94100]
+];
+function Demo() {
+  return h('div', { className: 'wrap' }, h(F.Panel, {
+    title: 'Cuotas que vienen', subtitle: 'Próximos 30 días',
+    action: h(F.Button, { variant: 'ghost', size: 'sm', iconRight: 'alt-arrow-right' }, 'Ver todas')
+  }, ITEMS.map(function (it) {
+    return h('div', { key: it[0], className: 'item' }, h(F.Icon, { name: 'calendar' }),
+      h('span', { className: 'what' }, it[0], h('span', { className: 'fa-demo__label', style: { marginLeft: 8 } }, it[1])),
+      h('span', { className: 'when' }, it[2]), h(F.Amount, { value: it[3], size: 'sm', tabular: true }));
+  })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

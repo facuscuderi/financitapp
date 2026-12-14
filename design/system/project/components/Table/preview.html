@@ -1,0 +1,34 @@
+<!-- @dsCard group="Datos" height=400 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Table</title>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var ROWS = [
+  { id: 1, fecha: '12/12', desc: 'Coto', cat: 'Supermercado', cuenta: 'Mercado Pago', importe: -48210 },
+  { id: 2, fecha: '11/12', desc: 'Sueldo', cat: 'Ingresos', cuenta: 'Galicia', importe: 2350000 },
+  { id: 3, fecha: '10/12', desc: 'Netflix', cat: 'Servicios', cuenta: 'Visa Galicia', importe: -8999 },
+  { id: 4, fecha: '09/12', desc: 'Cena con Agos (mitad)', cat: 'Salidas', cuenta: 'Mercado Pago', importe: -17969.74 },
+  { id: 5, fecha: '08/12', desc: 'Nafta', cat: 'Auto', cuenta: 'Efectivo', importe: -62400 },
+  { id: 6, fecha: '05/12', desc: 'Landing freelance', cat: 'Ingresos', cuenta: 'Mercado Pago', importe: 480000 }
+];
+var COLS = [
+  { key: 'fecha', label: 'Fecha', width: 72, muted: true, sortable: true },
+  { key: 'desc', label: 'Descripción', sortable: true },
+  { key: 'cat', label: 'Categoría', muted: true },
+  { key: 'cuenta', label: 'Cuenta', muted: true },
+  { key: 'importe', label: 'Importe', amount: true, tone: 'auto', sign: 'always', sortable: true, width: 150 }
+];
+function Demo() {
+  var total = ROWS.reduce(function (s, r) { return s + r.importe; }, 0);
+  return h('div', { style: { width: '100%' } }, h(F.Table, { caption: 'Movimientos de diciembre', columns: COLS, rows: ROWS, footer: { desc: 'Saldo del período', importe: total } }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

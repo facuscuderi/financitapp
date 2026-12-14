@@ -1,0 +1,810 @@
+(function () {
+  'use strict';
+  var React = window.React;
+  var h = React.createElement, Fragment = React.Fragment;
+  var useState = React.useState, useRef = React.useRef, useEffect = React.useEffect,
+    useLayoutEffect = React.useLayoutEffect, useMemo = React.useMemo, useId = React.useId;
+
+  var ICONS = /*ICONS*/{};
+
+  function cx() {
+    var out = [];
+    for (var i = 0; i < arguments.length; i++) if (arguments[i]) out.push(arguments[i]);
+    return out.join(' ');
+  }
+  function omit(obj, keys) {
+    var o = {};
+    for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k) && keys.indexOf(k) < 0) o[k] = obj[k];
+    return o;
+  }
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  // ---------- numbers (formato argentino) ----------
+  var MINUS = '−', NB = ' ';
+  function groupInt(s) { return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function splitNumber(value, decimals) {
+    var fixed = Math.abs(value).toFixed(decimals);
+    var parts = fixed.split('.');
+    return { neg: value < 0 && Number(fixed) !== 0, int: groupInt(parts[0]), dec: parts[1] || '' };
+  }
+  function formatAmount(value, o) {
+    o = o || {};
+    var d = o.decimals == null ? 2 : o.decimals;
+    var p = splitNumber(value, d);
+    var sign = p.neg ? MINUS + NB : (o.sign === 'always' && value > 0 ? '+' + NB : '');
+    var cur = o.currency === null || o.currency === '' ? '' : (o.currency || '$') + NB;
+    return sign + cur + p.int + (d ? ',' + p.dec : '') + (o.unit ? NB + o.unit : '');
+  }
+  function formatCompact(value, currency) {
+    var v = Math.abs(value), s;
+    if (v >= 1e6) s = (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace('.', ',').replace(/,0$/, '') + NB + 'M';
+    else if (v >= 1e3) s = groupInt(String(Math.round(v / 1e3))) + NB + 'mil';
+    else s = String(Math.round(v));
+    return (value < 0 ? MINUS + NB : '') + (currency === null ? '' : (currency || '$') + NB) + s;
+  }
+  function Sep(p) { return h('span', { className: 'fa-sep' }, p.c); }
+  function withSeps(str) {
+    var out = [];
+    String(str).split('.').forEach(function (chunk, i) {
+      if (i) out.push(h(Sep, { key: 's' + i, c: '.' }));
+      out.push(h(Fragment, { key: 'c' + i }, chunk));
+    });
+    return out;
+  }
+
+  // ---------- Icon ----------
+  function Icon(p) {
+    var size = p.size || 20;
+    return h('svg', {
+      className: cx('fa-icon', p.className), width: size, height: size, viewBox: '0 0 24 24',
+      'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label,
+      style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[p.name] || '' }
+    });
+  }
+
+  // ---------- Logo ----------
+  function ringSegs(r, sw, halfGap, filled, animate) {
+    var out = [], c = 24, segs = 6;
+    for (var i = 0; i < segs; i++) {
+      var a0 = (-90 + i * 360 / segs + halfGap) * Math.PI / 180;
+      var a1 = (-90 + (i + 1) * 360 / segs - halfGap) * Math.PI / 180;
+      var d = 'M' + (c + r * Math.cos(a0)).toFixed(2) + ' ' + (c + r * Math.sin(a0)).toFixed(2) +
+        'A' + r + ' ' + r + ' 0 0 1 ' + (c + r * Math.cos(a1)).toFixed(2) + ' ' + (c + r * Math.sin(a1)).toFixed(2);
+      out.push(h('path', {
+        key: i, d: d, strokeWidth: sw, className: cx('fa-ring__seg', i < filled && 'is-on'),
+        style: animate && i < filled ? { animationDelay: (i * 90) + 'ms' } : undefined
+      }));
+    }
+    return out;
+  }
+  function Mark(p) {
+    var size = p.size || 32, small = size <= 20;
+    return h('svg', {
+      className: cx('fa-ring', p.animate && 'is-anim', p.className), width: size, height: size, viewBox: '0 0 48 48',
+      role: p.decorative ? undefined : 'img', 'aria-hidden': p.decorative ? true : undefined,
+      'aria-label': p.decorative ? undefined : (p.label || 'Financitapp')
+    }, ringSegs(15, small ? 6 : 5, small ? 10 : 7, p.filled == null ? 4 : p.filled, p.animate));
+  }
+  function Logo(p) {
+    if (p.variant === 'mark') return h(Mark, p);
+    var s = p.size || 20;
+    return h('span', {
+      className: cx('fa-logo', p.className), role: 'img', 'aria-label': 'Financitapp',
+      style: { gap: Math.round(s * 0.4) + 'px', fontSize: s + 'px' }
+    }, h(Mark, { size: Math.round(s * 1.5), animate: p.animate, decorative: true }),
+      h('span', { className: 'fa-logo__word', 'aria-hidden': true }, 'financitapp'));
+  }
+
+  // ---------- Amount ----------
+  function Amount(p) {
+    var d = p.decimals == null ? 2 : p.decimals;
+    var parts = splitNumber(p.value, d);
+    var tone = p.tone || 'neutral';
+    if (tone === 'auto') tone = p.value > 0 ? 'up' : p.value < 0 ? 'down' : 'neutral';
+    var sign = parts.neg ? MINUS + NB : (p.sign === 'always' && p.value > 0 ? '+' + NB : '');
+    var cur = p.currency === null || p.currency === '' ? null : (p.currency || '$');
+    var fade = p.fadeCents != null ? p.fadeCents : !p.unit;
+    var dec = d ? [h(Sep, { key: 'sep', c: ',' }), parts.dec] : null;
+    return h('span', {
+      className: cx('fa-amount', 'fa-amount--' + (p.size || 'md'), 'fa-tone--' + tone, p.tabular && 'is-tabular', p.className)
+    }, sign, cur ? cur + NB : null, withSeps(parts.int),
+      dec ? (fade ? h('span', { className: 'fa-cents' }, dec) : dec) : null,
+      p.unit ? NB + p.unit : null);
+  }
+
+  function Stat(p) {
+    return h('div', { className: cx('fa-stat', p.className) },
+      h('div', { className: 'fa-stat__label' }, p.icon && h(Icon, { name: p.icon, size: 16 }), p.label),
+      h(Amount, { value: p.value, currency: p.currency, decimals: p.decimals, unit: p.unit, size: p.size || 'lg', tone: p.tone }),
+      (p.delta != null || p.hint) && h('div', { className: 'fa-stat__foot' },
+        p.delta != null && h(Amount, {
+          value: p.delta, currency: null, unit: '%', decimals: 1, sign: 'always', size: 'sm',
+          tone: p.invertDelta ? (p.delta > 0 ? 'down' : p.delta < 0 ? 'up' : 'neutral') : 'auto'
+        }),
+        p.hint && h('span', { className: 'fa-stat__hint' }, p.hint)));
+  }
+
+  // ---------- Button ----------
+  function Button(p) {
+    var variant = p.variant || 'secondary', size = p.size || 'md';
+    var rest = omit(p, ['variant', 'size', 'icon', 'iconOnly', 'kbd', 'className', 'children', 'iconRight']);
+    var isz = size === 'lg' ? 20 : size === 'sm' ? 16 : 18;
+    return h('button', Object.assign({ type: 'button' }, rest, {
+      className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size, p.iconOnly && 'fa-btn--icon', p.className)
+    }), p.icon && h(Icon, { name: p.icon, size: isz }),
+      p.iconOnly ? null : p.children,
+      p.iconRight && h(Icon, { name: p.iconRight, size: isz }),
+      p.kbd && h('kbd', { className: 'fa-kbd' }, p.kbd));
+  }
+
+  // ---------- Fields ----------
+  function Field(p) {
+    return h('div', { className: cx('fa-field', p.error && 'is-error', p.className), style: p.style },
+      p.label && h('label', { className: 'fa-field__label', htmlFor: p.id }, p.label),
+      p.children,
+      (p.error || p.hint) && h('div', { className: 'fa-field__hint', id: p.id + '-hint' }, p.error || p.hint));
+  }
+  function describedBy(p, id) { return (p.error || p.hint) ? id + '-hint' : undefined; }
+
+  function TextField(p) {
+    var autoId = useId(), id = p.id || autoId;
+    var rest = omit(p, ['label', 'hint', 'error', 'icon', 'suffix', 'className', 'size', 'style', 'id']);
+    return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
+      h('div', { className: cx('fa-input', 'fa-input--' + (p.size || 'md')) },
+        p.icon && h(Icon, { name: p.icon, size: 18, className: 'fa-input__icon' }),
+        h('input', Object.assign({
+          id: id, className: 'fa-input__el', 'aria-invalid': p.error ? true : undefined, 'aria-describedby': describedBy(p, id)
+        }, rest)),
+        p.suffix && h('span', { className: 'fa-input__suffix' }, p.suffix)));
+  }
+
+  function parseAR(str) {
+    var s = String(str).replace(/\./g, '').replace(',', '.').replace(MINUS, '-');
+    var n = parseFloat(s);
+    return isNaN(n) ? null : n;
+  }
+  function formatTyping(raw, allowNeg) {
+    var neg = !!allowNeg && /^\s*[-−]/.test(raw);
+    var s = raw.replace(/[^0-9,]/g, '');
+    var ci = s.indexOf(',');
+    var intPart = ci >= 0 ? s.slice(0, ci) : s;
+    var decPart = ci >= 0 ? s.slice(ci + 1).replace(/,/g, '').slice(0, 2) : null;
+    intPart = intPart.replace(/^0+(?=\d)/, '');
+    if (intPart === '' && decPart !== null) intPart = '0';
+    return (neg ? MINUS : '') + groupInt(intPart) + (decPart !== null ? ',' + decPart : '');
+  }
+  function textFor(value) {
+    if (value == null || value === '') return '';
+    var p = splitNumber(Number(value), 2);
+    return (p.neg ? MINUS : '') + p.int + ',' + p.dec;
+  }
+  function AmountInput(p) {
+    var autoId = useId(), id = p.id || autoId;
+    var st = useState(function () { return textFor(p.defaultValue); }), text = st[0], setText = st[1];
+    var ref = useRef(null), caret = useRef(null);
+    useLayoutEffect(function () {
+      if (caret.current != null && ref.current && document.activeElement === ref.current) {
+        ref.current.setSelectionRange(caret.current, caret.current);
+        caret.current = null;
+      }
+    });
+    function emit(t) { if (p.onChange) p.onChange(t === '' || t === MINUS ? null : parseAR(t)); }
+    function onChange(e) {
+      var raw = e.target.value, pos = e.target.selectionStart == null ? raw.length : e.target.selectionStart;
+      var sig = raw.slice(0, pos).replace(/[^0-9,]/g, '').length;
+      var t = formatTyping(raw, p.allowNegative);
+      var i = t.charAt(0) === MINUS ? 1 : 0, seen = 0;
+      while (i < t.length && seen < sig) { if (/[0-9,]/.test(t.charAt(i))) seen++; i++; }
+      caret.current = i;
+      setText(t);
+      emit(t);
+    }
+    function onBlur() {
+      if (!text || text === MINUS) return;
+      var n = parseAR(text);
+      if (n != null) setText(textFor(n));
+    }
+    var neg = text.charAt(0) === MINUS, body = neg ? text.slice(1) : text, ci = body.indexOf(',');
+    var intPart = ci >= 0 ? body.slice(0, ci) : body, decPart = ci >= 0 ? body.slice(ci) : '';
+    return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
+      h('div', {
+        className: cx('fa-amountinput', 'fa-amountinput--' + (p.size || 'lg')),
+        onPointerDown: function (e) { if (e.target !== ref.current) { e.preventDefault(); ref.current && ref.current.focus(); } }
+      },
+        h('span', { className: 'fa-amountinput__cur' }, p.currency || '$'),
+        h('span', { className: 'fa-amountinput__box' },
+          h('span', { className: 'fa-amountinput__mirror', 'aria-hidden': true },
+            text === '' ? h('span', { className: 'fa-amountinput__ph' }, p.placeholder || '0,00') :
+              [neg ? MINUS : null, h(Fragment, { key: 'i' }, withSeps(intPart)),
+                decPart ? h('span', { key: 'd', className: 'fa-cents' }, decPart) : null]),
+          h('input', {
+            id: id, ref: ref, className: 'fa-amountinput__el', inputMode: 'decimal', autoComplete: 'off',
+            value: text, onChange: onChange, onBlur: onBlur, name: p.name,
+            'aria-invalid': p.error ? true : undefined, 'aria-describedby': describedBy(p, id)
+          }))));
+  }
+
+  function useOutside(ref, onOut, active) {
+    useEffect(function () {
+      if (!active) return undefined;
+      function f(e) { if (ref.current && !ref.current.contains(e.target)) onOut(); }
+      document.addEventListener('pointerdown', f);
+      return function () { document.removeEventListener('pointerdown', f); };
+    }, [active]);
+  }
+
+  function Select(p) {
+    var autoId = useId(), id = p.id || autoId, opts = p.options || [];
+    var sv = useState(p.defaultValue != null ? p.defaultValue : null), inner = sv[0], setInner = sv[1];
+    var value = p.value !== undefined ? p.value : inner;
+    var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
+    var sa = useState(function () { var i = opts.map(function (o) { return o.value; }).indexOf(p.value !== undefined ? p.value : p.defaultValue); return i < 0 ? 0 : i; }), act = sa[0], setAct = sa[1];
+    var root = useRef(null), btn = useRef(null);
+    useOutside(root, function () { setOpen(false); }, open);
+    var sel = opts.filter(function (o) { return o.value === value; })[0];
+    function choose(o) { setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus(); }
+    function openList() { var i = opts.indexOf(sel); setAct(i < 0 ? 0 : i); setOpen(true); }
+    function onKey(e) {
+      if (!open) {
+        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openList(); }
+        return;
+      }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(opts.length - 1, act + 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(0, act - 1)); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(opts[act]); }
+      else if (e.key === 'Escape' || e.key === 'Tab') setOpen(false);
+    }
+    return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
+      h('div', { className: 'fa-select', ref: root },
+        h('button', {
+          id: id, ref: btn, type: 'button', className: cx('fa-select__trigger', open && 'is-open'),
+          'aria-haspopup': 'listbox', 'aria-expanded': open, 'aria-controls': id + '-list',
+          'aria-activedescendant': open ? id + '-o' + act : undefined, 'aria-describedby': describedBy(p, id),
+          onClick: function () { if (open) setOpen(false); else openList(); }, onKeyDown: onKey
+        },
+          sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
+          h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
+          h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
+        open && h('ul', { id: id + '-list', role: 'listbox', className: 'fa-pop fa-select__list' },
+          opts.map(function (o, i) {
+            return h('li', {
+              key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
+              className: cx('fa-option', i === act && 'is-active'),
+              onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
+            }, o.icon && h(Icon, { name: o.icon, size: 18 }),
+              h('span', { className: 'fa-option__label' }, o.label),
+              o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
+              h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check-circle', size: 16 })));
+          }))));
+  }
+
+  function Toggle(p) {
+    var sc = useState(!!p.defaultChecked), inner = sc[0], setInner = sc[1];
+    var on = p.checked !== undefined ? p.checked : inner;
+    var autoId = useId();
+    function flip() { if (p.disabled) return; setInner(!on); if (p.onChange) p.onChange(!on); }
+    var sw = h('button', {
+      type: 'button', role: 'switch', id: autoId, 'aria-checked': on, disabled: p.disabled,
+      'aria-label': p.label ? undefined : p['aria-label'], className: cx('fa-switch', on && 'is-on'), onClick: flip
+    }, h('span', { className: 'fa-switch__knob' }));
+    if (!p.label) return sw;
+    return h('div', { className: cx('fa-switchrow', p.disabled && 'is-disabled', p.className) },
+      h('label', { htmlFor: autoId, className: 'fa-switchrow__text' },
+        h('span', { className: 'fa-switchrow__label' }, p.label),
+        p.hint && h('span', { className: 'fa-switchrow__hint' }, p.hint)),
+      sw);
+  }
+
+  // ---------- ThemeToggle (arrastrable) ----------
+  function docTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function ThemeToggle(p) {
+    var stt = useState(function () { return p.defaultTheme || docTheme(); }), inner = stt[0], setInner = stt[1];
+    var cur = p.theme || inner;
+    var MAX = 64 - 28 - 4;
+    var sd = useState(null), drag = sd[0], setDrag = sd[1];
+    function apply(next) {
+      setInner(next);
+      if (p.applyToDocument !== false) document.documentElement.setAttribute('data-theme', next);
+      if (p.onChange) p.onChange(next);
+    }
+    var base = cur === 'dark' ? MAX : 0;
+    var x = drag ? Math.max(0, Math.min(MAX, base + drag.dx)) : base;
+    var t = x / MAX;
+    function down(e) { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ x0: e.clientX, dx: 0, moved: false }); }
+    function move(e) { if (!drag) return; var dx = e.clientX - drag.x0; setDrag({ x0: drag.x0, dx: dx, moved: drag.moved || Math.abs(dx) > 3 }); }
+    function up() {
+      if (!drag) return;
+      var next = drag.moved ? (x > MAX / 2 ? 'dark' : 'light') : (cur === 'dark' ? 'light' : 'dark');
+      setDrag(null);
+      if (next !== cur) apply(next);
+    }
+    return h('button', {
+      type: 'button', role: 'switch', 'aria-checked': cur === 'dark', 'aria-label': p['aria-label'] || 'Tema oscuro',
+      className: cx('fa-theme', drag && drag.moved && 'is-dragging', p.className),
+      onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: function () { setDrag(null); },
+      onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(cur === 'dark' ? 'light' : 'dark'); } }
+    },
+      h(Icon, { name: 'sun-2', size: 16, className: 'fa-theme__end fa-theme__sun' }),
+      h(Icon, { name: 'moon', size: 16, className: 'fa-theme__end fa-theme__moon' }),
+      h('span', { className: 'fa-theme__knob', style: { transform: 'translateX(' + x + 'px)' } },
+        h(Icon, { name: 'sun-2', size: 16, style: { opacity: 1 - t } }),
+        h(Icon, { name: 'moon', size: 16, style: { opacity: t } })));
+  }
+
+  // ---------- Tabs ----------
+  function Tabs(p) {
+    var items = p.items || [];
+    var sv = useState(p.defaultValue != null ? p.defaultValue : (items[0] && items[0].value)), inner = sv[0], setInner = sv[1];
+    var value = p.value !== undefined ? p.value : inner;
+    var refs = useRef({});
+    var si = useState(null), ind = si[0], setInd = si[1];
+    function measure() { var el = refs.current[value]; if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth }); }
+    useLayoutEffect(measure, [value, items.length]);
+    useEffect(function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); }, []);
+    function choose(v) { setInner(v); if (p.onChange) p.onChange(v); }
+    function onKey(e, i) {
+      var n = items.length, j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : -1;
+      if (j < 0) return;
+      e.preventDefault(); choose(items[j].value); refs.current[items[j].value].focus();
+    }
+    return h('div', { role: 'tablist', 'aria-label': p['aria-label'], className: cx('fa-tabs', 'fa-tabs--' + (p.variant || 'line'), p.className) },
+      ind && h('span', { className: 'fa-tabs__ind', 'aria-hidden': true, style: { width: ind.w + 'px', transform: 'translateX(' + ind.x + 'px)' } }),
+      items.map(function (it, i) {
+        var on = it.value === value;
+        return h('button', {
+          key: it.value, ref: function (el) { refs.current[it.value] = el; }, type: 'button', role: 'tab',
+          'aria-selected': on, tabIndex: on ? 0 : -1, className: cx('fa-tab', on && 'is-on'),
+          onClick: function () { choose(it.value); }, onKeyDown: function (e) { onKey(e, i); }
+        }, it.icon && h(Icon, { name: it.icon, size: 16 }), it.label,
+          it.count != null && h('span', { className: 'fa-tab__count' }, it.count));
+      }));
+  }
+
+  // ---------- Chip ----------
+  function Chip(p) {
+    var ss = useState(!!p.defaultSelected), inner = ss[0], setInner = ss[1];
+    var on = p.selected !== undefined ? p.selected : inner;
+    return h('span', { className: cx('fa-chip', on && 'is-on', p.onRemove && 'has-x', p.className) },
+      h('button', {
+        type: 'button', className: 'fa-chip__main', 'aria-pressed': p.onRemove ? undefined : on,
+        onClick: function () { if (p.onRemove) return; setInner(!on); if (p.onToggle) p.onToggle(!on); }
+      }, p.icon && h(Icon, { name: p.icon, size: 16 }), p.label,
+        p.count != null && h('span', { className: 'fa-chip__count' }, p.count)),
+      p.onRemove && h('button', { type: 'button', className: 'fa-chip__x', 'aria-label': 'Quitar ' + p.label, onClick: p.onRemove },
+        h(Icon, { name: 'close-circle', size: 16 })));
+  }
+
+  // ---------- Table ----------
+  function Table(p) {
+    var cols = p.columns || [];
+    var ss = useState(p.defaultSort || null), sort = ss[0], setSort = ss[1];
+    var rows = useMemo(function () {
+      var r = (p.rows || []).slice();
+      if (sort) r.sort(function (a, b) {
+        var x = a[sort.key], y = b[sort.key];
+        var c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es');
+        return sort.dir === 'asc' ? c : -c;
+      });
+      return r;
+    }, [p.rows, sort]);
+    function align(c) { return c.align || (c.amount ? 'right' : 'left'); }
+    function toggle(c) {
+      setSort(sort && sort.key === c.key ? { key: c.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: c.amount ? 'desc' : 'asc' });
+    }
+    function cell(c, r) {
+      var v = r[c.key];
+      if (c.render) return c.render(v, r);
+      if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
+      return v;
+    }
+    return h('div', { className: cx('fa-table-wrap', p.className) },
+      h('table', { className: 'fa-table' },
+        p.caption && h('caption', { className: 'fa-sr' }, p.caption),
+        h('thead', null, h('tr', null, cols.map(function (c) {
+          var on = sort && sort.key === c.key;
+          return h('th', {
+            key: c.key, scope: 'col', style: { width: c.width, textAlign: align(c) },
+            'aria-sort': on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
+          }, c.sortable ? h('button', { type: 'button', className: cx('fa-th-sort', on && 'is-on'), onClick: function () { toggle(c); } },
+            c.label, h(Icon, { name: 'sort-vertical', size: 14 })) : c.label);
+        }))),
+        h('tbody', null, rows.map(function (r, i) {
+          return h('tr', {
+            key: r.id != null ? r.id : i, className: p.onRowClick ? 'is-click' : undefined,
+            onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
+          }, cols.map(function (c) {
+            return h('td', { key: c.key, style: { textAlign: align(c) }, className: c.muted ? 'is-muted' : undefined }, cell(c, r));
+          }));
+        })),
+        p.footer && h('tfoot', null, h('tr', null, cols.map(function (c) {
+          var v = p.footer[c.key];
+          return h('td', { key: c.key, style: { textAlign: align(c) } },
+            v == null ? null : (c.amount && typeof v === 'number' ? h(Amount, { value: v, currency: c.currency, sign: c.sign, size: 'sm', tabular: true }) : v));
+        })))));
+  }
+
+  // ---------- Charts ----------
+  function useWidth(ref, fallback) {
+    var sw = useState(fallback), w = sw[0], setW = sw[1];
+    useLayoutEffect(function () {
+      var el = ref.current;
+      if (!el) return undefined;
+      setW(el.clientWidth || fallback);
+      if (!window.ResizeObserver) return undefined;
+      var ro = new ResizeObserver(function (es) { setW(Math.round(es[0].contentRect.width) || fallback); });
+      ro.observe(el);
+      return function () { ro.disconnect(); };
+    }, []);
+    return w;
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function Tip(p) {
+    var left = Math.min(Math.max(p.x, 80), p.W - 80);
+    return h('div', { className: 'fa-tip', style: { left: left + 'px', top: p.y + 'px' } },
+      h('div', { className: 'fa-tip__title' }, p.title), p.children);
+  }
+  function niceStep(v) {
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function scaleY(data, T, ih, zero) {
+    var vals = data.map(function (d) { return d.value; });
+    var min, max;
+    if (zero) {
+      max = niceMax(Math.max.apply(null, vals.concat([0])));
+      var minv = Math.min.apply(null, vals.concat([0]));
+      min = minv < 0 ? -niceMax(-minv) : 0;
+    } else {
+      var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      var step = niceStep(((hi - lo) || Math.abs(hi) || 1) / 4);
+      min = Math.floor(lo / step) * step; max = Math.ceil(hi / step) * step;
+      if (max - min < step * 4) max = min + step * 4;
+    }
+    return { min: min, max: max, y: function (v) { return T + ih - (v - min) / (max - min) * ih; } };
+  }
+
+  function LineChart(p) {
+    var data = p.data || [], H = p.height || 220, ref = useRef(null), W = useWidth(ref, 560);
+    var L = 64, R = 16, T = 12, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B;
+    var sc = scaleY(data, T, ih, !!p.zero), y = sc.y;
+    var step = iw / Math.max(1, data.length - 1);
+    function x(i) { return data.length < 2 ? L + iw / 2 : L + i * step; }
+    var hi = p.highlight == null ? data.length - 1 : p.highlight;
+    var shv = useState(null), hov = shv[0], setHov = shv[1];
+    function onMove(e) {
+      var r = ref.current.getBoundingClientRect();
+      setHov(Math.max(0, Math.min(data.length - 1, Math.round((e.clientX - r.left - L) / step))));
+    }
+    var path = data.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.value).toFixed(1); }).join('');
+    var ticks = [0, 1, 2, 3, 4].map(function (k) { return sc.min + (sc.max - sc.min) * k / 4; });
+    var show = hov != null ? hov : null;
+    return h('div', { className: cx('fa-chart', p.className), ref: ref, onPointerMove: onMove, onPointerLeave: function () { setHov(null); } },
+      h('svg', { width: W, height: H, role: 'img', 'aria-label': p.label || 'Gráfico de línea' },
+        ticks.map(function (t, k) {
+          return h('g', { key: k },
+            h('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), className: 'fa-chart__grid' }),
+            h('text', { x: L - 10, y: y(t) + 4, textAnchor: 'end', className: 'fa-chart__ylab' }, formatCompact(t, p.currency)));
+        }),
+        data.map(function (d, i) {
+          return h('text', { key: 'x' + i, x: x(i), y: H - 8, textAnchor: 'middle', className: cx('fa-chart__xlab', i === hi && 'is-hi') }, d.label);
+        }),
+        show != null && h('line', { x1: x(show), x2: x(show), y1: T, y2: T + ih, className: 'fa-chart__guide' }),
+        h('path', { d: path, className: 'fa-chart__line' }),
+        data[hi] && h('circle', { cx: x(hi), cy: y(data[hi].value), r: 4.5, className: 'fa-chart__dot is-hi' }),
+        show != null && show !== hi && h('circle', { cx: x(show), cy: y(data[show].value), r: 4, className: 'fa-chart__dot' })),
+      show != null && h(Tip, { x: x(show), y: y(data[show].value) - 12, W: W, title: data[show].title || data[show].label },
+        h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' })));
+  }
+
+  function barPath(x, y, w, base, r) {
+    var hgt = base - y;
+    if (hgt <= 0) return '';
+    r = Math.min(r, w / 2, hgt);
+    return 'M' + x + ' ' + base + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + w - r) +
+      'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + base + 'Z';
+  }
+  function BarChart(p) {
+    var data = p.data || [], H = p.height || 220, ref = useRef(null), W = useWidth(ref, 560);
+    var L = 64, R = 8, T = 12, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B;
+    var sc = scaleY(data, T, ih, true), y = sc.y, base = y(0);
+    var n = Math.max(1, data.length), slot = iw / n, bw = Math.min(p.barWidth || 28, slot * 0.62);
+    var hi = p.highlight == null ? data.length - 1 : p.highlight;
+    var shv = useState(null), hov = shv[0], setHov = shv[1];
+    function onMove(e) {
+      var r = ref.current.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - L) / slot);
+      setHov(i >= 0 && i < data.length ? i : null);
+    }
+    var ticks = [0, 1, 2, 3, 4].map(function (k) { return sc.min + (sc.max - sc.min) * k / 4; });
+    function bx(i) { return L + i * slot + (slot - bw) / 2; }
+    return h('div', { className: cx('fa-chart', p.className), ref: ref, onPointerMove: onMove, onPointerLeave: function () { setHov(null); } },
+      h('svg', { width: W, height: H, role: 'img', 'aria-label': p.label || 'Gráfico de barras' },
+        ticks.map(function (t, k) {
+          return h('g', { key: k },
+            h('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), className: 'fa-chart__grid' }),
+            h('text', { x: L - 10, y: y(t) + 4, textAnchor: 'end', className: 'fa-chart__ylab' }, formatCompact(t, p.currency)));
+        }),
+        data.map(function (d, i) {
+          return h('g', { key: i },
+            h('path', { d: barPath(bx(i), y(Math.max(0, d.value)), bw, base, 3), className: cx('fa-chart__bar', i === hi && 'is-hi', i === hov && 'is-hov') }),
+            h('text', { x: bx(i) + bw / 2, y: H - 8, textAnchor: 'middle', className: cx('fa-chart__xlab', i === hi && 'is-hi') }, d.label));
+        })),
+      hov != null && h(Tip, { x: bx(hov) + bw / 2, y: y(Math.max(0, data[hov].value)) - 10, W: W, title: data[hov].title || data[hov].label },
+        h(Amount, { value: data[hov].value, currency: p.currency, size: 'sm' })));
+  }
+
+  var RING_SHADES = ['var(--gray-900)', 'var(--gray-700)', 'var(--gray-500)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
+  function arcPath(c, r, a0, a1) {
+    var p0 = [c + r * Math.cos(a0 * Math.PI / 180), c + r * Math.sin(a0 * Math.PI / 180)];
+    var p1 = [c + r * Math.cos(a1 * Math.PI / 180), c + r * Math.sin(a1 * Math.PI / 180)];
+    return 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2);
+  }
+  function RingChart(p) {
+    var data = p.data || [], size = p.size || 196, sw = p.thickness || 22, r = (size - sw) / 2, c = size / 2;
+    var total = data.reduce(function (s, d) { return s + d.value; }, 0) || 1;
+    var gap = p.gap == null ? 1.6 : p.gap;
+    var shv = useState(null), hov = shv[0], setHov = shv[1];
+    var order = data.map(function (d, i) { return i; }).sort(function (a, b) { return data[b].value - data[a].value; });
+    var rank = {};
+    order.forEach(function (idx, k) { rank[idx] = k; });
+    var a = -90, segs = data.map(function (d, i) {
+      var sweep = d.value / total * 360, a0 = a + gap, a1 = Math.max(a0 + 0.5, a + sweep - gap);
+      a += sweep;
+      return h('path', {
+        key: i, d: arcPath(c, r, a0, a1), strokeWidth: sw, className: cx('fa-ringchart__seg', hov != null && hov !== i && 'is-dim'),
+        style: { stroke: RING_SHADES[Math.min(rank[i], RING_SHADES.length - 1)] },
+        onPointerEnter: function () { setHov(i); }, onPointerLeave: function () { setHov(null); }
+      });
+    });
+    var focus = hov != null ? data[hov] : null;
+    return h('div', { className: cx('fa-ringchart', p.className) },
+      h('div', { className: 'fa-ringchart__ring', style: { width: size + 'px', height: size + 'px' } },
+        h('svg', { width: size, height: size, role: 'img', 'aria-label': p.label || 'Distribución' }, segs),
+        h('div', { className: 'fa-ringchart__center' },
+          h('div', { className: 'fa-ringchart__clabel' }, focus ? focus.label : (p.totalLabel || 'Total')),
+          h(Amount, { value: focus ? focus.value : total, currency: p.currency, size: 'md', decimals: p.decimals == null ? 0 : p.decimals }))),
+      p.legend !== false && h('ul', { className: 'fa-ringchart__legend' }, data.map(function (d, i) {
+        return h('li', {
+          key: i, className: cx('fa-legend', hov != null && hov !== i && 'is-dim'),
+          onPointerEnter: function () { setHov(i); }, onPointerLeave: function () { setHov(null); }
+        },
+          h('span', { className: 'fa-legend__sw', style: { background: RING_SHADES[Math.min(rank[i], RING_SHADES.length - 1)] } }),
+          h('span', { className: 'fa-legend__label' }, d.label),
+          h('span', { className: 'fa-legend__pct' }, h(Amount, { value: d.value / total * 100, currency: null, unit: '%', decimals: 0, size: 'sm', tabular: true })),
+          h('span', { className: 'fa-legend__val' }, h(Amount, { value: d.value, currency: p.currency, size: 'sm', tabular: true, decimals: p.decimals == null ? 0 : p.decimals })));
+      })));
+  }
+
+  // ---------- Overlays ----------
+  function useEsc(open, onClose) {
+    useEffect(function () {
+      if (!open) return undefined;
+      function f(e) { if (e.key === 'Escape' && onClose) onClose(); }
+      document.addEventListener('keydown', f);
+      return function () { document.removeEventListener('keydown', f); };
+    }, [open, onClose]);
+  }
+  function useAutoFocus(open, ref, enabled) {
+    useEffect(function () {
+      if (!open || !enabled || !ref.current) return;
+      var el = ref.current.querySelector('[data-autofocus], input, select, textarea, button');
+      if (el) el.focus({ preventScroll: true });
+    }, [open]);
+  }
+  function Overlay(p) {
+    return h('div', { className: cx('fa-overlay', p.place && 'fa-overlay--' + p.place, p.contained && 'is-contained') },
+      h('div', { className: 'fa-scrim', onClick: p.onClose }), p.children);
+  }
+  function Modal(p) {
+    var id = useId(), panel = useRef(null);
+    useEsc(p.open, p.onClose);
+    useAutoFocus(p.open, panel, p.autoFocus);
+    if (!p.open) return null;
+    return h(Overlay, { contained: p.contained, onClose: p.onClose },
+      h('div', { className: cx('fa-modal', 'fa-modal--' + (p.size || 'md')), role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel },
+        h('div', { className: 'fa-modal__head' },
+          h('div', null,
+            h('h2', { className: 'fa-modal__title', id: id }, p.title),
+            p.description && h('p', { className: 'fa-modal__desc' }, p.description)),
+          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close-circle', 'aria-label': 'Cerrar', onClick: p.onClose })),
+        h('div', { className: 'fa-modal__body' }, p.children),
+        p.footer && h('div', { className: 'fa-modal__foot' }, p.footer)));
+  }
+  function Sheet(p) {
+    var id = useId(), panel = useRef(null);
+    useEsc(p.open, p.onClose);
+    useAutoFocus(p.open, panel, p.autoFocus);
+    if (!p.open) return null;
+    return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'right' },
+      h('div', { className: 'fa-sheet', role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel, style: p.width ? { width: p.width + 'px' } : undefined },
+        h('div', { className: 'fa-sheet__head' },
+          h('div', null,
+            p.eyebrow && h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow),
+            h('h2', { className: 'fa-sheet__title', id: id }, p.title)),
+          h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close-circle', 'aria-label': 'Cerrar', onClick: p.onClose })),
+        h('div', { className: 'fa-sheet__body' }, p.children),
+        p.footer && h('div', { className: 'fa-sheet__foot' }, p.footer)));
+  }
+  function Toast(p) {
+    return h('div', { className: cx('fa-toast', p.className), role: 'status' },
+      p.icon && h(Icon, { name: p.icon, size: 18, className: 'fa-toast__icon' }),
+      h('span', { className: 'fa-toast__msg' }, p.children || p.message),
+      p.action && h('button', { type: 'button', className: 'fa-toast__action', onClick: p.action.onClick }, p.action.label),
+      p.onClose && h('button', { type: 'button', className: 'fa-toast__x', 'aria-label': 'Cerrar aviso', onClick: p.onClose },
+        h(Icon, { name: 'close-circle', size: 16 })));
+  }
+  function Toaster(p) {
+    return h('div', { className: cx('fa-toaster', p.contained && 'is-contained'), 'aria-live': 'polite' },
+      (p.toasts || []).map(function (t) { return h(Toast, Object.assign({ key: t.id }, t)); }));
+  }
+
+  function CommandMenu(p) {
+    var id = useId();
+    var sq = useState(''), q = sq[0], setQ = sq[1];
+    var sa = useState(0), act = sa[0], setAct = sa[1];
+    useEsc(p.open, p.onClose);
+    var flat = [];
+    var groups = (p.groups || []).map(function (g) {
+      var items = g.items.filter(function (it) {
+        return !q || norm(it.label + ' ' + (it.keywords || '') + ' ' + (it.hint || '')).indexOf(norm(q)) >= 0;
+      });
+      items.forEach(function (it) { flat.push(it); });
+      return { label: g.label, items: items };
+    }).filter(function (g) { return g.items.length; });
+    useEffect(function () { setAct(0); }, [q]);
+    if (!p.open) return null;
+    function onKey(e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(flat.length - 1, act + 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(0, act - 1)); }
+      else if (e.key === 'Enter' && flat[act]) { e.preventDefault(); if (p.onSelect) p.onSelect(flat[act]); }
+    }
+    var idx = -1;
+    return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'top' },
+      h('div', { className: 'fa-cmd', role: 'dialog', 'aria-label': p['aria-label'] || 'Buscar' },
+        h('div', { className: 'fa-cmd__search' },
+          h(Icon, { name: 'magnifer', size: 18 }),
+          h('input', {
+            className: 'fa-cmd__input', placeholder: p.placeholder || 'Buscá movimientos, cuentas o acciones', value: q,
+            onChange: function (e) { setQ(e.target.value); }, onKeyDown: onKey, autoFocus: p.autoFocus,
+            role: 'combobox', 'aria-expanded': true, 'aria-controls': id + '-l', 'aria-activedescendant': flat.length ? id + '-i' + act : undefined
+          }),
+          h('kbd', { className: 'fa-kbd' }, 'Esc')),
+        h('div', { className: 'fa-cmd__list', role: 'listbox', id: id + '-l' },
+          groups.length ? groups.map(function (g) {
+            return h('div', { key: g.label, className: 'fa-cmd__group', role: 'group', 'aria-label': g.label },
+              h('div', { className: 'fa-cmd__glabel', 'aria-hidden': true }, g.label),
+              g.items.map(function (it) {
+                idx++;
+                var i = idx;
+                return h('div', {
+                  key: it.id, id: id + '-i' + i, role: 'option', 'aria-selected': i === act,
+                  className: cx('fa-cmd__item', i === act && 'is-active'),
+                  onPointerEnter: function () { setAct(i); }, onClick: function () { if (p.onSelect) p.onSelect(it); }
+                }, it.icon && h(Icon, { name: it.icon, size: 18 }),
+                  h('span', { className: 'fa-cmd__label' }, it.label),
+                  it.hint && h('span', { className: 'fa-cmd__hint' }, it.hint),
+                  it.kbd && h('kbd', { className: 'fa-kbd' }, it.kbd));
+              }));
+          }) : h('div', { className: 'fa-cmd__empty' }, 'Nada con “' + q + '”. Probá con otra palabra.')),
+        h('div', { className: 'fa-cmd__foot' },
+          h('span', null, h('kbd', { className: 'fa-kbd' }, '↑'), h('kbd', { className: 'fa-kbd' }, '↓'), ' para moverte'),
+          h('span', null, h('kbd', { className: 'fa-kbd' }, '↵'), ' para abrir'))));
+  }
+
+  // ---------- Sidebar (reordenable) ----------
+  var ROW = 36, ROW_GAP = 2, STEP = ROW + ROW_GAP;
+  function Sidebar(p) {
+    var si = useState(p.items || []), items = si[0], setItems = si[1];
+    var sa = useState(p.defaultActive || (items[0] && items[0].id)), inner = sa[0], setInner = sa[1];
+    var active = p.active !== undefined ? p.active : inner;
+    var sd = useState(null), drag = sd[0], setDrag = sd[1];
+    var ss = useState(null), settle = ss[0], setSettle = ss[1];
+    var suppress = useRef(false);
+    useEffect(function () {
+      if (!settle) return undefined;
+      var r1 = requestAnimationFrame(function () { r2 = requestAnimationFrame(function () { setSettle(null); }); }), r2;
+      return function () { cancelAnimationFrame(r1); if (r2) cancelAnimationFrame(r2); };
+    }, [settle]);
+    function select(id) { setInner(id); if (p.onSelect) p.onSelect(id); }
+    function commit(list) { setItems(list); if (p.onReorder) p.onReorder(list); }
+    function target(d) { return Math.max(0, Math.min(items.length - 1, d.i + Math.round(d.dy / STEP))); }
+    function moveItem(from, to) { var l = items.slice(), m = l.splice(from, 1)[0]; l.splice(to, 0, m); return l; }
+    function down(e, i) { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ i: i, y0: e.clientY, dy: 0, on: false }); }
+    function move(e) {
+      if (!drag) return;
+      var dy = e.clientY - drag.y0, on = drag.on || Math.abs(dy) > 4;
+      setDrag({ i: drag.i, y0: drag.y0, dy: on ? dy : 0, on: on });
+    }
+    function up() {
+      if (!drag) return;
+      if (drag.on) {
+        suppress.current = true;
+        var to = target(drag);
+        if (to !== drag.i) {
+          setSettle({ id: items[drag.i].id, rem: drag.dy - (to - drag.i) * STEP });
+          commit(moveItem(drag.i, to));
+        } else setSettle({ id: items[drag.i].id, rem: drag.dy });
+      }
+      setDrag(null);
+    }
+    function shift(i) {
+      if (!drag || !drag.on) return 0;
+      var to = target(drag);
+      if (i === drag.i) return drag.dy;
+      if (drag.i < to && i > drag.i && i <= to) return -STEP;
+      if (drag.i > to && i >= to && i < drag.i) return STEP;
+      return 0;
+    }
+    function onKey(e, i) {
+      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      var to = e.key === 'ArrowUp' ? i - 1 : i + 1;
+      if (to < 0 || to >= items.length) return;
+      commit(moveItem(i, to));
+      var el = e.currentTarget;
+      requestAnimationFrame(function () { el.focus(); });
+    }
+    return h('nav', { className: cx('fa-sidebar', p.className), 'aria-label': p['aria-label'] || 'Principal' },
+      h('div', { className: 'fa-sidebar__brand' }, p.brand || h(Logo, { size: 17 })),
+      p.onSearch && h('button', { type: 'button', className: 'fa-sidebar__search', onClick: p.onSearch },
+        h(Icon, { name: 'magnifer', size: 16 }), h('span', null, 'Buscar'), h('kbd', { className: 'fa-kbd' }, 'Ctrl K')),
+      h('div', { className: 'fa-sidebar__label' }, p.sectionLabel || 'Tu espacio'),
+      h('ul', { className: cx('fa-sidebar__list', drag && drag.on && 'is-dragging', settle && 'is-settling') },
+        items.map(function (it, i) {
+          var lifted = drag && drag.on && drag.i === i, settling = settle && settle.id === it.id;
+          var ty = settling ? settle.rem : shift(i);
+          return h('li', {
+            key: it.id, className: cx('fa-navitem-wrap', lifted && 'is-lifted', settling && 'is-landing'),
+            style: ty ? { transform: 'translateY(' + ty + 'px)' } : undefined
+          }, h('button', {
+            type: 'button', className: cx('fa-navitem', it.id === active && 'is-on'),
+            'aria-current': it.id === active ? 'page' : undefined,
+            'aria-describedby': p.reorderHint === false ? undefined : 'fa-sb-hint',
+            onPointerDown: function (e) { down(e, i); }, onPointerMove: move, onPointerUp: up,
+            onPointerCancel: function () { setDrag(null); },
+            onClick: function () { if (suppress.current) { suppress.current = false; return; } select(it.id); },
+            onKeyDown: function (e) { onKey(e, i); }
+          }, it.icon && h(Icon, { name: it.icon, size: 18 }),
+            h('span', { className: 'fa-navitem__label' }, it.label),
+            it.badge != null && h('span', { className: 'fa-navitem__badge' }, it.badge)));
+        })),
+      h('span', { id: 'fa-sb-hint', className: 'fa-sr' }, 'Arrastrá para ordenar, o usá Alt y las flechas.'),
+      p.footer && h('div', { className: 'fa-sidebar__foot' }, p.footer));
+  }
+
+  // ---------- Layout ----------
+  function Panel(p) {
+    return h('section', { className: cx('fa-panel', p.flush && 'is-flush', p.className), style: p.style },
+      (p.title || p.action) && h('header', { className: 'fa-panel__head' },
+        h('div', null,
+          h('h3', { className: 'fa-panel__title' }, p.title),
+          p.subtitle && h('p', { className: 'fa-panel__sub' }, p.subtitle)),
+        p.action),
+      h('div', { className: 'fa-panel__body' }, p.children));
+  }
+  function AppShell(p) {
+    return h('div', { className: cx('fa-shell', p.className), style: p.height ? { height: p.height + 'px' } : undefined },
+      p.sidebar,
+      h('main', { className: 'fa-shell__main' },
+        (p.title || p.actions) && h('header', { className: 'fa-shell__head' },
+          h('div', null,
+            p.eyebrow && h('div', { className: 'fa-shell__eyebrow' }, p.eyebrow),
+            h('h1', { className: 'fa-shell__title' }, p.title)),
+          h('div', { className: 'fa-shell__actions' }, p.actions)),
+        h('div', { className: 'fa-shell__body' }, p.children)));
+  }
+
+  var api = {
+    Logo: Logo, Mark: Mark, Icon: Icon, Amount: Amount, Stat: Stat, Button: Button,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, Toggle: Toggle, ThemeToggle: ThemeToggle,
+    Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
+    Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
+    Modal: Modal, Sheet: Sheet, Toast: Toast, Toaster: Toaster, Panel: Panel, AppShell: AppShell,
+    formatAmount: formatAmount, formatCompact: formatCompact, parseAmount: parseAR,
+    icons: Object.keys(ICONS)
+  };
+  window.Financitapp = Object.assign(window.Financitapp || {}, api);
+})();

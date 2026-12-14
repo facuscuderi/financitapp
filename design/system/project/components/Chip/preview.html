@@ -1,0 +1,31 @@
+<!-- @dsCard group="Formularios" height=130 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Chip</title>
+<style>
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  var s = useState(['Supermercado', 'Diciembre 2026']), tags = s[0], setTags = s[1];
+  return h(React.Fragment, null,
+    h('div', { className: 'row' },
+      h(F.Chip, { label: 'Todos', defaultSelected: true }),
+      h(F.Chip, { label: 'Gastos', count: 128 }),
+      h(F.Chip, { label: 'Ingresos', count: 14 }),
+      h(F.Chip, { label: 'Compartidos', icon: 'users-group-rounded', count: 22 }),
+      h(F.Chip, { label: 'Cuotas', count: 9 })),
+    h('div', { className: 'row' }, tags.map(function (t) {
+      return h(F.Chip, { key: t, label: t, onRemove: function () { setTags(tags.filter(function (x) { return x !== t; })); } });
+    })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>
