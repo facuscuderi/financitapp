@@ -12,7 +12,6 @@ SCR = os.path.dirname(HERE)
 PROJ = os.path.join(HERE, "project")
 QA = os.path.join(HERE, "qa")
 ICON_DIR = os.path.join(SCR, "brandgen", "icons")
-ICON_BOLD_DIR = os.path.join(SCR, "brandgen", "icons-bold")
 FONT_DIR = os.path.join(SCR, "dl_fonts")
 
 
@@ -68,7 +67,9 @@ tk("surface-raised", "{gray-0}", "{gray-100}", "Menús, tooltips, modales, sheet
 tk("sunken", "{gray-100}", "{gray-100}", "Hover de filas y opciones, pista de tabs segmentados, kbd.")
 tk("line", "{gray-200}", "{gray-200}", "Bordes de paneles y divisores de 1 px.")
 tk("line-strong", "{gray-300}", "{gray-300}", "Borde de botones secundarios y chips.")
-tk("line-control", "#858178", "#76726A", "Borde de inputs, selects y switches apagados: 3:1 sobre surface y bg en los dos temas.")
+tk("line-control", "#D3CFC7", "#3A3733", "Borde de inputs, selects y date picker en reposo: un gris suave. El label y el fondo identifican el campo.")
+tk("line-control-hover", "{gray-400}", "#4A4741", "Borde de inputs y selects al pasar el mouse.")
+tk("line-control-focus", "{gray-500}", "{gray-500}", "Borde de inputs y selects con el foco puesto por mouse (sin anillo).")
 tk("ink", "{gray-900}", "{gray-900}", "Texto principal sobre bg, surface, surface-raised y sunken (más de 14:1).")
 tk("ink-2", "{gray-700}", "{gray-700}", "Texto secundario y labels de campos sobre bg, surface y sunken (6,5:1 o más).")
 tk("ink-3", "{gray-500}", "{gray-500}", "Texto terciario, hints, ejes, placeholders sobre bg, surface y sunken (4,5:1 o más en los dos temas).")
@@ -92,7 +93,11 @@ tk("data-highlight", "{accent}", "{accent}", "El dato destacado: el último punt
 tk("data-muted", "{gray-300}", "{gray-300}", "Barras y series que no son el foco.")
 tk("data-grid", "{gray-100}", "{gray-200}", "Grilla horizontal de 1 px. Sin ejes cerrados.")
 tk("knob", "#FFFFFF", "{gray-900}", "Perilla del switch.")
-tk("glass-fill", "rgba(255, 255, 255, 0.58)", "rgba(255, 255, 255, 0.10)", "Perilla del toggle de tema: vidrio. Única pieza de vidrio de la app.")
+tk("track", "{gray-200}", "{gray-200}", "Pista del switch apagado.")
+tk("nav-hover", "rgba(28, 27, 24, 0.04)", "rgba(242, 240, 235, 0.05)", "Hover de ítems del sidebar.")
+tk("nav-active", "rgba(28, 27, 24, 0.065)", "rgba(242, 240, 235, 0.085)", "Ítem activo del sidebar: una pastilla que se desliza.")
+tk("glass-fill", "rgba(255, 255, 255, 0.58)", "rgba(255, 255, 255, 0.10)", "Perillas de vidrio: toggle de tema y switch. Solo ahí.")
+tk("glass-knob", "rgba(255, 255, 255, 0.82)", "rgba(242, 240, 235, 0.88)", "Perilla de vidrio del switch: casi blanca, deja pasar un poco del cobalto.")
 tk("glass-edge", "rgba(255, 255, 255, 0.90)", "rgba(255, 255, 255, 0.22)", "Borde y brillo superior de la perilla de vidrio.")
 tk("scroll-thumb", "rgba(28, 27, 24, 0.32)", "rgba(242, 240, 235, 0.30)", "Barra de scroll flotante en reposo.")
 tk("scroll-thumb-hover", "rgba(28, 27, 24, 0.50)", "rgba(242, 240, 235, 0.50)", "Barra de scroll cuando la agarrás o pasás por encima.")
@@ -206,11 +211,8 @@ for fn in sorted(os.listdir(ICON_DIR)):
     s = open(os.path.join(ICON_DIR, fn), encoding="utf-8").read()
     inner = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
     icons[fn[:-4]] = inner
-for fn in sorted(os.listdir(ICON_BOLD_DIR)):
-    s = open(os.path.join(ICON_BOLD_DIR, fn), encoding="utf-8").read()
-    icons[fn[:-4] + "-bold"] = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
 
-COMPONENTS = ["Logo", "Icon", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "Toggle", "ThemeToggle",
+COMPONENTS = ["Logo", "Icon", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "DatePicker", "Toggle", "ThemeToggle",
               "Chip", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
               "Modal", "Sheet", "Toast", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()
@@ -282,10 +284,6 @@ for fn in sorted(os.listdir(ICON_DIR)):
     s = open(os.path.join(ICON_DIR, fn), encoding="utf-8").read().replace('width="1em" height="1em"', 'width="24" height="24"')
     s = s.replace('stroke="currentColor"', 'stroke="#57534C"')
     write(os.path.join("Icons", fn), s.strip() + "\n", ASSETS)
-for fn in sorted(os.listdir(ICON_BOLD_DIR)):
-    s = open(os.path.join(ICON_BOLD_DIR, fn), encoding="utf-8").read().replace('width="1em" height="1em"', 'width="24" height="24"')
-    s = s.replace('fill="currentColor"', 'fill="#57534C"')
-    write(os.path.join("Icons", fn[:-4] + "-bold.svg"), s.strip() + "\n", ASSETS)
 write("assets/Logos/README.md", open(os.path.join(HERE, "src", "logos.md"), encoding="utf-8").read())
 write("assets/Icons/README.md", open(os.path.join(HERE, "src", "icons.md"), encoding="utf-8").read())
 

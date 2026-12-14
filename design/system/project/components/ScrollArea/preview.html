@@ -1,28 +1,49 @@
-<!-- @dsCard group="Estructura" height=330 subtitle="Barra fina y flotante, como en macOS" -->
+<!-- @dsCard group="Estructura" height=400 subtitle="Bordes que se desvanecen y barra flotante" -->
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <title>ScrollArea</title>
 <style>
-.box { width: 320px; height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.row { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 18px; }
-.row span:first-child { color: var(--ink-2); }
-.note { max-width: 260px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.wrap { display: flex; gap: 24px; align-items: flex-start; width: 100%; }
+.card { width: 340px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+.card__head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+.card__title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.card__count { font-size: 12px; color: var(--ink-3); }
+.list { height: 280px; }
+.row { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; font-size: 13px; line-height: 18px; }
+.row + .row { box-shadow: inset 0 1px 0 var(--line); }
+.row .ic { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink-2); }
+.row .nm { flex: 1; color: var(--ink); font-weight: 500; }
+.side { display: flex; flex-direction: column; gap: 12px; width: 340px; }
+.chips { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 12px 0; }
+.chips__in { display: flex; gap: 8px; padding: 0 16px 6px; width: max-content; }
+.acc { width: 132px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--sunken); }
+.acc__n { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.acc .fa-amount { font-size: 15px; font-weight: 600; }
+.note { font-size: 13px; line-height: 18px; color: var(--ink-3); margin: 0; }
 </style>
 </head>
 <body>
 <div id="root" class="fa-demo"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
-var M = ['Coto', 'Netflix', 'Expensas', 'Nafta', 'Farmacia', 'Spotify', 'Verdulería', 'Cena con Agos', 'Luz', 'Gas', 'Internet', 'Gimnasio', 'Regalo Yami', 'Uber', 'Kiosco'];
-var A = [48210, 8999, 98700, 62400, 15340, 3499, 11200, 17969.74, 24500, 18300, 21999, 32000, 45000, 6800, 2100];
+var M = [['Coto','cart-large-minimalistic',48210],['Netflix','tv',8999],['Expensas','home-smile',98700],['Nafta','gas-station',62400],['Farmacia','pills',15340],['Spotify','music-note-2',3499],['Verdulería','cart-large-minimalistic',11200],['Cena con Agos','wineglass',17969.74],['Luz','home-smile',24500],['Gas','home-smile',18300],['Internet','home-smile',21999],['Gimnasio','users-group-rounded',32000]];
+var ACC = [['Mercado Pago', 312400], ['Galicia', 1240000], ['Efectivo', 42000], ['Balanz', 7812], ['Brubank', 96500]];
 function Demo() {
-  return h(React.Fragment, null,
-    h(F.ScrollArea, { className: 'box' }, M.map(function (m, i) {
-      return h('div', { key: m, className: 'row' }, h('span', null, m), h(F.Amount, { value: -A[i], size: 'sm', tabular: true }));
-    })),
-    h('p', { className: 'note' }, 'Scrolleá la lista: la barra aparece, se agranda al pasar por encima y se esconde sola. La podés agarrar o tocar la pista para saltar.'));
+  return h('div', { className: 'wrap' },
+    h('div', { className: 'card' },
+      h('div', { className: 'card__head' }, h('span', { className: 'card__title' }, 'Gastos de diciembre'), h('span', { className: 'card__count' }, M.length + ' movimientos')),
+      h(F.ScrollArea, { className: 'list' }, M.map(function (m) {
+        return h('div', { key: m[0], className: 'row' },
+          h('span', { className: 'ic' }, h(F.Icon, { name: m[1], size: 16 })),
+          h('span', { className: 'nm' }, m[0]), h(F.Amount, { value: -m[2], size: 'sm', tabular: true }));
+      }))),
+    h('div', { className: 'side' },
+      h('div', { className: 'chips' }, h(F.ScrollArea, { axis: 'x' }, h('div', { className: 'chips__in' }, ACC.map(function (a) {
+        return h('div', { key: a[0], className: 'acc' }, h('div', { className: 'acc__n' }, a[0]), h(F.Amount, { value: a[1], decimals: 0, size: 'sm' }));
+      })))),
+      h('p', { className: 'note' }, 'El borde se desvanece del lado donde queda contenido, así se nota que hay más. La barra aparece apenas al pasar el mouse, se marca al scrollear y se puede agarrar.')));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

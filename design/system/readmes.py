@@ -65,14 +65,13 @@ Botón de acción; `primary` en cobalto se usa una sola vez por pantalla, para l
 "TextField": """
 # TextField
 
-Campo de texto de una línea con label, ayuda y error.
+Campo de texto: trazo gris suave, ícono que se enciende al escribir y un sufijo separado por una línea.
 
-**Qué le pasás:** `label`, `hint`, `error` (reemplaza a la ayuda y pinta el borde de `down`), `icon` (al principio), `suffix` (formato esperado), `size` (`md` o `lg`) y las props de `<input>`.
+**Qué le pasás:** `label`, `placeholder`, `hint`, `error` (reemplaza al hint y pinta el borde), `icon`, `suffix`, `size` (`md` o `lg`), y lo demás de un `<input>`.
 
-- El label va siempre visible arriba; el placeholder da un ejemplo real, no repite el label.
-- El error dice qué pasó y qué hacer: «Esa fecha no existe. Revisá el día.»
-- Para importes usá `AmountInput`, no este campo.
-- Al hacer clic el borde se oscurece a `ink-2` y nada más. El anillo cobalto aparece solo si llegaste con Tab.
+- Para importes usá `AmountInput`; para fechas, `DatePicker`.
+- Reposo `line-control`, hover `line-control-hover`, con foco `line-control-focus`. Sin anillo con mouse; el anillo cobalto aparece solo si llegaste con Tab.
+- Texto a 14 px, placeholder en gris 400.
 """,
 "AmountInput": """
 # AmountInput
@@ -89,23 +88,38 @@ Campo de importe grande que formatea mientras escribís (`128.450,50`) y atenúa
 "Select": """
 # Select
 
-Lista desplegable propia, con íconos y un dato a la derecha de cada opción.
+Lista desplegable con el mismo trazo que `TextField`. Menú flotante con sombra suave, opción activa en `sunken` y la elegida con una tilde cobalto.
 
-**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange(value)`, `placeholder`, `hint`, `error`, `defaultOpen` (para mostrarlo abierto).
+**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`.
 
-- Funciona con teclado: flecha abajo o Enter abre, flechas recorren, Enter elige, Esc cierra.
-- `hint` en la opción sirve para el saldo de una cuenta o la moneda; mantenelo corto.
-- Más de diez opciones o búsqueda: usá `CommandMenu`.
+- Con teclado: flechas, Enter y Esc.
+- El `hint` de cada opción va a la derecha en números tabulares (saldo de una cuenta, por ejemplo).
+- La lista scrollea con `ScrollArea` si no entra.
 """,
+"DatePicker": """
+# DatePicker
+
+Fecha (y hora, si querés) con un popover a medida: atajos a la izquierda, calendario en el medio y una rueda de hora a la derecha.
+
+**Qué le pasás:** `label`, `value` o `defaultValue` (`Date`), `onChange(date)`, `time` (suma la rueda de hora y el pie con «Listo»), `minuteStep` (5 por defecto), `min` y `max`, `shortcuts` (`[{ label, date }]` o `false`), `placeholder`, `hint`, `error`, `align` (`right` para abrir hacia la izquierda).
+
+- Atajos por defecto: Hoy, Ayer, Hace una semana, Principio de mes.
+- Semana de lunes a domingo. Hoy va en cobalto con un punto; el día elegido, con fondo cobalto.
+- Al cambiar de mes la grilla se desliza hacia el lado que fuiste.
+- La hora es una rueda: se scrollea con snap al centro, se toca o va con flechas. Sin `time`, elegir un día cierra el popover.
+- Teclado: flechas por día y semana, Re Pág y Av Pág por mes, Inicio y Fin de la semana, Enter elige, Esc cierra.
+""",
+
 "Toggle": """
 # Toggle
 
-Interruptor para preferencias que se aplican al instante, con label y ayuda opcionales.
+Switch de encendido con perilla de vidrio. Al apretarlo la perilla se estira; al cambiar viaja estirándose y el cobalto la sigue desde atrás como un líquido.
 
-**Qué le pasás:** `label`, `hint`, `checked` o `defaultChecked`, `onChange(boolean)`, `disabled`.
+**Qué le pasás:** `label`, `hint`, `checked` o `defaultChecked`, `onChange(valor)`, `disabled`. Sin `label`, pasale `aria-label`.
 
-- El label describe el estado encendido: «Avisarme cuando vence una cuota».
-- Si el cambio necesita guardar o confirmar, usá un checkbox dentro de un formulario, no un toggle.
+- 46 × 28 px. Pista `track` apagada, `accent-fill` prendida; perilla `glass-knob` con `shadow-glass`.
+- El movimiento usa `ease-press` y dos tiempos (el borde que va adelante sale primero). Sin rebote.
+- Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón.
 """,
 "ThemeToggle": """
 # ThemeToggle
@@ -147,16 +161,14 @@ Pestañas para cambiar de vista dentro de una pantalla. La activa suma su ícono
 "Sidebar": """
 # Sidebar
 
-Navegación principal de escritorio: logo, buscador, secciones reordenables arrastrando y un pie con el usuario y el tema.
+Navegación principal por secciones. El ítem activo es una pastilla gris muy suave, con radio `radius-md`, que se desliza al elegir otro.
 
-**Qué le pasás:** `items` (`{ id, label, icon, badge? }`), `active` o `defaultActive`, `onSelect(id)`, `onReorder(items)` para guardar el orden, `onSearch` (muestra el buscador con Ctrl K), `footer`, `sectionLabel`.
+**Qué le pasás:** `sections` (`[{ id, label, items }]`) o `items` y `sectionLabel` para una sola lista, `active` o `defaultActive`, `onSelect(id)`, `onReorder(lista, idSeccion)`, `onSearch`, `footer`, `brand`.
 
-- Arrastrá un ítem para moverlo; los demás le hacen lugar. Con teclado: Alt y flechas.
-- Guardá el orden que devuelve `onReorder` en las preferencias del usuario.
-- El ítem activo es una hoja blanca con borde, igual que el contenedor de contenido, y su ícono pasa a la versión rellena (Solar bold) con un pequeño pop.
-- El primer ítem es «Dashboard», el centro de todo.
-- Si las secciones no entran, la lista scrollea con `ScrollArea` y el pie queda fijo.
-- `badge` solo para cosas pendientes de verdad (dos gastos compartidos sin saldar).
+- Ítems: `{ id, label, icon, badge? }`. Íconos siempre lineales; el activo pasa a tinta y nada más.
+- Secciones de la app: sin título (Dashboard, Movimientos, Reportes), «Gastos» y «Patrimonio».
+- Se reordena arrastrando dentro de cada sección, o con Alt y las flechas.
+- Si no entra, la lista scrollea con `ScrollArea` y el pie queda fijo.
 """,
 "CommandMenu": """
 # CommandMenu
@@ -172,27 +184,29 @@ Buscador y paleta de acciones (Ctrl K): filtra por texto sin importar tildes y s
 "Table": """
 # Table
 
-Tabla de movimientos y listados con importes tabulares alineados a la derecha, orden por columna y fila de total.
+Tabla de movimientos con vida: encabezado en una banda gris redondeada, filas con aire, hover en pastilla y grupos por día con su total.
 
-**Qué le pasás:** `columns` (`{ key, label, width?, align?, amount?, currency?, tone?, sign?, muted?, sortable?, render? }`), `rows` (con `id`), `defaultSort` (`{ key, dir }`), `footer` (valores por `key`), `onRowClick`, `caption`.
+**Qué le pasás:** `columns`, `rows`, `defaultSort`, `footer`, `onRowClick`, `caption`, `maxHeight` (encabezado fijo y scroll), `groupBy(fila)` (agrupa y titula), `groupTotal` (clave del importe que se suma en cada grupo), `dense`.
 
-- Las columnas `amount` usan `Amount` tabular; con `tone: 'auto'` y `sign: 'always'` el signo y el color dicen si entra o sale.
-- Las columnas de contexto (fecha, categoría, cuenta) van `muted`.
-- Sin cebra ni bordes verticales: solo divisores de 1 px en `line`.
-- Con `maxHeight` el encabezado queda fijo y el cuerpo scrollea con la barra flotante de `ScrollArea`. Si es más ancha que su lugar, scrollea de costado igual.
+**Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render? }`.
+
+- `lead: { icon: fila => nombre, sub: fila => texto }` arma la celda principal: ícono en un cuadrado, nombre y una segunda línea en gris.
+- `tag: true` muestra el valor como etiqueta (categoría).
+- Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
+- Sin bordes verticales; divisores de 1 px entre filas que desaparecen en el hover.
+- El orden se marca con una flecha que aparece al pasar el mouse.
 """,
 "LineChart": """
 # LineChart
 
 Evolución en el tiempo: curva suave en `data-base` con un área que se desvanece, el último punto en cobalto y, si querés, el período anterior punteado para comparar.
 
-**Qué le pasás:** `data` (`{ label, value, title? }`), `compare` (valores del período anterior, alineados con `data`), `seriesLabel` y `compareLabel` (leyenda), `currency`, `height`, `highlight` (índice; por defecto el último), `zero` (el eje arranca en 0; por defecto se ajusta al rango de los datos), `label` (descripción accesible).
+**Qué le pasás:** `data` (`{ label, value, title? }`), `compare` (valores del período anterior, alineados con `data`), `seriesLabel` y `compareLabel`, `currency`, `height`, `highlight`, `zero`, `label`.
 
-- Al pasar el mouse la línea se recorre: lo que viene después del punto se apaga, aparece una guía y el tooltip muestra el importe, la variación contra el mes anterior y el valor de la comparación.
+- Al pasar el mouse la línea se recorre y lo que viene después se apaga.
+- El tooltip va al costado del punto, no encima: título, la cifra grande y, separadas por una línea, dos filas con aire (variación contra el mes anterior y el valor comparado en formato corto).
 - La curva es monótona: suave, pero no inventa picos entre meses.
-- El eje Y usa formato compacto (`$ 11,3 M`); el tooltip muestra el importe completo.
 - La comparación va siempre punteada en gris 400. Más de dos series: son dos gráficos.
-- Quieto al cargar: no se dibuja ni cuenta.
 """,
 "BarChart": """
 # BarChart
@@ -229,12 +243,14 @@ Diálogo centrado para una tarea corta que interrumpe: dividir un gasto, confirm
 "Sheet": """
 # Sheet
 
-Panel lateral que entra desde la derecha para ver y editar el detalle de un movimiento, una cuenta o una cuota sin perder la lista.
+Panel lateral para ver o editar un elemento sin perder la pantalla de atrás.
 
-**Qué le pasás:** `open`, `onClose`, `eyebrow` (qué tipo de cosa es), `title`, `footer`, `width` (420 por defecto), `autoFocus`, `contained`.
+**Qué le pasás:** `open`, `onClose`, `eyebrow`, `icon`, `title`, `description`, `footer` (acciones a la derecha), `footerStart` (una acción a la izquierda, por ejemplo borrar), `width`, `children`.
 
-- Flota con el mismo margen y radio que el contenedor de contenido.
-- Arriba la cifra protagonista; abajo los datos en lista de dos columnas.
+- Jerarquía: barra chica con el eyebrow y la cruz; cabecera con ícono, título y bajada; un bloque destacado con la cifra; después secciones.
+- Adentro usá `Section` (`title`, `action`) para cada bloque y `Details` (`items: [{ label, value, icon? }]`) para pares de dato.
+- Borrar va como ícono suelto a la izquierda del pie, no compite con Guardar.
+- Se cierra con Esc, con la cruz o tocando el velo.
 """,
 "Toast": """
 # Toast
@@ -273,13 +289,12 @@ La estructura de escritorio: el sidebar sobre el fondo y el contenido en una hoj
 "ScrollArea": """
 # ScrollArea
 
-Contenedor con scroll y barra flotante tipo macOS: fina, sin pista, aparece al scrollear y se esconde sola.
+Contenedor con scroll que se nota: los bordes se desvanecen del lado donde queda contenido y la barra flotante aparece apenas al pasar el mouse.
 
-**Qué le pasás:** `children`, `axis` (`y` por defecto, `x` o `both`), `maxHeight`, `className` y `style` del contenedor, `viewportClassName`, `viewportAs` (por ejemplo `ul`), `viewportProps` y `viewportRef` para lo que scrollea, `as` para la etiqueta de afuera, `onScroll`.
+**Qué le pasás:** `children`, `axis` (`y`, `x` o `both`), `maxHeight`, `fade` (`true`, `false` o `'bottom'`), `className` y `style`, `viewportClassName`, `viewportAs`, `viewportProps`, `viewportRef`, `as`, `onScroll`.
 
-- La barra nativa no se ve. La flotante mide 6 px, pasa a 8 px y se oscurece cuando la tocás; se puede agarrar y tocar la pista para saltar.
-- Aparece al scrollear y se va 900 ms después. Colores `scroll-thumb` y `scroll-thumb-hover`.
-- Ya la usan `Table`, `Sidebar`, `Select`, `CommandMenu`, `Modal`, `Sheet` y el contenido de `AppShell`. Usala para cualquier otra lista que scrollee.
-- Lo que quede con scroll nativo afuera de esto usa la barra fina del sistema con los mismos colores.
+- El desvanecido mide 32 px y entra o sale en `dur-base`. Con encabezados fijos usá `fade: 'bottom'`.
+- La barra mide 6 px, pasa a 8 px y se oscurece al tocarla. Al pasar el mouse se ve a medias; al scrollear, entera. Se puede agarrar y tocar la pista para saltar.
+- Ya la usan `Table`, `Sidebar`, `Select`, `CommandMenu`, `Modal`, `Sheet` y el contenido de `AppShell`.
 """,
 }

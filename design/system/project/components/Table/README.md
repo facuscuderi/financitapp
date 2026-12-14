@@ -1,10 +1,13 @@
 # Table
 
-Tabla de movimientos y listados con importes tabulares alineados a la derecha, orden por columna y fila de total.
+Tabla de movimientos con vida: encabezado en una banda gris redondeada, filas con aire, hover en pastilla y grupos por día con su total.
 
-**Qué le pasás:** `columns` (`{ key, label, width?, align?, amount?, currency?, tone?, sign?, muted?, sortable?, render? }`), `rows` (con `id`), `defaultSort` (`{ key, dir }`), `footer` (valores por `key`), `onRowClick`, `caption`.
+**Qué le pasás:** `columns`, `rows`, `defaultSort`, `footer`, `onRowClick`, `caption`, `maxHeight` (encabezado fijo y scroll), `groupBy(fila)` (agrupa y titula), `groupTotal` (clave del importe que se suma en cada grupo), `dense`.
 
-- Las columnas `amount` usan `Amount` tabular; con `tone: 'auto'` y `sign: 'always'` el signo y el color dicen si entra o sale.
-- Las columnas de contexto (fecha, categoría, cuenta) van `muted`.
-- Sin cebra ni bordes verticales: solo divisores de 1 px en `line`.
-- Con `maxHeight` el encabezado queda fijo y el cuerpo scrollea con la barra flotante de `ScrollArea`. Si es más ancha que su lugar, scrollea de costado igual.
+**Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render? }`.
+
+- `lead: { icon: fila => nombre, sub: fila => texto }` arma la celda principal: ícono en un cuadrado, nombre y una segunda línea en gris.
+- `tag: true` muestra el valor como etiqueta (categoría).
+- Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
+- Sin bordes verticales; divisores de 1 px entre filas que desaparecen en el hover.
+- El orden se marca con una flecha que aparece al pasar el mouse.

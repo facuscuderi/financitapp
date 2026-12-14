@@ -1,14 +1,14 @@
-<!-- @dsCard group="Superposiciones" height=530 -->
+<!-- @dsCard group="Superposiciones" height=690 -->
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <title>Sheet</title>
 <style>
-.fa-demo__stage { width: 100%; height: 480px; background: var(--bg); }
-.dl { display: grid; grid-template-columns: 120px 1fr; row-gap: 12px; margin: 0; font-size: 13px; line-height: 18px; }
-.dl dt { color: var(--ink-3); }
-.dl dd { margin: 0; }
+.fa-demo__stage { width: 100%; height: 640px; background: var(--bg); }
+.hero { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; border-radius: var(--radius-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.hero__meta { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.hero__meta .fa-tag { background: var(--surface); }
 </style>
 </head>
 <body>
@@ -20,18 +20,22 @@ function Demo() {
   return h('div', { className: 'fa-demo__stage' },
     !open && h('div', { className: 'fa-demo' }, h(F.Button, { onClick: function () { setOpen(true); } }, 'Abrir de nuevo')),
     h(F.Sheet, {
-      open: open, contained: true, onClose: function () { setOpen(false); }, eyebrow: 'Movimiento', title: 'Coto',
+      open: open, contained: true, onClose: function () { setOpen(false); },
+      eyebrow: 'Movimiento', icon: 'cart-large-minimalistic', title: 'Coto', description: 'Sábado 12 de diciembre, 18:42',
+      footerStart: h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento' }),
       footer: h(React.Fragment, null,
-        h(F.Button, { variant: 'danger', icon: 'trash-bin-minimalistic' }, 'Borrar'),
+        h(F.Button, { variant: 'ghost', onClick: function () { setOpen(false); } }, 'Cancelar'),
         h(F.Button, { variant: 'primary' }, 'Guardar'))
     },
-      h(F.Amount, { value: -48210, size: 'lg' }),
-      h('dl', { className: 'dl' },
-        h('dt', null, 'Fecha'), h('dd', null, 'Viernes 12 de diciembre'),
-        h('dt', null, 'Cuenta'), h('dd', null, 'Mercado Pago'),
-        h('dt', null, 'Categoría'), h('dd', null, 'Supermercado'),
-        h('dt', null, 'Compartido'), h('dd', null, 'No')),
-      h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' })));
+      h('div', { className: 'hero' },
+        h(F.Amount, { value: -48210, size: 'lg' }),
+        h('div', { className: 'hero__meta' }, h('span', { className: 'fa-tag' }, 'Supermercado'), 'Débito en Mercado Pago')),
+      h(F.Section, { title: 'Detalle' }, h(F.Details, { items: [
+        { label: 'Cuenta', icon: 'wallet-2', value: 'Mercado Pago' },
+        { label: 'Cuotas', icon: 'calendar', value: 'Sin cuotas' },
+        { label: 'Nota', icon: 'document-text', value: 'La compra del mes' }] })),
+      h(F.Section, { title: 'Compartir' },
+        h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' }))));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

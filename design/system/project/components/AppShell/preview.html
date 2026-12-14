@@ -6,7 +6,11 @@
 <title>AppShell</title>
 <style>
 .stats { display: flex; align-items: flex-end; gap: 56px; padding-bottom: 8px; }
-.grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; }
+.grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; }
+.grid > .fa-panel { display: flex; flex-direction: column; }
+.grid > .fa-panel > .fa-panel__body { flex: 1; display: flex; align-items: center; }
+.grid .fa-ringchart { width: 100%; }
+.grid .fa-ringchart__center .fa-amount--md { font-size: 17px; line-height: 22px; }
 .user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .user .fa-icon { color: var(--icon); }
 </style>
@@ -15,6 +19,19 @@
 <div id="root" class="fa-root"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var SECTIONS = [
+  { id: 'general', label: null, items: [
+    { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
+    { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+    { id: 'reportes', label: 'Reportes', icon: 'pie-chart-2' }] },
+  { id: 'gastos', label: 'Gastos', items: [
+    { id: 'tarjetas', label: 'Tarjetas', icon: 'card' },
+    { id: 'cuotas', label: 'Cuotas', icon: 'calendar' },
+    { id: 'compartidos', label: 'Compartidos', icon: 'users-group-rounded', badge: 2 }] },
+  { id: 'patrimonio', label: 'Patrimonio', items: [
+    { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+    { id: 'inversiones', label: 'Inversiones', icon: 'graph-up' }] }
+];
 var NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
   { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
@@ -31,16 +48,15 @@ var P = [6.1, 6.25, 6.4, 6.38, 6.7, 6.95, 7.1, 7.32, 7.4, 7.71, 7.95, 8.12].map(
 var LINE = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].map(function (m, i) { return { label: m, title: m + ' 2026', value: V[i] * 1e6 }; });
 var RING = [{ label: 'Casa', value: 312000 }, { label: 'Supermercado', value: 184500 }, { label: 'Auto', value: 96000 }, { label: 'Salidas', value: 72300 }, { label: 'Otros', value: 89600 }];
 var ROWS = [
-  { id: 1, fecha: '12/12', desc: 'Coto', cat: 'Supermercado', importe: -48210 },
-  { id: 2, fecha: '11/12', desc: 'Sueldo', cat: 'Ingresos', importe: 2350000 },
-  { id: 3, fecha: '10/12', desc: 'Netflix', cat: 'Servicios', importe: -8999 },
-  { id: 4, fecha: '09/12', desc: 'Cena con Agos (mitad)', cat: 'Salidas', importe: -17969.74 }
+  { id: 1, desc: 'Coto', sub: 'Hoy, 18:42 · Mercado Pago', cat: 'Supermercado', icon: 'cart-large-minimalistic', importe: -48210 },
+  { id: 2, desc: 'Sueldo', sub: 'Ayer · Galicia', cat: 'Ingresos', icon: 'hand-money', importe: 2350000 },
+  { id: 3, desc: 'Netflix', sub: '10/12 · Visa Galicia', cat: 'Servicios', icon: 'tv', importe: -8999 },
+  { id: 4, desc: 'Cena con Agos', sub: '09/12 · la mitad', cat: 'Salidas', icon: 'wineglass', importe: -17969.74 }
 ];
 var COLS = [
-  { key: 'fecha', label: 'Fecha', width: 72, muted: true },
-  { key: 'desc', label: 'Descripción' },
-  { key: 'cat', label: 'Categoría', muted: true },
-  { key: 'importe', label: 'Importe', amount: true, tone: 'auto', sign: 'always', width: 150 }
+  { key: 'desc', label: 'Movimiento', lead: { icon: function (r) { return r.icon; }, sub: function (r) { return r.sub; } } },
+  { key: 'cat', label: 'Categoría', tag: true, width: 180 },
+  { key: 'importe', label: 'Importe', amount: true, tone: 'gain', sign: 'always', width: 160 }
 ];
 function Demo() {
   return h(F.AppShell, {
@@ -50,7 +66,7 @@ function Demo() {
       h(F.Button, { icon: 'download-minimalistic' }, 'Exportar'),
       h(F.Button, { variant: 'primary', icon: 'add-circle' }, 'Cargar gasto')),
     sidebar: h(F.Sidebar, {
-      items: NAV, defaultActive: 'dashboard', onSearch: function () {},
+      sections: SECTIONS, defaultActive: 'dashboard', onSearch: function () {},
       footer: h(React.Fragment, null, h('span', { className: 'user' }, h(F.Icon, { name: 'user-circle', size: 20 }), 'Facu'), h(F.ThemeToggle, null))
     })
   },
@@ -60,7 +76,7 @@ function Demo() {
       h(F.Stat, { label: 'Agos te debe', value: 8984.87, size: 'md', hint: '3 movimientos sin saldar' })),
     h('div', { className: 'grid' },
       h(F.Panel, { title: 'Patrimonio', subtitle: 'Cierre de cada mes' }, h(F.LineChart, { data: LINE, compare: P, seriesLabel: '2026', compareLabel: '2025', height: 186 })),
-      h(F.Panel, { title: 'En qué se fue diciembre' }, h(F.RingChart, { data: RING, size: 150, thickness: 18, legend: false, totalLabel: 'Gastado' }))),
+      h(F.Panel, { title: 'En qué se fue diciembre', subtitle: '5 categorías' }, h(F.RingChart, { data: RING, size: 128, thickness: 16, legend: 'compact', totalLabel: 'Gastado' }))),
     h(F.Panel, { title: 'Últimos movimientos', action: h(F.Button, { variant: 'ghost', size: 'sm', iconRight: 'alt-arrow-right' }, 'Ver todos') },
       h(F.Table, { columns: COLS, rows: ROWS })));
 }

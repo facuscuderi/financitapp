@@ -1,10 +1,9 @@
 # TextField
 
-Campo de texto de una línea con label, ayuda y error.
+Campo de texto: trazo gris suave, ícono que se enciende al escribir y un sufijo separado por una línea.
 
-**Qué le pasás:** `label`, `hint`, `error` (reemplaza a la ayuda y pinta el borde de `down`), `icon` (al principio), `suffix` (formato esperado), `size` (`md` o `lg`) y las props de `<input>`.
+**Qué le pasás:** `label`, `placeholder`, `hint`, `error` (reemplaza al hint y pinta el borde), `icon`, `suffix`, `size` (`md` o `lg`), y lo demás de un `<input>`.
 
-- El label va siempre visible arriba; el placeholder da un ejemplo real, no repite el label.
-- El error dice qué pasó y qué hacer: «Esa fecha no existe. Revisá el día.»
-- Para importes usá `AmountInput`, no este campo.
-- Al hacer clic el borde se oscurece a `ink-2` y nada más. El anillo cobalto aparece solo si llegaste con Tab.
+- Para importes usá `AmountInput`; para fechas, `DatePicker`.
+- Reposo `line-control`, hover `line-control-hover`, con foco `line-control-focus`. Sin anillo con mouse; el anillo cobalto aparece solo si llegaste con Tab.
+- Texto a 14 px, placeholder en gris 400.

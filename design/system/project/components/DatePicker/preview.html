@@ -1,0 +1,23 @@
+<!-- @dsCard group="Formularios" height=470 subtitle="Atajos, calendario y rueda de hora" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DatePicker</title>
+<style>
+.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.DatePicker, { label: 'Fecha del gasto', time: true, defaultValue: new Date(2026, 11, 12, 21, 30), defaultOpen: true }),
+    h(F.DatePicker, { label: 'Vence', placeholder: 'Elegí el vencimiento', hint: 'Sin hora: se cierra al elegir.' }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

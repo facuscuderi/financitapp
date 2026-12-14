@@ -70,11 +70,10 @@
   // ---------- Icon ----------
   function Icon(p) {
     var size = p.size || 20;
-    var key = p.filled && ICONS[p.name + '-bold'] ? p.name + '-bold' : p.name;
     return h('svg', {
       className: cx('fa-icon', p.className), width: size, height: size, viewBox: '0 0 24 24',
       'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label,
-      style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[key] || '' }
+      style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[p.name] || '' }
     });
   }
 
@@ -117,6 +116,7 @@
     var parts = splitNumber(p.value, d);
     var tone = p.tone || 'neutral';
     if (tone === 'auto') tone = p.value > 0 ? 'up' : p.value < 0 ? 'down' : 'neutral';
+    if (tone === 'gain') tone = p.value > 0 ? 'up' : 'neutral';
     var sign = parts.neg ? MINUS + NB : (p.sign === 'always' && p.value > 0 ? '+' + NB : '');
     var cur = p.currency === null || p.currency === '' ? null : (p.currency || '$');
     var fade = p.fadeCents != null ? p.fadeCents : !p.unit;
@@ -285,24 +285,218 @@
           opts.map(function (o, i) {
             return h('li', {
               key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
-              className: cx('fa-option', i === act && 'is-active'),
+              className: cx('fa-option', i === act && 'is-active', o.value === value && 'is-sel'),
               onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
             }, o.icon && h(Icon, { name: o.icon, size: 18 }),
               h('span', { className: 'fa-option__label' }, o.label),
               o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
-              h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check-circle', size: 16 })));
+              h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 })));
           }))));
+  }
+
+  // ---------- DatePicker (calendario y hora a medida) ----------
+  var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var DIA_C = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
+  var DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function day0(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function sameDay(a, b) { return !!a && !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes()); }
+  function addMonths(d, n) {
+    var last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+    return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fmtShort(d, time) {
+    if (!d) return '';
+    var s = d.getDate() + ' ' + MES_C[d.getMonth()] + ' ' + d.getFullYear();
+    return time ? s + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : s;
+  }
+  function fmtLong(d, time) {
+    if (!d) return '';
+    var s = cap(DIA[d.getDay()]) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()];
+    return time ? s + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : s;
+  }
+  function monthDays(y, m) {
+    var off = (new Date(y, m, 1).getDay() + 6) % 7, out = [];
+    for (var i = 0; i < 42; i++) out.push(new Date(y, m, 1 - off + i));
+    return out;
+  }
+
+  // Rueda de hora: snap al centro, se arrastra, se toca o va con flechas.
+  var WH = 32;
+  function Wheel(p) {
+    var ref = useRef(null), timer = useRef(0), busy = useRef(false), mounted = useRef(false);
+    var idx = Math.max(0, p.values.indexOf(p.value));
+    var sl = useState(idx), live = sl[0], setLive = sl[1];
+    useLayoutEffect(function () {
+      var el = ref.current;
+      if (!el || busy.current) return;
+      if (!mounted.current || reduced()) el.scrollTop = idx * WH; else el.scrollTo({ top: idx * WH, behavior: 'smooth' });
+      mounted.current = true;
+      setLive(idx);
+    }, [idx]);
+    useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
+    function onScroll() {
+      var el = ref.current;
+      var i = Math.max(0, Math.min(p.values.length - 1, Math.round(el.scrollTop / WH)));
+      setLive(i);
+      busy.current = true;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(function () {
+        busy.current = false;
+        if (p.values[i] !== p.value) p.onChange(p.values[i]);
+      }, 110);
+    }
+    function onKey(e) {
+      var j = e.key === 'ArrowDown' ? idx + 1 : e.key === 'ArrowUp' ? idx - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? p.values.length - 1 : null;
+      if (j == null) return;
+      e.preventDefault();
+      j = Math.max(0, Math.min(p.values.length - 1, j));
+      if (p.values[j] !== p.value) p.onChange(p.values[j]);
+    }
+    return h('div', { className: 'fa-wheel' },
+      h('div', { className: 'fa-wheel__band', 'aria-hidden': true }),
+      h('ul', {
+        ref: ref, className: 'fa-wheel__list', role: 'listbox', tabIndex: 0, 'aria-label': p.label,
+        'aria-activedescendant': p.id + '-' + idx, onScroll: onScroll, onKeyDown: onKey
+      }, p.values.map(function (v, i) {
+        var d = Math.abs(i - live);
+        return h('li', {
+          key: v, id: p.id + '-' + i, role: 'option', 'aria-selected': i === idx,
+          className: cx('fa-wheel__item', d === 0 && 'is-on', d === 1 && 'is-near'),
+          onClick: function () { ref.current.scrollTo({ top: i * WH, behavior: reduced() ? 'auto' : 'smooth' }); }
+        }, pad2(v));
+      })));
+  }
+
+  function DatePicker(p) {
+    var autoId = useId(), id = p.id || autoId, time = !!p.time, step = p.minuteStep || 5;
+    var sv = useState(p.defaultValue || null), inner = sv[0], setInner = sv[1];
+    var value = p.value !== undefined ? p.value : inner;
+    var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
+    var today = day0(new Date());
+    var sf = useState(function () { return day0(value || today); }), focus = sf[0], setFocus = sf[1];
+    var sm = useState(function () { var b = value || today; return new Date(b.getFullYear(), b.getMonth(), 1); }), view = sm[0], setView = sm[1];
+    var sd = useState(0), dir = sd[0], setDir = sd[1];
+    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false);
+    useOutside(root, function () { setOpen(false); }, open);
+    function emit(d) { setInner(d); if (p.onChange) p.onChange(d); }
+    function blocked(d) { return (p.min && day0(d) < day0(p.min)) || (p.max && day0(d) > day0(p.max)); }
+    function show(d) {
+      var m = new Date(d.getFullYear(), d.getMonth(), 1);
+      if (m.getTime() !== view.getTime()) { setDir(m > view ? 1 : -1); setView(m); }
+    }
+    function pick(d, close) {
+      if (blocked(d)) return;
+      var base = value || new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0);
+      var next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), time ? base.getHours() : 0, time ? base.getMinutes() : 0);
+      emit(next); setFocus(day0(next)); show(next);
+      if (close && !time) { setOpen(false); if (btn.current) btn.current.focus(); }
+    }
+    function setTime(hh, mm) {
+      var b = value || today;
+      emit(new Date(b.getFullYear(), b.getMonth(), b.getDate(), hh, mm));
+    }
+    function toggle() {
+      if (open) { setOpen(false); return; }
+      var b = day0(value || today);
+      setFocus(b); setDir(0); setView(new Date(b.getFullYear(), b.getMonth(), 1)); setOpen(true);
+    }
+    useEffect(function () {
+      if (!open) return undefined;
+      function f(e) { if (e.key === 'Escape') { setOpen(false); if (btn.current) btn.current.focus(); } }
+      document.addEventListener('keydown', f);
+      return function () { document.removeEventListener('keydown', f); };
+    }, [open]);
+    useLayoutEffect(function () {
+      if (!open || !grid.current) return;
+      if (kbd.current || !grid.current.contains(document.activeElement)) {
+        var el = grid.current.querySelector('[tabindex="0"]');
+        if (el && (kbd.current || document.activeElement === btn.current || document.activeElement === document.body)) el.focus({ preventScroll: true });
+      }
+      kbd.current = false;
+    }, [open, focus, view]);
+    function onGridKey(e) {
+      var k = e.key, n = null;
+      if (k === 'ArrowRight') n = addDays(focus, 1); else if (k === 'ArrowLeft') n = addDays(focus, -1);
+      else if (k === 'ArrowDown') n = addDays(focus, 7); else if (k === 'ArrowUp') n = addDays(focus, -7);
+      else if (k === 'PageDown') n = addMonths(focus, 1); else if (k === 'PageUp') n = addMonths(focus, -1);
+      else if (k === 'Home') n = addDays(focus, -((focus.getDay() + 6) % 7)); else if (k === 'End') n = addDays(focus, 6 - (focus.getDay() + 6) % 7);
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); pick(focus, true); return; }
+      if (!n) return;
+      e.preventDefault(); kbd.current = true; setFocus(n); show(n);
+    }
+    var y = view.getFullYear(), m = view.getMonth(), days = monthDays(y, m);
+    var hh = value ? value.getHours() : 12, mm = value ? Math.round(value.getMinutes() / step) * step % 60 : 0;
+    var HOURS = [], MINS = [];
+    for (var i = 0; i < 24; i++) HOURS.push(i);
+    for (var j = 0; j < 60; j += step) MINS.push(j);
+    var quick = (p.shortcuts || [
+      { label: 'Hoy', date: today }, { label: 'Ayer', date: addDays(today, -1) },
+      { label: 'Hace una semana', date: addDays(today, -7) }, { label: 'Principio de mes', date: new Date(today.getFullYear(), today.getMonth(), 1) }
+    ]);
+    return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
+      h('div', { className: 'fa-select fa-datepicker', ref: root },
+        h('button', {
+          id: id, ref: btn, type: 'button', className: cx('fa-select__trigger', open && 'is-open'),
+          'aria-haspopup': 'dialog', 'aria-expanded': open, 'aria-describedby': describedBy(p, id), onClick: toggle,
+          onKeyDown: function (e) { if (!open && e.key === 'ArrowDown') { e.preventDefault(); kbd.current = true; toggle(); } }
+        },
+          h(Icon, { name: time ? 'clock-circle' : 'calendar', size: 18 }),
+          h('span', { className: cx('fa-select__value', !value && 'is-placeholder') }, value ? fmtShort(value, time) : (p.placeholder || 'Elegí una fecha')),
+          h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
+        open && h('div', { className: cx('fa-pop', 'fa-cal', time && 'has-time', p.align === 'right' && 'is-right'), role: 'dialog', 'aria-label': p.label || 'Elegir fecha' },
+          h('div', { className: 'fa-cal__main' },
+            p.shortcuts !== false && h('div', { className: 'fa-cal__rail' }, quick.map(function (q) {
+              return h('button', {
+                key: q.label, type: 'button', disabled: blocked(q.date),
+                className: cx('fa-cal__quick', sameDay(q.date, value) && 'is-on'), onClick: function () { pick(q.date, true); }
+              }, h('span', null, q.label), h('span', { className: 'fa-cal__quickdate' }, pad2(q.date.getDate()) + '/' + pad2(q.date.getMonth() + 1)));
+            })),
+            h('div', { className: 'fa-cal__month' },
+              h('div', { className: 'fa-cal__head' },
+                h('div', { className: 'fa-cal__title', 'aria-live': 'polite' }, cap(MES[m]), h('span', null, ' ' + y)),
+                h('div', { className: 'fa-cal__nav' },
+                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-left', 'aria-label': 'Mes anterior', onClick: function () { var d = addMonths(focus, -1); setFocus(d); show(d); } }),
+                  h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Mes siguiente', onClick: function () { var d = addMonths(focus, 1); setFocus(d); show(d); } }))),
+              h('div', { className: 'fa-cal__dow', 'aria-hidden': true }, DIA_C.map(function (d) { return h('span', { key: d }, d); })),
+              h('div', { key: y + '-' + m, ref: grid, role: 'grid', 'aria-label': cap(MES[m]) + ' ' + y, onKeyDown: onGridKey,
+                className: cx('fa-cal__grid', dir > 0 && 'is-next', dir < 0 && 'is-prev') },
+                days.map(function (d) {
+                  var out = d.getMonth() !== m, sel = sameDay(d, value), now = sameDay(d, today), f = sameDay(d, focus), off = blocked(d);
+                  return h('button', {
+                    key: d.getTime(), type: 'button', role: 'gridcell', tabIndex: f ? 0 : -1, disabled: off,
+                    'aria-selected': sel, 'aria-current': now ? 'date' : undefined, 'aria-label': fmtLong(d) + ' de ' + d.getFullYear(),
+                    className: cx('fa-cal__day', out && 'is-out', sel && 'is-sel', now && 'is-today'),
+                    onClick: function () { setFocus(d); pick(d, true); }
+                  }, d.getDate());
+                }))),
+            time && h('div', { className: 'fa-cal__time' },
+              h('div', { className: 'fa-cal__timehead' }, 'Hora'),
+              h('div', { className: 'fa-cal__wheels' },
+                h(Wheel, { id: id + '-h', label: 'Hora', values: HOURS, value: hh, onChange: function (v) { setTime(v, mm); } }),
+                h('span', { className: 'fa-cal__colon', 'aria-hidden': true }, ':'),
+                h(Wheel, { id: id + '-m', label: 'Minutos', values: MINS, value: mm, onChange: function (v) { setTime(hh, v); } })))),
+          time && h('div', { className: 'fa-cal__foot' },
+            h('span', { className: 'fa-cal__summary' }, value ? fmtLong(value, true) : 'Elegí un día'),
+            h(Button, { variant: 'primary', size: 'sm', onClick: function () { setOpen(false); if (btn.current) btn.current.focus(); } }, 'Listo')))));
   }
 
   function Toggle(p) {
     var sc = useState(!!p.defaultChecked), inner = sc[0], setInner = sc[1];
     var on = p.checked !== undefined ? p.checked : inner;
+    var sp = useState(false), press = sp[0], setPress = sp[1];
     var autoId = useId();
     function flip() { if (p.disabled) return; setInner(!on); if (p.onChange) p.onChange(!on); }
+    function release() { setPress(false); }
     var sw = h('button', {
       type: 'button', role: 'switch', id: autoId, 'aria-checked': on, disabled: p.disabled,
-      'aria-label': p.label ? undefined : p['aria-label'], className: cx('fa-switch', on && 'is-on'), onClick: flip
-    }, h('span', { className: 'fa-switch__knob' }));
+      'aria-label': p.label ? undefined : p['aria-label'], className: cx('fa-switch', on && 'is-on', press && 'is-pressed'), onClick: flip,
+      onPointerDown: function (e) { if (e.button === 0 && !p.disabled) setPress(true); },
+      onPointerUp: release, onPointerLeave: release, onPointerCancel: release
+    }, h('span', { className: 'fa-switch__fill', 'aria-hidden': true }), h('span', { className: 'fa-switch__knob', 'aria-hidden': true }));
     if (!p.label) return sw;
     return h('div', { className: cx('fa-switchrow', p.disabled && 'is-disabled', p.className) },
       h('label', { htmlFor: autoId, className: 'fa-switchrow__text' },
@@ -362,8 +556,8 @@
       h(Icon, { name: 'sun-2', size: 16, className: 'fa-theme__end fa-theme__sun' }),
       h(Icon, { name: 'moon', size: 16, className: 'fa-theme__end fa-theme__moon' }),
       h('span', { className: 'fa-theme__knob', style: { width: kw + 'px', transform: 'translateX(' + x + 'px)' } },
-        h(Icon, { name: 'sun-2', filled: true, size: 16, className: 'fa-theme__glyph fa-theme__glyph--sun' }),
-        h(Icon, { name: 'moon', filled: true, size: 16, className: 'fa-theme__glyph fa-theme__glyph--moon' })));
+        h(Icon, { name: 'sun-2', size: 16, className: 'fa-theme__glyph fa-theme__glyph--sun' }),
+        h(Icon, { name: 'moon', size: 16, className: 'fa-theme__glyph fa-theme__glyph--moon' })));
   }
 
   // ---------- Tabs ----------
@@ -445,11 +639,21 @@
       thumb.style[dir === 'Y' ? 'height' : 'width'] = size + 'px';
       thumb.style.transform = 'translate' + dir + '(' + off + 'px)';
     }
+    var fade = p.fade === undefined ? true : p.fade;
+    function edge(name, on) { var r = root.current; if (r) r.classList.toggle(name, !!on); }
     function measure() {
       var el = vp.current;
       if (!el) return;
       if (axis !== 'x') bar(el.clientHeight, el.scrollHeight, el.scrollTop, ty.current, 'Y');
       if (axis !== 'y') bar(el.clientWidth, el.scrollWidth, el.scrollLeft, tx.current, 'X');
+      if (!fade) return;
+      if (axis === 'x') {
+        edge('has-left', el.scrollLeft > 1);
+        edge('has-right', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      } else {
+        edge('has-top', fade !== 'bottom' && el.scrollTop > 1);
+        edge('has-bottom', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+      }
     }
     function wake() {
       var r = root.current;
@@ -500,7 +704,7 @@
       onScroll: function (e) { measure(); wake(); if (p.onScroll) p.onScroll(e); }
     });
     return h(p.as || 'div', {
-      ref: root, className: cx('fa-scroll', p.className),
+      ref: root, className: cx('fa-scroll', fade && 'is-fade', p.className),
       style: p.maxHeight ? Object.assign({}, p.style, { maxHeight: p.maxHeight }) : p.style
     }, h(p.viewportAs || 'div', vprops, p.children),
       axis !== 'x' && barEl('y', ty), axis !== 'y' && barEl('x', tx));
@@ -519,6 +723,17 @@
       });
       return r;
     }, [p.rows, sort]);
+    var groups = useMemo(function () {
+      if (!p.groupBy) return [{ key: '_', rows: rows }];
+      var out = [], at = {};
+      rows.forEach(function (r) {
+        var k = p.groupBy(r);
+        if (at[k] == null) { at[k] = out.length; out.push({ key: k, rows: [] }); }
+        out[at[k]].rows.push(r);
+      });
+      return out;
+    }, [rows, p.groupBy]);
+    var totalCol = p.groupTotal && cols.filter(function (c) { return c.key === p.groupTotal; })[0];
     function align(c) { return c.align || (c.amount ? 'right' : 'left'); }
     function toggle(c) {
       setSort(sort && sort.key === c.key ? { key: c.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: c.amount ? 'desc' : 'asc' });
@@ -527,31 +742,52 @@
       var v = r[c.key];
       if (c.render) return c.render(v, r);
       if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
+      if (c.tag) return v == null || v === '' ? null : h('span', { className: 'fa-tag' }, v);
+      if (c.lead) {
+        var ic = typeof c.lead.icon === 'function' ? c.lead.icon(r) : c.lead.icon, sub = c.lead.sub ? c.lead.sub(r) : null;
+        return h('div', { className: 'fa-cell-lead' },
+          ic && h('span', { className: 'fa-cell-lead__icon' }, h(Icon, { name: ic, size: 18 })),
+          h('div', { className: 'fa-cell-lead__text' },
+            h('div', { className: 'fa-cell-lead__name' }, v),
+            sub && h('div', { className: 'fa-cell-lead__sub' }, sub)));
+      }
       return v;
     }
-    return h(ScrollArea, { className: cx('fa-table-wrap', p.maxHeight && 'is-sticky', p.className), axis: p.maxHeight ? 'both' : 'x', maxHeight: p.maxHeight },
-      h('table', { className: 'fa-table' },
+    var n = cols.length;
+    return h(ScrollArea, {
+      className: cx('fa-table-wrap', p.maxHeight && 'is-sticky', p.className), axis: p.maxHeight ? 'both' : 'x',
+      maxHeight: p.maxHeight, fade: p.maxHeight ? 'bottom' : true
+    },
+      h('table', { className: cx('fa-table', p.groupBy && 'is-grouped', p.dense && 'is-dense') },
         p.caption && h('caption', { className: 'fa-sr' }, p.caption),
         h('thead', null, h('tr', null, cols.map(function (c) {
           var on = sort && sort.key === c.key;
           return h('th', {
             key: c.key, scope: 'col', style: { width: c.width, textAlign: align(c) },
             'aria-sort': on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
-          }, c.sortable ? h('button', { type: 'button', className: cx('fa-th-sort', on && 'is-on'), onClick: function () { toggle(c); } },
-            c.label, h(Icon, { name: 'sort-vertical', size: 14 })) : c.label);
+          }, c.sortable ? h('button', { type: 'button', className: cx('fa-th-sort', on && 'is-on', on && sort.dir === 'asc' && 'is-asc'), onClick: function () { toggle(c); } },
+            c.label, h(Icon, { name: 'alt-arrow-down', size: 14 })) : c.label);
         }))),
-        h('tbody', null, rows.map(function (r, i) {
-          return h('tr', {
-            key: r.id != null ? r.id : i, className: p.onRowClick ? 'is-click' : undefined,
-            onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
-          }, cols.map(function (c) {
-            return h('td', { key: c.key, style: { textAlign: align(c) }, className: c.muted ? 'is-muted' : undefined }, cell(c, r));
-          }));
-        })),
+        groups.map(function (g) {
+          var sum = totalCol ? g.rows.reduce(function (s, r) { return s + (r[totalCol.key] || 0); }, 0) : null;
+          return h('tbody', { key: g.key },
+            p.groupBy && h('tr', { className: 'fa-table__group' }, h('th', { colSpan: n, scope: 'rowgroup' },
+              h('div', { className: 'fa-table__gh' },
+                h('span', null, g.key),
+                totalCol && h(Amount, { value: sum, currency: totalCol.currency, sign: totalCol.sign, size: 'sm', tabular: true })))),
+            g.rows.map(function (r, i) {
+              return h('tr', {
+                key: r.id != null ? r.id : i, className: cx('fa-table__row', p.onRowClick && 'is-click'),
+                onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
+              }, cols.map(function (c) {
+                return h('td', { key: c.key, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead') }, cell(c, r));
+              }));
+            }));
+        }),
         p.footer && h('tfoot', null, h('tr', null, cols.map(function (c) {
           var v = p.footer[c.key];
           return h('td', { key: c.key, style: { textAlign: align(c) } },
-            v == null ? null : (c.amount && typeof v === 'number' ? h(Amount, { value: v, currency: c.currency, sign: c.sign, size: 'sm', tabular: true }) : v));
+            v == null ? null : (c.amount && typeof v === 'number' ? h(Amount, { value: v, currency: c.currency, sign: c.sign, tone: c.tone === 'gain' ? 'gain' : 'neutral', size: 'sm', tabular: true }) : v));
         })))));
   }
 
@@ -575,8 +811,12 @@
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
   }
   function Tip(p) {
-    var left = Math.min(Math.max(p.x, 80), p.W - 80);
-    return h('div', { className: 'fa-tip', style: { left: left + 'px', top: p.y + 'px' } },
+    var side = p.side || 'top';
+    if (side === 'auto') side = p.x + 210 > p.W ? 'left' : 'right';
+    var style = side === 'top'
+      ? { left: Math.min(Math.max(p.x, 90), p.W - 90) + 'px', top: p.y + 'px' }
+      : { left: p.x + 'px', top: Math.min(Math.max(p.y, 48), (p.H || 9999) - 48) + 'px' };
+    return h('div', { className: cx('fa-tip', 'fa-tip--' + side), style: style },
       h('div', { className: 'fa-tip__title' }, p.title), p.children);
   }
   function niceStep(v) {
@@ -666,14 +906,15 @@
           show != null && h('g', null,
             h('circle', { cx: x(show), cy: y(data[show].value), r: 10, className: cx('fa-chart__halo', show !== hi && 'is-hov') }),
             h('circle', { cx: x(show), cy: y(data[show].value), r: 4.5, className: cx('fa-chart__dot', show === hi && 'is-hi') }))),
-        show != null && h(Tip, { x: x(show), y: y(data[show].value) - 16, W: W, title: data[show].title || data[show].label },
-          h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' }),
-          pct != null && h('div', { className: 'fa-tip__row' },
-            h(Amount, { value: pct, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'auto', size: 'sm' }),
-            h('span', null, 'vs. ' + String(prev.label).toLowerCase())),
-          cmp && cmp[show] != null && h('div', { className: 'fa-tip__row' },
-            h('span', null, p.compareLabel || 'Año anterior'),
-            h(Amount, { value: cmp[show], currency: p.currency, size: 'sm', decimals: 0 })))));
+        show != null && h(Tip, { x: x(show), y: y(data[show].value), W: W, H: H, side: 'auto', title: data[show].title || data[show].label },
+          h('div', { className: 'fa-tip__value' }, h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' })),
+          (pct != null || (cmp && cmp[show] != null)) && h('div', { className: 'fa-tip__rows' },
+            pct != null && h('div', { className: 'fa-tip__row' },
+              h('span', null, 'vs. ' + String(prev.title || prev.label).toLowerCase().split(' ')[0]),
+              h(Amount, { value: pct, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'auto', size: 'sm' })),
+            cmp && cmp[show] != null && h('div', { className: 'fa-tip__row' },
+              h('span', null, p.compareLabel || 'Año anterior'),
+              h('span', { className: 'fa-tip__num' }, formatCompact(cmp[show], p.currency)))))));
   }
 
   function barPath(x, y, w, base, r) {
@@ -736,7 +977,8 @@
       });
     });
     var focus = hov != null ? data[hov] : null;
-    return h('div', { className: cx('fa-ringchart', p.className) },
+    var compact = p.legend === 'compact';
+    return h('div', { className: cx('fa-ringchart', compact && 'is-compact', p.className) },
       h('div', { className: 'fa-ringchart__ring', style: { width: size + 'px', height: size + 'px' } },
         h('svg', { width: size, height: size, role: 'img', 'aria-label': p.label || 'Distribución' }, segs),
         h('div', { className: 'fa-ringchart__center' },
@@ -750,7 +992,7 @@
           h('span', { className: 'fa-legend__sw', style: { background: RING_SHADES[Math.min(rank[i], RING_SHADES.length - 1)] } }),
           h('span', { className: 'fa-legend__label' }, d.label),
           h('span', { className: 'fa-legend__pct' }, h(Amount, { value: d.value / total * 100, currency: null, unit: '%', decimals: 0, size: 'sm', tabular: true })),
-          h('span', { className: 'fa-legend__val' }, h(Amount, { value: d.value, currency: p.currency, size: 'sm', tabular: true, decimals: p.decimals == null ? 0 : p.decimals })));
+          !compact && h('span', { className: 'fa-legend__val' }, h(Amount, { value: d.value, currency: p.currency, size: 'sm', tabular: true, decimals: p.decimals == null ? 0 : p.decimals })));
       })));
   }
 
@@ -796,13 +1038,34 @@
     if (!p.open) return null;
     return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'right' },
       h('div', { className: 'fa-sheet', role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel, style: p.width ? { width: p.width + 'px' } : undefined },
-        h('div', { className: 'fa-sheet__head' },
-          h('div', null,
-            p.eyebrow && h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow),
-            h('h2', { className: 'fa-sheet__title', id: id }, p.title)),
+        h('div', { className: 'fa-sheet__bar' },
+          p.eyebrow ? h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow) : h('span', null),
           h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close', 'aria-label': 'Cerrar', onClick: p.onClose })),
-        h(ScrollArea, { className: 'fa-sheet__scroll', viewportClassName: 'fa-sheet__body' }, p.children),
-        p.footer && h('div', { className: 'fa-sheet__foot' }, p.footer)));
+        h(ScrollArea, { className: 'fa-sheet__scroll', viewportClassName: 'fa-sheet__body' },
+          h('div', { className: 'fa-sheet__head' },
+            p.icon && h('span', { className: 'fa-sheet__icon' }, h(Icon, { name: p.icon, size: 22 })),
+            h('div', { className: 'fa-sheet__titles' },
+              h('h2', { className: 'fa-sheet__title', id: id }, p.title),
+              p.description && h('p', { className: 'fa-sheet__desc' }, p.description))),
+          p.children),
+        (p.footer || p.footerStart) && h('div', { className: cx('fa-sheet__foot', p.footerStart && 'has-start') },
+          p.footerStart && h('div', { className: 'fa-sheet__footstart' }, p.footerStart),
+          h('div', { className: 'fa-sheet__footend' }, p.footer))));
+  }
+  // Bloque con título chico dentro de un Sheet o un Modal.
+  function Section(p) {
+    return h('section', { className: cx('fa-section', p.className) },
+      (p.title || p.action) && h('header', { className: 'fa-section__head' },
+        h('h3', { className: 'fa-section__title' }, p.title), p.action),
+      p.children);
+  }
+  // Lista de datos: etiqueta a la izquierda, valor a la derecha.
+  function Details(p) {
+    return h('dl', { className: cx('fa-details', p.className) }, (p.items || []).map(function (it, i) {
+      return h('div', { key: it.label || i, className: 'fa-details__row' },
+        h('dt', null, it.icon && h(Icon, { name: it.icon, size: 16 }), it.label),
+        h('dd', null, it.value));
+    }));
   }
   function Toast(p) {
     return h('div', { className: cx('fa-toast', p.className), role: 'status' },
@@ -872,10 +1135,9 @@
 
   // ---------- Sidebar (reordenable) ----------
   var ROW = 36, ROW_GAP = 2, STEP = ROW + ROW_GAP;
-  function Sidebar(p) {
+  // Un grupo del sidebar: título opcional y lista reordenable dentro del grupo.
+  function NavGroup(p) {
     var si = useState(p.items || []), items = si[0], setItems = si[1];
-    var sa = useState(p.defaultActive || (items[0] && items[0].id)), inner = sa[0], setInner = sa[1];
-    var active = p.active !== undefined ? p.active : inner;
     var sd = useState(null), drag = sd[0], setDrag = sd[1];
     var ss = useState(null), settle = ss[0], setSettle = ss[1];
     var suppress = useRef(false);
@@ -884,8 +1146,8 @@
       var r1 = requestAnimationFrame(function () { r2 = requestAnimationFrame(function () { setSettle(null); }); }), r2;
       return function () { cancelAnimationFrame(r1); if (r2) cancelAnimationFrame(r2); };
     }, [settle]);
-    var sp = useState(null), pop = sp[0], setPop = sp[1];
-    function select(id) { if (id !== active) setPop(id); setInner(id); if (p.onSelect) p.onSelect(id); }
+    useEffect(function () { p.onDragging(!!(drag && drag.on)); }, [drag && drag.on]);
+    useLayoutEffect(function () { if (!drag && !settle) p.onLayout(); }, [items, drag, settle]);
     function commit(list) { setItems(list); if (p.onReorder) p.onReorder(list); }
     function target(d) { return Math.max(0, Math.min(items.length - 1, d.i + Math.round(d.dy / STEP))); }
     function moveItem(from, to) { var l = items.slice(), m = l.splice(from, 1)[0]; l.splice(to, 0, m); return l; }
@@ -924,12 +1186,9 @@
       var el = e.currentTarget;
       requestAnimationFrame(function () { el.focus(); });
     }
-    return h('nav', { className: cx('fa-sidebar', p.className), 'aria-label': p['aria-label'] || 'Principal' },
-      h('div', { className: 'fa-sidebar__brand' }, p.brand || h(Logo, { size: 17 })),
-      p.onSearch && h('button', { type: 'button', className: 'fa-sidebar__search', onClick: p.onSearch },
-        h(Icon, { name: 'magnifer', size: 16 }), h('span', null, 'Buscar'), h('kbd', { className: 'fa-kbd' }, 'Ctrl K')),
-      h('div', { className: 'fa-sidebar__label' }, p.sectionLabel || 'Tu espacio'),
-      h(ScrollArea, { className: 'fa-sidebar__scroll', viewportAs: 'ul', viewportClassName: cx('fa-sidebar__list', drag && drag.on && 'is-dragging', settle && 'is-settling') },
+    return h('div', { className: 'fa-navgroup' },
+      p.label && h('div', { className: 'fa-sidebar__label' }, p.label),
+      h('ul', { className: cx('fa-sidebar__list', drag && drag.on && 'is-dragging', settle && 'is-settling') },
         items.map(function (it, i) {
           var lifted = drag && drag.on && drag.i === i, settling = settle && settle.id === it.id;
           var ty = settling ? settle.rem : shift(i);
@@ -937,18 +1196,58 @@
             key: it.id, className: cx('fa-navitem-wrap', lifted && 'is-lifted', settling && 'is-landing'),
             style: ty ? { transform: 'translateY(' + ty + 'px)' } : undefined
           }, h('button', {
-            type: 'button', className: cx('fa-navitem', it.id === active && 'is-on'),
-            'aria-current': it.id === active ? 'page' : undefined,
-            'aria-describedby': p.reorderHint === false ? undefined : 'fa-sb-hint',
+            type: 'button', ref: function (el) { p.btnRef(it.id, el); }, className: cx('fa-navitem', it.id === p.active && 'is-on'),
+            'aria-current': it.id === p.active ? 'page' : undefined,
+            'aria-describedby': p.hint ? 'fa-sb-hint' : undefined,
             onPointerDown: function (e) { down(e, i); }, onPointerMove: move, onPointerUp: up,
             onPointerCancel: function () { setDrag(null); },
-            onClick: function () { if (suppress.current) { suppress.current = false; return; } select(it.id); },
+            onClick: function () { if (suppress.current) { suppress.current = false; return; } p.onSelect(it.id); },
             onKeyDown: function (e) { onKey(e, i); }
-          }, it.icon && h(Icon, { name: it.icon, size: 18, filled: it.id === active, className: pop === it.id ? 'is-pop' : undefined }),
+          }, it.icon && h(Icon, { name: it.icon, size: 18 }),
             h('span', { className: 'fa-navitem__label' }, it.label),
             it.badge != null && h('span', { className: 'fa-navitem__badge' }, it.badge)));
-        })),
-      h('span', { id: 'fa-sb-hint', className: 'fa-sr' }, 'Arrastrá para ordenar, o usá Alt y las flechas.'),
+        })));
+  }
+  function Sidebar(p) {
+    var groups = p.sections || [{ id: 'main', label: p.sectionLabel === undefined ? 'Tu espacio' : p.sectionLabel, items: p.items || [] }];
+    var firstId = groups[0] && groups[0].items[0] && groups[0].items[0].id;
+    var sa = useState(p.defaultActive || firstId), inner = sa[0], setInner = sa[1];
+    var active = p.active !== undefined ? p.active : inner;
+    var sg = useState(false), dragging = sg[0], setDragging = sg[1];
+    var btns = useRef({}), wrap = useRef(null), pill = useRef(null), placed = useRef(false);
+    function place() {
+      var n = pill.current, w = wrap.current, b = btns.current[active];
+      if (!n || !w) return;
+      if (!b) { n.style.opacity = '0'; return; }
+      var y = b.getBoundingClientRect().top - w.getBoundingClientRect().top;
+      if (!placed.current) n.style.transition = 'none';
+      n.style.transform = 'translateY(' + y + 'px)';
+      n.style.height = b.offsetHeight + 'px';
+      n.style.opacity = '1';
+      if (!placed.current) { void n.offsetHeight; n.style.transition = ''; placed.current = true; }
+    }
+    useLayoutEffect(place, [active]);
+    useEffect(function () {
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    }, []);
+    function select(id) { setInner(id); if (p.onSelect) p.onSelect(id); }
+    var hint = p.reorderHint !== false;
+    return h('nav', { className: cx('fa-sidebar', dragging && 'is-dragging', p.className), 'aria-label': p['aria-label'] || 'Principal' },
+      h('div', { className: 'fa-sidebar__brand' }, p.brand || h(Logo, { size: 17 })),
+      p.onSearch && h('button', { type: 'button', className: 'fa-sidebar__search', onClick: p.onSearch },
+        h(Icon, { name: 'magnifer', size: 16 }), h('span', null, 'Buscar'), h('kbd', { className: 'fa-kbd' }, 'Ctrl K')),
+      h(ScrollArea, { className: 'fa-sidebar__scroll', viewportClassName: 'fa-sidebar__vp' },
+        h('div', { className: 'fa-sidebar__groups', ref: wrap },
+          h('span', { className: 'fa-sidebar__pill', ref: pill, 'aria-hidden': true }),
+          groups.map(function (g) {
+            return h(NavGroup, {
+              key: g.id || g.label, label: g.label, items: g.items, active: active, onSelect: select, hint: hint,
+              btnRef: function (id, el) { if (el) btns.current[id] = el; else delete btns.current[id]; },
+              onReorder: p.onReorder ? function (list) { p.onReorder(list, g.id); } : null,
+              onDragging: setDragging, onLayout: place
+            });
+          }))),
+      hint && h('span', { id: 'fa-sb-hint', className: 'fa-sr' }, 'Arrastrá para ordenar, o usá Alt y las flechas.'),
       p.footer && h('div', { className: 'fa-sidebar__foot' }, p.footer));
   }
 
@@ -965,7 +1264,7 @@
   function AppShell(p) {
     return h('div', { className: cx('fa-shell', p.className), style: p.height ? { height: p.height + 'px' } : undefined },
       p.sidebar,
-      h(ScrollArea, { as: 'main', className: 'fa-shell__main', viewportClassName: 'fa-shell__vp' },
+      h(ScrollArea, { as: 'main', className: 'fa-shell__main', viewportClassName: 'fa-shell__vp', fade: 'bottom' },
         (p.title || p.actions) && h('header', { className: 'fa-shell__head' },
           h('div', null,
             p.eyebrow && h('div', { className: 'fa-shell__eyebrow' }, p.eyebrow),
@@ -976,10 +1275,10 @@
 
   var api = {
     Logo: Logo, Mark: Mark, Icon: Icon, Amount: Amount, Stat: Stat, Button: Button,
-    TextField: TextField, AmountInput: AmountInput, Select: Select, Toggle: Toggle, ThemeToggle: ThemeToggle,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, DatePicker: DatePicker, Toggle: Toggle, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
-    Modal: Modal, Sheet: Sheet, Toast: Toast, Toaster: Toaster, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
+    Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
     formatAmount: formatAmount, formatCompact: formatCompact, parseAmount: parseAR,
     icons: Object.keys(ICONS)
   };

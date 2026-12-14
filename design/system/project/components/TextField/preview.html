@@ -16,7 +16,7 @@ function Demo() {
   return h('div', { className: 'row' },
     h(F.TextField, { label: 'Descripción', placeholder: 'Ej.: Supermercado Coto', hint: 'Así lo vas a ver en la lista.' }),
     h(F.TextField, { label: 'Buscar', icon: 'magnifer', placeholder: 'Netflix, Coto, Agos…' }),
-    h(F.TextField, { label: 'Fecha', defaultValue: '31/02/2026', error: 'Esa fecha no existe. Revisá el día.', suffix: 'dd/mm/aaaa' }));
+    h(F.TextField, { label: 'Alias', defaultValue: 'facu.mp.', error: 'Los alias no terminan en punto.', suffix: 'CBU o alias' }));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 </script>

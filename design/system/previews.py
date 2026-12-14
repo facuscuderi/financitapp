@@ -8,7 +8,20 @@ def body(script, root_class="fa-demo"):
             "ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));\n</script>")
 
 
-NAV = """var NAV = [
+NAV = """var SECTIONS = [
+  { id: 'general', label: null, items: [
+    { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
+    { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+    { id: 'reportes', label: 'Reportes', icon: 'pie-chart-2' }] },
+  { id: 'gastos', label: 'Gastos', items: [
+    { id: 'tarjetas', label: 'Tarjetas', icon: 'card' },
+    { id: 'cuotas', label: 'Cuotas', icon: 'calendar' },
+    { id: 'compartidos', label: 'Compartidos', icon: 'users-group-rounded', badge: 2 }] },
+  { id: 'patrimonio', label: 'Patrimonio', items: [
+    { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+    { id: 'inversiones', label: 'Inversiones', icon: 'graph-up' }] }
+];
+var NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
   { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
   { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
@@ -108,7 +121,7 @@ function Demo() {
   return h('div', { className: 'row' },
     h(F.TextField, { label: 'Descripción', placeholder: 'Ej.: Supermercado Coto', hint: 'Así lo vas a ver en la lista.' }),
     h(F.TextField, { label: 'Buscar', icon: 'magnifer', placeholder: 'Netflix, Coto, Agos…' }),
-    h(F.TextField, { label: 'Fecha', defaultValue: '31/02/2026', error: 'Esa fecha no existe. Revisá el día.', suffix: 'dd/mm/aaaa' }));
+    h(F.TextField, { label: 'Alias', defaultValue: 'facu.mp.', error: 'Los alias no terminan en punto.', suffix: 'CBU o alias' }));
 }
 """)},
 
@@ -140,7 +153,17 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
-    "Toggle": {"group": "Formularios", "height": 200, "style": """
+    "DatePicker": {"group": "Formularios", "height": 470, "subtitle": "Atajos, calendario y rueda de hora", "style": """
+.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; }
+""", "body": body("""
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.DatePicker, { label: 'Fecha del gasto', time: true, defaultValue: new Date(2026, 11, 12, 21, 30), defaultOpen: true }),
+    h(F.DatePicker, { label: 'Vence', placeholder: 'Elegí el vencimiento', hint: 'Sin hora: se cierra al elegir.' }));
+}
+""", "fa-demo fa-demo--col")},
+
+    "Toggle": {"group": "Formularios", "height": 220, "subtitle": "Apretalo: la perilla se estira y el color la sigue", "style": """
 .list { display: flex; flex-direction: column; gap: 20px; width: 440px; }
 """, "body": body("""
 function Demo() {
@@ -189,14 +212,14 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
-    "Sidebar": {"group": "Navegación", "height": 560, "subtitle": "Arrastrá un ítem para reordenar", "style": """
-.frame { height: 512px; width: 264px; background: var(--bg); border-radius: var(--radius-lg); border: 1px solid var(--line); overflow: hidden; }
+    "Sidebar": {"group": "Navegación", "height": 680, "subtitle": "Secciones, y la pastilla activa se desliza", "style": """
+.frame { height: 632px; width: 242px; background: var(--bg); border-radius: var(--radius-lg); border: 1px solid var(--line); overflow: hidden; }
 .user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .user .fa-icon { color: var(--icon); }
 """, "body": body(NAV + """
 function Demo() {
   return h('div', { className: 'frame' }, h(F.Sidebar, {
-    items: NAV, defaultActive: 'dashboard', onSearch: function () {},
+    sections: SECTIONS, defaultActive: 'dashboard', onSearch: function () {},
     footer: h(React.Fragment, null, h('span', { className: 'user' }, h(F.Icon, { name: 'user-circle', size: 20 }), 'Facu'), h(F.ThemeToggle, null))
   }));
 }
@@ -221,32 +244,33 @@ function Demo() {
 }
 """)},
 
-    "Table": {"group": "Datos", "height": 400, "subtitle": "Encabezado fijo y scroll flotante", "body": body("""
+    "Table": {"group": "Datos", "height": 520, "subtitle": "Agrupada por día, con total y encabezado fijo", "style": """
+.card { width: 100%; padding: 12px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+""", "body": body("""
 var ROWS = [
-  { id: 1, fecha: '12/12', desc: 'Coto', cat: 'Supermercado', cuenta: 'Mercado Pago', importe: -48210 },
-  { id: 2, fecha: '11/12', desc: 'Sueldo', cat: 'Ingresos', cuenta: 'Galicia', importe: 2350000 },
-  { id: 3, fecha: '10/12', desc: 'Netflix', cat: 'Servicios', cuenta: 'Visa Galicia', importe: -8999 },
-  { id: 4, fecha: '09/12', desc: 'Cena con Agos (mitad)', cat: 'Salidas', cuenta: 'Mercado Pago', importe: -17969.74 },
-  { id: 5, fecha: '08/12', desc: 'Nafta', cat: 'Auto', cuenta: 'Efectivo', importe: -62400 },
-  { id: 6, fecha: '05/12', desc: 'Landing freelance', cat: 'Ingresos', cuenta: 'Mercado Pago', importe: 480000 },
-  { id: 7, fecha: '04/12', desc: 'Farmacia', cat: 'Salud', cuenta: 'Visa Galicia', importe: -15340 },
-  { id: 8, fecha: '03/12', desc: 'Expensas', cat: 'Casa', cuenta: 'Galicia', importe: -98700 },
-  { id: 9, fecha: '02/12', desc: 'Spotify', cat: 'Servicios', cuenta: 'Visa Galicia', importe: -3499 },
-  { id: 10, fecha: '01/12', desc: 'Verdulería', cat: 'Supermercado', cuenta: 'Efectivo', importe: -11200 }
+  { id: 1, dia: 'Sábado 12', desc: 'Coto', sub: '18:42 · Mercado Pago', cat: 'Supermercado', icon: 'cart-large-minimalistic', medio: 'Débito', importe: -48210 },
+  { id: 2, dia: 'Sábado 12', desc: 'Sueldo', sub: '09:00 · Galicia', cat: 'Ingresos', icon: 'hand-money', medio: 'Transferencia', importe: 2350000 },
+  { id: 3, dia: 'Jueves 10', desc: 'Netflix', sub: '03:12 · Visa Galicia', cat: 'Servicios', icon: 'tv', medio: 'Crédito', importe: -8999 },
+  { id: 4, dia: 'Jueves 10', desc: 'Cena con Agos', sub: '22:30 · Mercado Pago · la mitad', cat: 'Salidas', icon: 'wineglass', medio: 'Débito', importe: -17969.74 },
+  { id: 5, dia: 'Martes 8', desc: 'Nafta', sub: '19:05 · Efectivo', cat: 'Auto', icon: 'gas-station', medio: 'Efectivo', importe: -62400 },
+  { id: 6, dia: 'Martes 8', desc: 'Farmacia', sub: '12:20 · Visa Galicia', cat: 'Salud', icon: 'pills', medio: 'Crédito 1/3', importe: -15340 },
+  { id: 7, dia: 'Sábado 5', desc: 'Landing freelance', sub: '15:00 · Mercado Pago', cat: 'Ingresos', icon: 'hand-money', medio: 'Transferencia', importe: 480000 },
+  { id: 8, dia: 'Jueves 3', desc: 'Expensas', sub: '10:10 · Galicia', cat: 'Casa', icon: 'home-smile', medio: 'Débito automático', importe: -98700 },
+  { id: 9, dia: 'Miércoles 2', desc: 'Spotify', sub: '03:00 · Visa Galicia', cat: 'Servicios', icon: 'music-note-2', medio: 'Crédito', importe: -3499 }
 ];
 var COLS = [
-  { key: 'fecha', label: 'Fecha', width: 72, muted: true, sortable: true },
-  { key: 'desc', label: 'Descripción', sortable: true },
-  { key: 'cat', label: 'Categoría', muted: true },
-  { key: 'cuenta', label: 'Cuenta', muted: true },
-  { key: 'importe', label: 'Importe', amount: true, tone: 'auto', sign: 'always', sortable: true, width: 150 }
+  { key: 'desc', label: 'Movimiento', lead: { icon: function (r) { return r.icon; }, sub: function (r) { return r.sub; } } },
+  { key: 'cat', label: 'Categoría', tag: true, width: 150 },
+  { key: 'medio', label: 'Medio', muted: true, width: 160 },
+  { key: 'importe', label: 'Importe', amount: true, tone: 'gain', sign: 'always', sortable: true, width: 150 }
 ];
 function Demo() {
-  var total = ROWS.reduce(function (s, r) { return s + r.importe; }, 0);
-  return h('div', { style: { width: '100%' } }, h(F.Table, { caption: 'Movimientos de diciembre', columns: COLS, rows: ROWS, maxHeight: 340, footer: { desc: 'Saldo del período', importe: total } }));
+  return h('div', { className: 'card' }, h(F.Table, {
+    caption: 'Movimientos de diciembre', columns: COLS, rows: ROWS, maxHeight: 440,
+    groupBy: function (r) { return r.dia; }, groupTotal: 'importe'
+  }));
 }
 """)},
-
     "LineChart": {"group": "Datos", "height": 400, "subtitle": "Pasá el mouse: recorre los meses", "style": """
 .wrap { width: 100%; }
 .head { display: flex; align-items: baseline; gap: 10px; margin: -4px 0 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
@@ -307,32 +331,35 @@ function Demo() {
 }
 """)},
 
-    "Sheet": {"group": "Superposiciones", "height": 530, "style": """
-.fa-demo__stage { width: 100%; height: 480px; background: var(--bg); }
-.dl { display: grid; grid-template-columns: 120px 1fr; row-gap: 12px; margin: 0; font-size: 13px; line-height: 18px; }
-.dl dt { color: var(--ink-3); }
-.dl dd { margin: 0; }
+    "Sheet": {"group": "Superposiciones", "height": 690, "style": """
+.fa-demo__stage { width: 100%; height: 640px; background: var(--bg); }
+.hero { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; border-radius: var(--radius-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.hero__meta { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.hero__meta .fa-tag { background: var(--surface); }
 """, "body": body("""
 function Demo() {
   var s = useState(true), open = s[0], setOpen = s[1];
   return h('div', { className: 'fa-demo__stage' },
     !open && h('div', { className: 'fa-demo' }, h(F.Button, { onClick: function () { setOpen(true); } }, 'Abrir de nuevo')),
     h(F.Sheet, {
-      open: open, contained: true, onClose: function () { setOpen(false); }, eyebrow: 'Movimiento', title: 'Coto',
+      open: open, contained: true, onClose: function () { setOpen(false); },
+      eyebrow: 'Movimiento', icon: 'cart-large-minimalistic', title: 'Coto', description: 'Sábado 12 de diciembre, 18:42',
+      footerStart: h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento' }),
       footer: h(React.Fragment, null,
-        h(F.Button, { variant: 'danger', icon: 'trash-bin-minimalistic' }, 'Borrar'),
+        h(F.Button, { variant: 'ghost', onClick: function () { setOpen(false); } }, 'Cancelar'),
         h(F.Button, { variant: 'primary' }, 'Guardar'))
     },
-      h(F.Amount, { value: -48210, size: 'lg' }),
-      h('dl', { className: 'dl' },
-        h('dt', null, 'Fecha'), h('dd', null, 'Viernes 12 de diciembre'),
-        h('dt', null, 'Cuenta'), h('dd', null, 'Mercado Pago'),
-        h('dt', null, 'Categoría'), h('dd', null, 'Supermercado'),
-        h('dt', null, 'Compartido'), h('dd', null, 'No')),
-      h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' })));
+      h('div', { className: 'hero' },
+        h(F.Amount, { value: -48210, size: 'lg' }),
+        h('div', { className: 'hero__meta' }, h('span', { className: 'fa-tag' }, 'Supermercado'), 'Débito en Mercado Pago')),
+      h(F.Section, { title: 'Detalle' }, h(F.Details, { items: [
+        { label: 'Cuenta', icon: 'wallet-2', value: 'Mercado Pago' },
+        { label: 'Cuotas', icon: 'calendar', value: 'Sin cuotas' },
+        { label: 'Nota', icon: 'document-text', value: 'La compra del mes' }] })),
+      h(F.Section, { title: 'Compartir' },
+        h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' }))));
 }
 """)},
-
     "Toast": {"group": "Superposiciones", "height": 220, "body": body("""
 function Demo() {
   return h(React.Fragment, null,
@@ -371,26 +398,50 @@ function Demo() {
 }
 """)},
 
-    "ScrollArea": {"group": "Estructura", "height": 330, "subtitle": "Barra fina y flotante, como en macOS", "style": """
-.box { width: 320px; height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
-.row { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 18px; }
-.row span:first-child { color: var(--ink-2); }
-.note { max-width: 260px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+    "ScrollArea": {"group": "Estructura", "height": 400, "subtitle": "Bordes que se desvanecen y barra flotante", "style": """
+.wrap { display: flex; gap: 24px; align-items: flex-start; width: 100%; }
+.card { width: 340px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+.card__head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+.card__title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.card__count { font-size: 12px; color: var(--ink-3); }
+.list { height: 280px; }
+.row { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; font-size: 13px; line-height: 18px; }
+.row + .row { box-shadow: inset 0 1px 0 var(--line); }
+.row .ic { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--sunken); color: var(--ink-2); }
+.row .nm { flex: 1; color: var(--ink); font-weight: 500; }
+.side { display: flex; flex-direction: column; gap: 12px; width: 340px; }
+.chips { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 12px 0; }
+.chips__in { display: flex; gap: 8px; padding: 0 16px 6px; width: max-content; }
+.acc { width: 132px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--sunken); }
+.acc__n { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.acc .fa-amount { font-size: 15px; font-weight: 600; }
+.note { font-size: 13px; line-height: 18px; color: var(--ink-3); margin: 0; }
 """, "body": body("""
-var M = ['Coto', 'Netflix', 'Expensas', 'Nafta', 'Farmacia', 'Spotify', 'Verdulería', 'Cena con Agos', 'Luz', 'Gas', 'Internet', 'Gimnasio', 'Regalo Yami', 'Uber', 'Kiosco'];
-var A = [48210, 8999, 98700, 62400, 15340, 3499, 11200, 17969.74, 24500, 18300, 21999, 32000, 45000, 6800, 2100];
+var M = [['Coto','cart-large-minimalistic',48210],['Netflix','tv',8999],['Expensas','home-smile',98700],['Nafta','gas-station',62400],['Farmacia','pills',15340],['Spotify','music-note-2',3499],['Verdulería','cart-large-minimalistic',11200],['Cena con Agos','wineglass',17969.74],['Luz','home-smile',24500],['Gas','home-smile',18300],['Internet','home-smile',21999],['Gimnasio','users-group-rounded',32000]];
+var ACC = [['Mercado Pago', 312400], ['Galicia', 1240000], ['Efectivo', 42000], ['Balanz', 7812], ['Brubank', 96500]];
 function Demo() {
-  return h(React.Fragment, null,
-    h(F.ScrollArea, { className: 'box' }, M.map(function (m, i) {
-      return h('div', { key: m, className: 'row' }, h('span', null, m), h(F.Amount, { value: -A[i], size: 'sm', tabular: true }));
-    })),
-    h('p', { className: 'note' }, 'Scrolleá la lista: la barra aparece, se agranda al pasar por encima y se esconde sola. La podés agarrar o tocar la pista para saltar.'));
+  return h('div', { className: 'wrap' },
+    h('div', { className: 'card' },
+      h('div', { className: 'card__head' }, h('span', { className: 'card__title' }, 'Gastos de diciembre'), h('span', { className: 'card__count' }, M.length + ' movimientos')),
+      h(F.ScrollArea, { className: 'list' }, M.map(function (m) {
+        return h('div', { key: m[0], className: 'row' },
+          h('span', { className: 'ic' }, h(F.Icon, { name: m[1], size: 16 })),
+          h('span', { className: 'nm' }, m[0]), h(F.Amount, { value: -m[2], size: 'sm', tabular: true }));
+      }))),
+    h('div', { className: 'side' },
+      h('div', { className: 'chips' }, h(F.ScrollArea, { axis: 'x' }, h('div', { className: 'chips__in' }, ACC.map(function (a) {
+        return h('div', { key: a[0], className: 'acc' }, h('div', { className: 'acc__n' }, a[0]), h(F.Amount, { value: a[1], decimals: 0, size: 'sm' }));
+      })))),
+      h('p', { className: 'note' }, 'El borde se desvanece del lado donde queda contenido, así se nota que hay más. La barra aparece apenas al pasar el mouse, se marca al scrollear y se puede agarrar.')));
 }
 """)},
-
     "AppShell": {"group": "Estructura", "height": 800, "width": 1280, "subtitle": "Sidebar + hoja de contenido con radio", "style": """
 .stats { display: flex; align-items: flex-end; gap: 56px; padding-bottom: 8px; }
-.grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; }
+.grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; }
+.grid > .fa-panel { display: flex; flex-direction: column; }
+.grid > .fa-panel > .fa-panel__body { flex: 1; display: flex; align-items: center; }
+.grid .fa-ringchart { width: 100%; }
+.grid .fa-ringchart__center .fa-amount--md { font-size: 17px; line-height: 22px; }
 .user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .user .fa-icon { color: var(--icon); }
 """, "body": body(NAV + """
@@ -399,16 +450,15 @@ var P = [6.1, 6.25, 6.4, 6.38, 6.7, 6.95, 7.1, 7.32, 7.4, 7.71, 7.95, 8.12].map(
 var LINE = """ + MONTHS + """.map(function (m, i) { return { label: m, title: m + ' 2026', value: V[i] * 1e6 }; });
 var RING = [{ label: 'Casa', value: 312000 }, { label: 'Supermercado', value: 184500 }, { label: 'Auto', value: 96000 }, { label: 'Salidas', value: 72300 }, { label: 'Otros', value: 89600 }];
 var ROWS = [
-  { id: 1, fecha: '12/12', desc: 'Coto', cat: 'Supermercado', importe: -48210 },
-  { id: 2, fecha: '11/12', desc: 'Sueldo', cat: 'Ingresos', importe: 2350000 },
-  { id: 3, fecha: '10/12', desc: 'Netflix', cat: 'Servicios', importe: -8999 },
-  { id: 4, fecha: '09/12', desc: 'Cena con Agos (mitad)', cat: 'Salidas', importe: -17969.74 }
+  { id: 1, desc: 'Coto', sub: 'Hoy, 18:42 · Mercado Pago', cat: 'Supermercado', icon: 'cart-large-minimalistic', importe: -48210 },
+  { id: 2, desc: 'Sueldo', sub: 'Ayer · Galicia', cat: 'Ingresos', icon: 'hand-money', importe: 2350000 },
+  { id: 3, desc: 'Netflix', sub: '10/12 · Visa Galicia', cat: 'Servicios', icon: 'tv', importe: -8999 },
+  { id: 4, desc: 'Cena con Agos', sub: '09/12 · la mitad', cat: 'Salidas', icon: 'wineglass', importe: -17969.74 }
 ];
 var COLS = [
-  { key: 'fecha', label: 'Fecha', width: 72, muted: true },
-  { key: 'desc', label: 'Descripción' },
-  { key: 'cat', label: 'Categoría', muted: true },
-  { key: 'importe', label: 'Importe', amount: true, tone: 'auto', sign: 'always', width: 150 }
+  { key: 'desc', label: 'Movimiento', lead: { icon: function (r) { return r.icon; }, sub: function (r) { return r.sub; } } },
+  { key: 'cat', label: 'Categoría', tag: true, width: 180 },
+  { key: 'importe', label: 'Importe', amount: true, tone: 'gain', sign: 'always', width: 160 }
 ];
 function Demo() {
   return h(F.AppShell, {
@@ -418,7 +468,7 @@ function Demo() {
       h(F.Button, { icon: 'download-minimalistic' }, 'Exportar'),
       h(F.Button, { variant: 'primary', icon: 'add-circle' }, 'Cargar gasto')),
     sidebar: h(F.Sidebar, {
-      items: NAV, defaultActive: 'dashboard', onSearch: function () {},
+      sections: SECTIONS, defaultActive: 'dashboard', onSearch: function () {},
       footer: h(React.Fragment, null, h('span', { className: 'user' }, h(F.Icon, { name: 'user-circle', size: 20 }), 'Facu'), h(F.ThemeToggle, null))
     })
   },
@@ -428,7 +478,7 @@ function Demo() {
       h(F.Stat, { label: 'Agos te debe', value: 8984.87, size: 'md', hint: '3 movimientos sin saldar' })),
     h('div', { className: 'grid' },
       h(F.Panel, { title: 'Patrimonio', subtitle: 'Cierre de cada mes' }, h(F.LineChart, { data: LINE, compare: P, seriesLabel: '2026', compareLabel: '2025', height: 186 })),
-      h(F.Panel, { title: 'En qué se fue diciembre' }, h(F.RingChart, { data: RING, size: 150, thickness: 18, legend: false, totalLabel: 'Gastado' }))),
+      h(F.Panel, { title: 'En qué se fue diciembre', subtitle: '5 categorías' }, h(F.RingChart, { data: RING, size: 128, thickness: 16, legend: 'compact', totalLabel: 'Gastado' }))),
     h(F.Panel, { title: 'Últimos movimientos', action: h(F.Button, { variant: 'ghost', size: 'sm', iconRight: 'alt-arrow-right' }, 'Ver todos') },
       h(F.Table, { columns: COLS, rows: ROWS })));
 }

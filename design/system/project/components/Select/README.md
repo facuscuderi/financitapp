@@ -1,9 +1,9 @@
 # Select
 
-Lista desplegable propia, con íconos y un dato a la derecha de cada opción.
+Lista desplegable con el mismo trazo que `TextField`. Menú flotante con sombra suave, opción activa en `sunken` y la elegida con una tilde cobalto.
 
-**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange(value)`, `placeholder`, `hint`, `error`, `defaultOpen` (para mostrarlo abierto).
+**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`.
 
-- Funciona con teclado: flecha abajo o Enter abre, flechas recorren, Enter elige, Esc cierra.
-- `hint` en la opción sirve para el saldo de una cuenta o la moneda; mantenelo corto.
-- Más de diez opciones o búsqueda: usá `CommandMenu`.
+- Con teclado: flechas, Enter y Esc.
+- El `hint` de cada opción va a la derecha en números tabulares (saldo de una cuenta, por ejemplo).
+- La lista scrollea con `ScrollArea` si no entra.

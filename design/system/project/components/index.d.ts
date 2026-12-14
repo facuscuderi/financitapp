@@ -1,13 +1,13 @@
 import type * as React from 'react';
 
 type IconName = string;
-type Tone = 'neutral' | 'auto' | 'up' | 'down';
+/** `gain`: solo lo positivo va en verde; lo demás, en tinta. */
+type Tone = 'neutral' | 'auto' | 'gain' | 'up' | 'down';
 
 export interface LogoProps { variant?: 'lockup' | 'mark'; size?: number; animate?: boolean; filled?: number; label?: string; className?: string }
 export declare function Logo(props: LogoProps): React.ReactElement;
 
-/** `filled` usa la versión Solar bold (`<name>-bold`) si existe; para lo activo de la navegación. */
-export interface IconProps { name: IconName; size?: number; filled?: boolean; label?: string; className?: string; style?: React.CSSProperties }
+export interface IconProps { name: IconName; size?: number; label?: string; className?: string; style?: React.CSSProperties }
 export declare function Icon(props: IconProps): React.ReactElement;
 
 export interface AmountProps {
@@ -49,6 +49,16 @@ export declare function Select(props: SelectProps): React.ReactElement;
 export interface ToggleProps { label?: React.ReactNode; hint?: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onChange?: (on: boolean) => void; disabled?: boolean; 'aria-label'?: string }
 export declare function Toggle(props: ToggleProps): React.ReactElement;
 
+export interface DatePickerProps {
+  label?: React.ReactNode; hint?: React.ReactNode; error?: React.ReactNode; placeholder?: string; id?: string;
+  value?: Date | null; defaultValue?: Date | null; onChange?: (date: Date) => void;
+  /** Suma la rueda de hora y el pie con «Listo». */
+  time?: boolean; minuteStep?: number; min?: Date; max?: Date;
+  shortcuts?: { label: string; date: Date }[] | false; defaultOpen?: boolean; align?: 'left' | 'right';
+  className?: string; style?: React.CSSProperties;
+}
+export declare function DatePicker(props: DatePickerProps): React.ReactElement;
+
 export interface ThemeToggleProps { theme?: 'light' | 'dark'; defaultTheme?: 'light' | 'dark'; onChange?: (theme: 'light' | 'dark') => void; applyToDocument?: boolean }
 export declare function ThemeToggle(props: ThemeToggleProps): React.ReactElement;
 
@@ -60,8 +70,11 @@ export interface TabsProps { items: TabItem[]; value?: string; defaultValue?: st
 export declare function Tabs(props: TabsProps): React.ReactElement;
 
 export interface NavItem { id: string; label: string; icon?: IconName; badge?: number }
+export interface NavSection { id: string; label?: string | null; items: NavItem[] }
 export interface SidebarProps {
-  items: NavItem[]; active?: string; defaultActive?: string; onSelect?: (id: string) => void; onReorder?: (items: NavItem[]) => void;
+  /** Grupos con título. Si no lo pasás, `items` arma una sola lista. */
+  sections?: NavSection[];
+  items?: NavItem[]; active?: string; defaultActive?: string; onSelect?: (id: string) => void; onReorder?: (items: NavItem[], sectionId?: string) => void;
   onSearch?: () => void; footer?: React.ReactNode; brand?: React.ReactNode; sectionLabel?: string;
 }
 export declare function Sidebar(props: SidebarProps): React.ReactElement;
@@ -77,12 +90,21 @@ export interface TableColumn<R = Record<string, unknown>> {
   key: string; label: React.ReactNode; width?: number | string; align?: 'left' | 'right' | 'center';
   amount?: boolean; currency?: string | null; tone?: Tone; sign?: 'auto' | 'always'; muted?: boolean; sortable?: boolean;
   render?: (value: unknown, row: R) => React.ReactNode;
+  /** Muestra el valor como etiqueta. */
+  tag?: boolean;
+  /** Celda principal: ícono en un cuadrado, nombre y segunda línea. */
+  lead?: { icon?: string | ((row: R) => string); sub?: (row: R) => React.ReactNode };
 }
 export interface TableProps<R = Record<string, unknown>> {
   columns: TableColumn<R>[]; rows: R[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
   /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
   maxHeight?: number | string;
+  /** Agrupa las filas y titula cada grupo. */
+  groupBy?: (row: R) => string;
+  /** Clave del importe que se suma en el título de cada grupo. */
+  groupTotal?: string;
+  dense?: boolean;
 }
 export declare function Table(props: TableProps): React.ReactElement;
 
@@ -95,13 +117,20 @@ export interface LineChartProps {
 export declare function LineChart(props: LineChartProps): React.ReactElement;
 export interface BarChartProps extends LineChartProps { barWidth?: number }
 export declare function BarChart(props: BarChartProps): React.ReactElement;
-export interface RingChartProps { data: Datum[]; currency?: string | null; size?: number; thickness?: number; gap?: number; totalLabel?: string; legend?: boolean; decimals?: number; label?: string }
+export interface RingChartProps { data: Datum[]; currency?: string | null; size?: number; thickness?: number; gap?: number; totalLabel?: string; legend?: boolean | 'compact'; decimals?: number; label?: string }
 export declare function RingChart(props: RingChartProps): React.ReactElement;
 
 export interface ModalProps { open: boolean; onClose: () => void; title: React.ReactNode; description?: React.ReactNode; footer?: React.ReactNode; size?: 'sm' | 'md' | 'lg'; autoFocus?: boolean; contained?: boolean; children?: React.ReactNode }
 export declare function Modal(props: ModalProps): React.ReactElement | null;
-export interface SheetProps { open: boolean; onClose: () => void; title: React.ReactNode; eyebrow?: React.ReactNode; footer?: React.ReactNode; width?: number; autoFocus?: boolean; contained?: boolean; children?: React.ReactNode }
+export interface SheetProps {
+  open: boolean; onClose: () => void; title: React.ReactNode; eyebrow?: React.ReactNode; description?: React.ReactNode; icon?: string;
+  footer?: React.ReactNode; footerStart?: React.ReactNode; width?: number; autoFocus?: boolean; contained?: boolean; children?: React.ReactNode;
+}
 export declare function Sheet(props: SheetProps): React.ReactElement | null;
+export interface SectionProps { title?: React.ReactNode; action?: React.ReactNode; className?: string; children?: React.ReactNode }
+export declare function Section(props: SectionProps): React.ReactElement;
+export interface DetailsProps { items: { label: React.ReactNode; value: React.ReactNode; icon?: string }[]; className?: string }
+export declare function Details(props: DetailsProps): React.ReactElement;
 
 export interface ToastProps { message?: React.ReactNode; children?: React.ReactNode; icon?: IconName; action?: { label: string; onClick: () => void }; onClose?: () => void }
 export declare function Toast(props: ToastProps): React.ReactElement;
@@ -116,6 +145,8 @@ export interface ScrollAreaProps {
   viewportAs?: string; viewportClassName?: string; viewportStyle?: React.CSSProperties;
   viewportProps?: Record<string, unknown>; viewportRef?: React.Ref<HTMLElement>;
   onScroll?: (e: React.UIEvent<HTMLElement>) => void;
+  /** Bordes que se desvanecen donde queda contenido. `'bottom'` solo abajo (con encabezados fijos). */
+  fade?: boolean | 'bottom';
 }
 /** Contenedor con scroll y barra flotante tipo macOS. */
 export declare function ScrollArea(props: ScrollAreaProps): React.ReactElement;
@@ -131,9 +162,9 @@ declare global {
   interface Window {
     Financitapp: {
       Logo: typeof Logo; Icon: typeof Icon; Amount: typeof Amount; Stat: typeof Stat; Button: typeof Button;
-      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; Toggle: typeof Toggle; ThemeToggle: typeof ThemeToggle;
+      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; DatePicker: typeof DatePicker; Toggle: typeof Toggle; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
-      LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet;
+      LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
       Toast: typeof Toast; Toaster: typeof Toaster; Panel: typeof Panel; ScrollArea: typeof ScrollArea; AppShell: typeof AppShell;
       formatAmount: typeof formatAmount; formatCompact: typeof formatCompact; parseAmount: typeof parseAmount; icons: IconName[];
     };
