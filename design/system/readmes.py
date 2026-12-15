@@ -193,8 +193,9 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 
 **Filas:** cualquier objeto; `strong: true` la marca como resumen (gasto, resto): más peso, divisor fuerte entre dos seguidas y sin hover; `tone` pinta sus importes (`down` para el gasto, `up` para el resto).
 
-- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo (la cuota) con la misma etiqueta que `tag`, a ancho fijo de 48 px y centrada, así `2/6` y `11/12` ocupan lo mismo (la cuota: `2/6` y `11/12` ocupan lo mismo y los nombres quedan alineados).
-- `tag: true` muestra el valor como etiqueta (tipo). Es una sola pieza en todo el sistema: sin relleno, borde de línea, texto gris claro en 12/500, y no cambia con el hover.
+- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo (la cuota) con la misma etiqueta que `tag`, a ancho fijo de 52 px y centrada: `2/6`, `11/12` o `22 nov` ocupan lo mismo y los nombres quedan alineados.
+- `tag: true` muestra el valor como etiqueta (tipo). Es una sola pieza en todo el sistema: sin relleno, borde de línea, texto gris claro en 12/500, y no cambia con el hover. Todas las etiquetas de una columna toman el ancho de la más larga, para que no quede un escalonado.
+- Fuera de una tabla (listas de fechas o cuotas que encabezan la fila), la etiqueta lleva `is-fixed`: el mismo ancho fijo de 52 px que el prefijo.
 - `highlight: true` resalta la columna con un fondo suave de punta a punta (el mes en curso en una planilla de meses).
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.

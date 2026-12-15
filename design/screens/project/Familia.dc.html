@@ -24,7 +24,6 @@ body{margin:0;background:var(--bg)}
 /* filas con la misma medida y divisores que la tabla */
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
-.fila .fa-tag{min-width:52px}
 .fila--total{font-weight:500}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
@@ -105,7 +104,7 @@ body{margin:0;background:var(--bg)}
 </div>
 <div style="display: flex; flex-direction: column;">
 <sc-for list="{{ proximos }}" as="p" hint-placeholder-count="2">
-<div class="fila"><span class="fa-tag">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span class="fa-tag is-fixed">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>

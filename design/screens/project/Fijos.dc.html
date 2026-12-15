@@ -24,7 +24,6 @@ body{margin:0;background:var(--bg)}
 /* filas con la misma medida y divisores que la tabla */
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
-.fila .fa-tag{min-width:52px;justify-content:center}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
 /* Vivir solo: el contrato del alquiler, lo que lo separa de un recurrente común */
@@ -85,7 +84,7 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
 </div>
 <sc-for list="{{ faltan }}" as="p" hint-placeholder-count="5">
-<div class="fila"><span class="fa-tag">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.medio }}</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span class="fa-tag is-fixed">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.medio }}</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>

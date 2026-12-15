@@ -57,6 +57,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
   En tablas de gastos agrupadas (Gasto del mes, Daily), los montos de las filas van en tinta y el rojo queda solo en los subtotales (`groupTone`).
 - Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
+  Las que encabezan una fila (cuota, fecha) van a ancho fijo de 52 px (`fa-tag is-fixed`, o el `pre` de Table) y en una columna de
+  etiquetas de Table todas toman el ancho de la más larga: nunca un escalonado.
 - Montos siempre con `Financitapp.Amount`, nunca texto suelto con `tnum` (en Schibsted ensancha los separadores).
   Centavos más chicos en todos los tamaños.
 - Sin "·" como separador. Columnas que Facu no quiere: Detalle y Total.

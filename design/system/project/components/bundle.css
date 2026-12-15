@@ -377,12 +377,15 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead__name { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
 .fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
 /* prefijo (la cuota): la misma etiqueta, con ancho fijo para que 2/6 y 11/12 ocupen lo mismo y los nombres arranquen alineados */
-.fa-tag.fa-cell-lead__pre { width: 48px; padding: 0; margin-right: var(--space-3); vertical-align: 1px; }
+.fa-tag.fa-cell-lead__pre { margin-right: var(--space-3); vertical-align: 1px; }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
 /* etiqueta: una sola pieza para tipos (Daily, Único) y cuotas. Sin relleno, borde de línea, texto gris claro; no cambia con el hover */
 .fa-tag { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 20px; padding: 0 7px;
   border: 1px solid var(--line); border-radius: var(--radius-xs); background: transparent;
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); font-feature-settings: "tnum" 1; letter-spacing: 0; white-space: nowrap; }
+/* ancho fijo: cuotas y fechas que encabezan una fila (1/6, 11/12, 22 nov) miden lo mismo y lo que sigue arranca alineado.
+   En una columna de etiquetas de Table el ancho lo iguala la tabla, a la más larga. */
+.fa-tag.is-fixed, .fa-tag.fa-cell-lead__pre { width: 52px; padding: 0; }
 
 /* ---------- gráficos ---------- */
 .fa-chart { position: relative; width: 100%; user-select: none; }

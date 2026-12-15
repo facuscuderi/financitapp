@@ -24,7 +24,6 @@ body{margin:0;background:var(--bg)}
 /* filas con la misma medida y divisores que la tabla */
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
-.fila .fa-tag{min-width:52px}
 .fila--total{font-weight:500}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
@@ -81,7 +80,7 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="GastoDelMes5.dc.html">Ver los próximos meses</a>
 </div>
 <sc-for list="{{ terminan }}" as="t" hint-placeholder-count="5">
-<div class="fila"><span class="fa-tag">{{ t.mes }}</span><span style="flex: 1;">{{ t.desc }}</span><span class="k">Última, {{ t.de }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ t.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span class="fa-tag is-fixed">{{ t.mes }}</span><span style="flex: 1;">{{ t.desc }}</span><span class="k">Última, {{ t.de }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ t.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>

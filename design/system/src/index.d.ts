@@ -90,7 +90,7 @@ export interface TableColumn<R = Record<string, unknown>> {
   key: string; label: React.ReactNode; width?: number | string; align?: 'left' | 'right' | 'center';
   amount?: boolean; currency?: string | null; tone?: Tone; sign?: 'auto' | 'always'; muted?: boolean; sortable?: boolean;
   render?: (value: unknown, row: R) => React.ReactNode;
-  /** Muestra el valor como etiqueta. */
+  /** Muestra el valor como etiqueta; todas las de la columna toman el ancho de la más larga. */
   tag?: boolean;
   /** Celda principal: nombre y una segunda línea en gris. */
   lead?: { sub?: (row: R) => React.ReactNode; icon?: (row: R) => IconName | null; pre?: (row: R) => React.ReactNode };

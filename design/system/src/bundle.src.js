@@ -793,6 +793,25 @@
   function Table(p) {
     var cols = p.columns || [];
     var ss = useState(p.defaultSort || null), sort = ss[0], setSort = ss[1];
+    // etiquetas de una misma columna, todas del ancho de la más larga: sin escalonado
+    var tbl = useRef(null);
+    useLayoutEffect(function () {
+      var el = tbl.current;
+      if (!el) return undefined;
+      function fit() {
+        cols.forEach(function (c) {
+          if (!c.tag) return;
+          var tags = el.querySelectorAll('td[data-tag="' + c.key + '"] > .fa-tag'), max = 0, i;
+          for (i = 0; i < tags.length; i++) tags[i].style.width = '';
+          for (i = 0; i < tags.length; i++) max = Math.max(max, Math.ceil(tags[i].getBoundingClientRect().width));
+          for (i = 0; i < tags.length; i++) tags[i].style.width = max + 'px';
+        });
+      }
+      fit();
+      var live = true;
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (live) fit(); });
+      return function () { live = false; };
+    });
     var rows = useMemo(function () {
       var r = (p.rows || []).slice();
       if (sort) r.sort(function (a, b) {
@@ -838,7 +857,7 @@
       className: cx('fa-table-wrap', p.maxHeight && 'is-sticky', p.className), axis: p.maxHeight ? 'both' : 'x',
       maxHeight: p.maxHeight, fade: p.maxHeight ? 'bottom' : true
     },
-      h('table', { className: cx('fa-table', p.groupBy && 'is-grouped', p.dense && 'is-dense') },
+      h('table', { ref: tbl, className: cx('fa-table', p.groupBy && 'is-grouped', p.dense && 'is-dense') },
         p.caption && h('caption', { className: 'fa-sr' }, p.caption),
         h('thead', null, h('tr', null, cols.map(function (c) {
           var on = sort && sort.key === c.key;
@@ -863,7 +882,7 @@
                 key: r.id != null ? r.id : i, className: cx('fa-table__row', r.strong && 'is-strong', p.onRowClick && 'is-click'),
                 onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
               }, cols.map(function (c) {
-                return h('td', { key: c.key, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead', colCls(c)) }, cell(c, r));
+                return h('td', { key: c.key, 'data-tag': c.tag ? c.key : undefined, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead', colCls(c)) }, cell(c, r));
               }));
             }));
         }),
