@@ -358,7 +358,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-table tfoot td { height: 56px; font-size: 15px; font-weight: 600; border-top: 1px solid var(--line-strong); }
 .fa-table tfoot td > .fa-amount { font-weight: 600; }
 /* columna resaltada (el mes en curso) y primera columna fija al scrollear de costado */
-.fa-table .is-hl { background: color-mix(in srgb, var(--sunken) 55%, transparent); }
+.fa-table .is-hl { background: color-mix(in srgb, var(--sunken) 30%, transparent); }
 .fa-table thead th.is-hl { border-radius: var(--radius-sm) var(--radius-sm) 0 0; color: var(--ink); }
 .fa-table tfoot td.is-hl { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .fa-table .is-sticky { position: sticky; left: 0; z-index: 1; background: var(--surface); }
