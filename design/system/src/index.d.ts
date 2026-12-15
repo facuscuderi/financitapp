@@ -52,7 +52,9 @@ export interface AmountInputProps {
 }
 export declare function AmountInput(props: AmountInputProps): React.ReactElement;
 
-export interface SelectOption { value: string; label: string; icon?: IconName; hint?: string }
+/** Marca para Table y Select: un id de `Financitapp.brands` o una imagen propia. */
+type BrandRef = BrandId | { id?: BrandId; name?: string; src?: string };
+export interface SelectOption { value: string; label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; hint?: string }
 export interface SelectProps {
   label?: React.ReactNode; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void;
   placeholder?: string; hint?: React.ReactNode; error?: React.ReactNode; id?: string; defaultOpen?: boolean;
@@ -108,7 +110,9 @@ export interface TableColumn<R = Record<string, unknown>> {
   /** Muestra el valor como etiqueta; todas las de la columna toman el ancho de la más larga. */
   tag?: boolean;
   /** Celda principal: nombre y una segunda línea en gris. */
-  lead?: { sub?: (row: R) => React.ReactNode; icon?: (row: R) => IconName | null; pre?: (row: R) => React.ReactNode };
+  lead?: { sub?: (row: R) => React.ReactNode; icon?: (row: R) => IconName | null; /** Logo de 18 px, como los íconos; le gana al ícono. */ brand?: (row: R) => BrandRef | null; pre?: (row: R) => React.ReactNode };
+  /** Logo de 18 px antes del texto de la celda (columnas Medio, Plataforma). Sin marca, solo el texto. */
+  brand?: (row: R) => BrandRef | null;
   /** Fondo suave en toda la columna (el mes en curso). */
   highlight?: boolean;
   /** Fija la columna a la izquierda al scrollear de costado. */
@@ -123,6 +127,8 @@ export interface TableProps<R = Record<string, unknown>> {
   maxHeight?: number | string;
   /** Agrupa las filas y titula cada grupo. */
   groupBy?: (row: R) => string;
+  /** Logo de 20 px en el encabezado del grupo (tenencias por plataforma). */
+  groupBrand?: (key: string) => BrandRef | null;
   /** Claves de importe que se suman en el título de cada grupo, cada una en su columna. Un grupo con clave vacía va sin título. */
   groupTotal?: string | string[];
   /** Tono del subtotal de cada grupo, según su título (`down` para los grupos de gasto). */

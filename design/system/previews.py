@@ -75,9 +75,9 @@ function Demo() {
   var grupos = [];
   F.brands.forEach(function (b) { var g = grupos[grupos.length - 1]; if (!g || g.n !== b.group) grupos.push(g = { n: b.group, l: [] }); g.l.push(b); });
   return h('div', { className: 'wrap' },
-    h('div', { className: 'grupo' }, h('span', { className: 'fa-demo__label' }, 'Tamaños: 20 en tablas, 24, 32 en formularios, 40 en encabezados. Sin logo, la inicial'),
+    h('div', { className: 'grupo' }, h('span', { className: 'fa-demo__label' }, 'Tamaños: 18 en tablas y selects, 20, 24, 32 y 40. Sin logo, la inicial'),
       h('div', { className: 'tam' },
-        [20, 24, 32, 40].map(function (z) { return h(F.Brand, { key: z, id: 'mercadopago', size: z }); }),
+        [18, 20, 24, 32, 40].map(function (z) { return h(F.Brand, { key: z, id: 'mercadopago', size: z }); }),
         h('span', { className: 'fila' }, h(F.Brand, { id: 'galicia', size: 20, decorative: true }), 'Visa Galicia'),
         h('span', { className: 'fila' }, h(F.Brand, { name: 'Banco del Sol', size: 20, decorative: true }), 'Banco del Sol'),
         h('span', { className: 'fila' }, h(F.Brand, { name: 'Efectivo', size: 20, decorative: true }), 'Efectivo'))),

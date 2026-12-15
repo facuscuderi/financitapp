@@ -395,6 +395,9 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead__text { min-width: 0; }
 .fa-cell-lead__name { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
 .fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
+/* columna con logo (Medio, Plataforma): logo de 18 y el texto al lado, en una línea */
+.fa-cell-brand { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; vertical-align: middle; }
+.fa-cell-brand__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* prefijo (la cuota): la misma etiqueta, con ancho fijo para que 2/6 y 11/12 ocupen lo mismo y los nombres arranquen alineados */
 .fa-tag.fa-cell-lead__pre { margin-right: var(--space-3); vertical-align: 1px; }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }

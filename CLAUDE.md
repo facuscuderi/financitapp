@@ -63,7 +63,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
   Las que encabezan una fila (cuota, fecha) van a ancho fijo de 52 px (`fa-tag is-fixed`, o el `pre` de Table) y en una columna de
   etiquetas de Table todas toman el ancho de la más larga: nunca un escalonado.
-- Bancos, billeteras, tarjetas e inversiones con su logo: `Financitapp.Brand` (`id` de `Financitapp.brands`, 20 px en tablas); sin logo, la inicial.
+- Bancos, billeteras, tarjetas e inversiones con su logo (`Financitapp.Brand`). En Table y Select, con `brand` / `lead.brand` / `groupBrand` (18 px,
+  20 en grupos) y el método `marca(nombre)` de la pantalla, que reconoce la marca por el nombre (una tarjeta muestra su red). Sin marca, su ícono.
 - Montos siempre con `Financitapp.Amount`, nunca texto suelto con `tnum` (en Schibsted ensancha los separadores).
   Centavos más chicos en todos los tamaños.
 - Sin "·" como separador. Columnas que Facu no quiere: Detalle y Total.

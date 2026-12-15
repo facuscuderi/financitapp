@@ -140,6 +140,20 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -266,7 +280,7 @@ class Component extends DCLogic {
       cols: [
         { key: 'desc', label: 'Compra', lead: {} },
         { key: 'hora', label: 'Hora', muted: true, width: 96 },
-        { key: 'medio', label: 'Medio', muted: true, width: 200 },
+        { key: 'medio', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 200 },
         { key: 'reparto', label: 'Reparto', tag: true, width: 200 },
         { key: 'parte', label: 'Tu parte', amount: true, width: 180 }
       ],

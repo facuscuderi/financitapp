@@ -93,6 +93,13 @@
     }, src ? h('img', { src: src, alt: '', width: size, height: size, draggable: false }) : (name.trim().charAt(0) || '?').toUpperCase());
   }
 
+  // marca como id ('santander') o como objeto ({ id, name, src }), para Table y Select
+  function brandOf(b, size) {
+    if (!b) return null;
+    var o = typeof b === 'string' ? { id: b } : b;
+    return h(Brand, { id: o.id, name: o.name, src: o.src, size: size, decorative: true });
+  }
+
   // ---------- Logo ----------
   function ringSegs(r, sw, halfGap, filled, animate) {
     var out = [], c = 24, segs = 6;
@@ -356,7 +363,7 @@
           'aria-activedescendant': open ? id + '-o' + act : undefined, 'aria-describedby': describedBy(p, id),
           onClick: function () { if (open) setOpen(false); else openList(); }, onKeyDown: onKey
         },
-          sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
+          sel && sel.brand ? brandOf(sel.brand, 18) : sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
           h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
         open && h(Floating, { anchor: btn, popRef: pop, match: true },
@@ -366,7 +373,7 @@
               key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
               className: cx('fa-option', i === act && 'is-active', o.value === value && 'is-sel'),
               onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
-            }, o.icon && h(Icon, { name: o.icon, size: 18 }),
+            }, o.brand ? brandOf(o.brand, 18) : o.icon && h(Icon, { name: o.icon, size: 18 }),
               h('span', { className: 'fa-option__label' }, o.label),
               o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
               h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 })));
@@ -947,12 +954,18 @@
       if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: r.tone || c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
       if (c.tag) return v == null || v === '' ? null : h('span', { className: 'fa-tag' }, v);
       if (c.lead) {
-        var sub = c.lead.sub ? c.lead.sub(r) : null, ic = c.lead.icon ? c.lead.icon(r) : null, pre = c.lead.pre ? c.lead.pre(r) : null;
+        var sub = c.lead.sub ? c.lead.sub(r) : null, pre = c.lead.pre ? c.lead.pre(r) : null;
+        var br = c.lead.brand ? c.lead.brand(r) : null, ic = !br && c.lead.icon ? c.lead.icon(r) : null;
         return h('div', { className: 'fa-cell-lead' },
+          br && brandOf(br, 18),
           ic && h(Icon, { name: ic, size: 18, className: 'fa-cell-lead__icon' }),
           h('div', { className: 'fa-cell-lead__text' },
             h('div', { className: 'fa-cell-lead__name' }, pre && h('span', { className: 'fa-tag fa-cell-lead__pre' }, pre), v),
             sub && h('div', { className: 'fa-cell-lead__sub' }, sub)));
+      }
+      if (c.brand) {
+        var cb = c.brand(r);
+        if (cb) return h('span', { className: 'fa-cell-brand' }, brandOf(cb, 18), h('span', { className: 'fa-cell-brand__text' }, v));
       }
       return v;
     }
@@ -975,7 +988,11 @@
           var head = p.groupBy && g.key != null && g.key !== '';
           return h('tbody', { key: g.key == null ? '_' : g.key },
             head && h('tr', { className: 'fa-table__group' }, cols.map(function (c, ci) {
-              if (ci === 0) return h('th', { key: c.key, scope: 'rowgroup', className: colCls(c) }, g.key);
+              if (ci === 0) {
+                var gb = p.groupBrand ? p.groupBrand(g.key) : null;
+                return h('th', { key: c.key, scope: 'rowgroup', className: colCls(c) },
+                  gb ? h('span', { className: 'fa-cell-brand' }, brandOf(gb, 20), h('span', { className: 'fa-cell-brand__text' }, g.key)) : g.key);
+              }
               var tot = totalKeys.indexOf(c.key) >= 0, sum = 0;
               if (tot) g.rows.forEach(function (r) { sum += r[c.key] || 0; });
               return h('td', { key: c.key, style: { textAlign: align(c) }, className: colCls(c) },

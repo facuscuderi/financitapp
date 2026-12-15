@@ -95,7 +95,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Precios de hace 5 minutos</span>
 </div>
 <sc-for list="{{ plataformas }}" as="p" hint-placeholder-count="3">
-<div class="fila"><span style="flex: 1;">{{ p.nombre }}</span><span class="k">{{ p.que }}</span><span class="k" style="min-width: 40px; text-align: right;">{{ p.pct }} %</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.valor }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1; display: flex; align-items: center; gap: 10px;"><x-import component-from-global-scope="Financitapp.Brand" id="{{ p.marca }}" name="{{ p.nombre }}" size="{{ 20 }}" decorative="{{ true }}"></x-import>{{ p.nombre }}</span><span class="k">{{ p.que }}</span><span class="k" style="min-width: 40px; text-align: right;">{{ p.pct }} %</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.valor }}" size="sm" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>
@@ -124,7 +124,7 @@ body{margin:0;background:var(--bg)}
 <h2 class="h2">Tenencias</h2>
 <span class="k">Resultado sin realizar, contra lo que pagaste. Tocá un activo para ver su detalle</span>
 </div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Tenencias por plataforma, con valor y resultado de cada activo" columns="{{ cols }}" rows="{{ tenencias }}" group-by="{{ porPlataforma }}" group-total="valor" on-row-click="{{ verActivo }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Tenencias por plataforma, con valor y resultado de cada activo" columns="{{ cols }}" rows="{{ tenencias }}" group-by="{{ porPlataforma }}" group-brand="{{ marcaPlataforma }}" group-total="valor" on-row-click="{{ verActivo }}"></x-import>
 </section>
 
 <!-- 4. Operaciones -->
@@ -143,6 +143,20 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -205,7 +219,7 @@ class Component extends DCLogic {
     const historica = sinRealizar + realizada + divInt;
     const costo = total - sinRealizar;
     const plat = (nombre, que) => { const rows = tenencias.filter((x) => x.plataforma === nombre); const valor = suma('valor', rows);
-      return { nombre, que, valor, pct: Math.round(valor / total * 100) }; };
+      return { marca: this.marca(nombre),  nombre, que, valor, pct: Math.round(valor / total * 100) }; };
     const mesDelta = 1652300;
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const ev = [30.9, 31.6, 32.4, 33.1, 34.2, 35.0, 36.3, 37.1, 38.4, 39.6, null, null];
@@ -259,12 +273,13 @@ class Component extends DCLogic {
       ],
       tenencias,
       porPlataforma: (r) => r.plataforma,
+      marcaPlataforma: (k) => this.marca(k),
       // cada fila abre el detalle del activo (en el canvas, el de Meta)
       verActivo: () => { window.location.href = 'Activo.dc.html'; },
       colsOps: [
         { key: 'desc', label: 'Activo', lead: {} },
         { key: 'tipo', label: 'Operación', tag: true, width: 130 },
-        { key: 'plataforma', label: 'Plataforma', muted: true, width: 160 },
+        { key: 'plataforma', label: 'Plataforma', muted: true, brand: (r) => this.marca(r.plataforma), width: 160 },
         { key: 'cantidad', label: 'Cantidad', muted: true, align: 'right', width: 140 },
         { key: 'monto', label: 'Monto', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],

@@ -249,6 +249,20 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -421,9 +435,10 @@ class Component extends DCLogic {
       quien: st.quien, setQuien: (v) => this.setState((x) => ({ quien: v, rep: v !== 'vos' && x.rep === 'otro' ? 'mio' : x.rep })),
       agregarPersona: { label: 'Agregar persona', onClick: nuevaPersona('quien') },
       conMedio: gasto && st.quien === 'vos',
-      medios: medios.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+      medios: medios.map((m) => ({ value: m.value, label: m.label, hint: m.hint, brand: this.marca(m.label),
+        icon: this.marca(m.label) ? null : ({ efectivo: 'hand-money', debauto: 'refresh' })[m.value] || 'wallet-2' })),
       agregarMedio: { label: 'Agregar medio de pago', onClick: () => this.setState({ modal: 'medio', nuevoNombre: '', nuevoTipo: 'daily' }) },
-      cuentas: [{ value: 'santander', label: 'Santander' }, { value: 'mp', label: 'Mercado Pago' }, { value: 'efectivo', label: 'Efectivo' }],
+      cuentas: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }, { value: 'efectivo', label: 'Efectivo', icon: 'hand-money' }],
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
       frecuencias: gasto
         ? [{ value: 'una', label: 'Una vez' }, { value: 'mensual', label: 'Todos los meses' }, { value: 'cuotas', label: 'En cuotas' }]
@@ -634,7 +649,7 @@ class Component extends DCLogic {
       ],
       cols: [
         { key: 'desc', label: 'Movimiento', lead: { pre: (r) => r.fechaTag } },
-        { key: 'medio', label: 'Medio', muted: true, width: 180 },
+        { key: 'medio', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 180 },
         { key: 'reparto', label: 'Reparto', tag: true, width: 180 },
         { key: 'va', label: 'Va a', muted: true, width: 220 },
         { key: 'importe', label: 'Tu parte', amount: true, tone: 'auto', sign: 'always', width: 160 }

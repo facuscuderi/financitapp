@@ -108,7 +108,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Cargá las fechas cuando el banco las publica. Las que faltan se estiman con el día de cierre.</span>
 </div>
 <sc-if value="{{ hayTarjetas }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Table" caption="Próximos resúmenes de cada tarjeta, con sus fechas de cierre y vencimiento" columns="{{ colsCierres }}" rows="{{ cierres }}" group-by="{{ porTarjeta }}" on-row-click="{{ editarResumen }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Próximos resúmenes de cada tarjeta, con sus fechas de cierre y vencimiento" columns="{{ colsCierres }}" rows="{{ cierres }}" group-by="{{ porTarjeta }}" group-brand="{{ marcaTarjeta }}" on-row-click="{{ editarResumen }}"></x-import>
 </sc-if>
 <sc-if value="{{ sinTarjetas }}" hint-placeholder-val="{{ false }}">
 <p class="prosa">No tenés tarjetas de crédito. Cuando sumes una en Medios de pago, sus cierres aparecen acá.</p>
@@ -313,6 +313,20 @@ class Component extends DCLogic {
     this.setState({ abierto: true, kind: 'persona', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : p.id, err: false, titulo0: nuevo ? null : p.nombre,
       nombre: nuevo ? '' : p.nombre, cuenta: nuevo ? 'familia' : (p.cuenta || 'familia'), sumaDaily: nuevo ? true : !p.dailyNoSuma, rapida: !nuevo && i === 0 });
   };
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
   abrirInteg = (r) => { this.setState({ abierto: true, kind: 'integ', modo: 'ver', selId: r.id, medioAtajo: null }); };
   hintDe(clase, banco) { return clase === 'credito' ? 'Crédito' : clase === 'otro' ? (banco || 'Transferencia') : banco ? 'Débito ' + banco : 'Saldo'; }
   guardarMedio = () => {
@@ -440,7 +454,7 @@ class Component extends DCLogic {
           : r.texto,
         conMail: !!r.mail, mail: 'facu.gastos@entrantes.financitapp.app',
         copiar: () => { try { navigator.clipboard.writeText('facu.gastos@entrantes.financitapp.app'); } catch (e) {} this.avisar('Copiaste la dirección'); },
-        conAtajo: !!r.atajo, mediosAtajo: medios.filter((m) => m.clase !== 'otro' && m.value !== 'efectivo').map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+        conAtajo: !!r.atajo, mediosAtajo: medios.filter((m) => m.clase !== 'otro' && m.value !== 'efectivo').map((m) => ({ value: m.value, label: m.label, hint: m.hint, brand: this.marca(m.label) })),
         medioAtajo, setMedioAtajo: (v) => this.setState({ medioAtajo: v }),
         conApi: !!r.api,
         footer: !gasto ? frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Importar archivo', importar, { icon: 'download-minimalistic' }))
@@ -511,13 +525,13 @@ class Component extends DCLogic {
       nuevoMedio: () => this.abrirMedio(null),
       editarMedio: (r) => this.abrirMedio(medios.filter((x) => x.value === r.id)[0]),
       colsMedios: [
-        { key: 'nombre', label: 'Medio', lead: { icon: (r) => r.icon } },
+        { key: 'nombre', label: 'Medio', lead: { brand: (r) => r.marca, icon: (r) => r.icon } },
         { key: 'tipo', label: 'Tipo', tag: true, width: 180 },
         { key: 'banco', label: 'Banco', muted: true, width: 200 },
         { key: 'cierre', label: 'Cierre', muted: true, width: 140 },
         { key: 'vence', label: 'Vencimiento', muted: true, width: 140 }
       ],
-      medios: medios.map((x) => ({ id: x.value, nombre: x.label, tipo: TIPO[x.clase], banco: x.banco || '',
+      medios: medios.map((x) => ({ id: x.value, nombre: x.label, tipo: TIPO[x.clase], banco: x.banco || '', marca: this.marca(x.label),
         icon: x.clase === 'credito' ? 'card' : x.clase === 'otro' ? 'hand-money' : 'wallet-2',
         cierre: x.clase === 'credito' ? 'Día ' + x.cierre : '', vence: x.clase === 'credito' ? 'Día ' + x.vence : '' })),
       hayTarjetas: cierres.length > 0, sinTarjetas: cierres.length === 0,
@@ -528,7 +542,7 @@ class Component extends DCLogic {
         { key: 'venceTxt', label: 'Vencimiento', muted: true, width: 170 },
         { key: 'fechas', label: 'Fechas', tag: true, width: 140 }
       ],
-      cierres, porTarjeta: (r) => r.tarjeta,
+      cierres, porTarjeta: (r) => r.tarjeta, marcaTarjeta: (k) => this.marca(k),
       editarResumen: (r) => this.setState({ resumen: r, rCierre: null, rVence: null }),
       nuevaPersona: () => this.abrirPersona(null),
       editarPersona: (r) => { const i = personas.findIndex((p) => p.id === r.id); this.abrirPersona(personas[i], i); },
@@ -543,7 +557,7 @@ class Component extends DCLogic {
       opcionesRapida: personas.map((p) => ({ value: p.id, label: 'Mitad con ' + p.nombre })),
       rapida: personas[0] ? personas[0].id : null, setRapida: this.setRapida,
       colsInteg: [
-        { key: 'nombre', label: 'Plataforma', lead: {} },
+        { key: 'nombre', label: 'Plataforma', lead: { brand: (r) => this.marca(r.nombre) } },
         { key: 'como', label: 'Cómo llega', muted: true, width: 360 },
         { key: 'va', label: 'Va a', muted: true, width: 160 },
         { key: 'ultimoTxt', label: 'Último', muted: true, width: 160 }

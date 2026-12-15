@@ -30,7 +30,8 @@ El logo de un banco, una billetera, una tarjeta o una plataforma de inversión: 
 
 **Qué le pasás:** `id` (`mercadopago`, `santander`, `visa`, `balanz`…), `size` (24 por defecto), `name` (para lectores de pantalla y para la inicial cuando no hay logo), `src` (una imagen de afuera, como el logo de una cripto o de una acción, que le gana al del bundle), `decorative` si al lado ya está el nombre escrito.
 
-- Tamaños: 20 en filas de tabla, 24 en listas, 32 en formularios y hojas, 40 en encabezados. No lo agrandes más: la imagen es de 96 px.
+- Tamaños: 18 en filas de tabla y opciones de un select (alineado con los íconos), 20 en encabezados de grupo, 24 en listas, 32 en hojas, 40 en encabezados. No lo agrandes más: la imagen es de 96 px.
+- En `Table` va con `lead.brand` (primera columna), con `brand` en una columna como Medio o Plataforma, o con `groupBrand` en el encabezado del grupo; en `Select`, con `brand` en cada opción. Las filas sin marca llevan su ícono, nunca la inicial.
 - Reemplaza al ícono del medio (`card`, `wallet-2`) donde la marca se conoce; si no hay logo, va la inicial sobre `sunken`, nunca un ícono inventado.
 - El filo de 1 px separa los logos blancos (Naranja X, Ualá, Visa) de la hoja. No le sumes borde, sombra ni fondo.
 - No lo recolorees ni lo recortes en círculo: las marcas se muestran como son.
