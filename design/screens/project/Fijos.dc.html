@@ -149,7 +149,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Servicios, clubes, impuestos y suscripciones. De lo compartido, solo tu parte</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Gastos recurrentes de diciembre, con cuándo se pagan y su último aumento" columns="{{ cols }}" rows="{{ recurrentes }}" group-by="{{ porGrupo }}" group-total="parte" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
-<span class="k">Tocá un fijo para cambiarle el monto o darlo de baja.</span>
+<span class="k">Tocá un fijo para cambiarle el monto o borrarlo.</span>
 </section>
 
 <!-- 4. Cómo vienen en el año, abajo -->
@@ -175,7 +175,7 @@ body{margin:0;background:var(--bg)}
 </div>
 </x-import>
 </main>
-<!-- Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y darlo de baja -->
+<!-- Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo -->
 <x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <div class="form">
 <div class="f2">
@@ -216,7 +216,7 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </x-import>
 
-<!-- Avisos: sumado, guardado, dado de baja, con Deshacer -->
+<!-- Avisos: sumado, guardado, borrado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
@@ -262,7 +262,7 @@ class Component extends DCLogic {
   // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
-  // ---- panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y darlo de baja ----
+  // ---- panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo ----
   // hoy es el lunes 14 de diciembre: lo que vence después todavía no se pagó
   HOY = 14;
   SUELDO = 4850000;
@@ -340,7 +340,7 @@ class Component extends DCLogic {
       estado: r.ultimo ? 'Último pago el ' + r.dia : (r.dia <= this.HOY ? 'Pagado el ' : 'Vence el ') + r.dia,
       parte: -parte };
   }
-  // los fijos de diciembre con lo que sumaste, cambiaste o diste de baja, ordenados por grupo
+  // los fijos de diciembre con lo que sumaste, cambiaste o borraste, ordenados por grupo
   lista(s) {
     s = s || this.state || {};
     const bajas = s.bajas || {}, editados = s.editados || {};
@@ -421,11 +421,11 @@ class Component extends DCLogic {
     const footer = h(R.Fragment, null,
       h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
       h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
-    // dar de baja no borra lo que ya pagaste: deja de sumar desde el mes que viene, o desde este si todavía no se pagó
+    // borrar un fijo no borra lo que ya pagaste: deja de sumar desde el mes que viene, o desde este si todavía no se pagó
     const deBaja = editar && (s.bajas || {})[sel.fila.id] === 'ene';
     const footerStart = !editar ? null : deBaja
       ? h(F.Button, { variant: 'ghost', icon: 'undo-left', onClick: () => this.volver(sel) }, 'Volver a sumar')
-      : h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.darDeBaja(sel) }, 'Dar de baja');
+      : h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.darDeBaja(sel) }, 'Borrar');
     const r = sel.fila;
     const single = st.rep === 'mitad';
     const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
@@ -434,7 +434,7 @@ class Component extends DCLogic {
       eyebrow: editar ? 'Editar fijo' : 'Recurrentes y fijos',
       icon: this.esCasa(st.grupo) ? 'home-smile' : 'refresh',
       titulo: editar ? r.desc : 'Nuevo fijo',
-      desc: !editar ? null : deBaja ? 'Lo diste de baja: diciembre es el último mes'
+      desc: !editar ? null : deBaja ? 'Lo borraste: diciembre es el último mes'
         : r.dia <= this.HOY ? 'El de diciembre ya se pagó, el ' + r.dia : 'El de diciembre vence el ' + r.dia,
       nombre: sel.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
       nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta el nombre' : null,
@@ -495,7 +495,7 @@ class Component extends DCLogic {
   darDeBaja = (sel) => {
     const r = sel.fila, cuando = r.dia <= this.HOY ? 'ene' : 'dic';
     this.setState((s) => ({ abierto: false, bajas: { ...(s.bajas || {}), [r.id]: cuando } }));
-    this.avisar('Diste de baja ' + r.desc + (cuando === 'ene' ? ': deja de sumar en enero' : ': ya no suma en diciembre'),
+    this.avisar('Borraste ' + r.desc + (cuando === 'ene' ? ': deja de sumar en enero' : ': ya no suma en diciembre'),
       () => this.setState((s) => ({ bajas: { ...(s.bajas || {}), [r.id]: false } })));
   };
   volver = (sel) => {

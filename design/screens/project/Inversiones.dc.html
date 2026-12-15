@@ -445,7 +445,7 @@ class Component extends DCLogic {
     const footer = h(window.React.Fragment, null,
       h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
       h(F.Button, { variant: 'primary', onClick: () => this.guardar(c) }, 'Guardar'));
-    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar operación', onClick: () => this.borrar(sel) }) : null;
+    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
     const compraVenta = st.op === 'compra' || st.op === 'venta';
     const acts = this.activosDe(st.plat);
     return {

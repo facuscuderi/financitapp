@@ -408,7 +408,7 @@ class Component extends DCLogic {
         vence: String(s.vence), setVence: (v) => this.setState({ vence: Number(v) }),
         resumen,
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar' : 'Guardar', this.guardarMedio)),
-        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar medio de pago', onClick: this.borrarMedio })
+        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: this.borrarMedio }, 'Borrar')
       };
     }
     if (kind === 'persona') {
@@ -422,7 +422,7 @@ class Component extends DCLogic {
         rapida: !!s.rapida, setRapida: (v) => this.setState({ rapida: v }), rapidaFija: fija,
         rapidaHint: fija ? 'Para cambiarla, elegí a otra persona.' : 'El botón dice Mitad con ' + ((s.nombre || '').trim() || '…') + '.',
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar' : 'Guardar', this.guardarPersona)),
-        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar persona', onClick: this.borrarPersona })
+        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: this.borrarPersona }, 'Borrar')
       };
     }
     if (kind === 'integ') {

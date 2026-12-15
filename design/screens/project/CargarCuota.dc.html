@@ -79,9 +79,9 @@ body{margin:0;background:var(--bg)}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="{{ mesAntes }}" on-click="{{ irAntes }}"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">{{ mesVista }}</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="{{ mesDespues }}" on-click="{{ irDespues }}"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar cuota</x-import>
@@ -93,7 +93,7 @@ body{margin:0;background:var(--bg)}
 <!-- 1. Lo de este mes: un solo número grande, y lo que se libera en los próximos meses -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
-<span class="k">Cuotas de diciembre, tu parte</span>
+<span class="k">{{ cuotasDe }}</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ totalGrande }}" size="xl"></x-import>
 <span class="k">{{ planes }} planes en curso, el último termina en {{ ultimoMes }}</span>
 </div>
@@ -115,14 +115,14 @@ body{margin:0;background:var(--bg)}
 <span class="k">De lo compartido, solo tu parte</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Cuotas en curso por tarjeta, con lo que falta pagar de cada plan" columns="{{ cols }}" rows="{{ planesRows }}" group-by="{{ porMedio }}" group-total="{{ totalesGrupo }}" group-tone="{{ tonoGrupo }}" group-brand="{{ marcaGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
-<span class="k">Tocá una cuota para cambiarla o darla de baja.</span>
+<span class="k">Tocá una cuota para cambiarla o borrarla.</span>
 </section>
 
 <!-- 3. Cómo bajan si no entra ninguna nueva, abajo -->
 <section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
 <h2 class="h2">Cómo bajan</h2>
-<p class="prosa">Sin cuotas nuevas, en febrero pagás <x-import component-from-global-scope="Financitapp.Amount" value="{{ febrero }}" size="sm" tone="down"></x-import> y en {{ sinCuotas }} ya no queda ninguna.</p>
+<p class="prosa">Sin cuotas nuevas, en {{ mesFeb }} pagás <x-import component-from-global-scope="Financitapp.Amount" value="{{ febrero }}" size="sm" tone="down"></x-import> y en {{ sinCuotas }} ya no queda ninguna.</p>
 <div style="display: flex; flex-direction: column; margin-top: 4px;">
 <div class="fila"><span style="flex: 1;">Te queda por pagar</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ falta }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
 <div class="fila"><span style="flex: 1;">La que más pesa, {{ mayor.desc }}</span><span class="k">{{ mayor.pct }} % del mes</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ mayor.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
@@ -131,16 +131,16 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
 <div class="sec__head" style="padding-top: 4px;">
 <span class="k">Cuotas ya comprometidas, tu parte</span>
-<span class="k">Diciembre 2026 a noviembre 2027</span>
+<span class="k">{{ rango }}</span>
 </div>
-<x-import component-from-global-scope="Financitapp.BarChart" data="{{ meses }}" height="{{ 220 }}" label="Cuotas comprometidas por mes, de diciembre 2026 a noviembre 2027"></x-import>
+<x-import component-from-global-scope="Financitapp.BarChart" data="{{ meses }}" height="{{ 220 }}" label="{{ rangoLabel }}"></x-import>
 </div>
 </section>
 
 </div>
 </x-import>
 </main>
-<!-- Panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y darla de baja -->
+<!-- Panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y borrarla -->
 <x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="calendar" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <div class="form">
 <div class="f2">
@@ -160,7 +160,7 @@ body{margin:0;background:var(--bg)}
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="De quién es"></x-import></div>
 <sc-if value="{{ f.conChips }}" hint-placeholder-val="{{ false }}">
 <div class="chips">
-<span class="k">Con</span>
+<span class="k">{{ f.chipsLabel }}</span>
 <sc-for list="{{ f.personas }}" as="p" hint-placeholder-count="3">
 <x-import component-from-global-scope="Financitapp.Chip" label="{{ p.label }}" selected="{{ p.on }}" on-toggle="{{ p.toggle }}"></x-import>
 </sc-for>
@@ -172,7 +172,7 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </x-import>
 
-<!-- Avisos: cargada, guardada, dada de baja, con Deshacer -->
+<!-- Avisos: cargada, guardada, borrada, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
@@ -218,14 +218,18 @@ class Component extends DCLogic {
     const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
     return red || (ids.length === 1 ? ids[0] : null);
   }
-  // ---- panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y darla de baja ----
-  // meses contados desde enero 2026 (0); diciembre 2026 es el 11. Hoy es el lunes 14 de diciembre
+  // ---- panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y borrarla ----
+  // meses contados desde enero 2026 (0); hoy es el lunes 14 de diciembre de 2026 (11). Las flechas cambian el mes que ves
   DIC = 11;
   HOY = new Date(2026, 11, 14);
+  CUOTAS = [2, 3, 6, 9, 12, 18, 24];
   MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   NOMBRE = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  vista() { const m = this.state && this.state.mes; return m == null ? this.DIC : m; }
+  nom(i) { return this.NOMBRE[((i % 12) + 12) % 12]; }
   mes(i) { return this.MC[((i % 12) + 12) % 12] + ' ' + (2026 + Math.floor(i / 12)); }
-  mesLargo(i) { return this.NOMBRE[((i % 12) + 12) % 12] + ' ' + (2026 + Math.floor(i / 12)); }
+  mesLargo(i) { return this.nom(i) + ' ' + (2026 + Math.floor(i / 12)); }
+  may(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   r2(x) { return Math.round(x * 100) / 100; }
   // personas y tarjetas de muestra: en la app salen de Configuración (mismos días de cierre que ahí)
   cat() {
@@ -249,15 +253,17 @@ class Component extends DCLogic {
     const t = this.tarjetaDe(x.medio), despues = x.fecha.getDate() > t.cierre;
     return { desde: m + (despues ? 2 : 1), cierre: t.cierre, mesCierre: m + (despues ? 1 : 0) };
   }
-  // con quién se divide, sin contarte a vos (igual que en Movimientos)
+  // con quién se divide, sin contarte a vos (igual que en Movimientos). "Todo de otro": lo pagás con tu tarjeta y es entero de esa persona
   conQuien(s) {
     const personas = this.cat().personas;
     const primera = (s.con && s.con[0]) || (personas[0] && personas[0].id);
     if (s.rep === 'mio') return [];
     if (s.rep === 'mitad') return [s.quien === 'vos' ? primera : s.quien];
+    if (s.rep === 'otro') return [primera];
     const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
   }
+  deOtro(s) { return s.quien === 'vos' && s.rep === 'otro'; }
   // mismas cuotas que Gasto del mes: suman 412.780 en diciembre. monto es el total de la compra; tu parte sale del reparto
   base() {
     if (this._base) return this._base;
@@ -273,34 +279,34 @@ class Component extends DCLogic {
       p(null, 'Regalo de mamá', new Date(2026, 9, 28), 3, 100000, { quien: 'agustina', rep: 'varios', con: ['yami'] })
     ]);
   }
-  // un plan con lo que pasa en diciembre: qué cuota va, cuándo termina y cuánto falta
-  plan(r, baja) {
+  // un plan visto desde el mes V: qué cuota va, cuándo termina y cuánto falta
+  plan(r, V) {
     const { desde } = this.primera(r);
-    let hasta = desde + r.de - 1;
-    if (baja) hasta = Math.min(hasta, this.DIC);
-    const n = this.DIC - desde + 1;
-    const cada = this.r2(r.monto / (this.conQuien(r).length + 1) / r.de);
-    const quedan = Math.max(0, hasta - Math.max(this.DIC, desde - 1));
-    const reparto = !this.conQuien(r).length ? null : r.rep === 'mitad' ? 'Mitad con ' + this.nombreDe(this.conQuien(r)[0])
-      : 'Con ' + this.conQuien(r).map((id) => this.nombreDe(id)).join(' y ');
-    return { id: r.id, raw: r, baja: !!baja, desc: r.desc, de: r.de, n, desde, hasta, cada,
+    const hasta = desde + r.de - 1, n = V - desde + 1;
+    const con = this.conQuien(r), otro = this.deOtro(r);
+    // tu parte de cada cuota; lo que es entero de otra persona no suma a tu gasto
+    const cada = otro ? 0 : this.r2(r.monto / (con.length + 1) / r.de);
+    const tarjeta = this.r2(r.monto / r.de);
+    const quedan = Math.max(0, hasta - Math.max(V, desde - 1));
+    const reparto = !con.length ? null : otro ? 'Todo de ' + this.nombreDe(con[0])
+      : r.rep === 'mitad' ? 'Mitad con ' + this.nombreDe(con[0]) : 'Con ' + con.map((id) => this.nombreDe(id)).join(' y ');
+    return { id: r.id, raw: r, desc: r.desc, de: r.de, n, desde, hasta, cada, tarjeta, otro, con,
       medio: r.quien !== 'vos' ? 'Paga ' + this.nombreDe(r.quien) : this.tarjetaDe(r.medio).label,
-      // la que todavía no empezó va 0/N y no suma en diciembre
-      pre: Math.max(0, Math.min(n, r.de)) + '/' + r.de,
-      primera: this.mes(desde), ultima: this.mes(hasta), reparto,
-      parte: n >= 1 && n <= r.de ? -cada : null, falta: quedan ? -this.r2(cada * quedan) : 0 };
+      pre: n + '/' + r.de, primera: this.mes(desde), ultima: this.mes(hasta), reparto,
+      parte: cada ? -cada : 0, falta: quedan && cada ? -this.r2(cada * quedan) : 0 };
   }
-  // los planes de diciembre con lo que cargaste, cambiaste o diste de baja; los terminados no van
-  lista(s) {
+  // todos los planes con lo que cargaste, cambiaste o borraste, vistos desde el mes V
+  todos(V, s) {
     s = s || this.state || {};
-    const bajas = s.bajas || {}, editados = s.editados || {};
+    const borrados = s.borrados || {}, editados = s.editados || {};
     return this.base().concat(s.nuevos || []).map((r) => editados[r.id] || r)
-      .map((r) => this.plan(r, bajas[r.id]))
-      .filter((r) => r.hasta >= this.DIC && !(r.baja && r.desde > this.DIC));
+      .filter((r) => !borrados[r.id]).map((r) => this.plan(r, V));
   }
-  // lo comprometido de cada mes, de diciembre 2026 a noviembre 2027
-  comprometido(rows) {
-    return Array.from({ length: 12 }, (_, k) => this.r2(rows.filter((r) => r.desde <= this.DIC + k && this.DIC + k <= r.hasta).reduce((s, r) => s + r.cada, 0)));
+  // los de la tabla: solo los que tienen cuota ese mes; una compra nueva aparece en el mes de su primera cuota, como 1/N
+  enCurso(V) { return this.todos(V).filter((r) => r.desde <= V && V <= r.hasta); }
+  // lo comprometido de los 12 meses desde V, tu parte
+  comprometido(rows, V) {
+    return Array.from({ length: 12 }, (_, k) => this.r2(rows.filter((r) => r.desde <= V + k && V + k <= r.hasta).reduce((s, r) => s + r.cada, 0)));
   }
   selVacio() {
     return { modo: 'nuevo', nombre: '', monto: null, cuotas: 6, fecha: this.HOY, quien: 'vos', medio: 'visa', rep: 'mio', con: [] };
@@ -326,21 +332,20 @@ class Component extends DCLogic {
   };
   // panel → plan
   datos(st) {
+    const uno = st.rep === 'mitad' || st.rep === 'otro';
     return { desc: (st.nombre || '').trim(), quien: st.quien, medio: st.quien === 'vos' ? st.medio : null, fecha: st.fecha, de: st.cuotas,
-      monto: st.monto || 0, rep: st.rep, con: st.rep === 'mitad' ? this.conQuien(st).filter((p) => p !== st.quien) : st.rep === 'mio' ? [] : (st.con || []) };
+      monto: st.monto || 0, rep: st.rep, con: uno ? this.conQuien(st).filter((p) => p !== st.quien) : st.rep === 'mio' ? [] : (st.con || []) };
   }
-  // los números del panel, para guardar y para "Así queda"
+  // los números del panel, para guardar y para "Así queda", vistos desde el mes que estás mirando
   calculo(st, sel) {
+    const V = this.vista();
     const orig = sel.modo === 'editar' ? sel.fila : null;
-    const x = { id: orig ? orig.id : 'panel', ...this.datos(st) };
-    const pl = this.plan(x, orig && ((this.state || {}).bajas || {})[orig.id]);
-    const p1 = this.primera(x);
-    const con = this.conQuien(st);
-    const otros = this.lista().filter((r) => !orig || r.id !== orig.id);
-    // el mes que mostrás: diciembre si ya empezó, si no el de la primera cuota
-    const k = Math.max(0, Math.min(11, pl.desde - this.DIC));
-    const conEsta = this.comprometido(otros.concat(pl.hasta >= this.DIC ? [pl] : []))[k];
-    return { pl, p1, con, k, conEsta };
+    const pl = this.plan({ id: orig ? orig.id : 'panel', ...this.datos(st) }, V);
+    const otros = this.todos(V).filter((r) => !orig || r.id !== orig.id);
+    // el mes que mostrás: el que ves si ya empezó, si no el de la primera cuota
+    const k = Math.max(0, Math.min(11, pl.desde - V));
+    const conEsta = this.comprometido(otros.concat([pl]), V)[k];
+    return { V, pl, p1: this.primera(pl.raw), k, conEsta };
   }
   formVals() {
     const s = this.state || {};
@@ -349,54 +354,57 @@ class Component extends DCLogic {
     const R = window.React, h = R.createElement, F = window.Financitapp;
     const $ = (v) => h(F.Amount, { value: v || 0, size: 'sm', sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
     const y = (v, txt) => h(R.Fragment, null, $(v), txt);
-    const may = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const { personas, tarjetas } = this.cat();
-    const c = this.calculo(st, sel), pl = c.pl;
+    const c = this.calculo(st, sel), pl = c.pl, V = c.V;
     const editar = sel.modo === 'editar';
     const resumen = [];
-    resumen.push({ label: c.con.length ? 'Tu parte' : 'Cada cuota', value: y(-pl.cada, ' por mes') });
-    if (c.con.length) resumen.push({ label: 'Tu parte en total', value: $(-this.r2((st.monto || 0) / (c.con.length + 1))) });
-    const cierre = c.p1.cierre ? ', por el cierre del ' + c.p1.cierre + ' de ' + this.NOMBRE[((c.p1.mesCierre % 12) + 12) % 12] : '';
-    resumen.push({ label: 'Primera cuota', value: may(this.mesLargo(pl.desde)) + cierre });
-    resumen.push({ label: 'Última cuota', value: may(this.mesLargo(pl.hasta)) + (pl.baja ? ', la diste de baja' : '') });
-    if (pl.hasta < this.DIC) resumen.push({ label: 'En diciembre', value: 'Ya terminó, no suma' });
-    else if (pl.n >= 1) resumen.push({ label: 'En diciembre', value: 'Va la ' + pl.n + ' de ' + st.cuotas });
-    if (st.quien === 'vos') c.con.forEach((id) => resumen.push({ label: this.nombreDe(id) + ' te debe por mes', value: $(pl.cada) }));
+    if (pl.otro) {
+      resumen.push({ label: 'Tu gasto', value: 'No suma a tu gasto' });
+      resumen.push({ label: 'En tu tarjeta', value: y(-pl.tarjeta, ' por mes') });
+    } else {
+      resumen.push({ label: pl.con.length ? 'Tu parte' : 'Cada cuota', value: y(-pl.cada, ' por mes') });
+      if (pl.con.length) resumen.push({ label: 'Tu parte en total', value: $(-this.r2((st.monto || 0) / (pl.con.length + 1))) });
+    }
+    const cierre = c.p1.cierre ? ', por el cierre del ' + c.p1.cierre + ' de ' + this.nom(c.p1.mesCierre) : '';
+    resumen.push({ label: 'Primera cuota', value: this.may(this.mesLargo(pl.desde)) + cierre });
+    resumen.push({ label: 'Última cuota', value: this.may(this.mesLargo(pl.hasta)) });
+    if (pl.hasta < V) resumen.push({ label: 'En ' + this.nom(V), value: 'Ya terminó, no suma' });
+    else if (pl.n >= 1) resumen.push({ label: 'En ' + this.nom(V), value: 'Va la ' + pl.n + ' de ' + st.cuotas });
+    if (st.quien === 'vos') pl.con.forEach((id) => resumen.push({ label: this.nombreDe(id) + ' te debe por mes', value: $(pl.otro ? pl.tarjeta : pl.cada) }));
     else resumen.push({ label: 'Le debés a ' + this.nombreDe(st.quien) + ' por mes', value: $(-pl.cada) });
-    if (pl.hasta >= this.DIC) resumen.push({ label: 'Cuotas de ' + this.NOMBRE[(this.DIC + c.k) % 12] + ', con esta', value: $(-c.conEsta) });
+    if (pl.hasta >= V && !pl.otro) resumen.push({ label: 'Cuotas de ' + this.nom(V + c.k) + ', con esta', value: $(-c.conEsta) });
     const footer = h(R.Fragment, null,
       h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
       h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
-    // dar de baja no borra lo que ya pagaste: la de diciembre queda y las que faltan se van; si no empezó, sale entera
-    const fila = editar ? this.plan(sel.fila, (s.bajas || {})[sel.fila.id]) : null;
-    const footerStart = !editar ? null : fila.baja
-      ? h(F.Button, { variant: 'ghost', icon: 'undo-left', onClick: () => this.volver(sel) }, 'Volver a sumar')
-      : fila.hasta > this.DIC ? h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.darDeBaja(sel) }, 'Dar de baja') : null;
-    const single = st.rep === 'mitad';
+    const footerStart = editar ? h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
+    const fila = editar ? this.plan(sel.fila, V) : null;
+    const single = st.rep === 'mitad' || st.rep === 'otro';
     const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: editar ? 'Editar cuota' : 'Cuotas',
       titulo: editar ? sel.fila.desc : 'Nueva compra en cuotas',
-      desc: !editar ? null : fila.baja ? 'La diste de baja: diciembre es la última'
-        : fila.n < 1 ? 'Empieza en ' + this.mesLargo(fila.desde) : 'Va la ' + fila.n + ' de ' + fila.de + ', termina en ' + this.mesLargo(fila.hasta),
+      desc: !editar ? null : fila.n < 1 ? 'Empieza en ' + this.mesLargo(fila.desde)
+        : 'En ' + this.nom(V) + ' va la ' + fila.n + ' de ' + fila.de + ', termina en ' + this.mesLargo(fila.hasta),
       monto: s.montoIni == null ? undefined : s.montoIni, setMonto: (v) => this.setState({ monto: v }),
       montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
-      opcionesCuotas: Array.from({ length: 23 }, (_, i) => ({ value: String(i + 2), label: (i + 2) + ' cuotas' })),
+      opcionesCuotas: this.CUOTAS.map((n) => ({ value: String(n), label: n + ' cuotas' })),
       cuotas: String(st.cuotas), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
       nombre: s.nombreIni || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
       nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta qué compraste' : null,
       fecha: s.fechaIni || this.HOY, setFecha: (d) => this.setState({ fecha: d }),
       personasPago: [{ value: 'vos', label: 'Vos' }].concat(personas.map((p) => ({ value: p.id, label: p.nombre }))),
-      quien: st.quien, setQuien: (v) => this.setState({ quien: v }),
+      quien: st.quien, setQuien: (v) => this.setState((x) => ({ quien: v, rep: v !== 'vos' && x.rep === 'otro' ? 'mio' : x.rep })),
       conMedio: st.quien === 'vos',
       tarjetas: tarjetas.map((t) => ({ value: t.value, label: t.label, hint: t.hint, brand: this.marca(t.label), icon: this.marca(t.label) ? null : 'wallet-2' })),
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
+      // mismo vocabulario que Movimientos: "Todo de otro" es lo que pagás vos y es entero de otra persona
       repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'varios', label: 'Entre varios' }]
+        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'otro', label: 'Todo de otro' }, { value: 'varios', label: 'Entre varios' }]
         : [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien) }, { value: 'varios', label: 'Entre varios' }],
       rep: st.rep, setRep: (v) => this.setState({ rep: v }),
       conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
+      chipsLabel: st.rep === 'otro' ? 'De' : 'Con',
       personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
         label: p.nombre,
         on: single ? elegida === p.id : (st.con || []).indexOf(p.id) >= 0,
@@ -408,11 +416,11 @@ class Component extends DCLogic {
     };
   }
   guardar = () => {
-    const s = this.state, sel = s.sel;
+    const s = this.state, sel = s.sel, V = this.vista();
     const d = this.datos(s);
     if (!d.desc || !(s.monto > 0)) { this.setState({ intento: true }); return; }
-    const pl = this.plan({ id: 'x', ...d });
-    const cuando = pl.hasta < this.DIC ? ': ya terminó, no suma en diciembre' : pl.n < 1 ? ': la primera cuota es en ' + this.NOMBRE[pl.desde % 12] : '';
+    const pl = this.plan({ id: 'x', ...d }, V);
+    const cuando = pl.hasta < V ? ': ya terminó, no suma en ' + this.nom(V) : pl.desde > V ? ': la primera cuota es en ' + this.nom(pl.desde) : '';
     if (sel.modo === 'editar') {
       const antes = sel.fila, fila = { ...antes, ...d };
       this.setState((x) => ({ abierto: false, editados: { ...(x.editados || {}), [antes.id]: fila } }));
@@ -423,30 +431,27 @@ class Component extends DCLogic {
       this.avisar('Cargaste ' + d.desc + ' en ' + d.de + ' cuotas' + cuando, () => this.setState((x) => ({ nuevos: (x.nuevos || []).filter((r) => r.id !== fila.id) })));
     }
   };
-  darDeBaja = (sel) => {
-    const r = sel.fila, pl = this.plan(r), faltan = pl.hasta - Math.max(this.DIC, pl.desde - 1);
-    this.setState((s) => ({ abierto: false, bajas: { ...(s.bajas || {}), [r.id]: true } }));
-    this.avisar('Diste de baja ' + r.desc + (pl.n < 1 ? ': ya no suma' : ': la de diciembre queda, ' + (faltan === 1 ? 'la que falta no' : 'las ' + faltan + ' que faltan no')),
-      () => this.setState((s) => ({ bajas: { ...(s.bajas || {}), [r.id]: false } })));
-  };
-  volver = (sel) => {
+  borrar = (sel) => {
     const r = sel.fila;
-    this.setState((s) => ({ abierto: false, bajas: { ...(s.bajas || {}), [r.id]: false } }));
-    this.avisar(r.desc + ' vuelve a sumar hasta la última cuota');
+    this.setState((s) => ({ abierto: false, borrados: { ...(s.borrados || {}), [r.id]: true } }));
+    this.avisar('Borraste ' + r.desc, () => this.setState((s) => ({ borrados: { ...(s.borrados || {}), [r.id]: false } })));
   };
   // la lámina arranca con el panel abierto: un lavarropas para mamá en 6 cuotas, entre los tres hermanos
   state = this.estadoDe(this.selVacio(), { nombre: 'Lavarropas para mamá', monto: 1296000, cuotas: 6, rep: 'varios', con: ['agustina', 'yami'] });
   renderVals() {
     const st = this.state || {};
-    const DIC = this.DIC, MC = this.MC, NOMBRE = this.NOMBRE;
+    const V = this.vista(), MC = this.MC;
     const r2 = (x) => this.r2(x);
-    const planes = this.lista();
-    const total = r2(planes.reduce((s, r) => s + (r.parte || 0), 0));
-    const falta = r2(planes.reduce((s, r) => s + r.falta, 0));
-    const comp = this.comprometido(planes);
-    const enDic = planes.filter((r) => r.parte != null);
-    const mayor = enDic.length ? enDic.reduce((a, b) => (b.parte < a.parte ? b : a)) : { desc: '', parte: 0 };
-    const ultimo = planes.reduce((m, r) => Math.max(m, r.hasta), DIC);
+    const todos = this.todos(V).filter((r) => r.hasta >= V);
+    const planes = todos.filter((r) => r.desde <= V);
+    const total = r2(planes.reduce((s, r) => s + r.parte, 0));
+    const falta = r2(todos.reduce((s, r) => s + r.falta, 0));
+    const comp = this.comprometido(todos, V);
+    const mias = planes.filter((r) => r.cada > 0);
+    const mayor = mias.length ? mias.reduce((a, b) => (b.parte < a.parte ? b : a)) : { desc: '', parte: 0 };
+    const ultimo = todos.filter((r) => r.cada > 0).reduce((m, r) => Math.max(m, r.hasta), V);
+    const anio = (i) => 2026 + Math.floor(i / 12);
+    const rango = this.may(this.mesLargo(V)) + ' a ' + this.mesLargo(V + 11);
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
@@ -470,11 +475,16 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      // el mes que ves: las flechas van para atrás y para adelante
+      mesVista: this.may(this.mesLargo(V)),
+      mesAntes: this.may(this.mesLargo(V - 1)), mesDespues: this.may(this.mesLargo(V + 1)),
+      irAntes: () => this.setState({ mes: Math.max(0, V - 1) }), irDespues: () => this.setState({ mes: V + 1 }),
+      cuotasDe: 'Cuotas de ' + this.nom(V) + ', tu parte',
       // el número grande va sin − y en tinta: se entiende solo que es gasto
       totalGrande: Math.abs(total),
       planes: planes.length,
       ultimoMes: this.mesLargo(ultimo),
-      terminan: planes.filter((r) => r.hasta > DIC).sort((a, b) => a.hasta - b.hasta)
+      terminan: planes.filter((r) => r.hasta > V && r.cada > 0).sort((a, b) => a.hasta - b.hasta)
         .map((r) => ({ desc: r.desc, mes: MC[r.hasta % 12], de: r.de + ' de ' + r.de, parte: -r.cada })).slice(0, 5),
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } },
@@ -489,11 +499,14 @@ class Component extends DCLogic {
       marcaGrupo: (k) => this.marca(k),
       totalesGrupo: ['falta', 'parte'],
       tonoGrupo: () => 'down',
+      mesFeb: this.nom(V + 2),
       febrero: -comp[2],
-      sinCuotas: NOMBRE[(ultimo + 1) % 12] + (Math.floor((ultimo + 1) / 12) === 1 ? '' : ' de ' + (2026 + Math.floor((ultimo + 1) / 12))),
+      sinCuotas: this.nom(ultimo + 1) + (ultimo + 1 <= V + 11 ? '' : ' de ' + anio(ultimo + 1)),
       falta,
       mayor: { desc: mayor.desc, parte: mayor.parte, pct: total ? Math.round(mayor.parte / total * 100) : 0 },
-      meses: comp.map((v, k) => ({ label: MC[(DIC + k) % 12], value: v, title: NOMBRE[(DIC + k) % 12] + ' ' + (k === 0 ? 2026 : 2027) })),
+      rango,
+      rangoLabel: 'Cuotas comprometidas por mes, de ' + this.mesLargo(V) + ' a ' + this.mesLargo(V + 11),
+      meses: comp.map((v, k) => ({ label: MC[(V + k) % 12], value: v, title: this.mesLargo(V + k) })),
       cargar: () => this.abrir(this.selVacio()),
       editar: (r) => this.abrir(this.selDe(r.raw)),
       f: this.formVals(),

@@ -414,7 +414,7 @@ class Component extends DCLogic {
     const footer = h(window.React.Fragment, null,
       btn('ghost', 'Cancelar', this.cerrar),
       btn('primary', modo === 'confirmar' ? 'Confirmar' : 'Guardar', () => this.guardar(c)));
-    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento', onClick: () => this.borrar(sel) }) : null;
+    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
     const single = st.rep === 'mitad' || st.rep === 'otro';
     const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
     const nuevaPersona = (desde) => () => this.setState({ modal: 'persona', modalDesde: desde, nuevoNombre: '' });

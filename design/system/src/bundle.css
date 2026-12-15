@@ -522,6 +522,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-sheet__desc { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-sheet__foot.has-start { justify-content: space-between; }
 .fa-sheet__footend { display: flex; gap: var(--space-2); margin-left: auto; }
+/* Borrar, abajo a la izquierda: se corre para que su ícono quede a ras del contenido del panel */
+.fa-sheet__footstart > .fa-btn--ghost:first-child:not(.fa-btn--icon) { margin-left: calc(-1 * var(--space-4)); }
 .fa-section { display: flex; flex-direction: column; gap: var(--space-2); }
 .fa-section__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 20px; }
 .fa-section__title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
