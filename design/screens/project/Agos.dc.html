@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Agos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila .fa-tag{min-width:52px}
+.fila--total{font-weight:500}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+.monto{min-width:120px;text-align:right}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="agos" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Agos</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="share">Compartir imagen</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. El saldo: un solo número grande, y cómo se equiparan las cuotas -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Agos te debe</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
+<span class="k">Al 14 de diciembre. El daily compartido no suma acá.</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Cuotas de cada uno, por mes</span>
+<a class="lnk" href="Cuotas.dc.html">Ver cuotas</a>
+</div>
+<sc-for list="{{ equipara }}" as="e" hint-placeholder-count="3">
+<div class="fila {{ e.cls }}"><span style="flex: 1;">{{ e.desc }}</span><span class="k">{{ e.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ e.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. Lo de crédito que compartieron, mes a mes -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Movimientos de la cuenta</h2>
+<a class="lnk" href="Daily.dc.html">Ver daily</a>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos compartidos con Agos por mes, con tu parte y cuánto mueve el saldo" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porMes }}" group-total="saldo" group-tone="{{ tonoGrupo }}"></x-import>
+</section>
+
+<!-- 3. El actual y 4 para adelante -->
+<section class="sec" style="padding-bottom: 48px;">
+<div class="sec__head">
+<h2 class="h2">Próximos meses</h2>
+<span class="k">Lo que ya está en cuotas. Lo que Agos te pasa cada mes cancela el anterior.</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Saldo con Agos por cuotas, de diciembre a abril" columns="{{ colsMeses }}" rows="{{ filasMeses }}"></x-import>
+</section>
+
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  renderVals() {
+    let id = 0;
+    const r2 = (x) => Math.round(x * 100) / 100;
+    // gasto: si pagaste vos, te deben el resto; si pagó otro, le debés tu parte
+    const g = (mes, fecha, desc, pago, monto, en, con, pre) => {
+      const parte = r2(monto / en);
+      return { id: 'm' + (id++), mes, fecha, desc, pre: pre || null, pago, con: pago === 'Vos' ? con : [pago],
+        reparto: en === 2 ? 'Mitad' : 'En ' + en, parte: -parte, saldo: pago === 'Vos' ? r2(monto - parte) : -parte,
+        porPersona: pago === 'Vos' ? con.map((c) => [c, parte]) : [[pago, -parte]] };
+    };
+    // pago: alguien te pasa plata, baja lo que te debe
+    const pa = (mes, fecha, desc, quien, monto) => ({ id: 'm' + (id++), mes, fecha, desc, pago: quien, con: [quien],
+      reparto: null, parte: null, saldo: -monto, porPersona: [[quien, -monto]] });
+    const saldoCon = (movs, quien) => r2(movs.reduce((s, m) => s + m.porPersona.filter((x) => x[0] === quien).reduce((t, x) => t + x[1], 0), 0));
+    const A = ['Agos'];
+    // lo de crédito lleva la fecha en que vence la Visa; mismo que el Dashboard: Agos te pasó 59.200 el 12 y te pasa su parte del vuelo el 12 de enero
+    const movs = [
+      pa('Diciembre', '12 dic', 'Agos te pasó', 'Agos', 59200),
+      g('Diciembre', '8 dic', 'Vuelo a Bariloche', 'Vos', 118400, 2, A, '2/6'),
+      g('Diciembre', '8 dic', 'Cena en Gran Dabbang', 'Vos', 96000, 2, A),
+      g('Diciembre', '8 dic', 'Uber al aeropuerto', 'Vos', 64620, 2, A),
+      g('Noviembre', '8 nov', 'Vuelo a Bariloche', 'Vos', 118400, 2, A, '1/6')
+    ];
+    // vuelo: lo pagás vos hasta abril; hotel: lo paga Agos de febrero a julio
+    const K = ['dic', 'ene', 'feb', 'mar', 'abr'];
+    const vuelo = [59200, 59200, 59200, 59200, 59200];
+    const hotel = [null, null, -56000, -56000, -56000];
+    const neto = K.map((_, i) => r2((vuelo[i] || 0) + (hotel[i] || 0)));
+    const fila = (id, desc, vals, extra) => { const r = { id, desc, ...extra }; K.forEach((k, i) => { r[k] = vals[i]; }); return r; };
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      total: saldoCon(movs, 'Agos'),
+      equipara: [
+        { desc: 'Vuelo a Bariloche', que: 'Pagás vos, 6 cuotas hasta abril', saldo: 59200, cls: '' },
+        { desc: 'Hotel en Bariloche', que: 'Paga Agos, 6 cuotas desde febrero', saldo: -56000, cls: '' },
+        { desc: 'De febrero a abril, por mes', que: 'Agos te debe', saldo: 3200, cls: 'fila--total' }
+      ],
+      cols: [
+        { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre || null } },
+        { key: 'fecha', label: 'Fecha', muted: true, width: 100 },
+        { key: 'pago', label: 'Pagó', muted: true, width: 160 },
+        { key: 'reparto', label: 'Reparto', tag: true, width: 180 },
+        { key: 'parte', label: 'Tu parte', amount: true, width: 160 },
+        { key: 'saldo', label: 'Saldo', amount: true, tone: 'auto', sign: 'always', width: 160 }
+      ],
+      porMes: (r) => r.mes,
+      tonoGrupo: () => 'auto',
+      movs,
+      colsMeses: [
+        { key: 'desc', label: 'Concepto', lead: {} },
+        ...K.map((k, i) => ({ key: k, label: ['Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril'][i], amount: true, tone: 'auto', sign: 'always', width: 150, highlight: i === 0 }))
+      ],
+      filasMeses: [
+        fila('v', 'Vuelo a Bariloche, pagás vos', vuelo),
+        fila('h', 'Hotel en Bariloche, paga Agos', hotel),
+        fila('n', 'Saldo del mes', neto, { strong: true })
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

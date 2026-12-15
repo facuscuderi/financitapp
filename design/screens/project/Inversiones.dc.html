@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inversiones</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila .fa-tag{min-width:52px}
+.fila--total{font-weight:500}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+.monto{min-width:120px;text-align:right}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="inversiones" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Inversiones</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="total" variant="segmented" aria-label="Vista"></x-import>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar operación</x-import>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Lo invertido: un solo número grande, y dónde está -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Invertido hoy</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
+<span class="k" style="display: flex; align-items: baseline; gap: 6px;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ mesDelta }}" size="sm" tone="up" sign="always"></x-import>en diciembre, un {{ mesPct }} % más</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Dónde está</span>
+<span class="k">Precios de hace 5 minutos</span>
+</div>
+<sc-for list="{{ plataformas }}" as="p" hint-placeholder-count="3">
+<div class="fila"><span style="flex: 1;">{{ p.nombre }}</span><span class="k">{{ p.que }}</span><span class="k" style="min-width: 40px; text-align: right;">{{ p.pct }} %</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.valor }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. Evolución y beneficio histórico -->
+<section class="sec">
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Evolución</h2>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ periodos }}" default-value="1a" variant="segmented" aria-label="Período"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.LineChart" data="{{ evolucion }}" height="{{ 240 }}" label="Invertido al cierre de cada mes, último año"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);">
+<sc-for list="{{ ganancias }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+<span class="k">{{ g.nombre }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ g.valor }}" size="md" tone="up" sign="always"></x-import>
+<span class="k">{{ g.hint }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<!-- 3. Tenencias por plataforma -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Tenencias</h2>
+<span class="k">Resultado sin realizar, contra lo que pagaste</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Tenencias por plataforma, con valor y resultado de cada activo" columns="{{ cols }}" rows="{{ tenencias }}" group-by="{{ porPlataforma }}" group-total="valor"></x-import>
+</section>
+
+<!-- 4. Operaciones -->
+<section class="sec" style="padding-bottom: 48px;">
+<div class="sec__head">
+<h2 class="h2">Últimas operaciones</h2>
+<span class="k">Vender para comprar otra cosa no es ganancia ni gasto: la plata queda en la plataforma</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Últimas operaciones por día" columns="{{ colsOps }}" rows="{{ ops }}" group-by="{{ porDia }}"></x-import>
+</section>
+
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  renderVals() {
+    // número con formato argentino, para cantidades (los montos van con Amount)
+    const num = (x, d) => {
+      const [e, c] = x.toFixed(d).split('.');
+      return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
+    };
+    const pct = (x) => (x >= 0 ? '+ ' : '− ') + Math.abs(Math.round(x * 100)) + ' %';
+    // r: resultado sin realizar sobre el costo. Balanz suma $ 11.353.028 al 11/12 (el único dato real; PER3A también es real)
+    const a = (plataforma, pre, desc, tipo, cant, dec, valor, r) => {
+      const costo = valor / (1 + r);
+      return { id: pre, plataforma, pre, desc, tipo, cantidad: num(cant, dec), precio: Math.round(valor / cant * 100) / 100,
+        valor, resultado: Math.round((valor - costo) * 100) / 100, pct: pct(r) };
+    };
+    const ced = [
+      ['META', 'Meta Platforms', 30, 41250, 0.38], ['GOOGL', 'Alphabet', 50, 24380, 0.22], ['MELI', 'Mercado Libre', 50, 26900, 0.15],
+      ['NVDA', 'Nvidia', 120, 10420, 0.64], ['MSFT', 'Microsoft', 50, 21760, 0.12], ['AAPL', 'Apple', 55, 17640, 0.09],
+      ['AMZN', 'Amazon', 60, 12350, 0.18], ['BRKB', 'Berkshire Hathaway', 25, 26180, 0.14], ['GLD', 'SPDR Gold', 30, 15920, 0.27],
+      ['SPY', 'SPDR S&P 500', 15, 30550, 0.19], ['KO', 'Coca-Cola', 25, 17340, 0.06]
+    ].map(([t, n, q, p, r]) => a('Balanz', t, n, 'CEDEAR', q, 0, q * p, r));
+    const BALANZ = 11353028, PER3A = 1210777;
+    const vist = BALANZ - PER3A - ced.reduce((s, x) => s + x.valor, 0);
+    const ORDEN = { Nexo: 0, Balanz: 1, Binance: 2 };
+    const tenencias = [
+      ...ced,
+      a('Balanz', 'VIST', 'Vista Energy', 'CEDEAR', 20, 0, vist, -0.08),
+      a('Balanz', 'PER3A', 'Balanz Performance III', 'FCI', 112216.6, 2, PER3A, 0.31),
+      a('Nexo', 'USDT', 'Tether', 'Stable', 11200, 2, 16856000, 0.12),
+      a('Nexo', 'NEXO', 'Nexo', 'Cripto', 2499.46, 2, 4624000, -0.11),
+      a('Binance', 'BTC', 'Bitcoin', 'Cripto', 0.06493, 5, 9870000, 0.09)
+    ].sort((x, y) => ORDEN[x.plataforma] - ORDEN[y.plataforma] || y.valor - x.valor);
+    const suma = (k, rows) => Math.round((rows || tenencias).reduce((s, x) => s + x[k], 0) * 100) / 100;
+    const total = suma('valor');
+    const sinRealizar = suma('resultado'), realizada = 1034000, divInt = 1288400;
+    const historica = sinRealizar + realizada + divInt;
+    const costo = total - sinRealizar;
+    const plat = (nombre, que) => { const rows = tenencias.filter((x) => x.plataforma === nombre); const valor = suma('valor', rows);
+      return { nombre, que, valor, pct: Math.round(valor / total * 100) }; };
+    const mesDelta = 1652300;
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const ev = [30.9, 31.6, 32.4, 33.1, 34.2, 35.0, 36.3, 37.1, 38.4, 39.6, null, null];
+    ev[10] = (total - mesDelta) / 1e6; ev[11] = total / 1e6;
+    let k = 0;
+    const op = (dia, desc, tipo, plataforma, cantidad, monto) => ({ id: 'o' + (k++), dia, desc, tipo, plataforma, cantidad, monto });
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      vistas: [{ value: 'total', label: 'Total' }, { value: 'trad', label: 'Tradicional' }, { value: 'cripto', label: 'Cripto' }],
+      total,
+      mesDelta,
+      mesPct: (mesDelta / (total - mesDelta) * 100).toFixed(1).replace('.', ','),
+      plataformas: [plat('Nexo', 'USDT y NEXO'), plat('Balanz', '12 CEDEARs y un fondo'), plat('Binance', 'Bitcoin')],
+      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l })),
+      evolucion: ev.map((x, i) => ({ label: M[i], value: Math.round(x * 1e6), title: M[i] + ' 2026' })),
+      ganancias: [
+        { nombre: 'Ganancia histórica', valor: historica, hint: 'Un ' + Math.round(historica / costo * 100) + ' % sobre lo que pusiste' },
+        { nombre: 'Sin realizar', valor: sinRealizar, hint: 'Lo que tenés hoy contra lo que pagaste' },
+        { nombre: 'Realizada en ventas', valor: realizada, hint: 'Desde abril 2025' },
+        { nombre: 'Dividendos e intereses', valor: divInt, hint: 'Nexo, plazo fijo y dividendos' }
+      ],
+      cols: [
+        { key: 'desc', label: 'Activo', lead: { pre: (r) => r.pre } },
+        { key: 'tipo', label: 'Tipo', tag: true, width: 110 },
+        { key: 'cantidad', label: 'Cantidad', muted: true, align: 'right', width: 120 },
+        { key: 'precio', label: 'Precio', amount: true, width: 150 },
+        { key: 'valor', label: 'Valor', amount: true, width: 160 },
+        { key: 'resultado', label: 'Resultado', amount: true, tone: 'auto', sign: 'always', width: 160 },
+        { key: 'pct', label: '%', muted: true, align: 'right', width: 72 }
+      ],
+      tenencias,
+      porPlataforma: (r) => r.plataforma,
+      colsOps: [
+        { key: 'desc', label: 'Activo', lead: {} },
+        { key: 'tipo', label: 'Operación', tag: true, width: 130 },
+        { key: 'plataforma', label: 'Plataforma', muted: true, width: 160 },
+        { key: 'cantidad', label: 'Cantidad', muted: true, align: 'right', width: 140 },
+        { key: 'monto', label: 'Monto', amount: true, tone: 'auto', sign: 'always', width: 180 }
+      ],
+      porDia: (r) => r.dia,
+      ops: [
+        op('Hoy', 'Tether', 'Interés', 'Nexo', '7,42 USDT', 11167.1),
+        op('Sábado 12', 'Meta Platforms', 'Venta', 'Balanz', '6', 247500),
+        op('Sábado 12', 'Alphabet', 'Compra', 'Balanz', '10', -243800),
+        op('Jueves 10', 'Coca-Cola', 'Dividendo', 'Balanz', '', 2890),
+        op('Martes 1', 'Nexo', 'Interés', 'Nexo, plazo fijo', '100,54 NEXO', 186000)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

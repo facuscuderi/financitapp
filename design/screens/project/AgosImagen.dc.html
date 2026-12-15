@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Imagen para Agos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+/* la imagen sale a 1080×1350 (el doble de esta lámina), lista para pegar en WhatsApp */
+.img{box-sizing:border-box;width:540px;height:675px;display:flex;flex-direction:column;padding:40px;background:var(--surface);color:var(--ink);font-family:var(--font-sans)}
+.fila{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila .fa-tag{min-width:44px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}">
+<div class="img">
+<div style="display: flex; align-items: center; justify-content: space-between;">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 22 }}"></x-import>
+<span class="k">Al 14 de diciembre</span>
+</div>
+<div style="margin-top: 40px;">
+<div class="k" style="margin-bottom: 2px;">Diciembre 2026</div>
+<div style="font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em;">Cuentas con Agos</div>
+</div>
+<div style="display: flex; flex-direction: column; margin-top: 24px;">
+<sc-for list="{{ filas }}" as="f" hint-placeholder-count="5">
+<div class="fila"><span class="fa-tag">{{ f.pre }}</span><span style="flex: 1;">{{ f.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ f.monto }}" size="sm" tabular="{{ true }}"></x-import></div>
+</sc-for>
+</div>
+<div style="flex: 1;"></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line);">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<span class="k">Me debés</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="lg"></x-import>
+</div>
+<span class="k" style="text-align: right;">Tu mitad de lo que pagué<br>con la Visa, menos lo que me pasaste</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":540,"height":675}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  renderVals() {
+    // lo mismo que la cuenta de Agos, contado desde el lado de ella: su mitad de cada gasto, en tinta
+    const filas = [
+      { pre: '1/6', desc: 'Vuelo a Bariloche, noviembre', monto: 59200 },
+      { pre: '2/6', desc: 'Vuelo a Bariloche, diciembre', monto: 59200 },
+      { pre: '22 nov', desc: 'Cena en Gran Dabbang', monto: 48000 },
+      { pre: '27 nov', desc: 'Uber al aeropuerto', monto: 32310 },
+      { pre: '12 dic', desc: 'Me pasaste', monto: -59200 }
+    ];
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      filas,
+      total: filas.reduce((s, f) => s + f.monto, 0)
+    };
+  }
+}
+</script>
+</body>
+</html>
