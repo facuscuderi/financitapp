@@ -37,3 +37,17 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch).
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - Datos de muestra plausibles y en formato argentino; el único dato real usado hasta ahora es el total de Balanz al 11/12/2026 ($ 11.353.028).
+
+### Criterios de pantalla (ajustados con Facu en Dashboard y Gasto del mes)
+
+- Pantallas sin tarjetas: secciones con título `h2` de 20 px, 40 px entre secciones, 16 px del título al contenido.
+  Un solo número grande por pantalla; lo de "data" y proyecciones va abajo.
+- Shell: viewport 1440×900, menú fijo al alto de la ventana, scrollea solo la hoja de contenido.
+- Tablas con `Financitapp.Table`, a ancho completo (a media pantalla quedan apretadas). Filas de 40 px en una sola línea:
+  nada de segunda línea gris debajo del nombre; el dato extra va en una columna (Medio, en gris).
+- Gastos siempre en negativo, con "−". Gasto en rojo, resto y lo positivo en verde; en listas de movimientos, `tone: 'auto'`.
+  Los subtotales de grupos de gasto van en rojo (`groupTone`).
+- Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
+- Montos siempre con `Financitapp.Amount`, nunca texto suelto con `tnum` (en Schibsted ensancha los separadores).
+  Centavos más chicos en todos los tamaños.
+- Sin "·" como separador. Columnas que Facu no quiere: Detalle y Total.
