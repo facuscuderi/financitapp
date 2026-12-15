@@ -40,6 +40,8 @@ body{margin:0;background:var(--bg)}
 .monto{min-width:120px;text-align:right}
 .tope{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .tope > span{display:block;height:100%;border-radius:3px;background:var(--data-base)}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -82,7 +84,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="2027"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar factura</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar factura</x-import>
 </div>
 </header>
 
@@ -93,7 +95,7 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">Facturado en 2026</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ bruto }}" size="xl"></x-import>
-<span class="k">{{ cuantas }} facturas, la última en octubre. Entra como ingreso en Gasto del mes.</span>
+<span class="k">{{ cuantasTxt }} Entra como ingreso en Gasto del mes.</span>
 </div>
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
@@ -112,15 +114,16 @@ body{margin:0;background:var(--bg)}
 <h2 class="h2">Facturas de 2026</h2>
 <span class="k">Factura C, cobradas por transferencia</span>
 </div>
-<x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Cliente"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Facturas emitidas en 2026" columns="{{ cols }}" rows="{{ facturas }}" group-by="{{ porTrimestre }}" group-total="monto" group-tone="{{ tonoGrupo }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Cliente"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Facturas emitidas en 2026" columns="{{ cols }}" rows="{{ visibles }}" group-by="{{ porTrimestre }}" group-total="monto" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá una factura para editarla o borrarla.</span>
 </section>
 
 <!-- 3. Por mes y el tope de la categoría, abajo -->
 <section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
 <h2 class="h2">Cómo viene el año</h2>
-<p class="prosa">Facturaste en {{ conFactura }} de los 11 meses. Con lo de los últimos 12 meses usás el {{ usoTope }} % del tope, así que en enero seguís en la categoría D.</p>
+<p class="prosa">Facturaste en {{ conFactura }} de los {{ mesesCorridos }} meses. {{ topeTxt }}</p>
 <div class="tope" role="img" aria-label="{{ topeLabel }}"><span style="width: {{ usoTope }}%;"></span></div>
 <div style="display: flex; flex-direction: column; margin-top: 4px;">
 <div class="fila"><span style="flex: 1;">Promedio por factura</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ promedio }}" size="sm" tabular="{{ true }}"></x-import></div>
@@ -140,6 +143,35 @@ body{margin:0;background:var(--bg)}
 </div>
 </x-import>
 </main>
+<!-- Panel de factura: el mismo para cargar, editar y borrar -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Qué facturaste" default-value="{{ f.concepto }}" on-change="{{ f.setConcepto }}" placeholder="Ej. Diseño de la landing" error="{{ f.conceptoError }}"></x-import>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Cliente" options="{{ f.clientes }}" value="{{ f.cliente }}" on-change="{{ f.setCliente }}" placeholder="Elegí un cliente" action="{{ f.agregarCliente }}" error="{{ f.clienteError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+</div>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Número" default-value="{{ f.numero }}" on-change="{{ f.setNumero }}" hint="{{ f.numeroHint }}" error="{{ f.numeroError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Dónde entró" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" on-change="{{ f.setNota }}" placeholder="Opcional"></x-import>
+</x-import>
+
+<!-- Sumar un cliente sin salir de la carga -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ m.abierto }}" on-close="{{ m.cerrar }}" title="Nuevo cliente" description="Queda en tu lista para las próximas facturas." footer="{{ m.footer }}" size="sm">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" placeholder="Ej. Estudio Sur" on-change="{{ m.setNombre }}"></x-import>
+</div>
+</x-import>
+
+<!-- Avisos: cargada, guardada, borrada, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
@@ -170,32 +202,191 @@ class Component extends DCLogic {
   // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
-  renderVals() {
-    const MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  // hoy, en el canvas
+  HOY = new Date(2026, 11, 14);
+  // facturas de 2026 de muestra, con lo que abre el panel al tocarlas. Factura C (monotributo), cobradas por transferencia
+  base() {
+    if (this._base) return this._base;
+    const f = (num, dia, m, cliente, concepto, monto, cuenta) => ({ num, cliente, concepto, monto, fecha: new Date(2026, m, dia), cuenta: cuenta || 'santander', nota: '' });
+    return (this._base = [
+      f(13, 9, 9, 'Pampa Labs', 'Diseño de la app de reservas', 980000),
+      f(12, 12, 7, 'Estudio Nómade', 'Sistema de diseño, segunda etapa', 720000),
+      f(11, 15, 6, 'Lumen Apps', 'Rediseño del onboarding', 1150000),
+      f(10, 10, 5, 'Pampa Labs', 'Prototipo del panel de reservas', 860000),
+      f(9, 14, 3, 'Estudio Nómade', 'Sistema de diseño, primera etapa', 640000, 'mp'),
+      f(8, 18, 2, 'Lumen Apps', 'Auditoría de UX', 1050000),
+      f(7, 11, 1, 'Pampa Labs', 'Landing y marca', 800000)
+    ].map((x) => this.filaDe(x, 'f' + x.num)));
+  }
+  // datos de una factura → fila de la tabla (con los datos para el panel en `data`)
+  filaDe(d, id) {
+    const m = d.fecha.getMonth();
     const T = ['Primer trimestre', 'Segundo trimestre', 'Tercer trimestre', 'Cuarto trimestre'];
-    let n = 13;
-    // m: mes (0 = enero). Lo de 2026, la más nueva arriba
-    const f = (dia, m, cliente, concepto, monto) => ({ id: 'f' + n, pre: 'C ' + (n--), desc: concepto, cliente, m,
-      fecha: dia + ' ' + MC[m], trimestre: T[Math.floor(m / 3)], monto });
-    const facturas = [
-      f(9, 9, 'Pampa Labs', 'Diseño de la app de reservas', 980000),
-      f(12, 7, 'Estudio Nómade', 'Sistema de diseño, segunda etapa', 720000),
-      f(15, 6, 'Lumen Apps', 'Rediseño del onboarding', 1150000),
-      f(10, 5, 'Pampa Labs', 'Prototipo del panel de reservas', 860000),
-      f(14, 3, 'Estudio Nómade', 'Sistema de diseño, primera etapa', 640000),
-      f(18, 2, 'Lumen Apps', 'Auditoría de UX', 1050000),
-      f(11, 1, 'Pampa Labs', 'Landing y marca', 800000)
+    return { id, pre: 'C ' + d.num, desc: d.concepto, cliente: d.cliente, m, anio: d.fecha.getFullYear(),
+      fecha: d.fecha.getDate() + ' ' + this.MC[m], trimestre: T[Math.floor(m / 3)], monto: d.monto, data: d };
+  }
+  // las facturas con lo que cargaste, editaste o borraste en el panel; la más nueva arriba
+  lista(s) {
+    s = s || this.state || {};
+    const borradas = s.borradas || {}, editadas = s.editadas || {};
+    return (s.nuevas || []).concat(this.base()).filter((r) => !borradas[r.id]).map((r) => editadas[r.id] || r)
+      .sort((a, b) => b.data.fecha - a.data.fecha || b.data.num - a.data.num);
+  }
+  clientes() {
+    const s = this.state || {}, ns = [];
+    this.lista().concat(this.base()).forEach((r) => { if (ns.indexOf(r.cliente) < 0) ns.push(r.cliente); });
+    (s.clientesNuevos || []).forEach((c) => { if (ns.indexOf(c) < 0) ns.push(c); });
+    return ns;
+  }
+  cuentas() { return [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }]; }
+  // diciembre 2025, para los últimos 12 meses; el tope anual de la categoría D
+  DIC25 = 690000;
+  TOPE = 17280000;
+  // ---- panel de factura: el mismo para cargar y editar ----
+  siguiente() { return this.lista().reduce((n, r) => Math.max(n, r.data.num), 0) + 1; }
+  selVacio() {
+    return { modo: 'nuevo', eyebrow: 'Freelance', titulo: 'Nueva factura', icon: 'add-circle', monto: null, concepto: '', cliente: null,
+      fecha: this.HOY, num: this.siguiente(), cuenta: 'santander', nota: '' };
+  }
+  estadoDe(sel) {
+    const x = { ...this.selVacio(), ...sel };
+    return { abierto: true, modal: null, intento: false, sel: x, monto: x.monto, concepto: x.concepto, cliente: x.cliente, fecha: x.fecha,
+      num: x.num, cuenta: x.cuenta, nota: x.nota };
+  }
+  abrir = (sel) => { this.setState(this.estadoDe(sel)); };
+  cerrar = () => { this.setState({ abierto: false, modal: null }); };
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  // lo que falta o no cierra, para no guardar una factura a medias
+  errores(st, sel) {
+    const e = {};
+    if (!st.monto || st.monto <= 0) e.monto = 'Falta el monto';
+    if (!String(st.concepto || '').trim()) e.concepto = 'Contá qué facturaste';
+    if (!st.cliente) e.cliente = 'Elegí un cliente';
+    const otra = this.lista().filter((r) => r.data.num === st.num && (!sel.fila || r.id !== sel.fila.id))[0];
+    if (!st.num) e.num = 'Falta el número';
+    else if (otra) e.num = 'Ya cargaste la C ' + st.num;
+    return e;
+  }
+  formVals() {
+    const s = this.state || {};
+    const sel = s.sel || this.selVacio();
+    const st = s.sel ? s : this.estadoDe(sel);
+    const h = window.React.createElement, F = window.Financitapp;
+    const $ = (v, o) => h(F.Amount, Object.assign({ value: v || 0, size: 'sm' }, o || {}));
+    const err = this.errores(st, sel), ver = !!s.intento;
+    const fecha = st.fecha || sel.fecha, anio = fecha.getFullYear();
+    const cuenta = this.cuentas().filter((c) => c.value === st.cuenta)[0] || this.cuentas()[0];
+    // cómo quedan el año y el tope con esta factura (al editar, en lugar de la original)
+    const otras = this.lista().filter((r) => !sel.fila || r.id !== sel.fila.id);
+    const monto = st.monto || 0;
+    const delAnio = otras.filter((r) => r.anio === anio).reduce((t, r) => t + r.monto, 0) + monto;
+    const ult12 = otras.filter((r) => r.anio === 2026).reduce((t, r) => t + r.monto, 0) + (anio === 2026 ? monto : 0) + this.DIC25;
+    const uso = Math.round(ult12 / this.TOPE * 100);
+    const resumen = [
+      { label: 'Cobrás', value: $(monto, { sign: monto ? 'always' : 'auto', tone: monto ? 'up' : 'neutral' }) },
+      { label: 'Va a', value: 'Ingresos de ' + this.MESES[fecha.getMonth()] + (anio !== 2026 ? ' ' + anio : '') + ', en ' + cuenta.label },
+      { label: 'Facturado en ' + anio, value: $(delAnio) },
+      { label: 'Tope de la categoría D', value: uso > 100 ? 'Te pasás: usás el ' + uso + ' %' : 'Usás el ' + uso + ' %' }
     ];
+    const modo = sel.modo;
+    const footer = h(window.React.Fragment, null,
+      h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
+      h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
+    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar factura', onClick: () => this.borrar(sel) }) : null;
+    const anterior = this.lista().filter((r) => (!sel.fila || r.id !== sel.fila.id) && r.data.num < (st.num || Infinity))[0];
+    return {
+      abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
+      eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
+      monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
+      montoError: ver ? err.monto || null : null,
+      concepto: sel.concepto || '', setConcepto: (e) => this.setState({ concepto: e.target.value }),
+      conceptoError: ver ? err.concepto || null : null,
+      clientes: this.clientes().map((c) => ({ value: c, label: c })),
+      cliente: st.cliente || undefined, setCliente: (v) => this.setState({ cliente: v }),
+      clienteError: ver ? err.cliente || null : null,
+      agregarCliente: { label: 'Agregar cliente', onClick: () => this.setState({ modal: 'cliente', nuevoNombre: '' }) },
+      fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
+      numero: sel.num ? String(sel.num) : '',
+      setNumero: (e) => { const n = parseInt(String(e.target.value).replace(/\D/g, ''), 10); this.setState({ num: isNaN(n) ? null : n }); },
+      numeroHint: anterior ? 'Factura C. La anterior es la ' + anterior.pre : 'Factura C',
+      numeroError: err.num && (ver || err.num.indexOf('Ya') === 0) ? err.num : null,
+      cuentas: this.cuentas(), cuenta: st.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
+      nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
+      resumen
+    };
+  }
+  // modal para sumar un cliente; queda elegido en la factura
+  modalVals() {
+    const s = this.state || {};
+    const h = window.React.createElement, F = window.Financitapp;
+    const agregar = () => {
+      const n = (this.state.nuevoNombre || '').trim();
+      if (!n) return;
+      this.setState((x) => ({ modal: null, cliente: n, clientesNuevos: (x.clientesNuevos || []).concat([n]) }));
+      this.avisar('Sumaste a ' + n + ' a tus clientes');
+    };
+    return {
+      abierto: s.modal === 'cliente', cerrar: () => this.setState({ modal: null }),
+      setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
+      footer: h(window.React.Fragment, null,
+        h(F.Button, { variant: 'ghost', onClick: () => this.setState({ modal: null }) }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: agregar }, 'Agregar'))
+    };
+  }
+  guardar = () => {
+    const s = this.state, sel = s.sel;
+    if (Object.keys(this.errores(s, sel)).length) { this.setState({ intento: true }); return; }
+    const d = { num: s.num, cliente: s.cliente, concepto: String(s.concepto).trim(), monto: s.monto, fecha: s.fecha, cuenta: s.cuenta, nota: s.nota };
+    if (sel.modo === 'editar') {
+      const antes = sel.fila, fila = this.filaDe(d, antes.id);
+      this.setState((x) => ({ abierto: false, editadas: { ...(x.editadas || {}), [fila.id]: fila } }));
+      this.avisar('Guardaste la factura ' + fila.pre, () => this.setState((x) => ({ editadas: { ...(x.editadas || {}), [antes.id]: antes } })));
+    } else {
+      const fila = this.filaDe(d, 'n' + Date.now());
+      this.setState((x) => ({ abierto: false, nuevas: [fila].concat(x.nuevas || []) }));
+      this.avisar('Cargaste la factura ' + fila.pre, () => this.setState((x) => ({ nuevas: (x.nuevas || []).filter((r) => r.id !== fila.id) })));
+    }
+  };
+  borrar = (sel) => {
+    const id = sel.fila.id;
+    this.setState((s) => ({ abierto: false, borradas: { ...(s.borradas || {}), [id]: true } }));
+    this.avisar('Borraste la factura ' + sel.fila.pre, () => this.setState((s) => ({ borradas: { ...(s.borradas || {}), [id]: false } })));
+  };
+  // fila de la tabla → datos del panel
+  selDe(r) {
+    const d = r.data;
+    return { ...d, modo: 'editar', eyebrow: 'Editar factura', icon: 'document-text', titulo: 'Factura ' + r.pre,
+      desc: d.cliente + ', ' + d.fecha.getDate() + ' de ' + this.MESES[d.fecha.getMonth()], fila: r };
+  }
+  renderVals() {
+    const MC = this.MC;
+    const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const st = this.state || {};
+    // lo de 2026, la más nueva arriba
+    const facturas = this.lista().filter((r) => r.anio === 2026);
     const bruto = facturas.reduce((s, x) => s + x.monto, 0);
     // el monotributo va como gasto fijo (Recurrentes y fijos), no se descuenta de lo facturado
     const CUOTA = 42386;
     const porMes = MC.map((_, i) => facturas.filter((x) => x.m === i).reduce((s, x) => s + x.monto, 0));
     // últimos 12 meses: lo de 2026 más diciembre 2025
-    const ult12 = bruto + 690000, TOPE = 17280000;
-    const clientes = ['Pampa Labs', 'Lumen Apps', 'Estudio Nómade'];
-    const mejor = clientes.map((c) => ({ nombre: c, cuantas: facturas.filter((x) => x.cliente === c).length,
-      monto: facturas.filter((x) => x.cliente === c).reduce((s, x) => s + x.monto, 0) })).sort((a, b) => b.monto - a.monto)[0];
+    const ult12 = bruto + this.DIC25, TOPE = this.TOPE;
+    const usoTope = Math.round(ult12 / TOPE * 100);
+    const clientes = this.clientes();
+    const deCliente = (c) => facturas.filter((x) => x.cliente === c);
+    const mejor = clientes.map((c) => ({ nombre: c, cuantas: deCliente(c).length, monto: deCliente(c).reduce((s, x) => s + x.monto, 0) }))
+      .sort((a, b) => b.monto - a.monto)[0] || { nombre: '', cuantas: 0, monto: 0 };
+    const ultima = facturas[0] || { cliente: '', fecha: '', monto: 0 };
+    const filtro = st.filtro && (st.filtro === 'todo' || deCliente(st.filtro).length) ? st.filtro : 'todo';
+    const f = this.formVals(), m = this.modalVals();
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
@@ -222,26 +413,34 @@ class Component extends DCLogic {
       bruto,
       cuota: -CUOTA,
       ult12,
-      ultima: facturas[0],
-      cuantas: facturas.length,
-      filtros: [{ value: 'todo', label: 'Todos', count: facturas.length },
-        ...clientes.map((c) => ({ value: c, label: c, count: facturas.filter((x) => x.cliente === c).length }))],
+      ultima,
+      cuantasTxt: facturas.length ? (facturas.length === 1 ? 'Una factura' : facturas.length + ' facturas') + ', la última en ' + this.MESES[ultima.m] + '.' : 'Sin facturas todavía.',
+      filtros: [{ value: 'todo', label: 'Todos', count: facturas.length }]
+        .concat(clientes.filter((c) => deCliente(c).length).map((c) => ({ value: c, label: c, count: deCliente(c).length }))),
+      filtro, setFiltro: (v) => this.setState({ filtro: v }),
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } },
         { key: 'cliente', label: 'Cliente', muted: true, width: 220 },
         { key: 'fecha', label: 'Fecha', muted: true, width: 120 },
         { key: 'monto', label: 'Monto', amount: true, width: 180 }
       ],
-      facturas,
+      visibles: filtro === 'todo' ? facturas : deCliente(filtro),
       porTrimestre: (r) => r.trimestre,
       tonoGrupo: () => 'up',
+      editar: (r) => this.abrir(this.selDe(r)),
+      cargar: () => this.abrir(this.selVacio()),
       conFactura: porMes.filter((v) => v > 0).length,
-      usoTope: Math.round(ult12 / TOPE * 100),
-      topeLabel: 'Usás el ' + Math.round(ult12 / TOPE * 100) + ' % del tope anual de la categoría D',
+      mesesCorridos: porMes[11] ? 12 : 11,
+      usoTope,
+      topeTxt: usoTope > 100 ? 'Con lo de los últimos 12 meses te pasás del tope: en enero cambiás de categoría.'
+        : 'Con lo de los últimos 12 meses usás el ' + usoTope + ' % del tope, así que en enero seguís en la categoría D.',
+      topeLabel: 'Usás el ' + usoTope + ' % del tope anual de la categoría D',
       tope: TOPE,
-      promedio: Math.round(bruto / facturas.length),
+      promedio: facturas.length ? Math.round(bruto / facturas.length) : 0,
       mejor,
-      meses: porMes.map((v, i) => ({ label: MC[i], value: v, title: MES[i] + ' 2026' }))
+      meses: porMes.map((v, i) => ({ label: MC[i], value: v, title: MES[i] + ' 2026' })),
+      f, m,
+      avisos: st.avisos || []
     };
   }
 }
