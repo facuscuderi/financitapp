@@ -33,10 +33,10 @@ body{margin:0;background:var(--bg)}
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="dashboard" style="height: 100%;"></x-import>
 </div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 12px 20px 20px; border-top: 1px solid var(--line); margin: 0 12px;">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; border-top: 1px solid var(--line); margin: 0 12px;">
 <span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
-<span style="flex: 1; font-size: 14px; font-weight: 500;">Facu</span>
-<x-import component-from-global-scope="Financitapp.ThemeToggle"></x-import>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
 </div>
 </div>
 
@@ -70,7 +70,7 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
 <span class="k">Diciembre, al día 14 de 31</span>
-<a class="lnk" href="#">Ver gasto del mes</a>
+<a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
 </div>
 <div class="fila"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="sm" tabular="{{ true }}"></x-import></div>
 <div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ -2384520 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
@@ -119,20 +119,32 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
   renderVals() {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const v26 = [31.2, 32.0, 33.4, 34.1, 35.9, 36.4, 38.0, 39.6, 41.2, 42.0, 44.2, 45.9];
     const v25 = [18.4, 19.1, 20.6, 21.0, 22.3, 23.9, 24.2, 25.8, 26.4, 27.9, 29.0, 30.1];
     return {
-      theme: this.props.theme ?? 'light',
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
       sections: [
         { id: 'general', label: null, items: [
-          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
           { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
           { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
         { id: 'gastos', label: 'Gastos', items: [
-          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2' },
-          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic' },
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
           { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh' },
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar' }] },
         { id: 'compartido', label: 'Compartido', items: [

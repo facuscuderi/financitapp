@@ -26,6 +26,11 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Cada pantalla monta los componentes reales: `<x-import component-from-global-scope="Financitapp.Panel" …>`.
   Datos de muestra en `renderVals()`; el layout y los textos, en markup.
 - Una pantalla = un `.dc.html` con su entrada en `boards` y `order` de `canvas.json`. Frames de escritorio a 1440 de ancho, `expand: "fill"`.
+- Navegación en Play: cada pantalla nueva suma su `href: 'X.dc.html'` al ítem del sidebar en **todas** las pantallas,
+  y los "Ver …" van como `<a class="lnk" href="X.dc.html">`. Tabs que cambian de pantalla (Mes / 5 meses) llevan `href` en cada ítem.
+- Tema: el toggle del menú manda (`theme`/`setTheme` en el script, guardado en `localStorage` como `fa-theme`);
+  el Tweak `theme` de cada lámina queda como valor inicial. Copiar el bloque de una pantalla existente.
+- Pie del menú: `padding: 12px 10px 20px` (alineado con los ítems) y el toggle en una caja fija de 64 px.
 - El navegador integrado no tiene sesión de claude.ai: no se puede ver el canvas renderizado. Se revisa
   calculando medidas sobre el código y Facu valida en el canvas.
 
@@ -45,8 +50,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Shell: viewport 1440×900, menú fijo al alto de la ventana, scrollea solo la hoja de contenido.
 - Tablas con `Financitapp.Table`, a ancho completo (a media pantalla quedan apretadas). Filas de 40 px en una sola línea:
   nada de segunda línea gris debajo del nombre; el dato extra va en una columna (Medio, en gris).
-- Gastos siempre en negativo, con "−". Gasto en rojo, resto y lo positivo en verde; en listas de movimientos, `tone: 'auto'`.
-  Los subtotales de grupos de gasto van en rojo (`groupTone`).
+- Gastos siempre en negativo, con "−". Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
+  En tablas de gastos agrupadas (Gasto del mes, Daily), los montos de las filas van en tinta y el rojo queda solo en los subtotales (`groupTone`).
 - Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
 - Montos siempre con `Financitapp.Amount`, nunca texto suelto con `tnum` (en Schibsted ensancha los separadores).
   Centavos más chicos en todos los tamaños.

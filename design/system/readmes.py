@@ -151,7 +151,7 @@ Filtro que se prende y apaga, o etiqueta aplicada que se puede quitar.
 
 Pestañas para cambiar de vista dentro de una pantalla. La activa suma su ícono a la izquierda y pasa a negrita; el indicador se desliza y se estira al ancho nuevo.
 
-**Qué le pasás:** `items` (`{ value, label, count?, icon? }`), `value` o `defaultValue`, `onChange`, `variant` (`line` para secciones, `segmented` para períodos o modos), `aria-label`.
+**Qué le pasás:** `items` (`{ value, label, count?, icon?, href? }`; con `href` la tab es un link), `value` o `defaultValue`, `onChange`, `variant` (`line` para secciones, `segmented` para períodos o modos), `aria-label`.
 
 - `line` debajo del título de la pantalla; `segmented` en la barra de acciones o arriba de un gráfico.
 - El ícono se muestra solo en la activa: entra con opacidad y escala mientras el texto se corre. Si un ítem no tiene ícono, cambia solo el texto.
@@ -166,7 +166,7 @@ Navegación principal por secciones. El ítem activo es una pastilla gris muy su
 
 **Qué le pasás:** `sections` (`[{ id, label, items }]`) o `items` y `sectionLabel` para una sola lista, `active` o `defaultActive`, `onSelect(id)`, `onReorder(lista, idSeccion)`, `onSearch`, `footer`, `brand`.
 
-- Ítems: `{ id, label, icon, badge? }`. Íconos siempre lineales; el activo pasa a tinta y nada más.
+- Ítems: `{ id, label, icon, badge?, href? }`; con `href` el ítem es un link. Íconos siempre lineales; el activo pasa a tinta y nada más.
 - Secciones de la app: sin título (Dashboard, Movimientos, Reportes), «Gastos» y «Patrimonio».
 - Se reordena arrastrando dentro de cada sección, o con Alt y las flechas.
 - Si no entra, la lista scrollea con `ScrollArea` y el pie queda fijo.

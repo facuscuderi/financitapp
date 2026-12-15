@@ -65,11 +65,11 @@ export declare function ThemeToggle(props: ThemeToggleProps): React.ReactElement
 export interface ChipProps { label: string; count?: number; icon?: IconName; selected?: boolean; defaultSelected?: boolean; onToggle?: (on: boolean) => void; onRemove?: () => void }
 export declare function Chip(props: ChipProps): React.ReactElement;
 
-export interface TabItem { value: string; label: React.ReactNode; count?: number; icon?: IconName }
+export interface TabItem { value: string; label: React.ReactNode; count?: number; icon?: IconName; /** Con href, la tab es un link. */ href?: string }
 export interface TabsProps { items: TabItem[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; variant?: 'line' | 'segmented'; 'aria-label'?: string }
 export declare function Tabs(props: TabsProps): React.ReactElement;
 
-export interface NavItem { id: string; label: string; icon?: IconName; badge?: number }
+export interface NavItem { id: string; label: string; icon?: IconName; badge?: number; /** Con href, el ítem es un link. */ href?: string }
 export interface NavSection { id: string; label?: string | null; items: NavItem[] }
 export interface SidebarProps {
   /** Grupos con título. Si no lo pasás, `items` arma una sola lista. */

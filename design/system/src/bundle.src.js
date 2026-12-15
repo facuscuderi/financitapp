@@ -677,8 +677,9 @@
       h('span', { className: 'fa-tabs__ind', 'aria-hidden': true, ref: indRef }),
       items.map(function (it, i) {
         var on = it.value === value;
-        return h('button', {
-          key: it.value, ref: function (el) { refs.current[it.value] = el; }, type: 'button', role: 'tab',
+        return h(it.href ? 'a' : 'button', {
+          key: it.value, ref: function (el) { refs.current[it.value] = el; }, role: 'tab',
+          type: it.href ? undefined : 'button', href: it.href, 'data-dc-link': it.href ? '' : undefined,
           'aria-selected': on, tabIndex: on ? 0 : -1, className: cx('fa-tab', on && 'is-on', it.icon && 'has-icon'),
           onClick: function () { choose(it.value); }, onKeyDown: function (e) { onKey(e, i); }
         }, it.icon && h('span', { className: 'fa-tab__icon', 'aria-hidden': true }, h(Icon, { name: it.icon, size: 16 })),
@@ -1277,13 +1278,15 @@
           return h('li', {
             key: it.id, className: cx('fa-navitem-wrap', lifted && 'is-lifted', settling && 'is-landing'),
             style: ty ? { transform: 'translateY(' + ty + 'px)' } : undefined
-          }, h('button', {
-            type: 'button', ref: function (el) { p.btnRef(it.id, el); }, className: cx('fa-navitem', it.id === p.active && 'is-on'),
+          }, h(it.href ? 'a' : 'button', {
+            // con href es un link (en el canvas, data-dc-link lo hace navegar a otra lámina)
+            type: it.href ? undefined : 'button', href: it.href, draggable: it.href ? false : undefined, 'data-dc-link': it.href ? '' : undefined,
+            ref: function (el) { p.btnRef(it.id, el); }, className: cx('fa-navitem', it.id === p.active && 'is-on'),
             'aria-current': it.id === p.active ? 'page' : undefined,
             'aria-describedby': p.hint ? 'fa-sb-hint' : undefined,
             onPointerDown: function (e) { down(e, i); }, onPointerMove: move, onPointerUp: up,
             onPointerCancel: function () { setDrag(null); },
-            onClick: function () { if (suppress.current) { suppress.current = false; return; } p.onSelect(it.id); },
+            onClick: function (e) { if (suppress.current) { suppress.current = false; e.preventDefault(); return; } p.onSelect(it.id); },
             onKeyDown: function (e) { onKey(e, i); }
           }, it.icon && h(Icon, { name: it.icon, size: 18 }),
             h('span', { className: 'fa-navitem__label' }, it.label),

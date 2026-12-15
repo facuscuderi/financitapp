@@ -290,7 +290,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-tabs { position: relative; display: flex; align-items: center; }
 .fa-tabs--line { gap: var(--space-5); border-bottom: 1px solid var(--line); }
 .fa-tabs--segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--sunken); }
-.fa-tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0; border: 0; background: transparent;
+.fa-tab { text-decoration: none; position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0; border: 0; background: transparent;
   font: inherit; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-3); cursor: pointer; white-space: nowrap;
   transition: color var(--dur-fast) var(--ease-out); }
 .fa-tab:hover, .fa-tab.is-on { color: var(--ink); }
@@ -536,7 +536,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-navitem-wrap { position: relative; transition: transform var(--dur-base) var(--ease-out); }
 .fa-sidebar__list.is-settling .fa-navitem-wrap, .fa-navitem-wrap.is-lifted { transition: none; }
 .fa-navitem-wrap.is-lifted { z-index: 2; }
-.fa-navitem { display: flex; align-items: center; gap: var(--space-3); width: 100%; height: 36px; padding: 0 10px; border: 0;
+.fa-navitem { box-sizing: border-box; text-decoration: none; display: flex; align-items: center; gap: var(--space-3); width: 100%; height: 36px; padding: 0 10px; border: 0;
   border-radius: var(--radius-md); background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; text-align: left;
   cursor: pointer; touch-action: none; user-select: none; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .fa-navitem .fa-icon { color: var(--gray-400); transition: color var(--dur-fast) var(--ease-out); }
