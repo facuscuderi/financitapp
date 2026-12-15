@@ -31,8 +31,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Tema: claro, oscuro o sistema. La perilla del menú y Configuración guardan la preferencia en `localStorage` (`fa-theme`:
   `light`/`dark`/`system`); `tema()` la resuelve con `prefers-color-scheme`. El Tweak `theme` de cada lámina queda como valor
   inicial. Copiar el bloque de una pantalla existente.
-- Pie del menú: sin divider, `padding: 8px 10px 16px 0`; el nombre es una pill `.yo` de 36 px con fondo leve (`--nav-hover`,
-  `--nav-active` al pasar), el avatar centrado con los íconos del menú. Abre el menú de tu cuenta hacia arriba: Configuración
+- Pie del menú: sin divider, `padding: 8px 10px 16px 0`; el nombre es una pill `.yo` de 36 px con fondo leve (`--nav-hover` al 50 %,
+  `--nav-active` al pasar) y avatar en `--line` para que no se pierda, centrado con los íconos del menú. Abre el menú de tu cuenta hacia arriba: Configuración
   (`settings`) y, tras un divisor (`fa-option--action`), Cerrar sesión (`logout-2`). Ahí se suman cosas de ese tipo. El toggle va en una caja
   fija de 64 px. Configuración no está en el sidebar.
 - Scroll de la hoja: siempre `Financitapp.ScrollArea` (barra flotante, sin fondo ni flechas), nunca el scroll nativo.

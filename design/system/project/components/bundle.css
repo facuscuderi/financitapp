@@ -155,8 +155,9 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-float { position: fixed; z-index: 80; top: 0; left: 0; }
 .fa-float.is-up > .fa-pop { transform-origin: bottom center; }
 .fa-select__list { width: 100%; max-height: 280px; }
-.fa-option--action { position: relative; margin-top: 5px; color: var(--ink-2); }
-.fa-option--action::before { content: ""; position: absolute; left: -5px; right: -5px; top: -3px; border-top: 1px solid var(--line); }
+/* la acción va aparte: divisor con la misma sangría que el texto y los íconos, y aire para que el hover no lo toque */
+.fa-option--action { position: relative; margin-top: 9px; color: var(--ink-2); }
+.fa-option--action::before { content: ""; position: absolute; left: 10px; right: 8px; top: -5px; border-top: 1px solid var(--line); }
 .fa-select__ul { margin: 0; padding: 5px; list-style: none; }
 .fa-option { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 var(--space-2) 0 10px;
   border-radius: var(--radius-sm); font-size: 14px; color: var(--ink-2); cursor: pointer; }
