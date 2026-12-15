@@ -66,10 +66,9 @@ body{margin:0;background:var(--bg)}
 <div class="det" style="color: var(--ink-3);"><span>Freelance, sin facturas</span><span class="tnum">$ 0</span></div>
 </div>
 </div>
-<span class="op" aria-hidden="true">−</span>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Gasto, tu parte</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="lg" tone="down"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2384520 }}" size="lg" tone="down"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
 <div class="det"><span>Al día 14 de 31</span></div>
 <div class="det" style="color: var(--ink-3);"><span>De lo compartido, solo lo tuyo</span></div>
@@ -131,7 +130,8 @@ class Component extends DCLogic {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const gasto26 = [2412300, 2281950, 2549800, 2618400, 2493100, 2710650, 2948200, 2771300, 2830900, 2896750, 2912400, 2384520];
     const tipoColor = ['var(--gray-800)', 'var(--gray-600)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
-    const g = (tipo, rows) => rows.map((r) => ({ tipo, ...r }));
+    // los gastos van en negativo: la tabla y los subtotales muestran el −
+    const g = (tipo, rows) => rows.map((r) => ({ tipo, ...r, parte: -r.parte }));
     const casa = 'home-smile', sus = 'refresh';
     const gastos = [
       ...g('Fijos', [
@@ -205,11 +205,11 @@ class Component extends DCLogic {
       tonoGrupo: () => 'down',
       gastos,
       tipos: [
-        { nombre: 'Vivir solo', monto: '$ 980.000', pct: '41 %', flex: 41 },
-        { nombre: 'Daily', monto: '$ 612.340', pct: '26 %', flex: 26 },
-        { nombre: 'Cuotas', monto: '$ 412.780', pct: '17 %', flex: 17 },
-        { nombre: 'Únicos del mes', monto: '$ 230.500', pct: '10 %', flex: 10 },
-        { nombre: 'Recurrentes', monto: '$ 148.900', pct: '6 %', flex: 6 }
+        { nombre: 'Vivir solo', monto: '− $ 980.000', pct: '41 %', flex: 41 },
+        { nombre: 'Daily', monto: '− $ 612.340', pct: '26 %', flex: 26 },
+        { nombre: 'Cuotas', monto: '− $ 412.780', pct: '17 %', flex: 17 },
+        { nombre: 'Únicos del mes', monto: '− $ 230.500', pct: '10 %', flex: 10 },
+        { nombre: 'Recurrentes', monto: '− $ 148.900', pct: '6 %', flex: 6 }
       ].map((t, i) => ({ ...t, color: tipoColor[i] })),
       meses: gasto26.map((v, i) => ({ label: M[i], value: v, title: i === 11 ? 'dic 2026, hasta hoy' : M[i] + ' 2026' }))
     };

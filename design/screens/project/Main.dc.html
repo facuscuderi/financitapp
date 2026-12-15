@@ -73,7 +73,7 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="#">Ver gasto del mes</a>
 </div>
 <div class="fila"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="sm" tabular="{{ true }}"></x-import></div>
-<div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ -2384520 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
 <div class="fila fila--total"><span style="flex: 1;">Resto</span><span class="k" style="font-weight: 400;">ahorrás el 51 %</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="sm" tone="up" tabular="{{ true }}"></x-import></div>
 </div>
 </section>

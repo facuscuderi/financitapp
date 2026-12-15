@@ -108,9 +108,11 @@ class Component extends DCLogic {
       fila('Únicos del mes', 'Cena en Don Julio', [null, 86400, null, null, null]),
       fila('Únicos del mes', 'Regalos de Navidad', [null, 72500, null, null, null])
     ];
+    // los gastos van en negativo: filas, subtotales y la fila Gasto muestran el −
+    gastos.forEach((r) => K.forEach((k) => { if (r[k] != null) r[k] = -r[k]; }));
     const suma = (rows, k) => Math.round(rows.reduce((s, r) => s + (r[k] || 0), 0) * 100) / 100;
     const gasto = K.map((k) => suma(gastos, k));
-    const resto = K.map((k, i) => Math.round((suma(ingresos, k) - gasto[i]) * 100) / 100);
+    const resto = K.map((k, i) => Math.round((suma(ingresos, k) + gasto[i]) * 100) / 100);
     const filas = [
       ...ingresos,
       fila('', 'Gasto', gasto, { strong: true, tone: 'down' }),
