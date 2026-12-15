@@ -39,21 +39,28 @@ body{margin:0;background:var(--bg)}
 .pend__nombre{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pend__dato{flex:0 0 auto;color:var(--ink-3);white-space:nowrap}
 .pend__acc{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:0 0 372px}
-/* confirmar: una raya cruza la fila de izquierda a derecha, el texto se apaga, aparece a quién fue y la fila se pliega */
-.pend__tachado{position:absolute;left:-4px;right:-4px;top:50%;height:1.5px;margin-top:-1px;border-radius:1px;background:var(--ink);
+.pend__acc{position:relative}
+.pend__btns{display:flex;align-items:center;justify-content:flex-end;gap:4px;transition:opacity 160ms var(--ease-out),transform 220ms var(--ease-out)}
+.pend__linea,.pend > .fa-tag{transition:opacity 420ms var(--ease-out) 80ms}
+/* confirmar, todo en un solo gesto que se superpone:
+   0 ms los botones se apagan y entra a quién fue; 60 ms una línea fina tacha la fila mientras el texto baja a medio tono;
+   700 ms la fila se pliega con una curva pareja y las de abajo suben solas */
+.pend__tachado{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ink-3);
   transform:scaleX(0);transform-origin:left center;pointer-events:none}
-.pend.is-ok .pend__tachado{animation:pend-tachar 520ms cubic-bezier(0.65, 0, 0.35, 1) 40ms forwards}
-.pend.is-ok .pend__linea > *, .pend.is-ok .pend__linea .fa-amount{color:var(--ink-3);transition:color 360ms var(--ease-out) 220ms}
-.pend.is-ok{animation:pend-plegar 320ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) 760ms forwards}
-.pend__ok{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--ink);
-  animation:pend-ok 360ms var(--ease-out) 260ms both}
+.pend.is-ok .pend__tachado{animation:pend-tachar 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards}
+.pend.is-ok .pend__linea,.pend.is-ok > .fa-tag{opacity:.45}
+.pend.is-ok .pend__btns,.pend.is-out .pend__btns{opacity:0;transform:translateX(6px);pointer-events:none}
+.pend__ok{position:absolute;right:8px;top:50%;display:inline-flex;align-items:center;gap:6px;margin-top:-9px;
+  font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);opacity:0;pointer-events:none}
 .pend__ok .fa-icon{color:var(--up)}
-/* descartar: se corre a la derecha, se desvanece y se pliega */
-.pend.is-out{animation:pend-fuera 440ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards}
+.pend.is-ok .pend__ok{animation:pend-ok 320ms var(--ease-out) 90ms forwards}
+.pend.is-ok{animation:pend-plegar 480ms cubic-bezier(0.65, 0, 0.35, 1) 700ms forwards}
+/* descartar: se corre apenas a la derecha mientras se apaga, y se pliega en el mismo gesto */
+.pend.is-out{animation:pend-fuera 540ms cubic-bezier(0.65, 0, 0.35, 1) forwards}
 @keyframes pend-tachar{to{transform:scaleX(1)}}
-@keyframes pend-plegar{from{height:48px;opacity:1}to{height:0;opacity:0}}
-@keyframes pend-ok{from{opacity:0;transform:translateX(-8px)}}
-@keyframes pend-fuera{0%{transform:none;opacity:1;height:48px}55%{transform:translateX(56px);opacity:0;height:48px}100%{transform:translateX(56px);opacity:0;height:0}}
+@keyframes pend-ok{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes pend-plegar{0%{height:48px;opacity:1}55%{opacity:0}100%{height:0;opacity:0}}
+@keyframes pend-fuera{0%{transform:none;opacity:1;height:48px}45%{transform:translateX(20px);opacity:0;height:48px}100%{transform:translateX(20px);opacity:0;height:0}}
 @media (prefers-reduced-motion: reduce){.pend,.pend *{animation:none!important;transition:none!important}}
 </style>
 </helmet>
@@ -124,15 +131,13 @@ body{margin:0;background:var(--bg)}
 <span class="pend__tachado" aria-hidden="true"></span>
 </span>
 <span class="pend__acc">
-<sc-if value="{{ p.quieto }}" hint-placeholder-val="{{ true }}">
+<span class="pend__btns">
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" on-click="{{ p.mio }}">Todo mío</x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" on-click="{{ p.mitad }}">{{ mitadLabel }}</x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" on-click="{{ p.personalizar }}">Personalizar</x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon="close-circle" icon-only="{{ true }}" aria-label="Descartar" on-click="{{ p.descartar }}"></x-import>
-</sc-if>
-<sc-if value="{{ p.enCurso }}" hint-placeholder-val="{{ false }}">
-<span class="pend__ok"><x-import component-from-global-scope="Financitapp.Icon" name="check-circle" size="{{ 18 }}"></x-import>{{ p.okLabel }}</span>
-</sc-if>
+</span>
+<span class="pend__ok" aria-live="polite"><x-import component-from-global-scope="Financitapp.Icon" name="check-circle" size="{{ 18 }}"></x-import>{{ p.okLabel }}</span>
 </span>
 </div>
 </sc-for>
@@ -476,12 +481,12 @@ class Component extends DCLogic {
       tipo: 'gasto', monto: p.monto, nombre: p.desc, fecha: p.fecha, medio: p.medio, quien: 'vos', frec: 'una', cuotas: 3, rep: 'mio', con: [], pend: p };
   }
   quieto() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  // el número grande baja contando, no salta
+  // el número grande baja contando, a la par de la fila: no salta
   contar(desde, hasta) {
     if (this.quieto() || !window.requestAnimationFrame) return;
-    const t0 = performance.now(), dur = 520;
+    const t0 = performance.now(), dur = 640;
     const paso = (t) => {
-      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
       this.setState({ totalVis: k < 1 ? Math.round(desde + (hasta - desde) * e) : null });
       if (k < 1) requestAnimationFrame(paso);
     };
@@ -489,26 +494,27 @@ class Component extends DCLogic {
   }
   totalActual() {
     const s = this.state || {};
-    return this.pendientes().filter((p) => (s.hechos || []).every((x) => x.id !== p.id) && !(s.descartados || {})[p.id])
+    return this.pendientes().filter((p) => (s.hechos || []).every((x) => x.id !== p.id) && !(s.descartados || {})[p.id] && !(s.saliendo || {})[p.id])
       .reduce((a, p) => a + p.monto, 0);
   }
-  // confirmar: la fila se tacha, aparece a quién fue, se pliega y recién ahí pasa a confirmados
+  // confirmar, todo en un solo movimiento: los botones se van, aparece a quién fue, una línea fina tacha la fila,
+  // el número baja contando y la fila se pliega; recién ahí pasa a confirmados
   confirmar = (p, reparto, parte, c) => {
     const va = c ? c.va : this.destino({ tipo: 'gasto', fecha: p.fecha, medio: p.medio, quien: 'vos', frec: 'una', cuotas: 1 });
     const desc = c && this.state.nombre ? this.state.nombre : p.desc;
     const hecho = { id: p.id, fechaTag: p.fechaTag, desc, medio: this.medioDe(c ? c.x.medio : p.medio).label, reparto, va, importe: -parte };
+    const antes = this.totalActual();
     this.setState((s) => ({ abierto: false, saliendo: { ...(s.saliendo || {}), [p.id]: { kind: 'ok', label: reparto } } }));
+    this.contar(antes, antes - p.monto);
     setTimeout(() => {
-      const antes = this.totalActual();
       this.setState((s) => {
         const sal = { ...(s.saliendo || {}) }; delete sal[p.id];
         return { saliendo: sal, hechos: [hecho].concat(s.hechos || []) };
       });
-      this.contar(antes, antes - p.monto);
       const adonde = va.indexOf('Daily') === 0 ? 'al d' + va.slice(1) : va.indexOf('Únicos') === 0 ? 'a los ú' + va.slice(1)
         : va.indexOf('Cuotas') === 0 ? 'en c' + va.slice(1) : va.indexOf('Cuenta') === 0 ? 'a la c' + va.slice(1) : 'a ' + va.toLowerCase();
       this.avisar(desc + ', ' + adonde, () => this.setState((s) => ({ hechos: (s.hechos || []).filter((x) => x.id !== p.id) })));
-    }, this.quieto() ? 0 : 1080);
+    }, this.quieto() ? 0 : 1200);
   };
   guardar = (c) => {
     const s = this.state;
@@ -517,24 +523,25 @@ class Component extends DCLogic {
       : s.rep === 'mitad' ? 'Mitad con ' + this.nombreDe(c.con[0]) : 'Con ' + c.con.map((id) => this.nombreDe(id)).join(' y ');
     this.confirmar(s.sel.pend, reparto, c.parte, c);
   };
-  // descartar: la fila se corre a la derecha y se va
+  // descartar: la fila se corre apenas a la derecha mientras se apaga, y se pliega
   descartar = (p) => {
+    const antes = this.totalActual();
     this.setState((s) => ({ saliendo: { ...(s.saliendo || {}), [p.id]: { kind: 'out' } } }));
+    this.contar(antes, antes - p.monto);
     setTimeout(() => {
-      const antes = this.totalActual();
       this.setState((s) => {
         const sal = { ...(s.saliendo || {}) }; delete sal[p.id];
         return { saliendo: sal, descartados: { ...(s.descartados || {}), [p.id]: true } };
       });
-      this.contar(antes, antes - p.monto);
       this.avisar('Descartaste ' + p.desc, () => this.setState((s) => ({ descartados: { ...(s.descartados || {}), [p.id]: false } })));
-    }, this.quieto() ? 0 : 440);
+    }, this.quieto() ? 0 : 560);
   };
   renderVals() {
     const s = this.state || {};
     const hechos = s.hechos || [], descartados = s.descartados || {}, saliendo = s.saliendo || {};
     const pend = this.pendientes().filter((p) => hechos.every((x) => x.id !== p.id) && !descartados[p.id]);
-    const total = pend.reduce((a, p) => a + p.monto, 0);
+    const vivos = pend.filter((p) => !saliendo[p.id]);
+    const total = vivos.reduce((a, p) => a + p.monto, 0);
     const primera = this.cat().personas[0];
     const conAcciones = pend.map((p) => {
       const sal = saliendo[p.id];
@@ -542,7 +549,7 @@ class Component extends DCLogic {
         ...p, medioTxt: this.medioDe(p.medio).label, va: this.destino({ tipo: 'gasto', fecha: p.fecha, medio: p.medio, quien: 'vos', frec: 'una', cuotas: 1 }),
         importe: -p.monto,
         cls: sal ? (sal.kind === 'ok' ? 'is-ok' : 'is-out') : '',
-        quieto: !sal || sal.kind === 'out', enCurso: !!sal && sal.kind === 'ok', okLabel: sal ? sal.label : '',
+        okLabel: sal && sal.label ? sal.label : '',
         mio: () => this.confirmar(p, 'Todo tuyo', p.monto),
         mitad: () => this.confirmar(p, 'Mitad con ' + primera.nombre, p.monto / 2),
         personalizar: () => this.abrir(this.selDe(p)),
@@ -557,7 +564,7 @@ class Component extends DCLogic {
         { id: 'general', label: null, items: [
           { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
           { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
-          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: pend.length || undefined, href: 'AConfirmar.dc.html' }] },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: vivos.length || undefined, href: 'AConfirmar.dc.html' }] },
         { id: 'gastos', label: 'Gastos', items: [
           { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
           { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
@@ -578,7 +585,7 @@ class Component extends DCLogic {
       hay: pend.length > 0, vacio: pend.length === 0,
       total: s.totalVis != null ? s.totalVis : total,
       mitadLabel: 'Mitad con ' + primera.nombre,
-      cuantos: !pend.length ? 'Nada pendiente' : pend.length === 1 ? '1 movimiento que llegó solo' : pend.length + ' movimientos que llegaron solos',
+      cuantos: !vivos.length ? 'Nada pendiente' : vivos.length === 1 ? '1 movimiento que llegó solo' : vivos.length + ' movimientos que llegaron solos',
       fuentes: [
         { nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', ultimo: 'Hoy 18:25' },
         { nombre: 'MODO', como: 'Mail de cada pago con QR', ultimo: 'Hoy 17:02' },

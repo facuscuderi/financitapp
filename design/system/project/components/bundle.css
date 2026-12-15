@@ -484,15 +484,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-modal__foot, .fa-sheet__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line); }
 .fa-sheet { position: relative; display: flex; flex-direction: column; width: 440px; max-width: 100%; background: var(--surface-raised);
   border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); animation: fa-sheet-in 520ms var(--ease-sheet, cubic-bezier(0.32, 0.72, 0, 1)) both; }
-/* el panel entra entero desde el borde con una curva larga y suave; el contenido llega un poco después,
-   escalonado y con menos recorrido, así se siente profundidad. Sale más rápido de lo que entra. */
-.fa-sheet__body > *, .fa-sheet__foot { animation: fa-sheet-item 440ms var(--ease-out) both; animation-delay: 300ms; }
-.fa-sheet__body > :nth-child(1) { animation-delay: 110ms; }
-.fa-sheet__body > :nth-child(2) { animation-delay: 150ms; }
-.fa-sheet__body > :nth-child(3) { animation-delay: 190ms; }
-.fa-sheet__body > :nth-child(4) { animation-delay: 230ms; }
-.fa-sheet__body > :nth-child(5) { animation-delay: 270ms; }
-.fa-sheet__foot { animation-name: fa-fade; animation-delay: 220ms; }
+/* el panel entra entero desde el borde, con todo adentro, en una curva larga y suave. Sale más rápido de lo que entra. */
 .fa-overlay.is-closing .fa-sheet { animation: fa-sheet-out 280ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
 .fa-sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 52px; padding: 0 var(--space-3) 0 var(--space-6); }
 .fa-sheet__eyebrow { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
@@ -638,7 +630,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 @keyframes fa-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
 @keyframes fa-sheet-in { from { transform: translateX(calc(100% + 16px)); } }
 @keyframes fa-sheet-out { to { transform: translateX(calc(100% + 16px)); } }
-@keyframes fa-sheet-item { from { opacity: 0; transform: translateX(28px); } }
 @media (prefers-reduced-motion: reduce) {
   [class*="fa-"] { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
