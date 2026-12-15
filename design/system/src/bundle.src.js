@@ -827,7 +827,7 @@
         return h('div', { className: 'fa-cell-lead' },
           ic && h(Icon, { name: ic, size: 18, className: 'fa-cell-lead__icon' }),
           h('div', { className: 'fa-cell-lead__text' },
-            h('div', { className: 'fa-cell-lead__name' }, pre && h('span', { className: 'fa-cell-lead__pre' }, pre), v),
+            h('div', { className: 'fa-cell-lead__name' }, pre && h('span', { className: 'fa-tag fa-cell-lead__pre' }, pre), v),
             sub && h('div', { className: 'fa-cell-lead__sub' }, sub)));
       }
       return v;

@@ -375,14 +375,13 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead__text { min-width: 0; }
 .fa-cell-lead__name { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
 .fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
-/* prefijo (la cuota): chip de ancho fijo, cifras tabulares y centradas, así 2/6 y 11/12 ocupan lo mismo y los nombres arrancan alineados */
-.fa-cell-lead__pre { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 20px; margin-right: var(--space-3);
-  vertical-align: 1px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-xs); background: transparent;
-  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); font-feature-settings: "tnum" 1; letter-spacing: 0; }
+/* prefijo (la cuota): la misma etiqueta, con ancho fijo para que 2/6 y 11/12 ocupen lo mismo y los nombres arranquen alineados */
+.fa-tag.fa-cell-lead__pre { width: 48px; padding: 0; margin-right: var(--space-3); vertical-align: 1px; }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
-.fa-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-xs); background: var(--sunken);
-  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2); }
-.fa-table__row:hover .fa-tag { background: var(--surface); }
+/* etiqueta: una sola pieza para tipos (Daily, Único) y cuotas. Sin relleno, borde de línea, texto gris claro; no cambia con el hover */
+.fa-tag { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 20px; padding: 0 7px;
+  border: 1px solid var(--line); border-radius: var(--radius-xs); background: transparent;
+  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); font-feature-settings: "tnum" 1; letter-spacing: 0; white-space: nowrap; }
 
 /* ---------- gráficos ---------- */
 .fa-chart { position: relative; width: 100%; user-select: none; }
