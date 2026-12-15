@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recurrentes y fijos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila .fa-tag{min-width:52px;justify-content:center}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+/* Vivir solo: el contrato del alquiler, lo que lo separa de un recurrente común */
+.contrato{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:40px;padding-bottom:8px}
+.dato{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dato__v{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01em}
+.tramos{display:grid;grid-template-columns:repeat(24, minmax(0, 1fr));gap:3px;height:6px;margin:2px 0}
+.tramos > span{border-radius:2px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="fijos" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Recurrentes y fijos</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar fijo</x-import>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Lo que se va todos los meses: un solo número grande, y lo que falta pagar -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Fijos de diciembre, tu parte</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ totalGrande }}" size="xl"></x-import>
+<span class="k">{{ cuantos }} conceptos, el {{ pctSueldo }} % del sueldo</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Falta pagar en diciembre, {{ cuantosFaltan }} de {{ cuantos }}</span>
+<a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
+</div>
+<sc-for list="{{ faltan }}" as="p" hint-placeholder-count="5">
+<div class="fila"><span class="fa-tag">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.medio }}</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. Vivir solo: es un fijo más, pero con el contrato del alquiler a la vista -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Vivir solo</h2>
+<a class="lnk" href="GastoDelMes5.dc.html">Ver los próximos meses</a>
+</div>
+<div class="contrato">
+<div class="dato">
+<span class="k">Alquiler</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ alquiler }}" size="md"></x-import>
+<span class="k">Ajusta por IPC cada 6 meses</span>
+</div>
+<div class="dato">
+<span class="k">Próximo ajuste, en marzo</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ alquilerMarzo }}" size="md"></x-import>
+<span class="k">Estimado, un {{ ajuste }} % más</span>
+</div>
+<div class="dato">
+<span class="k">Contrato</span>
+<span class="dato__v">Mes {{ mesContrato }} de {{ mesesContrato }}</span>
+<div class="tramos" role="img" aria-label="{{ tramosLabel }}">
+<sc-for list="{{ tramos }}" as="t" hint-placeholder-count="24"><span style="background: {{ t.color }};"></span></sc-for>
+</div>
+<span class="k">Vence en agosto 2027</span>
+</div>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de vivir solo en diciembre, con cuándo se pagan y su último aumento" columns="{{ cols }}" rows="{{ vivir }}" group-by="{{ porGrupo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
+</section>
+
+<!-- 3. Recurrentes: servicios, clubes y suscripciones -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Recurrentes</h2>
+<span class="k">De lo compartido, solo tu parte</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos recurrentes de diciembre, con cuándo se pagan y su último aumento" columns="{{ cols }}" rows="{{ recurrentes }}" group-by="{{ porGrupo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
+</section>
+
+<!-- 4. Cómo vienen en el año, abajo -->
+<section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<h2 class="h2">Cómo vienen los fijos</h2>
+<p class="prosa">En el año subieron un {{ subaAnio }} %. Los saltos son los ajustes del alquiler, en marzo y en septiembre.</p>
+<div style="display: flex; flex-direction: column; margin-top: 4px;">
+<div class="fila"><span style="flex: 1;">Promedio por mes en 2026</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ promedio }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Enero arrancó en</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ enero }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Desde marzo, con el ajuste</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ desdeMarzo }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<div class="sec__head" style="padding-top: 4px;">
+<span class="k">Fijos por mes, tu parte</span>
+<span class="k">2026</span>
+</div>
+<x-import component-from-global-scope="Financitapp.BarChart" data="{{ meses }}" height="{{ 220 }}" label="Fijos por mes en 2026"></x-import>
+</div>
+</section>
+
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  renderVals() {
+    // hoy es el lunes 14: lo que vence después todavía no se pagó
+    const HOY = 14;
+    const casa = 'home-smile', sus = 'refresh';
+    let n = 0;
+    const f = (grupo, desc, icon, medio, dia, aumento, parte) => ({
+      id: 'f' + (n++), grupo, desc, icon, medio, dia, aumento,
+      estado: (dia <= HOY ? 'Pagado el ' : 'Vence el ') + dia,
+      parte: -parte
+    });
+    // mismos montos que la fila Fijos de Gasto del mes: vivir solo 980.000 y recurrentes 148.900
+    const vivir = [
+      f('Alquiler y expensas', 'Alquiler', casa, 'Transferencia', 1, 'Subió 14 % en septiembre', 720000),
+      f('Alquiler y expensas', 'Expensas', casa, 'Transferencia', 10, 'Subió 4 % en noviembre', 148000),
+      f('Servicios de la casa', 'Edenor', casa, 'Débito automático', 18, 'Subió 6 % en octubre', 38400),
+      f('Servicios de la casa', 'Telecentro', casa, 'Débito automático', 5, 'Subió 5 % en diciembre', 32600),
+      f('Servicios de la casa', 'Metrogas', casa, 'Mercado Pago', 21, 'Subió 9 % en agosto', 21900),
+      f('Servicios de la casa', 'AySA', casa, 'Mercado Pago', 23, 'Subió 3 % en octubre', 19100)
+    ];
+    const recurrentes = [
+      f('Clubes y servicios', 'SportClub', sus, 'Débito automático', 1, 'Subió 8 % en noviembre', 42000),
+      f('Clubes y servicios', 'Socio de Boca', sus, 'Visa Galicia', 5, 'Subió 20 % en julio', 32000),
+      f('Clubes y servicios', 'Personal', sus, 'Débito automático', 20, 'Subió 4 % en diciembre', 24500),
+      f('Clubes y servicios', 'Seguro del celular', sus, 'Visa Galicia', 26, 'Subió 6 % en junio', 11900),
+      f('Suscripciones', 'Figma', sus, 'Visa Galicia', 3, 'Se cobra en dólares', 16510),
+      f('Suscripciones', 'Netflix', sus, 'Paga Agustina', 7, 'Subió 10 % en octubre', 7800),
+      f('Suscripciones', 'Spotify', sus, 'Visa Galicia', 9, 'Subió 15 % en septiembre', 6900),
+      f('Suscripciones', 'YouTube Premium', sus, 'Visa Galicia', 12, 'Subió 12 % en agosto', 4300),
+      f('Suscripciones', 'iCloud', sus, 'Visa Galicia', 2, 'Se cobra en dólares', 2990)
+    ];
+    const todos = [...vivir, ...recurrentes];
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const total = r2(todos.reduce((s, r) => s + r.parte, 0)); // − 1.128.900
+    const sueldo = 4850000;
+    // alquiler: 560.000 hasta febrero, 632.000 desde marzo, 720.000 desde septiembre; el resto sube de a poco
+    const alq = [560000, 560000, 632000, 632000, 632000, 632000, 632000, 632000, 720000, 720000, 720000, 720000];
+    const resto = [318400, 324900, 331200, 338700, 345100, 352800, 361500, 369900, 378200, 389600, 398300, 408900];
+    const anio = alq.map((a, i) => a + resto[i]);
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    // contrato de septiembre 2025 a agosto 2027: diciembre 2026 es el mes 16 de 24
+    const MESES_CONTRATO = 24, MES_CONTRATO = 16;
+    const alquilerMarzo = Math.round(720000 * 1.12);
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      // el número grande va sin − y en tinta: se entiende solo que es gasto
+      totalGrande: Math.abs(total),
+      cuantos: todos.length,
+      cuantosFaltan: todos.filter((r) => r.dia > HOY).length,
+      pctSueldo: Math.round(Math.abs(total) / sueldo * 100),
+      faltan: todos.filter((r) => r.dia > HOY).sort((a, b) => a.dia - b.dia)
+        .map((r) => ({ desc: r.desc, medio: r.medio, fecha: r.dia + ' dic', parte: r.parte })),
+      alquiler: -720000,
+      alquilerMarzo: -alquilerMarzo,
+      ajuste: 12,
+      mesContrato: MES_CONTRATO,
+      tramosLabel: 'Contrato de alquiler: mes ' + MES_CONTRATO + ' de ' + MESES_CONTRATO,
+      mesesContrato: MESES_CONTRATO,
+      tramos: Array.from({ length: MESES_CONTRATO }, (_, i) => ({
+        color: i < MES_CONTRATO - 1 ? 'var(--gray-700)' : i === MES_CONTRATO - 1 ? 'var(--data-highlight)' : 'var(--line)'
+      })),
+      cols: [
+        { key: 'desc', label: 'Concepto', lead: { icon: (r) => r.icon } },
+        { key: 'estado', label: 'Este mes', muted: true, width: 160 },
+        { key: 'medio', label: 'Medio', muted: true, width: 200 },
+        { key: 'aumento', label: 'Último aumento', muted: true, width: 220 },
+        { key: 'parte', label: 'Tu parte', amount: true, width: 180 }
+      ],
+      porGrupo: (r) => r.grupo,
+      tonoGrupo: () => 'down',
+      vivir,
+      recurrentes,
+      subaAnio: Math.round((anio[11] / anio[0] - 1) * 100),
+      promedio: -Math.round(anio.reduce((s, v) => s + v, 0) / 12),
+      enero: -anio[0],
+      desdeMarzo: total - (alquilerMarzo - 720000),
+      meses: anio.map((v, i) => ({ label: M[i], value: v, title: MES[i] + ' 2026' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
