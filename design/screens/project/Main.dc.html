@@ -95,22 +95,22 @@ body{margin:0;background:var(--bg)}
 </div>
 </section>
 
-<!-- 3. Lo que se viene y lo último que pasó -->
-<section class="sec" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px;">
-<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<!-- 3. Lo que se viene, a todo el ancho -->
+<section class="sec">
 <div class="sec__head">
 <h2 class="h2">Lo que se viene</h2>
 <span class="k">Próximos 30 días</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Pagos y cobros de los próximos 30 días" columns="{{ colsProx }}" rows="{{ proximos }}"></x-import>
-</div>
-<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+</section>
+
+<!-- 4. Últimos movimientos, a todo el ancho -->
+<section class="sec">
 <div class="sec__head">
 <h2 class="h2">Últimos movimientos</h2>
 <a class="lnk" href="#">Ver todos</a>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos, con tu parte de cada gasto" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe"></x-import>
-</div>
 </section>
 
 </div>
@@ -155,28 +155,30 @@ class Component extends DCLogic {
       evolucion2025: v25.map((x) => Math.round(x * 1e6)),
       colsProx: [
         { key: 'que', label: 'Qué', lead: { sub: (r) => r.sub, pre: (r) => r.fecha } },
-        { key: 'monto', label: 'Monto', amount: true, tone: 'gain', sign: 'always', width: 140 }
+        { key: 'medio', label: 'Medio', muted: true, width: 240 },
+        { key: 'monto', label: 'Monto', amount: true, tone: 'gain', sign: 'always', width: 180 }
       ],
       proximos: [
-        { id: 'p1', fecha: '1 ene', que: 'Netflix de Agustina', sub: 'Tu parte, falta confirmar el monto', monto: -3900 },
-        { id: 'p2', fecha: '8 ene', que: 'Vence la Visa Galicia', sub: 'Cierra el 26/12, con 4 cuotas y 9 consumos', monto: -1284300 },
-        { id: 'p3', fecha: '10 ene', que: 'Alquiler de enero', sub: 'Transferencia a la inmobiliaria', monto: -720000 },
-        { id: 'p4', fecha: '10 ene', que: 'Expensas de enero', sub: 'Transferencia', monto: -148000 },
-        { id: 'p5', fecha: '12 ene', que: 'Agos te pasa su parte', sub: 'Cuota 3 de 6 del vuelo a Bariloche', monto: 59200 }
+        { id: 'p1', fecha: '1 ene', que: 'Netflix de Agustina', sub: 'Tu parte, falta confirmar el monto', medio: 'Transferencia', monto: -3900 },
+        { id: 'p2', fecha: '8 ene', que: 'Vence la Visa Galicia', sub: 'Cierra el 26 de diciembre, con 4 cuotas y 9 consumos', medio: 'Débito automático', monto: -1284300 },
+        { id: 'p3', fecha: '10 ene', que: 'Alquiler de enero', sub: 'A la inmobiliaria', medio: 'Transferencia', monto: -720000 },
+        { id: 'p4', fecha: '10 ene', que: 'Expensas de enero', sub: 'Vencen el 10 de cada mes', medio: 'Transferencia', monto: -148000 },
+        { id: 'p5', fecha: '12 ene', que: 'Agos te pasa su parte', sub: 'Cuota 3 de 6 del vuelo a Bariloche', medio: 'Transferencia', monto: 59200 }
       ],
       cols: [
         { key: 'desc', label: 'Movimiento', lead: { sub: (r) => r.sub } },
-        { key: 'tipo', label: 'Tipo', tag: true, width: 120 },
-        { key: 'importe', label: 'Tu parte', amount: true, tone: 'gain', sign: 'always', width: 140 }
+        { key: 'tipo', label: 'Tipo', tag: true, width: 160 },
+        { key: 'medio', label: 'Medio', muted: true, width: 240 },
+        { key: 'importe', label: 'Tu parte', amount: true, tone: 'gain', sign: 'always', width: 180 }
       ],
       porDia: (r) => r.dia,
       movs: [
-        { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', sub: '10:12 en MP, mitad con Agos', tipo: 'Daily', importe: -9800 },
-        { id: 2, dia: 'Hoy', desc: 'Café Tostado', sub: '08:40 con MODO', tipo: 'Daily', importe: -4600 },
-        { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', sub: '21:15 en MP, mitad con Agos', tipo: 'Daily', importe: -6250 },
-        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', sub: 'Visa Galicia, entra en enero', tipo: 'Único', importe: -86400 },
-        { id: 5, dia: 'Sábado 12', desc: 'Coto', sub: '18:42 con débito Santander', tipo: 'Daily', importe: -48210 },
-        { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', sub: 'Cuota 2 del vuelo, por transferencia', tipo: 'Compartido', importe: 59200 }
+        { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', sub: '10:12, mitad con Agos', tipo: 'Daily', medio: 'Mercado Pago', importe: -9800 },
+        { id: 2, dia: 'Hoy', desc: 'Café Tostado', sub: '08:40', tipo: 'Daily', medio: 'MODO', importe: -4600 },
+        { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', sub: '21:15, mitad con Agos', tipo: 'Daily', medio: 'Mercado Pago', importe: -6250 },
+        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', sub: '22:30, entra en el resumen de enero', tipo: 'Único', medio: 'Visa Galicia', importe: -86400 },
+        { id: 5, dia: 'Sábado 12', desc: 'Coto', sub: '18:42', tipo: 'Daily', medio: 'Santander', importe: -48210 },
+        { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', sub: 'Cuota 2 del vuelo', tipo: 'Compartido', medio: 'Transferencia', importe: 59200 }
       ]
     };
   }
