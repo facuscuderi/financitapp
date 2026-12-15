@@ -13,11 +13,17 @@
 <helmet>
 <style>
 body{margin:0;background:var(--bg)}
-a{color:var(--ink-2)}a:hover{color:var(--ink)}
 .k{font-size:13px;line-height:18px;color:var(--ink-3)}
-.row{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
 .tnum{font-feature-settings:"tnum" 1}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila--total{min-height:48px;font-weight:600;border-top:1px solid var(--line-strong) !important}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -44,163 +50,68 @@ a{color:var(--ink-2)}a:hover{color:var(--ink)}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="check-circle">A confirmar · 3</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="check-circle">A confirmar <span class="fa-tag" style="margin-left: 4px;">3</span></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
 </div>
 </header>
 
-<div style="display: flex; flex-direction: column; gap: 24px; padding: 0 40px 40px;">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
-<!-- Patrimonio y el mes -->
-<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 40px; padding-bottom: 32px; border-bottom: 1px solid var(--line);">
-<div style="display: flex; flex-direction: column; gap: 10px;">
-<div class="k">Patrimonio total</div>
+<!-- 1. Patrimonio y el mes: un solo número grande -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Patrimonio total</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
 <div style="display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 18px;">
-<span style="color: var(--up); font-weight: 500;">+ 3,9 %</span>
-<span style="color: var(--ink-3);">en diciembre, + $ 1.718.420</span>
+<span class="tnum" style="color: var(--up); font-weight: 500;">+ 3,9 %</span>
+<span class="tnum" style="color: var(--ink-3);">en diciembre, + $ 1.718.420</span>
 </div>
-<div style="display: flex; gap: 2px; height: 8px; margin-top: 14px;">
-<sc-for list="{{ partes }}" as="p" hint-placeholder-count="4">
-<span style="flex: {{ p.flex }}; background: {{ p.color }}; border-radius: 2px;"></span>
-</sc-for>
 </div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 4px;">
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Diciembre, al día 14 de 31</span>
+<a class="lnk" href="#">Ver gasto del mes</a>
+</div>
+<div class="fila"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="sm" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila fila--total"><span style="flex: 1;">Resto</span><span class="k" style="font-weight: 400;">ahorrás el 51 %</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="sm" tone="up" tabular="{{ true }}"></x-import></div>
+</div>
+</section>
+
+<!-- 2. Evolución, con dónde está la plata como leyenda -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Evolución del patrimonio</h2>
+<span class="k">Cierre de cada mes, contra 2025</span>
+</div>
+<x-import component-from-global-scope="Financitapp.LineChart" data="{{ evolucion }}" compare="{{ evolucion2025 }}" series-label="2026" compare-label="2025" height="{{ 240 }}" label="Patrimonio por mes"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);">
 <sc-for list="{{ partes }}" as="p" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ink-3);"><span style="width: 8px; height: 8px; border-radius: 2px; background: {{ p.color }};"></span>{{ p.nombre }}</span>
-<span class="tnum" style="font-size: 14px; line-height: 20px; font-weight: 500;">{{ p.monto }}</span>
-<span style="font-size: 12px; line-height: 16px; color: var(--ink-3);">{{ p.pct }}</span>
+<span style="display: flex; justify-content: space-between; gap: 8px;"><span class="k">{{ p.nombre }}</span><span class="k tnum">{{ p.pct }}</span></span>
+<span class="tnum" style="font-size: 15px; line-height: 22px; font-weight: 500;">{{ p.monto }}</span>
 </div>
 </sc-for>
-</div>
-</div>
-
-<div style="display: flex; flex-direction: column; gap: 10px;">
-<div style="display: flex; justify-content: space-between; align-items: baseline;">
-<span class="k">Diciembre hasta hoy</span>
-<span class="k">día 14 de 31</span>
-</div>
-<div style="display: flex; flex-direction: column;">
-<div class="row" style="min-height: 44px;">
-<span style="flex: 1; font-size: 15px;">Entró</span>
-<span class="k">Sueldo</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="md" tabular="{{ true }}"></x-import>
-</div>
-<div class="row" style="min-height: 44px;">
-<span style="flex: 1; font-size: 15px;">Salió</span>
-<span class="k">gasto del mes</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="md" tabular="{{ true }}"></x-import>
-</div>
-<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line-strong);">
-<div style="display: flex; flex-direction: column; gap: 2px;">
-<span style="font-size: 15px; font-weight: 600;">Te queda</span>
-<span class="k">ahorrás el 51 % de lo que entró</span>
-</div>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="lg"></x-import>
-</div>
-</div>
 </div>
 </section>
 
-<!-- Evolución y gasto por tipo -->
-<section style="display: flex; flex-wrap: wrap; gap: 24px;">
-<div style="flex: 3 1 480px; min-width: 0;">
-<x-import component-from-global-scope="Financitapp.Panel" title="Evolución del patrimonio" subtitle="Cierre de cada mes, en pesos">
-<x-import component-from-global-scope="Financitapp.LineChart" data="{{ evolucion }}" compare="{{ evolucion2025 }}" series-label="2026" compare-label="2025" height="{{ 220 }}" label="Patrimonio por mes"></x-import>
-</x-import>
+<!-- 3. Lo que se viene y lo último que pasó -->
+<section class="sec" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px;">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<div class="sec__head">
+<h2 class="h2">Lo que se viene</h2>
+<span class="k">Próximos 30 días</span>
 </div>
-<div style="flex: 2 1 340px; min-width: 0;">
-<x-import component-from-global-scope="Financitapp.Panel" title="En qué se fue diciembre" subtitle="Por tipo de gasto">
-<div style="display: flex; gap: 2px; height: 10px; margin-bottom: 8px;">
-<sc-for list="{{ tipos }}" as="t" hint-placeholder-count="5">
-<span style="flex: {{ t.flex }}; background: {{ t.color }}; border-radius: 2px;"></span>
-</sc-for>
+<x-import component-from-global-scope="Financitapp.Table" caption="Pagos y cobros de los próximos 30 días" columns="{{ colsProx }}" rows="{{ proximos }}"></x-import>
 </div>
-<div style="display: flex; flex-direction: column;">
-<sc-for list="{{ tipos }}" as="t" hint-placeholder-count="5">
-<div class="row" style="min-height: 46px;">
-<span style="width: 8px; height: 8px; border-radius: 2px; background: {{ t.color }}; flex-shrink: 0;"></span>
-<span style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-<span style="font-size: 14px; line-height: 20px;">{{ t.nombre }}</span>
-<span style="font-size: 12px; line-height: 16px; color: var(--ink-3);">{{ t.detalle }}</span>
-</span>
-<span class="tnum" style="font-size: 14px; font-weight: 500;">{{ t.monto }}</span>
-<span class="tnum" style="width: 40px; text-align: right; font-size: 12px; color: var(--ink-3);">{{ t.pct }}</span>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<div class="sec__head">
+<h2 class="h2">Últimos movimientos</h2>
+<a class="lnk" href="#">Ver todos</a>
 </div>
-</sc-for>
-</div>
-</x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos, con tu parte de cada gasto" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe"></x-import>
 </div>
 </section>
-
-<!-- Compartidos, inversiones, lo que se viene -->
-<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
-<x-import component-from-global-scope="Financitapp.Panel" title="Cuentas compartidas" subtitle="Cómo quedan hoy">
-<div style="display: flex; flex-direction: column;">
-<sc-for list="{{ cuentas }}" as="c" hint-placeholder-count="3">
-<div class="row">
-<span style="width: 32px; height: 32px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--ink-2); flex-shrink: 0;">{{ c.ini }}</span>
-<span style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-<span style="font-size: 14px; line-height: 20px; font-weight: 500;">{{ c.nombre }}</span>
-<span style="font-size: 12px; line-height: 16px; color: var(--ink-3);">{{ c.detalle }}</span>
-</span>
-<span style="display: flex; flex-direction: column; align-items: flex-end;">
-<span style="font-size: 12px; line-height: 16px; color: {{ c.color }};">{{ c.estado }}</span>
-<span class="tnum" style="font-size: 14px; line-height: 20px; font-weight: 500;">{{ c.monto }}</span>
-</span>
-</div>
-</sc-for>
-</div>
-<div style="margin-top: 12px;"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="share">Compartir el mes con Agos</x-import></div>
-</x-import>
-
-<x-import component-from-global-scope="Financitapp.Panel" title="Inversiones" subtitle="Contra el cierre de ayer">
-<div style="margin-bottom: 14px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ invTabs }}" default-value="total" variant="segmented" aria-label="Tipo de inversión"></x-import></div>
-<div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px;">
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 42703028 }}" size="md"></x-import>
-<span style="font-size: 13px; color: var(--up); font-weight: 500;">+ 0,8 %</span>
-</div>
-<div style="display: flex; flex-direction: column;">
-<sc-for list="{{ activos }}" as="a" hint-placeholder-count="4">
-<div class="row" style="min-height: 48px;">
-<span style="width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; color: var(--ink-2); flex-shrink: 0;">{{ a.tk }}</span>
-<span style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-<span style="font-size: 14px; line-height: 20px;">{{ a.nombre }}</span>
-<span style="font-size: 12px; line-height: 16px; color: var(--ink-3);">{{ a.donde }}</span>
-</span>
-<span style="display: flex; flex-direction: column; align-items: flex-end;">
-<span class="tnum" style="font-size: 14px; line-height: 20px; font-weight: 500;">{{ a.monto }}</span>
-<span class="tnum" style="font-size: 12px; line-height: 16px; color: {{ a.color }};">{{ a.var }}</span>
-</span>
-</div>
-</sc-for>
-</div>
-</x-import>
-
-<x-import component-from-global-scope="Financitapp.Panel" title="Lo que se viene" subtitle="Tarjetas, cuotas y cuentas">
-<div style="display: flex; flex-direction: column;">
-<sc-for list="{{ proximos }}" as="x" hint-placeholder-count="4">
-<div class="row" style="min-height: 56px;">
-<span style="width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; line-height: 1;">
-<span class="tnum" style="font-size: 17px; font-weight: 600;">{{ x.dia }}</span>
-<span style="font-size: 11px; color: var(--ink-3); margin-top: 3px;">{{ x.mes }}</span>
-</span>
-<span style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-<span style="font-size: 14px; line-height: 20px;">{{ x.que }}</span>
-<span style="font-size: 12px; line-height: 16px; color: var(--ink-3);">{{ x.detalle }}</span>
-</span>
-<span class="tnum" style="font-size: 14px; font-weight: 500;">{{ x.monto }}</span>
-</div>
-</sc-for>
-</div>
-</x-import>
-</section>
-
-<!-- Últimos movimientos -->
-<x-import component-from-global-scope="Financitapp.Panel" title="Últimos movimientos" subtitle="Con tu parte de cada gasto">
-<x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe"></x-import>
-</x-import>
 
 </div>
 </main>
@@ -212,7 +123,6 @@ class Component extends DCLogic {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const v26 = [31.2, 32.0, 33.4, 34.1, 35.9, 36.4, 38.0, 39.6, 41.2, 42.0, 44.2, 45.9];
     const v25 = [18.4, 19.1, 20.6, 21.0, 22.3, 23.9, 24.2, 25.8, 26.4, 27.9, 29.0, 30.1];
-    const tipoColor = ['var(--gray-800)', 'var(--gray-600)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
     return {
       theme: this.props.theme ?? 'light',
       sections: [
@@ -236,52 +146,37 @@ class Component extends DCLogic {
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
       total: 45917908.32,
       partes: [
-        { nombre: 'Nexo', monto: '$ 21.480.000', pct: '47 %', flex: 47, color: 'var(--gray-800)' },
-        { nombre: 'Balanz', monto: '$ 11.353.028', pct: '25 %', flex: 25, color: 'var(--gray-600)' },
-        { nombre: 'Binance', monto: '$ 9.870.000', pct: '21 %', flex: 21, color: 'var(--gray-400)' },
-        { nombre: 'Cuentas', monto: '$ 3.214.880', pct: '7 %', flex: 7, color: 'var(--gray-300)' }
+        { nombre: 'Nexo', monto: '$ 21.480.000', pct: '47 %' },
+        { nombre: 'Balanz', monto: '$ 11.353.028', pct: '25 %' },
+        { nombre: 'Binance', monto: '$ 9.870.000', pct: '21 %' },
+        { nombre: 'Cuentas', monto: '$ 3.214.880', pct: '7 %' }
       ],
       evolucion: v26.map((x, i) => ({ label: M[i], value: Math.round(x * 1e6), title: M[i] + ' 2026' })),
       evolucion2025: v25.map((x) => Math.round(x * 1e6)),
-      tipos: [
-        { nombre: 'Vivir solo', detalle: 'Alquiler, expensas y servicios', monto: '$ 980.000', pct: '41 %', flex: 41 },
-        { nombre: 'Daily', detalle: '38 compras con débito', monto: '$ 612.340', pct: '26 %', flex: 26 },
-        { nombre: 'Cuotas', detalle: '6 planes activos', monto: '$ 412.780', pct: '17 %', flex: 17 },
-        { nombre: 'Únicos del mes', detalle: 'Crédito de noviembre, en un pago', monto: '$ 230.500', pct: '10 %', flex: 10 },
-        { nombre: 'Recurrentes', detalle: 'Spotify, socio de Boca y 7 más', monto: '$ 148.900', pct: '6 %', flex: 6 }
-      ].map((t, i) => ({ ...t, color: tipoColor[i] })),
-      cuentas: [
-        { ini: 'A', nombre: 'Agos', detalle: 'Vuelo en 6 cuotas, vas 2', estado: 'te debe', monto: '$ 118.400', color: 'var(--up)' },
-        { ini: 'A', nombre: 'Agustina', detalle: 'Netflix y regalo de mamá', estado: 'le debés', monto: '$ 46.380', color: 'var(--ink-3)' },
-        { ini: 'Y', nombre: 'Yami', detalle: 'Regalo de mamá, cuota 2 de 3', estado: 'te debe', monto: '$ 12.500', color: 'var(--up)' }
-      ],
-      invTabs: [{ value: 'total', label: 'Total' }, { value: 'trad', label: 'Tradicional' }, { value: 'cripto', label: 'Cripto' }],
-      activos: [
-        { tk: 'USDT', nombre: 'Tether', donde: 'Nexo · rinde 11 % anual', monto: '$ 18.950.400', var: '+ 0,03 %', color: 'var(--up)' },
-        { tk: 'BTC', nombre: 'Bitcoin', donde: 'Binance · 0,0712 BTC', monto: '$ 9.870.000', var: '+ 1,8 %', color: 'var(--up)' },
-        { tk: 'META', nombre: 'Meta', donde: 'Balanz · CEDEAR', monto: '$ 2.104.300', var: '− 0,6 %', color: 'var(--down)' },
-        { tk: 'PER3', nombre: 'Balanz Performance III', donde: 'Balanz · FCI', monto: '$ 1.980.560', var: '+ 0,1 %', color: 'var(--up)' }
+      colsProx: [
+        { key: 'que', label: 'Qué', lead: { sub: (r) => r.sub, pre: (r) => r.fecha } },
+        { key: 'monto', label: 'Monto', amount: true, tone: 'gain', sign: 'always', width: 140 }
       ],
       proximos: [
-        { dia: '26', mes: 'dic', que: 'Cierra la Visa Galicia', detalle: 'Lo que compres después entra en febrero', monto: '' },
-        { dia: '1', mes: 'ene', que: 'Netflix de Agustina', detalle: 'Falta cargar el monto de enero', monto: '' },
-        { dia: '8', mes: 'ene', que: 'Vence el resumen de la Visa', detalle: '4 cuotas y 9 consumos', monto: '$ 1.284.300' },
-        { dia: '8', mes: 'ene', que: 'Última cuota de la notebook', detalle: 'Cuota 12 de 12', monto: '$ 94.100' }
+        { id: 'p1', fecha: '1 ene', que: 'Netflix de Agustina', sub: 'Tu parte, falta confirmar el monto', monto: -3900 },
+        { id: 'p2', fecha: '8 ene', que: 'Vence la Visa Galicia', sub: 'Cierra el 26/12, con 4 cuotas y 9 consumos', monto: -1284300 },
+        { id: 'p3', fecha: '10 ene', que: 'Alquiler de enero', sub: 'Transferencia a la inmobiliaria', monto: -720000 },
+        { id: 'p4', fecha: '10 ene', que: 'Expensas de enero', sub: 'Transferencia', monto: -148000 },
+        { id: 'p5', fecha: '12 ene', que: 'Agos te pasa su parte', sub: 'Cuota 3 de 6 del vuelo a Bariloche', monto: 59200 }
       ],
       cols: [
         { key: 'desc', label: 'Movimiento', lead: { sub: (r) => r.sub } },
-        { key: 'tipo', label: 'Tipo', tag: true },
-        { key: 'medio', label: 'Medio', muted: true },
-        { key: 'importe', label: 'Tu parte', amount: true, tone: 'gain', sign: 'always' }
+        { key: 'tipo', label: 'Tipo', tag: true, width: 120 },
+        { key: 'importe', label: 'Tu parte', amount: true, tone: 'gain', sign: 'always', width: 140 }
       ],
       porDia: (r) => r.dia,
       movs: [
-        { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', sub: '10:12 · mitad con Agos', tipo: 'Daily', medio: 'Mercado Pago', importe: -9800 },
-        { id: 2, dia: 'Hoy', desc: 'Café Tostado', sub: '08:40', tipo: 'Daily', medio: 'MODO', importe: -4600 },
-        { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', sub: '21:15 · mitad con Agos', tipo: 'Daily', medio: 'Mercado Pago', importe: -6250 },
-        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', sub: '22:30 · crédito, entra en enero', tipo: 'Único', medio: 'Visa Galicia', importe: -86400 },
-        { id: 5, dia: 'Sábado 12', desc: 'Coto', sub: '18:42', tipo: 'Daily', medio: 'Santander', importe: -48210 },
-        { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', sub: 'Cuota 2 del vuelo', tipo: 'Compartido', medio: 'Transferencia', importe: 59200 }
+        { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', sub: '10:12 en MP, mitad con Agos', tipo: 'Daily', importe: -9800 },
+        { id: 2, dia: 'Hoy', desc: 'Café Tostado', sub: '08:40 con MODO', tipo: 'Daily', importe: -4600 },
+        { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', sub: '21:15 en MP, mitad con Agos', tipo: 'Daily', importe: -6250 },
+        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', sub: 'Visa Galicia, entra en enero', tipo: 'Único', importe: -86400 },
+        { id: 5, dia: 'Sábado 12', desc: 'Coto', sub: '18:42 con débito Santander', tipo: 'Daily', importe: -48210 },
+        { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', sub: 'Cuota 2 del vuelo, por transferencia', tipo: 'Compartido', importe: 59200 }
       ]
     };
   }
