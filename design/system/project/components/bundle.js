@@ -1022,9 +1022,10 @@
                 tot ? h(Amount, { value: sum, currency: c.currency, sign: c.sign, tone: p.groupTone ? p.groupTone(g.key) : (c.tone === 'gain' || c.tone === 'auto' ? c.tone : 'neutral'), size: 'sm', tabular: true }) : null);
             })),
             g.rows.map(function (r, i) {
+              var clic = p.onRowClick && (!p.rowClickable || p.rowClickable(r));
               return h('tr', {
-                key: r.id != null ? r.id : i, 'data-key': p.animateRows && r.id != null ? String(r.id) : undefined, className: cx('fa-table__row', r.strong && 'is-strong', p.onRowClick && 'is-click'),
-                onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
+                key: r.id != null ? r.id : i, 'data-key': p.animateRows && r.id != null ? String(r.id) : undefined, className: cx('fa-table__row', r.strong && 'is-strong', clic && 'is-click'),
+                onClick: clic ? function () { p.onRowClick(r); } : undefined
               }, cols.map(function (c) {
                 return h('td', { key: c.key, 'data-tag': c.tag ? c.key : undefined, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead', colCls(c)) }, cell(c, r));
               }));

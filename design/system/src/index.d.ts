@@ -125,6 +125,8 @@ export interface TableColumn<R = Record<string, unknown>> {
 export interface TableProps<R = Record<string, unknown>> {
   columns: TableColumn<R>[]; rows: (R & { strong?: boolean; tone?: Tone })[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
+  /** Con `onRowClick`, qué filas se pueden tocar (las demás no cambian el cursor ni responden). Sin esto, todas. */
+  rowClickable?: (row: R) => boolean;
   /** Filas que entran sin salto: las demás se corren con suavidad y la nueva aparece. Las filas necesitan `id`. */
   animateRows?: boolean;
   /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
