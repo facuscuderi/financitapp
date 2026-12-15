@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Daily</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="daily" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 20px 20px; border-top: 1px solid var(--line); margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; font-size: 14px; font-weight: 500;">Facu</span>
+<x-import component-from-global-scope="Financitapp.ThemeToggle"></x-import>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; margin: 8px 8px 8px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Daily</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="check-circle">A confirmar <span class="fa-tag" style="margin-left: 4px;">3</span></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. El daily del mes: un solo número grande, y cómo se reparte entre medios -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Daily de diciembre, tu parte</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="down"></x-import>
+<span class="k">{{ cuantas }} compras al día 14 de 31</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Por medio de pago</span>
+<a class="lnk" href="#">Ver gasto del mes</a>
+</div>
+<sc-for list="{{ medios }}" as="m" hint-placeholder-count="3">
+<div class="fila"><span style="flex: 1;">{{ m.nombre }}</span><span class="k">{{ m.cuantas }} compras</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ m.valor }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. La lista de compras que suma el total, por día -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Compras de diciembre</h2>
+<span class="k">Débito, saldo y transferencias. Lo de crédito entra el mes que viene.</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Con quién"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Compras del daily de diciembre por día, con tu parte de cada una" columns="{{ cols }}" rows="{{ compras }}" group-by="{{ porDia }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
+</section>
+
+<!-- 3. Proyección y ritmo, abajo -->
+<section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<h2 class="h2">Cómo viene el mes</h2>
+<p class="prosa">A este ritmo, el daily cierra diciembre cerca de <x-import component-from-global-scope="Financitapp.Amount" value="{{ proyeccion }}" size="sm" tone="down"></x-import>, un {{ vsNov }} % más que noviembre.</p>
+<div style="display: flex; flex-direction: column; margin-top: 4px;">
+<div class="fila"><span style="flex: 1;">Promedio por día</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ promedio }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Día más alto</span><span class="k">{{ pico.dia }}</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ pico.valor }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">Noviembre cerró en</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ noviembre }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<div class="sec__head" style="padding-top: 4px;">
+<span class="k">Gasto por día, tu parte</span>
+<span class="k">Del 1 al 14</span>
+</div>
+<x-import component-from-global-scope="Financitapp.BarChart" data="{{ porDiaChart }}" height="{{ 220 }}" label="Daily de diciembre por día, del 1 al 14"></x-import>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // 1/12/2026 es martes; hoy es el lunes 14
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const HOY = 14;
+    const nombreDia = (d) => (d === HOY ? 'Hoy' : DIAS[(d + 1) % 7] + ' ' + d);
+    const A = 'Mitad con Agos', MP = 'Mercado Pago', MO = 'MODO', SA = 'Santander';
+    let n = 0;
+    const c = (d, hora, desc, medio, parte, reparto) => ({ id: 'c' + (n++), d, dia: nombreDia(d), hora, desc, medio, reparto: reparto || null, parte: -parte });
+    const base = [
+      c(14, '13:10', 'Fiambrería La Nonna', MP, 9800, A),
+      c(14, '9:05', 'Café Tostado', MO, 4600),
+      c(13, '21:40', 'Helado Cadore', MP, 6250, A),
+      c(13, '10:30', 'Panadería La Espiga', MP, 7400),
+      c(12, '21:15', 'Pizzería Güerrín', MO, 18900, A),
+      c(12, '12:05', 'Verdulería Don Tito', MP, 9300),
+      c(12, '11:20', 'Coto', SA, 48210),
+      c(11, '23:10', 'Kiosco 24', MP, 3200),
+      c(11, '20:40', 'Bar Los Galgos', MO, 17300, A),
+      c(11, '19:20', 'Carnicería Los Hermanos', MP, 21450),
+      c(11, '9:02', 'Café Tostado', MO, 4600),
+      c(10, '21:30', 'PedidosYa', MP, 15800, A),
+      c(10, '19:45', 'Disco', SA, 29800),
+      c(10, '18:00', 'Lavadero Burbujas', MP, 8500),
+      c(10, '9:10', 'Café Tostado', MO, 4600),
+      c(9, '19:30', 'Carrefour Market', SA, 31240),
+      c(9, '12:40', 'Dietética Natural', MP, 12400),
+      c(9, '9:04', 'Café Tostado', MO, 4600),
+      c(8, '21:50', 'Cena en Sarkis', MO, 24600, A),
+      c(8, '17:50', 'Día', SA, 23180),
+      c(8, '11:30', 'Brunch en Ninina', MO, 16900, A),
+      c(7, '20:15', 'Fiambrería La Nonna', MP, 12650, A),
+      c(7, '9:40', 'Carga SUBE', MP, 10000),
+      c(7, '9:06', 'Café Tostado', MO, 4600),
+      c(6, '22:05', 'Helado Cadore', MP, 5900, A),
+      c(6, '12:10', 'Carnicería Los Hermanos', MP, 19450, A),
+      c(5, '22:30', 'Cine Hoyts Abasto', MO, 13800, A),
+      c(5, '18:40', 'Vinoteca Lo de Joaquín', MO, 14500),
+      c(5, '10:50', 'Jumbo', SA, 62340),
+      c(4, '16:20', 'Peluquería Corte Fino', MP, 18000),
+      c(4, '13:15', 'Kiosco 24', MP, 2800),
+      c(4, '9:01', 'Café Tostado', MO, 4600),
+      c(3, '20:10', 'Farmacia del Sol', MP, 14870),
+      c(3, '19:05', 'Verdulería Don Tito', MP, 7900),
+      c(3, '9:08', 'Café Tostado', MO, 4600),
+      c(2, '18:30', 'Ferretería El Tornillo', MO, 11200),
+      c(2, '17:45', 'Lavadero Burbujas', MP, 8500),
+      c(2, '9:03', 'Café Tostado', MO, 4600),
+      c(1, '19:40', 'Coto', SA, 54800),
+      c(1, '9:07', 'Café Tostado', MO, 4600),
+      c(1, '8:55', 'Carga SUBE', MP, 10000)
+    ];
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const suma = (rows) => r2(rows.reduce((s, r) => s + r.parte, 0));
+    const total = suma(base); // − 612.340, igual que la fila Daily de Gasto del mes
+    const porDia = [];
+    for (let d = 1; d <= HOY; d++) porDia.push({ d, valor: suma(base.filter((r) => r.d === d)) });
+    const pico = porDia.reduce((a, b) => (b.valor < a.valor ? b : a));
+    const promedio = r2(total / HOY);
+    const proyeccion = Math.round(Math.abs(total) / HOY * 31 / 1000) * 1000;
+    const noviembre = -1298400;
+    const conAgos = base.filter((r) => r.reparto).length;
+    return {
+      theme: this.props.theme ?? 'light',
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      total,
+      cuantas: base.length,
+      medios: [MP, SA, MO].map((m) => {
+        const rows = base.filter((r) => r.medio === m);
+        return { nombre: m, cuantas: rows.length, valor: suma(rows) };
+      }).sort((a, b) => a.valor - b.valor),
+      filtros: [
+        { value: 'todo', label: 'Todo', count: base.length },
+        { value: 'tuyas', label: 'Solo tuyas', count: base.length - conAgos },
+        { value: 'agos', label: 'Con Agos', count: conAgos }
+      ],
+      cols: [
+        { key: 'desc', label: 'Compra', lead: {} },
+        { key: 'hora', label: 'Hora', muted: true, width: 96 },
+        { key: 'medio', label: 'Medio', muted: true, width: 200 },
+        { key: 'reparto', label: 'Reparto', tag: true, width: 200 },
+        { key: 'parte', label: 'Tu parte', amount: true, tone: 'auto', width: 180 }
+      ],
+      porDia: (r) => r.dia,
+      tonoGrupo: () => 'down',
+      compras: base,
+      promedio: -Math.abs(promedio),
+      proyeccion: -proyeccion,
+      vsNov: Math.round((proyeccion / Math.abs(noviembre) - 1) * 100),
+      noviembre,
+      pico: { dia: nombreDia(pico.d), valor: pico.valor },
+      porDiaChart: porDia.map((x) => ({ label: String(x.d), value: Math.abs(x.valor), title: nombreDia(x.d) + ' de diciembre' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

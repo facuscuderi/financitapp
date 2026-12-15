@@ -157,7 +157,7 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 
 - [x] Inicio / resumen general. _Dashboard validado por Facu el 14/12/2026 y rehecho el 15/12/2026: patrimonio y mes arriba, evolución con dónde está la plata, lo que se viene y últimos movimientos._
 - [x] Gasto del mes (global), vista Mes y vista 5 meses. _Validado por Facu el 15/12/2026._
-- [ ] Daily (detalle y lista de compras del total) · Recurrentes y fijos (vivir solo con UI propia) · Cuotas. _Sigue Daily._
+- [ ] Daily (detalle y lista de compras del total) · Recurrentes y fijos (vivir solo con UI propia) · Cuotas. _Daily armado el 15/12/2026, a validar; después Recurrentes y fijos._
 - [ ] Cuentas compartidas (familia y novia) + **imagen para compartir por WhatsApp** (lista del mes + saldo, alta calidad, copiar/compartir con un botón).
 - [ ] Freelance.
 - [ ] Inversiones: Total / Tradicional / Cripto, filtros de período, detalle de activo, operaciones.
