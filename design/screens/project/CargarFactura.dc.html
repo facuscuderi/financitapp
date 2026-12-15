@@ -112,7 +112,7 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Facturas de 2026</h2>
-<span class="k">Factura C, cobradas por transferencia</span>
+<span class="k">Las E, en pesos al dólar del cobro</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Cliente"></x-import>
 <x-import component-from-global-scope="Financitapp.Table" caption="Facturas emitidas en 2026" columns="{{ cols }}" rows="{{ visibles }}" group-by="{{ porTrimestre }}" group-total="monto" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
@@ -145,16 +145,24 @@ body{margin:0;background:var(--bg)}
 </main>
 <!-- Panel de factura: el mismo para cargar, editar y borrar -->
 <x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Tipo de factura"></x-import></div>
 <div class="form">
-<x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" hint="{{ f.montoHint }}" error="{{ f.montoError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.TextField" label="Qué facturaste" default-value="{{ f.concepto }}" on-change="{{ f.setConcepto }}" placeholder="Ej. Diseño de la landing" error="{{ f.conceptoError }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.Select" label="Cliente" options="{{ f.clientes }}" value="{{ f.cliente }}" on-change="{{ f.setCliente }}" placeholder="Elegí un cliente" action="{{ f.agregarCliente }}" error="{{ f.clienteError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Número" value="{{ f.numero }}" on-change="{{ f.setNumero }}" hint="{{ f.numeroHint }}" error="{{ f.numeroError }}"></x-import>
 </div>
+<!-- el cobro toma la fecha de la factura hasta que lo cambiás; va a los ingresos del mes en que cobraste -->
 <div class="f2">
-<x-import component-from-global-scope="Financitapp.TextField" label="Número" default-value="{{ f.numero }}" on-change="{{ f.setNumero }}" hint="{{ f.numeroHint }}" error="{{ f.numeroError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha de factura" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha de cobro" value="{{ f.cobro }}" on-change="{{ f.setCobro }}" error="{{ f.cobroError }}"></x-import>
+</div>
+<div class="{{ f.filaCuenta }}">
 <x-import component-from-global-scope="Financitapp.Select" label="Dónde entró" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
+<sc-if value="{{ f.esE }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Dólar del cobro" size="md" currency="$" default-value="{{ f.dolar }}" on-change="{{ f.setDolar }}" placeholder="{{ f.dolarPh }}" hint="{{ f.dolarHint }}"></x-import>
+</sc-if>
 </div>
 </div>
 <x-import component-from-global-scope="Financitapp.Section" title="Así queda">
@@ -204,28 +212,36 @@ class Component extends DCLogic {
   cerrarMenu = () => this.setState({ yoMenu: false });
   MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  // hoy, en el canvas
+  // hoy, en el canvas, y el dólar MEP de hoy (lo que propone para una factura E)
   HOY = new Date(2026, 11, 14);
-  // facturas de 2026 de muestra, con lo que abre el panel al tocarlas. Factura C (monotributo), cobradas por transferencia
+  MEP = 1505;
+  // facturas de 2026 de muestra, con lo que abre el panel al tocarlas. C en pesos (monotributo), E en dólares (clientes de afuera)
+  // fecha: la de la factura; cobro: cuando entró la plata (va a los ingresos de ese mes). dolar: al que se pasó a pesos una E
   base() {
     if (this._base) return this._base;
-    const f = (num, dia, m, cliente, concepto, monto, cuenta) => ({ num, cliente, concepto, monto, fecha: new Date(2026, m, dia), cuenta: cuenta || 'santander', nota: '' });
+    const d = (dia, m) => new Date(2026, m, dia);
+    const f = (tipo, num, fecha, cobro, cliente, concepto, monto, o) => ({ tipo, num, fecha, cobro, cliente, concepto, monto,
+      cuenta: 'santander', dolar: null, nota: '', ...(o || {}) });
     return (this._base = [
-      f(13, 9, 9, 'Pampa Labs', 'Diseño de la app de reservas', 980000),
-      f(12, 12, 7, 'Estudio Nómade', 'Sistema de diseño, segunda etapa', 720000),
-      f(11, 15, 6, 'Lumen Apps', 'Rediseño del onboarding', 1150000),
-      f(10, 10, 5, 'Pampa Labs', 'Prototipo del panel de reservas', 860000),
-      f(9, 14, 3, 'Estudio Nómade', 'Sistema de diseño, primera etapa', 640000, 'mp'),
-      f(8, 18, 2, 'Lumen Apps', 'Auditoría de UX', 1050000),
-      f(7, 11, 1, 'Pampa Labs', 'Landing y marca', 800000)
-    ].map((x) => this.filaDe(x, 'f' + x.num)));
+      f('C', 13, d(9, 9), d(9, 9), 'Pampa Labs', 'Diseño de la app de reservas', 980000),
+      f('E', 4, d(22, 8), d(3, 9), 'Brightside Studio', 'Rediseño del dashboard', 1400, { dolar: 1460 }),
+      f('C', 12, d(12, 7), d(19, 7), 'Estudio Nómade', 'Sistema de diseño, segunda etapa', 720000),
+      f('C', 11, d(15, 6), d(15, 6), 'Lumen Apps', 'Rediseño del onboarding', 1150000),
+      f('C', 10, d(10, 5), d(10, 5), 'Pampa Labs', 'Prototipo del panel de reservas', 860000),
+      f('C', 9, d(14, 3), d(14, 3), 'Estudio Nómade', 'Sistema de diseño, primera etapa', 640000, { cuenta: 'mp' }),
+      f('C', 8, d(18, 2), d(18, 2), 'Lumen Apps', 'Auditoría de UX', 1050000),
+      f('C', 7, d(11, 1), d(11, 1), 'Pampa Labs', 'Landing y marca', 800000)
+    ].map((x) => this.filaDe(x, 'f' + x.tipo + x.num)));
   }
+  // una factura en pesos: la E, al dólar al que la cobraste
+  pesos(d) { return d.tipo === 'E' ? Math.round((d.monto || 0) * (d.dolar || this.MEP) * 100) / 100 : d.monto || 0; }
   // datos de una factura → fila de la tabla (con los datos para el panel en `data`)
   filaDe(d, id) {
-    const m = d.fecha.getMonth();
+    const m = d.fecha.getMonth(), dia = (x) => x.getDate() + ' ' + this.MC[x.getMonth()];
     const T = ['Primer trimestre', 'Segundo trimestre', 'Tercer trimestre', 'Cuarto trimestre'];
-    return { id, pre: 'C ' + d.num, desc: d.concepto, cliente: d.cliente, m, anio: d.fecha.getFullYear(),
-      fecha: d.fecha.getDate() + ' ' + this.MC[m], trimestre: T[Math.floor(m / 3)], monto: d.monto, data: d };
+    return { id, pre: d.tipo + ' ' + d.num, desc: d.concepto, cliente: d.cliente, m, anio: d.fecha.getFullYear(),
+      fecha: dia(d.fecha), cobrada: dia(d.cobro), trimestre: T[Math.floor(m / 3)], monto: this.pesos(d),
+      usd: d.tipo === 'E' ? d.monto : null, data: d };
   }
   // las facturas con lo que cargaste, editaste o borraste en el panel; la más nueva arriba
   lista(s) {
@@ -245,15 +261,18 @@ class Component extends DCLogic {
   DIC25 = 690000;
   TOPE = 17280000;
   // ---- panel de factura: el mismo para cargar y editar ----
-  siguiente() { return this.lista().reduce((n, r) => Math.max(n, r.data.num), 0) + 1; }
+  // C y E llevan cada una su numeración
+  siguiente(tipo) { return this.lista().filter((r) => r.data.tipo === tipo).reduce((n, r) => Math.max(n, r.data.num), 0) + 1; }
   selVacio() {
-    return { modo: 'nuevo', eyebrow: 'Freelance', titulo: 'Nueva factura', icon: 'add-circle', monto: null, concepto: '', cliente: null,
-      fecha: this.HOY, num: this.siguiente(), cuenta: 'santander', nota: '' };
+    return { modo: 'nuevo', eyebrow: 'Freelance', titulo: 'Nueva factura', icon: 'add-circle', tipo: 'C', monto: null, concepto: '', cliente: null,
+      fecha: this.HOY, cobro: this.HOY, num: this.siguiente('C'), cuenta: 'santander', dolar: null, nota: '' };
   }
   estadoDe(sel) {
     const x = { ...this.selVacio(), ...sel };
-    return { abierto: true, modal: null, intento: false, sel: x, monto: x.monto, concepto: x.concepto, cliente: x.cliente, fecha: x.fecha,
-      num: x.num, cuenta: x.cuenta, nota: x.nota };
+    // el cobro sigue a la fecha de la factura hasta que lo cambiás a mano
+    return { abierto: true, modal: null, intento: false, sel: x, tipo: x.tipo, monto: x.monto, concepto: x.concepto, cliente: x.cliente,
+      fecha: x.fecha, cobro: x.cobro || x.fecha, cobroAMano: !!x.cobro && +x.cobro !== +x.fecha, num: x.num, cuenta: x.cuenta,
+      dolar: x.dolar, nota: x.nota };
   }
   abrir = (sel) => { this.setState(this.estadoDe(sel)); };
   cerrar = () => { this.setState({ abierto: false, modal: null }); };
@@ -271,9 +290,10 @@ class Component extends DCLogic {
     if (!st.monto || st.monto <= 0) e.monto = 'Falta el monto';
     if (!String(st.concepto || '').trim()) e.concepto = 'Contá qué facturaste';
     if (!st.cliente) e.cliente = 'Elegí un cliente';
-    const otra = this.lista().filter((r) => r.data.num === st.num && (!sel.fila || r.id !== sel.fila.id))[0];
+    const otra = this.lista().filter((r) => r.data.tipo === st.tipo && r.data.num === st.num && (!sel.fila || r.id !== sel.fila.id))[0];
     if (!st.num) e.num = 'Falta el número';
-    else if (otra) e.num = 'Ya cargaste la C ' + st.num;
+    else if (otra) e.num = 'Ya cargaste la ' + st.tipo + ' ' + st.num;
+    if (st.cobro < st.fecha) e.cobro = 'Es antes de la factura';
     return e;
   }
   formVals() {
@@ -283,30 +303,37 @@ class Component extends DCLogic {
     const h = window.React.createElement, F = window.Financitapp;
     const $ = (v, o) => h(F.Amount, Object.assign({ value: v || 0, size: 'sm' }, o || {}));
     const err = this.errores(st, sel), ver = !!s.intento;
-    const fecha = st.fecha || sel.fecha, anio = fecha.getFullYear();
+    const E = st.tipo === 'E', mon = E ? 'US$' : '$';
+    const fecha = st.fecha || sel.fecha, cobro = st.cobro || fecha, anio = fecha.getFullYear();
     const cuenta = this.cuentas().filter((c) => c.value === st.cuenta)[0] || this.cuentas()[0];
-    // cómo quedan el año y el tope con esta factura (al editar, en lugar de la original)
+    // cómo quedan el año y el tope con esta factura (al editar, en lugar de la original). Cuenta la fecha de la factura
     const otras = this.lista().filter((r) => !sel.fila || r.id !== sel.fila.id);
-    const monto = st.monto || 0;
-    const delAnio = otras.filter((r) => r.anio === anio).reduce((t, r) => t + r.monto, 0) + monto;
-    const ult12 = otras.filter((r) => r.anio === 2026).reduce((t, r) => t + r.monto, 0) + (anio === 2026 ? monto : 0) + this.DIC25;
+    const monto = st.monto || 0, enPesos = this.pesos({ tipo: st.tipo, monto, dolar: st.dolar });
+    const delAnio = otras.filter((r) => r.anio === anio).reduce((t, r) => t + r.monto, 0) + enPesos;
+    const ult12 = otras.filter((r) => r.anio === 2026).reduce((t, r) => t + r.monto, 0) + (anio === 2026 ? enPesos : 0) + this.DIC25;
     const uso = Math.round(ult12 / this.TOPE * 100);
-    const resumen = [
-      { label: 'Cobrás', value: $(monto, { sign: monto ? 'always' : 'auto', tone: monto ? 'up' : 'neutral' }) },
-      { label: 'Va a', value: 'Ingresos de ' + this.MESES[fecha.getMonth()] + (anio !== 2026 ? ' ' + anio : '') + ', en ' + cuenta.label },
+    const resumen = [{ label: 'Cobrás', value: $(monto, { currency: mon, sign: monto ? 'always' : 'auto', tone: monto ? 'up' : 'neutral' }) }];
+    if (E) resumen.push({ label: 'En pesos', value: $(enPesos) });
+    resumen.push(
+      { label: 'Va a', value: 'Ingresos de ' + this.MESES[cobro.getMonth()] + (cobro.getFullYear() !== 2026 ? ' ' + cobro.getFullYear() : '') + ', en ' + cuenta.label },
       { label: 'Facturado en ' + anio, value: $(delAnio) },
-      { label: 'Tope de la categoría D', value: uso > 100 ? 'Te pasás: usás el ' + uso + ' %' : 'Usás el ' + uso + ' %' }
-    ];
+      { label: 'Tope de la categoría D', value: uso > 100 ? 'Te pasás: usás el ' + uso + ' %' : 'Usás el ' + uso + ' %' });
     const modo = sel.modo;
     const footer = h(window.React.Fragment, null,
       h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
       h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
     const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar factura', onClick: () => this.borrar(sel) }) : null;
-    const anterior = this.lista().filter((r) => (!sel.fila || r.id !== sel.fila.id) && r.data.num < (st.num || Infinity))[0];
+    const anterior = this.lista().filter((r) => r.data.tipo === st.tipo && (!sel.fila || r.id !== sel.fila.id) && r.data.num < (st.num || Infinity))[0];
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
+      tipos: [{ value: 'C', label: 'Factura C' }, { value: 'E', label: 'Factura E, al exterior' }],
+      tipo: st.tipo,
+      // al cambiar de tipo, el número pasa al que sigue de ese tipo (o vuelve al suyo, si estás editando)
+      setTipo: (v) => this.setState({ tipo: v, num: modo === 'editar' && v === sel.tipo ? sel.num : this.siguiente(v) }),
+      mon, esE: E, filaCuenta: E ? 'f2' : 'form',
       monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
+      montoHint: E ? 'En dólares, como dice la factura' : null,
       montoError: ver ? err.monto || null : null,
       concepto: sel.concepto || '', setConcepto: (e) => this.setState({ concepto: e.target.value }),
       conceptoError: ver ? err.concepto || null : null,
@@ -314,12 +341,17 @@ class Component extends DCLogic {
       cliente: st.cliente || undefined, setCliente: (v) => this.setState({ cliente: v }),
       clienteError: ver ? err.cliente || null : null,
       agregarCliente: { label: 'Agregar cliente', onClick: () => this.setState({ modal: 'cliente', nuevoNombre: '' }) },
-      fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
-      numero: sel.num ? String(sel.num) : '',
+      fecha: sel.fecha,
+      setFecha: (d) => this.setState((x) => ({ fecha: d, cobro: x.cobroAMano ? x.cobro : d })),
+      cobro, setCobro: (d) => this.setState({ cobro: d, cobroAMano: true }),
+      cobroError: err.cobro || null,
+      numero: st.num ? String(st.num) : '',
       setNumero: (e) => { const n = parseInt(String(e.target.value).replace(/\D/g, ''), 10); this.setState({ num: isNaN(n) ? null : n }); },
-      numeroHint: anterior ? 'Factura C. La anterior es la ' + anterior.pre : 'Factura C',
+      numeroHint: anterior ? 'La anterior es la ' + anterior.pre : 'La primera ' + st.tipo,
       numeroError: err.num && (ver || err.num.indexOf('Ya') === 0) ? err.num : null,
       cuentas: this.cuentas(), cuenta: st.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
+      dolar: sel.dolar == null ? undefined : sel.dolar, setDolar: (v) => this.setState({ dolar: v }),
+      dolarPh: '1.505', dolarHint: 'Si lo dejás vacío, el MEP de hoy',
       nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
       resumen
     };
@@ -345,7 +377,8 @@ class Component extends DCLogic {
   guardar = () => {
     const s = this.state, sel = s.sel;
     if (Object.keys(this.errores(s, sel)).length) { this.setState({ intento: true }); return; }
-    const d = { num: s.num, cliente: s.cliente, concepto: String(s.concepto).trim(), monto: s.monto, fecha: s.fecha, cuenta: s.cuenta, nota: s.nota };
+    const d = { tipo: s.tipo, num: s.num, cliente: s.cliente, concepto: String(s.concepto).trim(), monto: s.monto, fecha: s.fecha, cobro: s.cobro,
+      cuenta: s.cuenta, dolar: s.tipo === 'E' ? s.dolar || this.MEP : null, nota: s.nota };
     if (sel.modo === 'editar') {
       const antes = sel.fila, fila = this.filaDe(d, antes.id);
       this.setState((x) => ({ abierto: false, editadas: { ...(x.editadas || {}), [fila.id]: fila } }));
@@ -367,8 +400,8 @@ class Component extends DCLogic {
     return { ...d, modo: 'editar', eyebrow: 'Editar factura', icon: 'document-text', titulo: 'Factura ' + r.pre,
       desc: d.cliente + ', ' + d.fecha.getDate() + ' de ' + this.MESES[d.fecha.getMonth()], fila: r };
   }
-  // la lámina arranca con el panel abierto: la factura de diciembre a Lumen Apps, que entra como ingreso del mes
-  state = this.estadoDe({ ...this.selVacio(), monto: 1240000, concepto: 'Diseño de la app de turnos', cliente: 'Lumen Apps' });
+  // la lámina arranca con el panel abierto: una factura E de diciembre a un cliente de afuera; el cobro toma la fecha de la factura
+  state = this.estadoDe({ ...this.selVacio(), tipo: 'E', num: this.siguiente('E'), monto: 1600, concepto: 'Diseño de producto, diciembre', cliente: 'Brightside Studio' });
   renderVals() {
     const MC = this.MC;
     const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -423,8 +456,12 @@ class Component extends DCLogic {
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } },
         { key: 'cliente', label: 'Cliente', muted: true, width: 220 },
-        { key: 'fecha', label: 'Fecha', muted: true, width: 120 },
-        { key: 'monto', label: 'Monto', amount: true, width: 180 }
+        { key: 'fecha', label: 'Fecha', muted: true, width: 100 },
+        { key: 'cobrada', label: 'Cobrada', muted: true, width: 100 },
+        // las E, en dólares como dicen; el monto, en pesos al dólar del cobro
+        { key: 'usd', label: 'En dólares', muted: true, align: 'right', width: 140,
+          render: (v) => v ? window.React.createElement(window.Financitapp.Amount, { value: v, currency: 'US$', size: 'sm', tabular: true }) : null },
+        { key: 'monto', label: 'Monto', amount: true, width: 160 }
       ],
       visibles: filtro === 'todo' ? facturas : deCliente(filtro),
       porTrimestre: (r) => r.trimestre,
