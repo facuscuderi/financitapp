@@ -83,6 +83,9 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-btn--secondary .fa-icon { color: var(--ink-2); }
 .fa-btn--ghost { background: transparent; color: var(--ink-2); }
 .fa-btn--ghost:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
+/* lo que borra (Borrar, Cerrar sesión): al pasar, un fondo rojo tenue; el texto no cambia */
+.fa-btn--ghost.is-destructive:hover:not(:disabled) { background: var(--down-soft); }
+.fa-btn--ghost.is-destructive:active:not(:disabled) { background: color-mix(in srgb, var(--down) 14%, var(--down-soft)); }
 /* con ícono al final, el chevron ya trae aire propio: menos padding de ese lado */
 .fa-btn.has-icon-r:not(.fa-btn--icon) { padding-right: var(--space-3); }
 .fa-btn--sm.has-icon-r:not(.fa-btn--icon) { padding-right: var(--space-2); }
@@ -187,6 +190,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-option.is-active { background: var(--sunken); color: var(--ink); }
 .fa-option.is-active .fa-icon, .fa-option.is-sel .fa-icon { color: var(--ink-2); }
 .fa-option.is-sel { color: var(--ink); font-weight: 500; }
+.fa-option.fa-option--destructive:hover, .fa-option.fa-option--destructive.is-active { background: var(--down-soft); }
 .fa-option__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fa-option__hint { font-size: 12px; color: var(--ink-3); font-weight: 400; font-feature-settings: "tnum" 1; }
 .fa-option__check { width: 16px; display: flex; }

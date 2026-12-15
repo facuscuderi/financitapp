@@ -57,7 +57,7 @@ body{margin:0;background:var(--bg)}
 <div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
 <div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
 <a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
-<button type="button" class="fa-option fa-option--action yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
 </div>
 </sc-if>
 </div>

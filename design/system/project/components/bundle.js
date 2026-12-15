@@ -166,10 +166,10 @@
   // ---------- Button ----------
   function Button(p) {
     var variant = p.variant || 'secondary', size = p.size || 'md';
-    var rest = omit(p, ['variant', 'size', 'icon', 'iconOnly', 'kbd', 'className', 'children', 'iconRight']);
+    var rest = omit(p, ['variant', 'size', 'icon', 'iconOnly', 'kbd', 'className', 'children', 'iconRight', 'destructive']);
     var isz = size === 'lg' ? 20 : size === 'sm' ? 16 : 18;
     return h('button', Object.assign({ type: 'button' }, rest, {
-      className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size, p.iconOnly && 'fa-btn--icon', p.iconRight && 'has-icon-r', p.className)
+      className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size, p.iconOnly && 'fa-btn--icon', p.iconRight && 'has-icon-r', p.destructive && 'is-destructive', p.className)
     }), p.icon && h(Icon, { name: p.icon, size: isz }),
       p.iconOnly ? null : p.children,
       p.iconRight && h(Icon, { name: p.iconRight, size: isz }),

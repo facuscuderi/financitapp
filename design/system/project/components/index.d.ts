@@ -38,6 +38,7 @@ export declare function Stat(props: StatProps): React.ReactElement;
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' | 'lg';
   icon?: IconName; iconRight?: IconName; iconOnly?: boolean; kbd?: string;
+  /** ghost que borra: al pasar, fondo rojo tenue (`down-soft`) */ destructive?: boolean;
 }
 export declare function Button(props: ButtonProps): React.ReactElement;
 

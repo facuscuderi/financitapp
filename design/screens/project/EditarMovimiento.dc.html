@@ -62,7 +62,7 @@ body{margin:0;background:var(--bg)}
 <div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
 <div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
 <a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
-<button type="button" class="fa-option fa-option--action yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
 </div>
 </sc-if>
 </div>
@@ -338,7 +338,7 @@ class Component extends DCLogic {
     const footer = h(window.React.Fragment, null,
       btn('ghost', 'Cancelar', this.cerrar),
       btn('primary', modo === 'confirmar' ? 'Confirmar' : 'Guardar', () => this.guardar(c)));
-    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
+    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
     const single = st.rep === 'mitad' || st.rep === 'otro';
     const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
     const nuevaPersona = (desde) => () => this.setState({ modal: 'persona', modalDesde: desde, nuevoNombre: '' });
