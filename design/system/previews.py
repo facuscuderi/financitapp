@@ -62,6 +62,34 @@ function Demo() {
 }
 """)},
 
+    "Brand": {"group": "Bancos y billeteras", "height": 900, "subtitle": "Bancos, billeteras, tarjetas e inversiones", "style": """
+.wrap { display: flex; flex-direction: column; gap: 20px; width: 100%; }
+.grupo { display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px 8px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; }
+.cell span { font-size: 12px; line-height: 16px; color: var(--ink-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tam { display: flex; align-items: center; gap: 20px; }
+.fila { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); }
+""", "body": body("""
+function Demo() {
+  var grupos = [];
+  F.brands.forEach(function (b) { var g = grupos[grupos.length - 1]; if (!g || g.n !== b.group) grupos.push(g = { n: b.group, l: [] }); g.l.push(b); });
+  return h('div', { className: 'wrap' },
+    h('div', { className: 'grupo' }, h('span', { className: 'fa-demo__label' }, 'Tamaños: 20 en tablas, 24, 32 en formularios, 40 en encabezados. Sin logo, la inicial'),
+      h('div', { className: 'tam' },
+        [20, 24, 32, 40].map(function (z) { return h(F.Brand, { key: z, id: 'mercadopago', size: z }); }),
+        h('span', { className: 'fila' }, h(F.Brand, { id: 'galicia', size: 20, decorative: true }), 'Visa Galicia'),
+        h('span', { className: 'fila' }, h(F.Brand, { name: 'Banco del Sol', size: 20, decorative: true }), 'Banco del Sol'),
+        h('span', { className: 'fila' }, h(F.Brand, { name: 'Efectivo', size: 20, decorative: true }), 'Efectivo'))),
+    grupos.map(function (g) {
+      return h('div', { key: g.n, className: 'grupo' }, h('span', { className: 'fa-demo__label' }, g.n),
+        h('div', { className: 'grid' }, g.l.map(function (b) {
+          return h('div', { key: b.id, className: 'cell', title: b.id }, h(F.Brand, { id: b.id, size: 32, decorative: true }), h('span', null, b.name));
+        })));
+    }));
+}
+""")},
+
     "Amount": {"group": "Cifras", "height": 432, "subtitle": "Formato argentino, centavos al 60 %", "style": """
 .row { display: flex; align-items: baseline; gap: 16px; }
 .row .fa-demo__label { width: 120px; }

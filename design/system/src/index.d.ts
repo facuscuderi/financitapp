@@ -10,6 +10,19 @@ export declare function Logo(props: LogoProps): React.ReactElement;
 export interface IconProps { name: IconName; size?: number; label?: string; className?: string; style?: React.CSSProperties }
 export declare function Icon(props: IconProps): React.ReactElement;
 
+/** Id de una marca de `Financitapp.brands` (mercadopago, santander, visa, balanz…). */
+type BrandId = string;
+export interface BrandProps {
+  /** Una de `Financitapp.brands`. */ id?: BrandId;
+  /** Nombre para lectores de pantalla y para la inicial cuando no hay logo. */ name?: string;
+  /** Imagen de afuera (logo de una cripto o una acción); le gana al logo del bundle. */ src?: string;
+  /** 24 por defecto; 20 en filas de tabla, 32 en formularios, 40 en encabezados. */ size?: number;
+  /** Si al lado ya está el nombre escrito. */ decorative?: boolean;
+  className?: string; style?: React.CSSProperties;
+}
+export declare function Brand(props: BrandProps): React.ReactElement;
+export declare const brands: { id: BrandId; name: string; group: string }[];
+
 export interface AmountProps {
   value: number; currency?: string | null; unit?: string; decimals?: number; sign?: 'auto' | 'always';
   tone?: Tone; size?: 'xl' | 'lg' | 'md' | 'sm'; tabular?: boolean; fadeCents?: boolean; className?: string;

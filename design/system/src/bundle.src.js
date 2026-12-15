@@ -6,6 +6,7 @@
     useLayoutEffect = React.useLayoutEffect, useMemo = React.useMemo, useId = React.useId;
 
   var ICONS = /*ICONS*/{};
+  var BRANDS = /*BRANDS*/{};
 
   function cx() {
     var out = [];
@@ -75,6 +76,20 @@
       'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label,
       style: p.style, focusable: 'false', dangerouslySetInnerHTML: { __html: ICONS[p.name] || '' }
     });
+  }
+
+  // ---------- Brand ----------
+  // Logo de un banco, billetera, tarjeta o inversión: el ícono de su app, con las esquinas de un ícono de app.
+  // Sin logo, la inicial sobre gris. `src` sirve para lo que llega de afuera (cripto, acciones).
+  function Brand(p) {
+    var size = p.size || 24, b = BRANDS[p.id] || null;
+    var src = p.src || (b && b.src), name = p.name || (b && b.n) || '';
+    var st = Object.assign({ width: size, height: size, fontSize: Math.round(size * 0.46) }, p.style);
+    return h('span', {
+      className: cx('fa-brand', !src && 'fa-brand--inicial', p.className), style: st,
+      role: p.decorative ? undefined : 'img', 'aria-hidden': p.decorative ? true : undefined,
+      'aria-label': p.decorative ? undefined : name
+    }, src ? h('img', { src: src, alt: '', width: size, height: size, draggable: false }) : (name.trim().charAt(0) || '?').toUpperCase());
   }
 
   // ---------- Logo ----------
@@ -1490,13 +1505,14 @@
   }
 
   var api = {
-    Logo: Logo, Mark: Mark, Icon: Icon, Amount: Amount, Stat: Stat, Button: Button,
+    Logo: Logo, Mark: Mark, Icon: Icon, Brand: Brand, Amount: Amount, Stat: Stat, Button: Button,
     TextField: TextField, AmountInput: AmountInput, Select: Select, DatePicker: DatePicker, Toggle: Toggle, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
     Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
     formatAmount: formatAmount, formatCompact: formatCompact, parseAmount: parseAR,
-    icons: Object.keys(ICONS)
+    icons: Object.keys(ICONS),
+    brands: Object.keys(BRANDS).map(function (k) { return { id: k, name: BRANDS[k].n, group: BRANDS[k].g }; })
   };
   window.Financitapp = Object.assign(window.Financitapp || {}, api);
 })();

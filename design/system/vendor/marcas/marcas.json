@@ -1,0 +1,302 @@
+[
+ {
+  "id": "mercadopago",
+  "nombre": "Mercado Pago",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "modo",
+  "nombre": "MODO",
+  "grupo": "Billeteras",
+  "fuente": "Google Play"
+ },
+ {
+  "id": "uala",
+  "nombre": "Ualá",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "naranjax",
+  "nombre": "Naranja X",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "personalpay",
+  "nombre": "Personal Pay",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "cuentadni",
+  "nombre": "Cuenta DNI",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "prex",
+  "nombre": "Prex",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "lemon",
+  "nombre": "Lemon",
+  "grupo": "Billeteras",
+  "fuente": "Google Play"
+ },
+ {
+  "id": "belo",
+  "nombre": "Belo",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "claropay",
+  "nombre": "Claro Pay",
+  "grupo": "Billeteras",
+  "fuente": "Google Play"
+ },
+ {
+  "id": "astropay",
+  "nombre": "AstroPay",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "reba",
+  "nombre": "Reba",
+  "grupo": "Billeteras",
+  "fuente": "App Store"
+ },
+ {
+  "id": "santander",
+  "nombre": "Santander",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "galicia",
+  "nombre": "Galicia",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "bbva",
+  "nombre": "BBVA",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "macro",
+  "nombre": "Macro",
+  "grupo": "Bancos",
+  "fuente": "armado"
+ },
+ {
+  "id": "nacion",
+  "nombre": "Banco Nación",
+  "grupo": "Bancos",
+  "fuente": "armado"
+ },
+ {
+  "id": "provincia",
+  "nombre": "Banco Provincia",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "ciudad",
+  "nombre": "Banco Ciudad",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "icbc",
+  "nombre": "ICBC",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "patagonia",
+  "nombre": "Patagonia",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "supervielle",
+  "nombre": "Supervielle",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "credicoop",
+  "nombre": "Credicoop",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "hipotecario",
+  "nombre": "Hipotecario",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "comafi",
+  "nombre": "Comafi",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "bancor",
+  "nombre": "Bancor",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "santafe",
+  "nombre": "Banco Santa Fe",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "bind",
+  "nombre": "BIND",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "brubank",
+  "nombre": "Brubank",
+  "grupo": "Bancos",
+  "fuente": "App Store"
+ },
+ {
+  "id": "visa",
+  "nombre": "Visa",
+  "grupo": "Tarjetas",
+  "fuente": "armado"
+ },
+ {
+  "id": "mastercard",
+  "nombre": "Mastercard",
+  "grupo": "Tarjetas",
+  "fuente": "armado"
+ },
+ {
+  "id": "amex",
+  "nombre": "American Express",
+  "grupo": "Tarjetas",
+  "fuente": "App Store"
+ },
+ {
+  "id": "cabal",
+  "nombre": "Cabal",
+  "grupo": "Tarjetas",
+  "fuente": "App Store"
+ },
+ {
+  "id": "applepay",
+  "nombre": "Apple Pay",
+  "grupo": "Tarjetas",
+  "fuente": "armado"
+ },
+ {
+  "id": "balanz",
+  "nombre": "Balanz",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "iol",
+  "nombre": "IOL",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "cocos",
+  "nombre": "Cocos",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "ppi",
+  "nombre": "PPI",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "bullmarket",
+  "nombre": "Bull Market",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "binance",
+  "nombre": "Binance",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "nexo",
+  "nombre": "Nexo",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "ripio",
+  "nombre": "Ripio",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "bitso",
+  "nombre": "Bitso",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "fiwind",
+  "nombre": "Fiwind",
+  "grupo": "Inversiones",
+  "fuente": "App Store"
+ },
+ {
+  "id": "payoneer",
+  "nombre": "Payoneer",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ },
+ {
+  "id": "wise",
+  "nombre": "Wise",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ },
+ {
+  "id": "deel",
+  "nombre": "Deel",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ },
+ {
+  "id": "paypal",
+  "nombre": "PayPal",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ },
+ {
+  "id": "takenos",
+  "nombre": "Takenos",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ },
+ {
+  "id": "arq",
+  "nombre": "ARQ",
+  "grupo": "Del exterior",
+  "fuente": "App Store"
+ }
+]

@@ -3,6 +3,12 @@
 body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 23px; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
 .fa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fa-icon { flex-shrink: 0; display: block; }
+/* Brand: ícono de app con esquinas al 28 % y un filo apenas marcado, para que los blancos no se pierdan sobre la hoja */
+.fa-brand { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+  border-radius: 28%; background: var(--sunken); color: var(--ink-2); font-weight: 600; line-height: 1; user-select: none; vertical-align: middle; }
+.fa-brand img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fa-brand::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent); }
 .fa-icon path, .fa-icon circle { vector-effect: non-scaling-stroke; }
 
 /* foco: solo con teclado. El bundle marca <html data-fa-kbd> al usar Tab o flechas y lo saca al tocar con el mouse.

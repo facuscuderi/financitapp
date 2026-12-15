@@ -1,4 +1,5 @@
 """Builds the Financitapp design system files under ds/project (+ a local QA copy under ds/qa)."""
+import base64
 import json
 import math
 import os
@@ -213,11 +214,18 @@ for fn in sorted(os.listdir(ICON_DIR)):
     inner = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
     icons[fn[:-4]] = inner
 
-COMPONENTS = ["Logo", "Icon", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "DatePicker", "Toggle", "ThemeToggle",
+COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "DatePicker", "Toggle", "ThemeToggle",
               "Chip", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
               "Modal", "Sheet", "Toast", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()
 src = src.replace("/*ICONS*/{}", json.dumps(icons, ensure_ascii=False))
+# logos de bancos, billeteras, tarjetas e inversiones: vendor/marcas (webp de 96 px, fuentes en marcas.json)
+BRAND_DIR = os.path.join(HERE, "vendor", "marcas")
+brands = {}
+for m in json.load(open(os.path.join(BRAND_DIR, "marcas.json"), encoding="utf-8")):
+    b64 = base64.b64encode(open(os.path.join(BRAND_DIR, m["id"] + ".webp"), "rb").read()).decode()
+    brands[m["id"]] = {"n": m["nombre"], "g": m["grupo"], "src": "data:image/webp;base64," + b64}
+src = src.replace("/*BRANDS*/{}", json.dumps(brands, ensure_ascii=False))
 header = "/* @ds-bundle: " + json.dumps({"format": 4, "namespace": "Financitapp", "components": [{"name": c} for c in COMPONENTS]}) + " */\n"
 bundle = header + src
 assert "</script" not in bundle.lower() and "<!--" not in bundle, "bundle has forbidden sequence"
