@@ -333,17 +333,24 @@
     return RD && RD.createPortal && host ? RD.createPortal(node, host) : node;
   }
 
+  // Normaliza para buscar: sin mayúsculas ni tildes.
+  function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function Select(p) {
-    var autoId = useId(), id = p.id || autoId, opts = p.options || [];
+    var autoId = useId(), id = p.id || autoId, all = p.options || [];
     var sv = useState(p.defaultValue != null ? p.defaultValue : null), inner = sv[0], setInner = sv[1];
     var value = p.value !== undefined ? p.value : inner;
     var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
-    var sa = useState(function () { var i = opts.map(function (o) { return o.value; }).indexOf(p.value !== undefined ? p.value : p.defaultValue); return i < 0 ? 0 : i; }), act = sa[0], setAct = sa[1];
-    var root = useRef(null), btn = useRef(null), pop = useRef(null);
+    var sq = useState(''), q = sq[0], setQ = sq[1];
+    // Con `search`, un campo arriba de la lista filtra por nombre, hint (el ticker) y `keywords`.
+    var qq = plain(q).trim();
+    var opts = p.search && qq ? all.filter(function (o) { return plain(o.label + ' ' + (o.hint || '') + ' ' + (o.keywords || '')).indexOf(qq) >= 0; }) : all;
+    var sa = useState(function () { var i = all.map(function (o) { return o.value; }).indexOf(p.value !== undefined ? p.value : p.defaultValue); return i < 0 ? 0 : i; }), act = sa[0], setAct = sa[1];
+    var root = useRef(null), btn = useRef(null), pop = useRef(null), inp = useRef(null);
     useOutside(root, function () { setOpen(false); }, open, pop);
-    var sel = opts.filter(function (o) { return o.value === value; })[0];
-    function choose(o) { setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus(); }
-    function openList() { var i = opts.indexOf(sel); setAct(i < 0 ? 0 : i); setOpen(true); }
+    useEffect(function () { if (open && p.search && inp.current) inp.current.focus({ preventScroll: true }); }, [open]);
+    var sel = all.filter(function (o) { return o.value === value; })[0];
+    function choose(o) { if (!o) return; setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus(); }
+    function openList() { var i = all.indexOf(sel); setQ(''); setAct(i < 0 ? 0 : i); setOpen(true); }
     function onKey(e) {
       if (!open) {
         if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openList(); }
@@ -351,9 +358,29 @@
       }
       if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(opts.length - 1, act + 1)); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(0, act - 1)); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(opts[act]); }
-      else if (e.key === 'Escape' || e.key === 'Tab') setOpen(false);
+      else if (e.key === 'Enter' || (e.key === ' ' && !p.search)) { e.preventDefault(); choose(opts[act]); }
+      else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); if (btn.current) btn.current.focus(); }
+      else if (e.key === 'Tab') setOpen(false);
     }
+    var lastGroup = null, items = [];
+    opts.forEach(function (o, i) {
+      if (o.group && o.group !== lastGroup) items.push(h('li', { key: '__g' + o.group, role: 'presentation', className: 'fa-option-group' }, o.group));
+      lastGroup = o.group;
+      items.push(h('li', {
+        key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
+        className: cx('fa-option', i === act && 'is-active', o.value === value && 'is-sel'),
+        onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
+      }, o.brand ? brandOf(o.brand, 18) : o.icon && h(Icon, { name: o.icon, size: 18 }),
+        h('span', { className: 'fa-option__label' }, o.label),
+        o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
+        h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 }))));
+    });
+    if (p.search && !opts.length) items.push(h('li', { key: '__empty', role: 'presentation', className: 'fa-option-empty' }, 'Sin resultados para «' + q.trim() + '»'));
+    if (p.action) items.push(h('li', {
+      key: '__action', role: 'presentation', className: 'fa-option fa-option--action',
+      onClick: function () { setOpen(false); p.action.onClick(); }
+    }, h(Icon, { name: p.action.icon || 'add-circle', size: 18 }), h('span', { className: 'fa-option__label' }, p.action.label)));
+    var list = h(ScrollArea, { className: p.search ? 'fa-select__scroll' : 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } }, items);
     return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
       h('div', { className: 'fa-select', ref: root },
         h('button', {
@@ -364,23 +391,19 @@
         },
           sel && sel.brand ? brandOf(sel.brand, 18) : sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
           h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
+          sel && sel.hint && p.showHint && h('span', { className: 'fa-select__hint' }, sel.hint),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
         open && h(Floating, { anchor: btn, popRef: pop, match: true },
-        h(ScrollArea, { className: 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } },
-          opts.map(function (o, i) {
-            return h('li', {
-              key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
-              className: cx('fa-option', i === act && 'is-active', o.value === value && 'is-sel'),
-              onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
-            }, o.brand ? brandOf(o.brand, 18) : o.icon && h(Icon, { name: o.icon, size: 18 }),
-              h('span', { className: 'fa-option__label' }, o.label),
-              o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
-              h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 })));
-          }),
-          p.action && h('li', {
-            key: '__action', role: 'presentation', className: 'fa-option fa-option--action',
-            onClick: function () { setOpen(false); p.action.onClick(); }
-          }, h(Icon, { name: p.action.icon || 'add-circle', size: 18 }), h('span', { className: 'fa-option__label' }, p.action.label))))));
+          p.search ? h('div', { className: 'fa-pop fa-select__pop' },
+            h('div', { className: 'fa-select__search' },
+              h(Icon, { name: 'magnifer', size: 16 }),
+              h('input', {
+                ref: inp, className: 'fa-select__q', value: q, placeholder: typeof p.search === 'string' ? p.search : 'Buscar',
+                'aria-label': typeof p.search === 'string' ? p.search : 'Buscar', 'aria-controls': id + '-list', autoComplete: 'off', spellCheck: false,
+                'aria-activedescendant': opts.length ? id + '-o' + act : undefined,
+                onChange: function (e) { setQ(e.target.value); setAct(0); }, onKeyDown: onKey
+              })),
+            list) : list)));
   }
 
   // ---------- DatePicker (calendario y hora a medida) ----------

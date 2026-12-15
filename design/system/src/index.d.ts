@@ -54,12 +54,16 @@ export declare function AmountInput(props: AmountInputProps): React.ReactElement
 
 /** Marca para Table y Select: un id de `Financitapp.brands` o una imagen propia. */
 type BrandRef = BrandId | { id?: BrandId; name?: string; src?: string };
-export interface SelectOption { value: string; label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; hint?: string }
+export interface SelectOption { value: string; label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; hint?: string; /** Título del bloque: las opciones seguidas con el mismo group van juntas. */ group?: string; /** Más texto para el buscador. */ keywords?: string }
 export interface SelectProps {
   label?: React.ReactNode; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void;
   placeholder?: string; hint?: React.ReactNode; error?: React.ReactNode; id?: string; defaultOpen?: boolean;
   /** Última fila de la lista, separada: «Agregar medio de pago». */
   action?: { label: string; icon?: IconName; onClick: () => void };
+  /** Campo de búsqueda arriba de la lista (el texto es el placeholder): para listas largas, como los tickers del mercado. */
+  search?: boolean | string;
+  /** Muestra el hint de la opción elegida también en el campo (el ticker). */
+  showHint?: boolean;
 }
 export declare function Select(props: SelectProps): React.ReactElement;
 

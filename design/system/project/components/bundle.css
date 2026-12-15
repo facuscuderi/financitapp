@@ -122,7 +122,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amountinput { display: flex; align-items: baseline; gap: var(--space-2); padding: 0 var(--space-4); height: 64px;
   align-items: center; background: var(--surface); border: 1px solid var(--line-control); border-radius: var(--radius-md); cursor: text;
   font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; transition: border-color var(--dur-fast) var(--ease-out); }
-.fa-amountinput--md { height: var(--control-lg); font-size: 22px; line-height: 28px; letter-spacing: -0.01em; padding: 0 var(--space-3); }
+.fa-amountinput--md { height: var(--control-md); padding: 0 var(--space-3); gap: 6px; border-radius: var(--radius-sm);
+  font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; box-shadow: 0 1px 1px rgba(28, 27, 24, 0.03); }
+:root[data-theme="dark"] .fa-amountinput--md { box-shadow: none; }
+.fa-amountinput--md .fa-amountinput__cur { font-weight: 400; }
 .fa-amountinput:focus-within { border-color: var(--line-control-focus); }
 [data-fa-kbd] .fa-amountinput:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-amountinput__cur { color: var(--ink-3); font-weight: 500; }
@@ -130,7 +133,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amountinput__mirror { white-space: pre; pointer-events: none; }
 /* centavos más chicos también mientras escribís, igual que en Amount */
 .fa-amountinput .fa-cents { font-size: .7em; font-weight: 500; letter-spacing: 0; }
-.fa-amountinput--md .fa-cents { font-size: .78em; }
+.fa-amountinput--md .fa-cents { font-size: .86em; font-weight: 400; }
 .fa-amountinput__mirror .is-sel { background: var(--accent-soft); }
 .fa-amountinput__caret { display: inline-block; width: 2px; height: .92em; margin: 0 -1px; vertical-align: -0.1em; border-radius: 1px;
   background: var(--ink); animation: fa-caret 1.06s steps(1) infinite; }
@@ -161,6 +164,17 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-float { position: fixed; z-index: 80; top: 0; left: 0; }
 .fa-float.is-up > .fa-pop { transform-origin: bottom center; }
 .fa-select__list { width: 100%; max-height: 280px; }
+/* con buscador: el campo arriba y la lista debajo, en la misma capa */
+.fa-select__pop { display: flex; flex-direction: column; width: 100%; max-height: 324px; overflow: hidden; }
+.fa-select__search { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-3) 0 15px; border-bottom: 1px solid var(--line); }
+.fa-select__search > .fa-icon { color: var(--gray-400); flex-shrink: 0; }
+.fa-select__q { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; font-size: 14px; color: var(--ink); }
+.fa-select__q::placeholder { color: var(--gray-400); opacity: 1; }
+.fa-select__scroll { flex: 1 1 auto; min-height: 0; }
+.fa-option-group { padding: 10px 10px 4px; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.fa-option-group:first-child { padding-top: 5px; }
+.fa-option-empty { padding: 12px 10px; font-size: 13px; color: var(--ink-3); }
+.fa-select__hint { font-size: 12px; color: var(--ink-3); flex-shrink: 0; }
 /* la acción va aparte: divisor con la misma sangría que el texto y los íconos, y aire para que el hover no lo toque */
 .fa-option--action { position: relative; margin-top: 9px; color: var(--ink-2); }
 .fa-option--action::before { content: ""; position: absolute; left: 10px; right: 8px; top: -5px; border-top: 1px solid var(--line); }

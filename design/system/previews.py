@@ -173,11 +173,12 @@ var CUENTAS = [
   { value: 'efectivo', label: 'Efectivo', icon: 'wallet-2', hint: '$ 42.000' },
   { value: 'balanz', label: 'Balanz', icon: 'graph-up', hint: 'US$ 7.812' }
 ];
-var CATS = ['Casa', 'Supermercado', 'Auto', 'Salidas', 'Servicios'].map(function (c) { return { value: c, label: c }; });
+var ACTIVOS = [['META', 'Meta Platforms', 'Lo que tenés'], ['GOOGL', 'Alphabet', 'Lo que tenés'], ['TSLA', 'Tesla', 'CEDEARs'], ['NFLX', 'Netflix', 'CEDEARs'], ['YPFD', 'YPF', 'Acciones'], ['GGAL', 'Grupo Galicia', 'Acciones']]
+  .map(function (a) { return { value: a[0], label: a[1], hint: a[0], group: a[2] }; });
 function Demo() {
   return h('div', { className: 'row' },
     h(F.Select, { label: 'Cuenta', options: CUENTAS, defaultValue: 'mp', defaultOpen: true }),
-    h(F.Select, { label: 'Categoría', options: CATS, placeholder: 'Elegí una categoría' }));
+    h(F.Select, { label: 'Activo', options: ACTIVOS, defaultValue: 'META', search: 'Buscá por ticker o nombre', showHint: true }));
 }
 """, "fa-demo fa-demo--col")},
 

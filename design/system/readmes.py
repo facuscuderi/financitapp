@@ -93,20 +93,23 @@ Campo de texto: trazo gris suave, ícono que se enciende al escribir y un sufijo
 
 Campo de importe grande que formatea mientras escribís (`128.450,50`) con los centavos más chicos y atenuados, igual que `Amount`.
 
-**Qué le pasás:** `label`, `defaultValue` (número), `onChange(valor | null)`, `currency` (`"$"`, `"US$"`), `size` (`lg` 64 px de alto, `md` 44), `allowNegative`, `hint`, `error`.
+**Qué le pasás:** `label`, `defaultValue` (número), `onChange(valor | null)`, `currency` (`"$"`, `"US$"`), `size` (`lg` 64 px de alto; `md` 36, con la misma medida, texto y trazo que `TextField` y `Select`), `allowNegative`, `placeholder`, `hint`, `error`.
 
 - Es no controlado: arranca en `defaultValue` y avisa cada cambio con el número ya interpretado.
 - Se escribe con coma para los centavos; los puntos de miles los pone solo y el cursor no salta.
 - Al salir del campo completa los centavos (`1.500` pasa a `1.500,00`).
 - El texto del input es invisible: un espejo dibuja los números, el cursor (que titila) y la selección, así los centavos chicos no desalinean el cursor.
-- Uno por formulario en tamaño `lg`: es la cifra protagonista de la carga.
+- Uno por formulario en tamaño `lg`: es la cifra protagonista de la carga. Los importes que van al lado de otros campos (precio, comisión), en `md`, así la fila queda pareja.
 """,
 "Select": """
 # Select
 
 Lista desplegable con el mismo trazo que `TextField`. Menú flotante con sombra suave, opción activa en `sunken` y la elegida con una tilde cobalto.
 
-**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`, `action` (`{ label, icon?, onClick }`: una última fila separada, por ejemplo «Agregar medio de pago»).
+**Qué le pasás:** `label`, `options` (`{ value, label, icon?, brand?, hint?, group?, keywords? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`, `action` (`{ label, icon?, onClick }`: una última fila separada, por ejemplo «Agregar medio de pago»), `search` (`true` o el placeholder: un buscador arriba de la lista) y `showHint` (el hint de la elegida también en el campo).
+
+- Con `search`, al abrir el foco va al buscador; filtra por nombre, hint y `keywords`, sin importar tildes ni mayúsculas. Si no hay coincidencias lo dice. Sirve para listas largas: los tickers del mercado, con los que ya tenés primero.
+- `group` titula bloques de opciones seguidas (Lo que tenés, CEDEARs, Cripto) con un rótulo chico en gris.
 
 - Con teclado: flechas, Enter y Esc.
 - El `hint` de cada opción va a la derecha en números tabulares (saldo de una cuenta, por ejemplo).
