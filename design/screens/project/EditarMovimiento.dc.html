@@ -110,7 +110,7 @@ body{margin:0;background:var(--bg)}
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Qué cargás"></x-import></div>
 </sc-if>
 <div class="form">
-<x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" size="lg" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0"></x-import>
+<x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0"></x-import>
 <x-import component-from-global-scope="Financitapp.TextField" label="Qué fue" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="{{ f.nombrePh }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" time="{{ true }}" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>

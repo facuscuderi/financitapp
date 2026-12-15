@@ -8,4 +8,4 @@ Campo de importe grande que formatea mientras escribís (`128.450,50`) con los c
 - Se escribe con coma para los centavos; los puntos de miles los pone solo y el cursor no salta.
 - Al salir del campo completa los centavos (`1.500` pasa a `1.500,00`).
 - El texto del input es invisible: un espejo dibuja los números, el cursor (que titila) y la selección, así los centavos chicos no desalinean el cursor.
-- Uno por formulario en tamaño `lg`: es la cifra protagonista de la carga. Los importes que van al lado de otros campos (precio, comisión), en `md`, así la fila queda pareja.
+- En los paneles de carga va en `md`, con la misma medida que los demás campos, también el monto principal. `lg` queda para una cifra sola, fuera de un formulario de varios campos.
