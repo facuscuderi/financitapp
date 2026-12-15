@@ -38,6 +38,9 @@ body{margin:0;background:var(--bg)}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
 .monto{min-width:120px;text-align:right}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.campo{display:flex;flex-direction:column;gap:7px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -76,7 +79,7 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="total" variant="segmented" aria-label="Vista"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar operación</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar operación</x-import>
 </div>
 </header>
 
@@ -133,12 +136,85 @@ body{margin:0;background:var(--bg)}
 <h2 class="h2">Últimas operaciones</h2>
 <span class="k">Vender para comprar otra cosa no es ganancia ni gasto: la plata queda en la plataforma</span>
 </div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Últimas operaciones por día" columns="{{ colsOps }}" rows="{{ ops }}" group-by="{{ porDia }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Últimas operaciones por día" columns="{{ colsOps }}" rows="{{ ops }}" group-by="{{ porDia }}" on-row-click="{{ editarOp }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá una operación para editarla o borrarla.</span>
 </section>
 
 </div>
 </x-import>
 </main>
+<!-- Panel de operación: el mismo para cargar y editar compras, ventas, cobros y movimientos de plata -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<sc-if value="{{ f.conTipo }}" hint-placeholder-val="{{ true }}">
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.op }}" on-change="{{ f.setOp }}" variant="segmented" aria-label="Qué operación"></x-import></div>
+</sc-if>
+<div class="form">
+<sc-if value="{{ f.esCobro }}" hint-placeholder-val="{{ false }}">
+<div class="campo">
+<span class="fa-field__label">Qué cobraste</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.cobros }}" value="{{ f.cobro }}" on-change="{{ f.setCobro }}" variant="segmented" aria-label="Qué cobraste"></x-import></div>
+</div>
+</sc-if>
+<sc-if value="{{ f.esMover }}" hint-placeholder-val="{{ false }}">
+<div class="campo">
+<span class="fa-field__label">Qué hacés</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.movidas }}" value="{{ f.mover }}" on-change="{{ f.setMover }}" variant="segmented" aria-label="Qué hacés con la plata"></x-import></div>
+</div>
+</sc-if>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Plataforma" options="{{ f.plataformas }}" value="{{ f.plat }}" on-change="{{ f.setPlat }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" time="{{ true }}" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+</div>
+<sc-if value="{{ f.conActivo }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Activo" options="{{ f.activos }}" value="{{ f.activo }}" on-change="{{ f.setActivo }}" hint="{{ f.activoHint }}" action="{{ f.otroActivo }}"></x-import>
+</sc-if>
+<sc-if value="{{ f.esCompraVenta }}" hint-placeholder-val="{{ true }}">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Cantidad" default-value="{{ f.cantTxt }}" on-change="{{ f.setCant }}" placeholder="0" suffix="{{ f.ticker }}" error="{{ f.cantError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Precio de cada uno" currency="{{ f.mon }}" default-value="{{ f.precio }}" on-change="{{ f.setPrecio }}" placeholder="{{ f.precioPh }}" hint="{{ f.precioHint }}" size="md"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Comisión y derechos" currency="{{ f.mon }}" default-value="{{ f.com }}" on-change="{{ f.setCom }}" placeholder="0" size="md"></x-import>
+</sc-if>
+<sc-if value="{{ f.conMonto }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" hint="{{ f.montoHint }}" size="lg"></x-import>
+</sc-if>
+<sc-if value="{{ f.conCuenta }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Select" label="{{ f.cuentaLabel }}" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
+</sc-if>
+<sc-if value="{{ f.conHacia }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Select" label="A qué plataforma" options="{{ f.hacias }}" value="{{ f.hacia }}" on-change="{{ f.setHacia }}"></x-import>
+</sc-if>
+</div>
+<sc-if value="{{ f.esVenta }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Section" title="Qué hacés con la plata">
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.platas }}" value="{{ f.plata }}" on-change="{{ f.setPlata }}" variant="segmented" aria-label="Qué hacés con la plata"></x-import></div>
+<sc-if value="{{ f.retira }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Select" label="A dónde" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
+</sc-if>
+</x-import>
+</sc-if>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" on-change="{{ f.setNota }}" placeholder="Opcional"></x-import>
+</x-import>
+
+<!-- Sumar un activo que todavía no tenés: se busca por ticker para traer precio y logo -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ m.abierto }}" on-close="{{ m.cerrar }}" title="Otro activo" description="{{ m.desc }}" footer="{{ m.footer }}" size="sm">
+<div class="form">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Ticker" placeholder="{{ m.phTicker }}" on-change="{{ m.setTicker }}"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" placeholder="{{ m.phNombre }}" on-change="{{ m.setNombre }}"></x-import>
+</div>
+<div class="campo">
+<span class="fa-field__label">Tipo</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ m.tipos }}" value="{{ m.tipo }}" on-change="{{ m.setTipo }}" variant="segmented" aria-label="Tipo de activo"></x-import></div>
+</div>
+</div>
+</x-import>
+
+<!-- Avisos: cargada, guardada, borrada, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
@@ -183,18 +259,21 @@ class Component extends DCLogic {
   // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
-  renderVals() {
-    // número con formato argentino, para cantidades (los montos van con Amount)
-    const num = (x, d) => {
-      const [e, c] = x.toFixed(d).split('.');
-      return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
-    };
-    const pct = (x) => (x >= 0 ? '+ ' : '− ') + Math.abs(Math.round(x * 100)) + ' %';
-    // r: resultado sin realizar sobre el costo. Balanz suma $ 11.353.028 al 11/12 (el único dato real; PER3A también es real)
+  // número con formato argentino, para cantidades (los montos van con Amount); corta los ceros de más
+  num(x, d, corto) {
+    let [e, c] = Number(x || 0).toFixed(d).split('.');
+    if (corto && c) c = c.replace(/0+$/, '');
+    return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
+  }
+  // dólar MEP de hoy: pasa a pesos lo de Nexo y Binance
+  MEP = 1505;
+  // r: resultado sin realizar sobre el costo. Balanz suma $ 11.353.028 al 11/12 (el único dato real; PER3A también es real)
+  base() {
+    if (this._base) return this._base;
     const a = (plataforma, pre, desc, tipo, cant, dec, valor, r) => {
       const costo = valor / (1 + r);
-      return { id: pre, plataforma, pre, desc, tipo, cantidad: num(cant, dec), precio: Math.round(valor / cant * 100) / 100,
-        valor, resultado: Math.round((valor - costo) * 100) / 100, pct: pct(r) };
+      return { id: pre, plataforma, pre, desc, tipo, cant, dec, precio: Math.round(valor / cant * 100) / 100,
+        valor, resultado: Math.round((valor - costo) * 100) / 100, r };
     };
     const ced = [
       ['META', 'Meta Platforms', 30, 41250, 1237500 / 897400 - 1], ['GOOGL', 'Alphabet', 50, 24380, 0.22], ['MELI', 'Mercado Libre', 50, 26900, 0.15],
@@ -213,6 +292,306 @@ class Component extends DCLogic {
       a('Nexo', 'NEXO', 'Nexo', 'Cripto', 2499.46, 2, 4624000, -0.11),
       a('Binance', 'BTC', 'Bitcoin', 'Cripto', 0.06493, 5, 9870000, 0.09)
     ].sort((x, y) => ORDEN[x.plataforma] - ORDEN[y.plataforma] || y.valor - x.valor);
+    return (this._base = tenencias);
+  }
+  // ---- panel de operación: el mismo para cargar y editar ----
+  // Lo disponible es la plata sin invertir de cada plataforma (pesos en Balanz, USDT en Nexo y Binance): un activo más
+  plats() {
+    return [
+      { value: 'balanz', label: 'Balanz', brand: 'balanz', mon: '$', disp: 312640.5, tipos: ['CEDEAR', 'Acción', 'FCI', 'Bono'] },
+      { value: 'nexo', label: 'Nexo', brand: 'nexo', mon: 'US$', disp: 11200, tipos: ['Cripto', 'Stable'] },
+      { value: 'binance', label: 'Binance', brand: 'binance', mon: 'US$', disp: 186.4, tipos: ['Cripto', 'Stable'] }
+    ];
+  }
+  platDe(v) { return this.plats().filter((p) => p.value === v)[0] || this.plats()[0]; }
+  cuentas() { return [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }]; }
+  cuentaDe(v) { return this.cuentas().filter((c) => c.value === v)[0] || this.cuentas()[0]; }
+  // activos de una plataforma, con precio y costo en su moneda; suma los que agregaste desde el panel
+  activosDe(plat) {
+    const P = this.platDe(plat), k = P.mon === 'US$' ? this.MEP : 1, r2 = (x) => Math.round(x * 100) / 100;
+    const nuevos = ((this.state && this.state.activosNuevos) || []).filter((x) => x.plat === plat);
+    return this.base().filter((x) => x.plataforma === P.label).map((x) => ({ pre: x.pre, desc: x.desc, tipo: x.tipo, dec: x.dec, cant: x.cant,
+      precio: r2(x.precio / k), costo: (x.valor - x.resultado) / k })).concat(nuevos);
+  }
+  // compras que seguís teniendo, de la más vieja a la más nueva: una venta sale de la más vieja (Meta, como en su detalle)
+  // al editar una venta, lo que había vendido vuelve a la compra más vieja
+  lotes(A, vuelve) {
+    if (!A || !A.cant) return [];
+    const ls = A.pre === 'META' ? [{ cant: 6, precio: 25900 }, { cant: 10, precio: 28300 }, { cant: 8, precio: 31200 }, { cant: 6, precio: 34900 }]
+      : [{ cant: A.cant, precio: A.costo / A.cant }];
+    if (vuelve > 0) ls[0] = { cant: ls[0].cant + vuelve, precio: ls[0].precio };
+    return ls;
+  }
+  selVacio() {
+    const act = this.activosDe('balanz')[0];
+    return { modo: 'nuevo', eyebrow: 'Inversiones', titulo: 'Nueva operación', icon: 'add-circle', op: 'compra', plat: 'balanz', activo: act.pre,
+      cant: null, precio: null, com: null, monto: null, fecha: new Date(2026, 11, 14, 11, 20), cobro: 'dividendo', mover: 'depositar',
+      cuenta: 'santander', hacia: 'binance', plata: 'queda', nota: '' };
+  }
+  estadoDe(sel) {
+    const x = { ...this.selVacio(), ...sel };
+    return { abierto: true, modal: null, sel: x, op: x.op, plat: x.plat, activo: x.activo, cant: x.cant, precio: x.precio, com: x.com, monto: x.monto,
+      fecha: x.fecha, cobro: x.cobro, mover: x.mover, cuenta: x.cuenta, hacia: x.hacia, plata: x.plata, nota: x.nota };
+  }
+  abrir = (sel) => { this.setState(this.estadoDe(sel)); };
+  cerrar = () => { this.setState({ abierto: false }); };
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  // los números del panel, para guardar y para "Así queda"
+  // efecto de una operación en la plata disponible de su plataforma
+  efectoPlata(x, total) {
+    if (x.op === 'compra') return -total;
+    if (x.op === 'venta') return x.plata === 'retiro' ? 0 : total;
+    if (x.op === 'cobro' || x.mover === 'depositar') return total;
+    return -total;
+  }
+  calculo(st, orig) {
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const P0 = this.platDe(st.plat);
+    const acts = this.activosDe(st.plat).map((x) => ({ ...x }));
+    const A = acts.filter((x) => x.pre === st.activo)[0] || acts[0] || null;
+    // al editar, la operación original sale de lo que tenés y de lo disponible: si no, contaría dos veces
+    let vuelve = 0, P = P0;
+    if (orig) {
+      const o = this.calculo(orig);
+      if (orig.plat === st.plat) P = { ...P0, disp: r2(P0.disp - this.efectoPlata(orig, o.total)) };
+      if (A && orig.plat === st.plat && orig.activo === A.pre && (orig.op === 'compra' || orig.op === 'venta')) {
+        const q = orig.op === 'compra' ? -(orig.cant || 0) : orig.cant || 0;
+        A.cant = A.cant + q;
+        if (orig.op === 'venta') vuelve = q;
+      }
+    }
+    const cant = st.cant || 0;
+    const precio = st.precio != null ? st.precio : A && A.precio ? A.precio : 0;
+    const com = st.com || 0;
+    const bruto = r2(cant * precio);
+    const c = { P, A, cant, precio, com, bruto, total: 0, ganancia: null, quedan: null, prom: null, error: null, k: P.mon === 'US$' ? this.MEP : 1 };
+    if (st.op === 'compra') {
+      c.total = cant ? r2(bruto + com) : 0;
+      c.quedan = (A ? A.cant : 0) + cant;
+      c.prom = cant && c.quedan ? r2(((A ? A.costo : 0) + c.total) / c.quedan) : null;
+    } else if (st.op === 'venta') {
+      c.total = cant ? r2(bruto - com) : 0;
+      if (A && cant > A.cant) c.error = 'Tenés ' + this.num(A.cant, A.dec, true);
+      let falta = Math.min(cant, A ? A.cant : 0), costo = 0;
+      this.lotes(A, vuelve).forEach((l) => { const s = Math.min(falta, l.cant); falta -= s; costo += s * l.precio; });
+      c.ganancia = cant ? r2(bruto - costo - com) : 0;
+      c.quedan = A ? Math.max(0, A.cant - cant) : 0;
+    } else {
+      c.total = st.monto || 0;
+    }
+    return c;
+  }
+  formVals() {
+    const s = this.state || {};
+    const sel = s.sel || this.selVacio();
+    const st = s.sel ? s : this.estadoDe(sel);
+    const h = window.React.createElement, F = window.Financitapp;
+    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const c = this.calculo(st, sel.modo === 'editar' ? sel : null);
+    const { P, A } = c, mon = P.mon, tk = A ? A.pre : '';
+    const $ = (v, o) => h(F.Amount, Object.assign({ value: v || 0, currency: mon, size: 'sm' }, o || {}));
+    const $s = (v) => $(v, { sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
+    const tenes = (q) => this.num(q, A ? A.dec : 0, true) + ' ' + tk;
+    const mes = MESES[(st.fecha || sel.fecha).getMonth()];
+    const cuenta = this.cuentaDe(st.cuenta), hacia = this.platDe(st.hacia);
+    const resumen = [];
+    const pesos = () => { if (mon === 'US$' && c.total) resumen.push({ label: 'En pesos, al MEP de hoy', value: $(c.total * this.MEP, { currency: '$' }) }); };
+    const queda = (v) => resumen.push({ label: 'Te queda en ' + P.label, value: v < 0 ? h('span', null, 'Te faltan ', $(-v)) : $(v) });
+    if (st.op === 'compra') {
+      resumen.push({ label: 'Pagás', value: $s(-c.total) });
+      pesos();
+      queda(r2(P.disp - c.total));
+      resumen.push({ label: 'Vas a tener', value: tenes(c.quedan) });
+      if (c.prom) resumen.push({ label: 'Tu costo promedio', value: $(c.prom) });
+    } else if (st.op === 'venta') {
+      resumen.push({ label: 'Cobrás', value: $s(c.total) });
+      pesos();
+      resumen.push({ label: c.ganancia < 0 ? 'Pérdida realizada' : 'Ganancia realizada', value: $s(c.ganancia) });
+      if (st.plata === 'retiro') resumen.push({ label: 'Va a', value: 'Ingresos de ' + mes + ', en ' + cuenta.label });
+      else { resumen.push({ label: 'Va a', value: 'Lo que tenés en ' + P.label }); queda(r2(P.disp + c.total)); }
+      resumen.push({ label: 'Vas a tener', value: c.quedan ? tenes(c.quedan) : 'Ya no te queda ' + tk });
+    } else if (st.op === 'cobro') {
+      resumen.push({ label: 'Ganancia', value: $s(c.total) });
+      pesos();
+      resumen.push({ label: 'Suma a', value: 'Dividendos e intereses' });
+      queda(r2(P.disp + c.total));
+    } else if (st.mover === 'depositar') {
+      resumen.push({ label: 'Sale de', value: cuenta.label });
+      queda(r2(P.disp + c.total));
+    } else if (st.mover === 'retirar') {
+      resumen.push({ label: 'Va a', value: 'Ingresos de ' + mes + ', en ' + cuenta.label });
+      pesos();
+      queda(r2(P.disp - c.total));
+    } else {
+      resumen.push({ label: 'Movimiento interno', value: 'No es ganancia ni gasto' });
+      queda(r2(P.disp - c.total));
+      resumen.push({ label: 'Llega a ' + hacia.label, value: $(c.total) });
+    }
+    const modo = sel.modo;
+    const footer = h(window.React.Fragment, null,
+      h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
+      h(F.Button, { variant: 'primary', onClick: () => this.guardar(c) }, 'Guardar'));
+    const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar operación', onClick: () => this.borrar(sel) }) : null;
+    const compraVenta = st.op === 'compra' || st.op === 'venta';
+    const acts = this.activosDe(st.plat);
+    return {
+      abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
+      eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
+      conTipo: modo === 'nuevo',
+      tipos: [{ value: 'compra', label: 'Compra' }, { value: 'venta', label: 'Venta' }, { value: 'cobro', label: 'Cobro' }, { value: 'mover', label: 'Mover plata' }],
+      op: st.op, setOp: (v) => this.setState((x) => {
+        const cambio = { op: v };
+        // vender o cobrar: de algo que ya tenés
+        if (v !== 'compra' && !this.base().some((b) => b.pre === x.activo)) cambio.activo = this.activosDe(x.plat)[0].pre;
+        if (v === 'cobro') cambio.cobro = x.plat === 'balanz' ? 'dividendo' : 'interes';
+        return cambio;
+      }),
+      esCompraVenta: compraVenta, esVenta: st.op === 'venta', esCobro: st.op === 'cobro', esMover: st.op === 'mover',
+      plataformas: this.plats().map((p) => ({ value: p.value, label: p.label, brand: p.brand })),
+      plat: st.plat, setPlat: (v) => this.setState((x) => ({ plat: v, activo: this.activosDe(v)[0].pre, hacia: x.hacia === v ? this.plats().filter((p) => p.value !== v)[0].value : x.hacia })),
+      fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
+      conActivo: compraVenta || st.op === 'cobro',
+      activos: (st.op === 'compra' ? acts : acts.filter((a) => a.cant > 0)).map((a) => ({ value: a.pre, label: a.desc, hint: a.pre })),
+      activo: A ? A.pre : null, setActivo: (v) => this.setState({ activo: v }),
+      activoHint: A && A.cant ? 'Tenés ' + tenes(A.cant) + ' en ' + P.label : 'Todavía no tenés',
+      otroActivo: st.op === 'compra' ? { label: 'Otro activo', onClick: () => this.setState({ modal: 'activo', nuevoTicker: '', nuevoNombre: '', nuevoTipo: P.tipos[0] }) } : null,
+      ticker: tk,
+      cantTxt: sel.cant == null ? '' : this.num(sel.cant, A ? A.dec : 0, true),
+      setCant: (e) => {
+        const t = String(e.target.value).replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+        const n = parseFloat(t);
+        this.setState({ cant: isNaN(n) ? null : n });
+      },
+      cantError: c.error,
+      mon,
+      precio: sel.precio == null ? undefined : sel.precio, setPrecio: (v) => this.setState({ precio: v }),
+      precioPh: A && A.precio ? this.num(A.precio, 2, true) : '0',
+      precioHint: A && A.precio ? 'Hoy cotiza a ' + F.formatAmount(A.precio, { currency: mon }) : null,
+      com: sel.com == null ? undefined : sel.com, setCom: (v) => this.setState({ com: v }),
+      cobros: [{ value: 'dividendo', label: 'Dividendo' }, { value: 'interes', label: 'Interés' }, { value: 'cupon', label: 'Cupón' }],
+      cobro: st.cobro, setCobro: (v) => this.setState({ cobro: v }),
+      movidas: [{ value: 'depositar', label: 'Depositar' }, { value: 'retirar', label: 'Retirar' }, { value: 'pasar', label: 'Pasar a otra plataforma' }],
+      mover: st.mover, setMover: (v) => this.setState({ mover: v }),
+      conMonto: !compraVenta,
+      montoLabel: st.op === 'cobro' ? 'Lo que cobraste' : 'Monto',
+      montoHint: st.op === 'cobro' && st.cobro === 'dividendo' ? 'Ya sin retenciones' : null,
+      monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
+      conCuenta: st.op === 'mover' && st.mover !== 'pasar',
+      cuentaLabel: st.mover === 'depositar' ? 'Desde' : 'A dónde',
+      cuentas: this.cuentas(),
+      cuenta: st.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
+      conHacia: st.op === 'mover' && st.mover === 'pasar',
+      hacias: this.plats().filter((p) => p.value !== st.plat).map((p) => ({ value: p.value, label: p.label, brand: p.brand })),
+      hacia: st.hacia, setHacia: (v) => this.setState({ hacia: v }),
+      platas: [{ value: 'queda', label: 'Queda en ' + P.label }, { value: 'retiro', label: 'La retirás' }],
+      plata: st.plata, setPlata: (v) => this.setState({ plata: v }), retira: st.plata === 'retiro',
+      nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
+      resumen
+    };
+  }
+  // modal para sumar un activo que todavía no tenés
+  modalVals() {
+    const s = this.state || {};
+    const h = window.React.createElement, F = window.Financitapp;
+    const P = this.platDe(s.plat || 'balanz');
+    const cripto = P.mon === 'US$';
+    const agregar = () => {
+      const x0 = this.state || {};
+      const pre = (x0.nuevoTicker || '').trim().toUpperCase();
+      if (!pre) return;
+      const desc = (x0.nuevoNombre || '').trim() || pre;
+      const tipo = x0.nuevoTipo || P.tipos[0];
+      this.setState((x) => ({ modal: null, activo: pre,
+        activosNuevos: (x.activosNuevos || []).concat([{ plat: P.value, pre, desc, tipo, dec: cripto ? 5 : 0, cant: 0, precio: 0, costo: 0 }]) }));
+      this.avisar('Sumaste ' + desc + ' a ' + P.label);
+    };
+    return {
+      abierto: s.modal === 'activo', cerrar: () => this.setState({ modal: null }),
+      desc: 'Lo buscamos por el ticker para traer su precio y su logo.',
+      phTicker: cripto ? 'Ej. ETH' : 'Ej. TSLA', phNombre: cripto ? 'Ej. Ethereum' : 'Ej. Tesla',
+      setTicker: (e) => this.setState({ nuevoTicker: e.target.value }),
+      setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
+      tipos: P.tipos.map((t) => ({ value: t, label: t })),
+      tipo: s.nuevoTipo || P.tipos[0], setTipo: (v) => this.setState({ nuevoTipo: v }),
+      footer: h(window.React.Fragment, null,
+        h(F.Button, { variant: 'ghost', onClick: () => this.setState({ modal: null }) }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: agregar }, 'Agregar'))
+    };
+  }
+  // operaciones de muestra, con los datos que abre el panel al tocarlas
+  operaciones() {
+    const d = (dia, hh, mm) => new Date(2026, 11, dia, hh, mm);
+    const auto = 'Estimado con el rendimiento diario de Nexo';
+    return [
+      { id: 'o0', tipo: 'Interés', desc: 'Tether', plataforma: 'Nexo', cantidad: '7,42 USDT', monto: 11167.1,
+        data: { op: 'cobro', cobro: 'interes', plat: 'nexo', activo: 'USDT', monto: 7.42, fecha: d(14, 6, 0), desc: auto } },
+      { id: 'o1', tipo: 'Venta', desc: 'Meta Platforms', plataforma: 'Balanz', cantidad: '6', monto: 247500,
+        data: { op: 'venta', plat: 'balanz', activo: 'META', cant: 6, precio: 41250, fecha: d(12, 11, 5), plata: 'queda' } },
+      { id: 'o2', tipo: 'Compra', desc: 'Alphabet', plataforma: 'Balanz', cantidad: '10', monto: -243800,
+        data: { op: 'compra', plat: 'balanz', activo: 'GOOGL', cant: 10, precio: 24380, fecha: d(12, 11, 2) } },
+      { id: 'o3', tipo: 'Dividendo', desc: 'Coca-Cola', plataforma: 'Balanz', cantidad: '', monto: 2890,
+        data: { op: 'cobro', cobro: 'dividendo', plat: 'balanz', activo: 'KO', monto: 2890, fecha: d(10, 9, 0) } },
+      { id: 'o4', tipo: 'Interés', desc: 'Nexo', plataforma: 'Nexo, plazo fijo', cantidad: '100,54 NEXO', monto: 186000,
+        data: { op: 'cobro', cobro: 'interes', plat: 'nexo', activo: 'NEXO', monto: 123.59, fecha: d(1, 6, 0), desc: 'Pago trimestral del plazo fijo' } }
+    ];
+  }
+  // panel → fila de operaciones
+  filaDe(c, base) {
+    const s = this.state, P = c.P, A = c.A;
+    const T = { compra: 'Compra', venta: 'Venta' }[s.op]
+      || (s.op === 'cobro' ? { dividendo: 'Dividendo', interes: 'Interés', cupon: 'Cupón' }[s.cobro] : { depositar: 'Depósito', retirar: 'Retiro', pasar: 'Transferencia' }[s.mover]);
+    const plata = P.mon === 'US$' ? 'USDT' : 'Pesos';
+    const cuenta = this.cuentaDe(s.cuenta).label, hacia = this.platDe(s.hacia).label;
+    const desc = s.op !== 'mover' ? (A ? A.desc : 'Sin activo') : s.mover === 'depositar' ? plata + ' desde ' + cuenta : s.mover === 'retirar' ? plata + ' a ' + cuenta : plata + ' a ' + hacia;
+    const cripto = P.mon === 'US$';
+    const cantidad = s.op === 'compra' || s.op === 'venta' ? this.num(c.cant, A ? A.dec : 0, true) + (cripto && A ? ' ' + A.pre : '')
+      : s.op === 'cobro' && cripto && A ? this.num(c.total / (A.precio || 1), 2) + ' ' + A.pre
+      : s.op === 'mover' && cripto ? this.num(c.total, 2) + ' USDT' : '';
+    const ars = Math.round(c.total * c.k * 100) / 100;
+    const monto = s.op === 'compra' || (s.op === 'mover' && s.mover === 'retirar') ? -ars : s.op === 'mover' && s.mover === 'pasar' ? null : ars;
+    const data = { op: s.op, plat: s.plat, activo: A ? A.pre : null, cant: s.cant, precio: s.precio, com: s.com, monto: s.monto, fecha: s.fecha,
+      cobro: s.cobro, mover: s.mover, cuenta: s.cuenta, hacia: s.hacia, plata: s.plata, nota: s.nota };
+    return { id: (base && base.id) || 'n' + Date.now(), tipo: T, desc, plataforma: P.label, cantidad, monto, data };
+  }
+  articulo(t) { return ({ Compra: 'la compra', Venta: 'la venta', Transferencia: 'la transferencia' })[t] || 'el ' + t.toLowerCase(); }
+  guardar = (c) => {
+    if (c.error) return;
+    const sel = this.state.sel;
+    const fila = this.filaDe(c, sel.fila);
+    const que = this.articulo(fila.tipo) + (this.state.op === 'mover' ? '' : ' de ' + fila.desc);
+    if (sel.modo === 'editar') {
+      const antes = sel.fila;
+      this.setState((s) => ({ abierto: false, editadas: { ...(s.editadas || {}), [fila.id]: fila } }));
+      this.avisar('Guardaste ' + que, () => this.setState((s) => ({ editadas: { ...(s.editadas || {}), [antes.id]: antes } })));
+    } else {
+      this.setState((s) => ({ abierto: false, nuevas: [fila].concat(s.nuevas || []) }));
+      this.avisar('Cargaste ' + que, () => this.setState((s) => ({ nuevas: (s.nuevas || []).filter((r) => r.id !== fila.id) })));
+    }
+  };
+  borrar = (sel) => {
+    const id = sel.fila.id;
+    this.setState((s) => ({ abierto: false, borradas: { ...(s.borradas || {}), [id]: true } }));
+    this.avisar('Borraste ' + this.articulo(sel.fila.tipo) + (sel.op === 'mover' ? '' : ' de ' + sel.fila.desc),
+      () => this.setState((s) => ({ borradas: { ...(s.borradas || {}), [id]: false } })));
+  };
+  // fila de operaciones → datos del panel
+  selDe(r) {
+    const mover = r.data.op === 'mover';
+    return { ...r.data, modo: 'editar', eyebrow: 'Editar operación', icon: 'graph-up', titulo: mover ? r.tipo : r.tipo + ' de ' + r.desc,
+      desc: r.data.desc || 'Cargada a mano', fila: r };
+  }
+  renderVals() {
+    const num = (x, d) => this.num(x, d);
+    const pct = (x) => (x >= 0 ? '+ ' : '− ') + Math.abs(Math.round(x * 100)) + ' %';
+    const tenencias = this.base().map((x) => ({ ...x, cantidad: num(x.cant, x.dec), pct: pct(x.r) }));
     const suma = (k, rows) => Math.round((rows || tenencias).reduce((s, x) => s + x[k], 0) * 100) / 100;
     const total = suma('valor');
     const sinRealizar = suma('resultado'), realizada = 1034000, divInt = 1288400;
@@ -224,8 +603,14 @@ class Component extends DCLogic {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const ev = [30.9, 31.6, 32.4, 33.1, 34.2, 35.0, 36.3, 37.1, 38.4, 39.6, null, null];
     ev[10] = (total - mesDelta) / 1e6; ev[11] = total / 1e6;
-    let k = 0;
-    const op = (dia, desc, tipo, plataforma, cantidad, monto) => ({ id: 'o' + (k++), dia, desc, tipo, plataforma, cantidad, monto });
+    // operaciones: las de muestra más las que cargaste, editaste o borraste en el panel, por día
+    const st = this.state || {};
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const nombreDia = (f) => (f.getDate() === 14 ? 'Hoy' : DIAS[f.getDay()] + ' ' + f.getDate());
+    const borradas = st.borradas || {}, editadas = st.editadas || {};
+    const ops = (st.nuevas || []).concat(this.operaciones()).filter((r) => !borradas[r.id]).map((r) => editadas[r.id] || r)
+      .sort((a, b) => b.data.fecha - a.data.fecha).map((r) => ({ ...r, dia: nombreDia(r.data.fecha) }));
+    const f = this.formVals(), m = this.modalVals();
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
@@ -284,13 +669,11 @@ class Component extends DCLogic {
         { key: 'monto', label: 'Monto', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],
       porDia: (r) => r.dia,
-      ops: [
-        op('Hoy', 'Tether', 'Interés', 'Nexo', '7,42 USDT', 11167.1),
-        op('Sábado 12', 'Meta Platforms', 'Venta', 'Balanz', '6', 247500),
-        op('Sábado 12', 'Alphabet', 'Compra', 'Balanz', '10', -243800),
-        op('Jueves 10', 'Coca-Cola', 'Dividendo', 'Balanz', '', 2890),
-        op('Martes 1', 'Nexo', 'Interés', 'Nexo, plazo fijo', '100,54 NEXO', 186000)
-      ]
+      ops,
+      editarOp: (r) => this.abrir(this.selDe(r)),
+      cargar: () => this.abrir(this.selVacio()),
+      f, m,
+      avisos: st.avisos || []
     };
   }
 }
