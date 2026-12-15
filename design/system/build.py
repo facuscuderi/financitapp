@@ -64,7 +64,7 @@ def tk(name, light, dark, usage):
 tk("bg", "{gray-50}", "{gray-0}", "Fondo de la app, detrás del sidebar y del contenedor de contenido.")
 tk("surface", "{gray-0}", "{gray-50}", "Contenedor de contenido, paneles, inputs, tablas.")
 tk("surface-raised", "{gray-0}", "{gray-100}", "Menús, tooltips, modales, sheets, knob del tema: lo que flota.")
-tk("sunken", "{gray-100}", "{gray-100}", "Hover de filas y opciones, pista de tabs segmentados, kbd.")
+tk("sunken", "{gray-100}", "{gray-100}", "Hover de filas y opciones, pista de tabs segmentados, kbd. En oscuro, dentro de lo que flota (menús, modales, sheets) sube a gray-200 para despegarse de surface-raised.")
 tk("line", "{gray-200}", "{gray-200}", "Bordes de paneles y divisores de 1 px.")
 tk("line-strong", "{gray-300}", "{gray-300}", "Borde de botones secundarios y chips.")
 tk("line-control", "#D3CFC7", "#3A3733", "Borde de inputs, selects y date picker en reposo: un gris suave. El label y el fondo identifican el campo.")
