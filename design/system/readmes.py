@@ -193,7 +193,7 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 
 **Filas:** cualquier objeto; `strong: true` la marca como resumen (gasto, resto): más peso, divisor fuerte entre dos seguidas y sin hover; `tone` pinta sus importes (`down` para el gasto, `up` para el resto).
 
-- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo en gris con cifras tabulares (la cuota, `4/12`).
+- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo en chip de ancho fijo (48 px) con cifras tabulares centradas (la cuota: `2/6` y `11/12` ocupan lo mismo y los nombres quedan alineados).
 - `tag: true` muestra el valor como etiqueta (categoría).
 - `highlight: true` resalta la columna con un fondo suave de punta a punta (el mes en curso en una planilla de meses).
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.

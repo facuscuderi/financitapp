@@ -373,7 +373,11 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead__text { min-width: 0; }
 .fa-cell-lead__name { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
 .fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
-.fa-cell-lead__pre { display: inline-block; min-width: 40px; margin-right: var(--space-2); font-size: 13px; color: var(--ink-3); font-feature-settings: "tnum" 1; }
+/* prefijo (la cuota): chip de ancho fijo, cifras tabulares y centradas, así 2/6 y 11/12 ocupan lo mismo y los nombres arrancan alineados */
+.fa-cell-lead__pre { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 20px; margin-right: var(--space-3);
+  vertical-align: 1px; border-radius: var(--radius-xs); background: var(--sunken); font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--ink-2); font-feature-settings: "tnum" 1; letter-spacing: 0; }
+.fa-table__row:hover .fa-cell-lead__pre { background: var(--surface); }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .fa-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-xs); background: var(--sunken);
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2); }
