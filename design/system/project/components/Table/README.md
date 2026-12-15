@@ -6,14 +6,14 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 
 **Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render?, highlight?, sticky? }`.
 
-**Filas:** cualquier objeto; `strong: true` la marca como resumen (gasto, resto): más peso y divisor fuerte entre dos seguidas.
+**Filas:** cualquier objeto; `strong: true` la marca como resumen (gasto, resto): más peso, divisor fuerte entre dos seguidas y sin hover; `tone` pinta sus importes (`down` para el gasto, `up` para el resto).
 
-- `lead: { sub: fila => texto }` arma la celda principal: nombre y una segunda línea en gris. Sin íconos: la categoría ya va como etiqueta.
+- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo en gris con cifras tabulares (la cuota, `4/12`).
 - `tag: true` muestra el valor como etiqueta (categoría).
 - `highlight: true` resalta la columna con un fondo suave de punta a punta (el mes en curso en una planilla de meses).
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
-- Jerarquía: título de grupo y subtotal 15/600; nombre 14/400; importes 14/500 con cifras tabulares; columnas apagadas 13 px en gris.
-- Sin bordes verticales; divisores de 1 px entre filas que desaparecen en el hover.
+- Jerarquía: título de grupo y subtotal 15/600 con 24 px arriba; nombre 14/400; importes 14/500 con cifras tabulares; columnas apagadas 13 px en gris.
+- Sin bordes ni divisores entre filas: el ritmo lo dan el alto de fila y los títulos de grupo. El hover es una pastilla suave, al 55 % del gris hundido.
 - Sin `maxHeight` scrollea solo de costado y la rueda vertical sigue de largo a la página.
 - El orden se marca con una flecha que aparece al pasar el mouse.

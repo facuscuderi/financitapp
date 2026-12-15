@@ -20,10 +20,10 @@ a{color:var(--ink-2)}a:hover{color:var(--ink)}
 .tnum{font-feature-settings:"tnum" 1}
 </style>
 </helmet>
-<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
 
-<!-- Menú: fijo al alto de la ventana (en la app, 100vh; acá con tope de 900 para que el frame alto no lo estire) -->
-<div style="position: sticky; top: 0; align-self: flex-start; display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: min(100vh, 900px);">
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="dashboard" style="height: 100%;"></x-import>
 </div>
@@ -35,7 +35,7 @@ a{color:var(--ink-2)}a:hover{color:var(--ink)}
 </div>
 
 <!-- Hoja de contenido -->
-<main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<main style="flex: 1 1 auto; min-width: 0; margin: 8px 8px 8px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
 
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
 <div>
@@ -206,7 +206,7 @@ a{color:var(--ink-2)}a:hover{color:var(--ink)}
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

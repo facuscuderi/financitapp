@@ -93,14 +93,14 @@ export interface TableColumn<R = Record<string, unknown>> {
   /** Muestra el valor como etiqueta. */
   tag?: boolean;
   /** Celda principal: nombre y una segunda línea en gris. */
-  lead?: { sub?: (row: R) => React.ReactNode };
+  lead?: { sub?: (row: R) => React.ReactNode; icon?: (row: R) => IconName | null; pre?: (row: R) => React.ReactNode };
   /** Fondo suave en toda la columna (el mes en curso). */
   highlight?: boolean;
   /** Fija la columna a la izquierda al scrollear de costado. */
   sticky?: boolean;
 }
 export interface TableProps<R = Record<string, unknown>> {
-  columns: TableColumn<R>[]; rows: (R & { strong?: boolean })[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
+  columns: TableColumn<R>[]; rows: (R & { strong?: boolean; tone?: Tone })[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
   /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
   maxHeight?: number | string;

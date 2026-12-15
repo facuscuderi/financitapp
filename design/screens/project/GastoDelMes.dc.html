@@ -20,10 +20,10 @@ body{margin:0;background:var(--bg)}
 .det{display:flex;justify-content:space-between;gap:24px;font-size:13px;line-height:18px;color:var(--ink-2)}
 </style>
 </helmet>
-<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
 
-<!-- Menú: fijo al alto de la ventana (en la app, 100vh; acá con tope de 900 para que el frame alto no lo estire) -->
-<div style="position: sticky; top: 0; align-self: flex-start; display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: min(100vh, 900px);">
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="mes" style="height: 100%;"></x-import>
 </div>
@@ -35,7 +35,7 @@ body{margin:0;background:var(--bg)}
 </div>
 
 <!-- Hoja de contenido -->
-<main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<main style="flex: 1 1 auto; min-width: 0; margin: 8px 8px 8px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
 
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
 <div>
@@ -69,7 +69,7 @@ body{margin:0;background:var(--bg)}
 <span class="op" aria-hidden="true">−</span>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Gasto, tu parte</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="lg"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2384520 }}" size="lg" tone="down"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
 <div class="det"><span>Al día 14 de 31</span></div>
 <div class="det" style="color: var(--ink-3);"><span>De lo compartido, solo lo tuyo</span></div>
@@ -78,7 +78,7 @@ body{margin:0;background:var(--bg)}
 <span class="op" aria-hidden="true">=</span>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Resto</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="lg"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="lg" tone="up"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
 <div class="det"><span>Ahorrás el 51 % de lo que entró</span></div>
 </div>
@@ -89,7 +89,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px;">
 <h2 class="h2">Gastos de diciembre</h2>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Tipo de gasto"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte" footer="{{ pie }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte"></x-import>
 </section>
 
 <!-- Datos y proyección -->
@@ -125,50 +125,47 @@ body{margin:0;background:var(--bg)}
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const gasto26 = [2412300, 2281950, 2549800, 2618400, 2493100, 2710650, 2948200, 2771300, 2830900, 2896750, 2912400, 2384520];
     const tipoColor = ['var(--gray-800)', 'var(--gray-600)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
-    const g = (tipo, rows) => rows.map((r) => ({ tipo, ...r, total: r.total ?? null }));
+    const g = (tipo, rows) => rows.map((r) => ({ tipo, ...r }));
+    const casa = 'home-smile', sus = 'refresh';
     const gastos = [
-      ...g('Vivir solo', [
-        { id: 'vs1', desc: 'Alquiler', det: 'Ajusta por ICL en marzo', medio: 'Transferencia', parte: 720000 },
-        { id: 'vs2', desc: 'Expensas', det: 'Vence el 10', medio: 'Transferencia', parte: 148000 },
-        { id: 'vs3', desc: 'Edenor', det: 'Bimestral, pagado el 4', medio: 'Débito automático', parte: 38400 },
-        { id: 'vs4', desc: 'Telecentro', det: 'Internet de 300 megas', medio: 'Débito automático', parte: 32600 },
-        { id: 'vs5', desc: 'Metrogas', det: 'Vence el 18', medio: 'Mercado Pago', parte: 21900 },
-        { id: 'vs6', desc: 'AySA', det: 'Vence el 22', medio: 'Mercado Pago', parte: 19100 }
-      ]),
-      ...g('Daily', [
-        { id: 'd1', desc: '38 compras con débito', det: 'Hasta hoy, 9 a medias con Agos', medio: 'MP, MODO y Santander', parte: 612340 }
+      ...g('Fijos', [
+        { id: 'd1', desc: 'Daily', icon: 'cart-large-minimalistic', medio: 'MP, MODO y Santander', parte: 612340 },
+        { id: 'vs1', desc: 'Alquiler', icon: casa, medio: 'Transferencia', parte: 720000 },
+        { id: 'vs2', desc: 'Expensas', icon: casa, medio: 'Transferencia', parte: 148000 },
+        { id: 'vs3', desc: 'Edenor', icon: casa, medio: 'Débito automático', parte: 38400 },
+        { id: 'vs4', desc: 'Telecentro', icon: casa, medio: 'Débito automático', parte: 32600 },
+        { id: 'vs5', desc: 'Metrogas', icon: casa, medio: 'Mercado Pago', parte: 21900 },
+        { id: 'vs6', desc: 'AySA', icon: casa, medio: 'Mercado Pago', parte: 19100 },
+        { id: 'r1', desc: 'SportClub', icon: sus, medio: 'Débito automático', parte: 42000 },
+        { id: 'r2', desc: 'Socio de Boca', icon: sus, medio: 'Visa Galicia', parte: 32000 },
+        { id: 'r3', desc: 'Personal', icon: sus, medio: 'Débito automático', parte: 24500 },
+        { id: 'r4', desc: 'Figma', icon: sus, medio: 'Visa Galicia', parte: 16510 },
+        { id: 'r5', desc: 'Seguro del celular', icon: sus, medio: 'Visa Galicia', parte: 11900 },
+        { id: 'r6', desc: 'Netflix', icon: sus, medio: 'Paga Agustina', parte: 7800 },
+        { id: 'r7', desc: 'Spotify', icon: sus, medio: 'Visa Galicia', parte: 6900 },
+        { id: 'r8', desc: 'YouTube Premium', icon: sus, medio: 'Visa Galicia', parte: 4300 },
+        { id: 'r9', desc: 'iCloud', icon: sus, medio: 'Visa Galicia', parte: 2990 }
       ]),
       ...g('Cuotas', [
-        { id: 'c1', desc: 'Aire acondicionado BGH', det: 'Cuota 4 de 12, hasta agosto', medio: 'Visa Galicia', parte: 146250 },
-        { id: 'c2', desc: 'Notebook', det: 'Cuota 11 de 12', medio: 'Master Santander', parte: 94100 },
-        { id: 'c3', desc: 'Smart TV Samsung', det: 'Cuota 3 de 9', medio: 'Master Santander', parte: 73618.89 },
-        { id: 'c4', desc: 'Vuelo a Bariloche', det: 'Cuota 2 de 6, mitad con Agos', medio: 'Visa Galicia', total: 118400, parte: 59200 },
-        { id: 'c5', desc: 'Zapatillas Nike', det: 'Cuota 3 de 6', medio: 'Visa Galicia', parte: 28500 },
-        { id: 'c6', desc: 'Regalo de mamá', det: 'Cuota 2 de 3, entre hermanos', medio: 'Paga Agustina', total: 33333.33, parte: 11111.11 }
+        { id: 'c1', pre: '4/12', desc: 'Aire acondicionado BGH', medio: 'Visa Galicia', parte: 146250 },
+        { id: 'c2', pre: '11/12', desc: 'Notebook', medio: 'Master Santander', parte: 94100 },
+        { id: 'c3', pre: '3/9', desc: 'Smart TV Samsung', medio: 'Master Santander', parte: 73618.89 },
+        { id: 'c4', pre: '2/6', desc: 'Vuelo a Bariloche', medio: 'Visa Galicia', parte: 59200 },
+        { id: 'c5', pre: '3/6', desc: 'Zapatillas Nike', medio: 'Visa Galicia', parte: 28500 },
+        { id: 'c6', pre: '2/3', desc: 'Regalo de mamá', medio: 'Paga Agustina', parte: 11111.11 }
       ]),
       ...g('Únicos del mes', [
-        { id: 'u1', desc: 'Auriculares en Mercado Libre', det: '9 de noviembre', medio: 'Visa Galicia', parte: 89990 },
-        { id: 'u2', desc: 'Cena en Gran Dabbang', det: '22 de noviembre, mitad con Agos', medio: 'Visa Galicia', total: 96000, parte: 48000 },
-        { id: 'u3', desc: 'Regalo de cumpleaños de Yami', det: '15 de noviembre', medio: 'Master Santander', parte: 41500 },
-        { id: 'u4', desc: 'Uber al aeropuerto', det: '28 de noviembre', medio: 'Visa Galicia', parte: 32310 },
-        { id: 'u5', desc: 'Farmacity', det: '19 de noviembre', medio: 'Master Santander', parte: 18700 }
-      ]),
-      ...g('Recurrentes', [
-        { id: 'r1', desc: 'SportClub', det: 'Plan total', medio: 'Débito automático', parte: 42000 },
-        { id: 'r2', desc: 'Socio de Boca', det: 'Cuota social', medio: 'Visa Galicia', parte: 32000 },
-        { id: 'r3', desc: 'Personal', det: 'Línea del celular', medio: 'Débito automático', parte: 24500 },
-        { id: 'r4', desc: 'Figma', det: 'Professional, US$ 15', medio: 'Visa Galicia', parte: 16510 },
-        { id: 'r5', desc: 'Seguro del celular', det: 'iPhone 15', medio: 'Visa Galicia', parte: 11900 },
-        { id: 'r6', desc: 'Netflix', det: 'Un tercio, el monto varía', medio: 'Paga Agustina', total: 23400, parte: 7800 },
-        { id: 'r7', desc: 'Spotify', det: 'Premium individual', medio: 'Visa Galicia', parte: 6900 },
-        { id: 'r8', desc: 'YouTube Premium', det: 'Individual', medio: 'Visa Galicia', parte: 4300 },
-        { id: 'r9', desc: 'iCloud', det: '200 GB', medio: 'Visa Galicia', parte: 2990 }
+        { id: 'u1', desc: 'Auriculares en Mercado Libre', medio: 'Visa Galicia', parte: 89990 },
+        { id: 'u2', desc: 'Cena en Gran Dabbang', medio: 'Visa Galicia', parte: 48000 },
+        { id: 'u3', desc: 'Regalo de cumpleaños de Yami', medio: 'Master Santander', parte: 41500 },
+        { id: 'u4', desc: 'Uber al aeropuerto', medio: 'Visa Galicia', parte: 32310 },
+        { id: 'u5', desc: 'Farmacity', medio: 'Master Santander', parte: 18700 }
       ])
     ];
     return {
@@ -195,22 +192,17 @@ class Component extends DCLogic {
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
       filtros: [
         { value: 'todo', label: 'Todo' },
-        { value: 'vivir', label: 'Vivir solo', count: 6 },
-        { value: 'daily', label: 'Daily', count: 38 },
+        { value: 'fijos', label: 'Fijos', count: 16 },
         { value: 'cuotas', label: 'Cuotas', count: 6 },
-        { value: 'unicos', label: 'Únicos del mes', count: 5 },
-        { value: 'rec', label: 'Recurrentes', count: 9 }
+        { value: 'unicos', label: 'Únicos del mes', count: 5 }
       ],
       cols: [
-        { key: 'desc', label: 'Concepto' },
-        { key: 'det', label: 'Detalle', muted: true },
-        { key: 'medio', label: 'Medio', muted: true, width: 190 },
-        { key: 'total', label: 'Total', amount: true, muted: true, width: 150 },
-        { key: 'parte', label: 'Tu parte', amount: true, width: 160 }
+        { key: 'desc', label: 'Concepto', lead: { icon: (r) => r.icon || null, pre: (r) => r.pre || null } },
+        { key: 'medio', label: 'Medio', muted: true, width: 240 },
+        { key: 'parte', label: 'Tu parte', amount: true, width: 180 }
       ],
       porTipo: (r) => r.tipo,
       gastos,
-      pie: { desc: 'Gasto de diciembre, hasta hoy', parte: 2384520 },
       tipos: [
         { nombre: 'Vivir solo', monto: '$ 980.000', pct: '41 %', flex: 41 },
         { nombre: 'Daily', monto: '$ 612.340', pct: '26 %', flex: 26 },

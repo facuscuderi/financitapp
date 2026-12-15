@@ -820,13 +820,14 @@
     function cell(c, r) {
       var v = r[c.key];
       if (c.render) return c.render(v, r);
-      if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
+      if (c.amount && typeof v === 'number') return h(Amount, { value: v, currency: c.currency, tone: r.tone || c.tone || 'neutral', sign: c.sign, size: 'sm', tabular: true });
       if (c.tag) return v == null || v === '' ? null : h('span', { className: 'fa-tag' }, v);
       if (c.lead) {
-        var sub = c.lead.sub ? c.lead.sub(r) : null;
+        var sub = c.lead.sub ? c.lead.sub(r) : null, ic = c.lead.icon ? c.lead.icon(r) : null, pre = c.lead.pre ? c.lead.pre(r) : null;
         return h('div', { className: 'fa-cell-lead' },
+          ic && h(Icon, { name: ic, size: 18, className: 'fa-cell-lead__icon' }),
           h('div', { className: 'fa-cell-lead__text' },
-            h('div', { className: 'fa-cell-lead__name' }, v),
+            h('div', { className: 'fa-cell-lead__name' }, pre && h('span', { className: 'fa-cell-lead__pre' }, pre), v),
             sub && h('div', { className: 'fa-cell-lead__sub' }, sub)));
       }
       return v;

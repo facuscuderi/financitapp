@@ -332,25 +332,24 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-table.is-dense td { height: 40px; }
 .fa-table td.is-muted { font-size: 13px; color: var(--ink-3); }
 .fa-table td:not(.is-muted) > .fa-amount { font-weight: 500; }
-/* divisores con borde real (no sombra por celda): siguen continuos aunque la vista esté escalada */
+/* sin divisores entre filas: el ritmo lo dan el alto de fila y los títulos; el hover es una pastilla suave */
 .fa-table__row td { border-top: 1px solid transparent; }
-.fa-table__row + .fa-table__row td { border-top-color: var(--line); }
-.fa-table__row:hover td, .fa-table__row:hover + .fa-table__row td { border-top-color: transparent; }
-.fa-table__row:hover td { background: var(--sunken); }
+.fa-table__row:hover td { background: color-mix(in srgb, var(--sunken) 55%, transparent); }
 .fa-table__row:hover td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .fa-table__row:hover td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .fa-table__row.is-click { cursor: pointer; }
-/* fila de resumen (gasto, resto): mismo cuerpo, más peso y su propio divisor */
+/* fila de resumen (gasto, resto): mismo cuerpo, más peso y su propio divisor; no se resalta al pasar */
 .fa-table__row.is-strong td { height: 48px; font-weight: 600; color: var(--ink); }
+.fa-table__row.is-strong:hover td { background: transparent; }
 .fa-table__row.is-strong td > .fa-amount { font-weight: 600; }
 .fa-table__row.is-strong .fa-cell-lead__name { font-weight: 600; }
 .fa-table__row.is-strong + .fa-table__row.is-strong td { border-top-color: var(--line-strong); }
 /* grupo sin título después de otro: arranca con divisor fuerte */
 .fa-table tbody + tbody > .fa-table__row:first-child td { border-top-color: var(--line-strong); }
 /* título de grupo: manda sobre las filas, con el subtotal debajo de su columna */
-.fa-table__group > th, .fa-table__group > td { padding: var(--space-8) var(--space-3) var(--space-2); border-bottom: 1px solid var(--line-strong);
+.fa-table__group > th, .fa-table__group > td { padding: var(--space-6) var(--space-3) var(--space-1);
   font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); text-align: left; vertical-align: bottom; white-space: nowrap; }
-.fa-table tbody:first-of-type .fa-table__group > * { padding-top: var(--space-4); }
+.fa-table tbody:first-of-type .fa-table__group > * { padding-top: var(--space-3); }
 .fa-table__group .fa-amount { font-weight: 600; }
 .fa-table tfoot td { height: 56px; font-size: 15px; font-weight: 600; border-top: 1px solid var(--line-strong); }
 .fa-table tfoot td > .fa-amount { font-weight: 600; }
@@ -370,6 +369,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .fa-cell-lead__text { min-width: 0; }
 .fa-cell-lead__name { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
+.fa-cell-lead__pre { display: inline-block; min-width: 40px; margin-right: var(--space-2); font-size: 13px; color: var(--ink-3); font-feature-settings: "tnum" 1; }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .fa-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-xs); background: var(--sunken);
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2); }

@@ -20,10 +20,10 @@ body{margin:0;background:var(--bg)}
 .det{display:flex;justify-content:space-between;gap:24px;font-size:13px;line-height:18px;color:var(--ink-2)}
 </style>
 </helmet>
-<div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
 
-<!-- Menú: fijo al alto de la ventana (en la app, 100vh; acá con tope de 900 para que el frame alto no lo estire) -->
-<div style="position: sticky; top: 0; align-self: flex-start; display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: min(100vh, 900px);">
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="mes" style="height: 100%;"></x-import>
 </div>
@@ -35,7 +35,7 @@ body{margin:0;background:var(--bg)}
 </div>
 
 <!-- Hoja de contenido -->
-<main style="flex: 999 1 560px; min-width: 0; margin: 8px 8px 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<main style="flex: 1 1 auto; min-width: 0; margin: 8px 8px 8px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
 
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
 <div>
@@ -45,9 +45,9 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="cinco" variant="segmented" aria-label="Vista"></x-import>
 <div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Julio a noviembre 2026"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Agosto a diciembre</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Septiembre 2026 a enero 2027"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre a marzo"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre a abril</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero a mayo"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
@@ -55,52 +55,67 @@ body{margin:0;background:var(--bg)}
 </header>
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 8px 40px 48px;">
-<div class="k">Diciembre va hasta hoy, día 14 de 31. De lo compartido cuenta solo tu parte.</div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Ingresos, gasto y resto de agosto a diciembre, con el detalle por concepto" columns="{{ cols }}" rows="{{ filas }}" group-by="{{ porGrupo }}" group-total="{{ meses }}"></x-import>
+<div class="k">Diciembre va hasta hoy, día 14 de 31. De enero en adelante, los fijos repiten el último monto y las cuotas y los únicos son lo que ya está comprometido; el daily se suma a medida que pasa.</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Ingresos, gasto y resto de diciembre a abril, con el detalle por concepto" columns="{{ cols }}" rows="{{ filas }}" group-by="{{ porGrupo }}" group-total="{{ meses }}"></x-import>
 </div>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    const K = ['ago', 'sep', 'oct', 'nov', 'dic'];
-    const N = { ago: 'Agosto', sep: 'Septiembre', oct: 'Octubre', nov: 'Noviembre', dic: 'Diciembre' };
+    const K = ['dic', 'ene', 'feb', 'mar', 'abr'];
+    const N = { dic: 'Diciembre', ene: 'Enero', feb: 'Febrero', mar: 'Marzo', abr: 'Abril' };
+    const casa = 'home-smile', sus = 'refresh';
     let n = 0;
     const fila = (grupo, desc, vals, extra) => {
       const r = { id: 'f' + (n++), grupo, desc, ...extra };
       K.forEach((k, i) => { r[k] = vals[i]; });
       return r;
     };
+    const ingresos = [
+      fila('Ingresos', 'Sueldo', [4850000, 4850000, 4850000, 4850000, 4850000]),
+      fila('Ingresos', 'Freelance', [0, 0, 0, 0, 0])
+    ];
+    const gastos = [
+      fila('Fijos', 'Daily', [612340, null, null, null, null], { icon: 'cart-large-minimalistic' }),
+      fila('Fijos', 'Alquiler', [720000, 720000, 720000, 806400, 806400], { icon: casa }),
+      fila('Fijos', 'Expensas', [148000, 148000, 148000, 148000, 148000], { icon: casa }),
+      fila('Fijos', 'Edenor', [38400, null, 38400, null, 38400], { icon: casa }),
+      fila('Fijos', 'Telecentro', [32600, 32600, 32600, 32600, 32600], { icon: casa }),
+      fila('Fijos', 'Metrogas', [21900, 21900, 21900, 21900, 21900], { icon: casa }),
+      fila('Fijos', 'AySA', [19100, 19100, 19100, 19100, 19100], { icon: casa }),
+      fila('Fijos', 'SportClub', [42000, 42000, 42000, 42000, 42000], { icon: sus }),
+      fila('Fijos', 'Socio de Boca', [32000, 32000, 32000, 32000, 32000], { icon: sus }),
+      fila('Fijos', 'Personal', [24500, 24500, 24500, 24500, 24500], { icon: sus }),
+      fila('Fijos', 'Figma', [16510, 16510, 16510, 16510, 16510], { icon: sus }),
+      fila('Fijos', 'Seguro del celular', [11900, 11900, 11900, 11900, 11900], { icon: sus }),
+      fila('Fijos', 'Netflix', [7800, 7800, 7800, 7800, 7800], { icon: sus }),
+      fila('Fijos', 'Spotify', [6900, 6900, 6900, 6900, 6900], { icon: sus }),
+      fila('Fijos', 'YouTube Premium', [4300, 4300, 4300, 4300, 4300], { icon: sus }),
+      fila('Fijos', 'iCloud', [2990, 2990, 2990, 2990, 2990], { icon: sus }),
+      fila('Cuotas', 'Aire acondicionado BGH', [146250, 146250, 146250, 146250, 146250], { pre: '4/12' }),
+      fila('Cuotas', 'Notebook', [94100, 94100, null, null, null], { pre: '11/12' }),
+      fila('Cuotas', 'Smart TV Samsung', [73618.89, 73618.89, 73618.89, 73618.89, 73618.89], { pre: '3/9' }),
+      fila('Cuotas', 'Vuelo a Bariloche', [59200, 59200, 59200, 59200, 59200], { pre: '2/6' }),
+      fila('Cuotas', 'Zapatillas Nike', [28500, 28500, 28500, 28500, null], { pre: '3/6' }),
+      fila('Cuotas', 'Regalo de mamá', [11111.11, 11111.11, null, null, null], { pre: '2/3' }),
+      fila('Únicos del mes', 'Auriculares en Mercado Libre', [89990, null, null, null, null]),
+      fila('Únicos del mes', 'Cena en Gran Dabbang', [48000, null, null, null, null]),
+      fila('Únicos del mes', 'Regalo de cumpleaños de Yami', [41500, null, null, null, null]),
+      fila('Únicos del mes', 'Uber al aeropuerto', [32310, null, null, null, null]),
+      fila('Únicos del mes', 'Farmacity', [18700, null, null, null, null]),
+      fila('Únicos del mes', 'Cena en Don Julio', [null, 86400, null, null, null]),
+      fila('Únicos del mes', 'Regalos de Navidad', [null, 72500, null, null, null])
+    ];
+    const suma = (rows, k) => Math.round(rows.reduce((s, r) => s + (r[k] || 0), 0) * 100) / 100;
+    const gasto = K.map((k) => suma(gastos, k));
+    const resto = K.map((k, i) => Math.round((suma(ingresos, k) - gasto[i]) * 100) / 100);
     const filas = [
-      fila('Ingresos', 'Sueldo', [4200000, 4200000, 4520000, 4520000, 4850000]),
-      fila('Ingresos', 'Freelance', [0, 0, 0, 0, 0]),
-      fila('', 'Gasto', [2771300, 2830900, 2896750, 2912400, 2384520], { strong: true }),
-      fila('', 'Resto', [1428700, 1369100, 1623250, 1607600, 2465480], { strong: true }),
-      fila('Vivir solo', 'Alquiler', [720000, 720000, 720000, 720000, 720000]),
-      fila('Vivir solo', 'Expensas', [131000, 135500, 139800, 143900, 148000]),
-      fila('Vivir solo', 'Edenor, bimestral', [36100, null, 37200, null, 38400]),
-      fila('Vivir solo', 'Telecentro', [29900, 29900, 31200, 31200, 32600]),
-      fila('Vivir solo', 'Metrogas', [34800, 28300, 22100, 19800, 21900]),
-      fila('Vivir solo', 'AySA', [17400, 17400, 18200, 18200, 19100]),
-      fila('Daily y únicos', 'Daily', [1184600, 1236900, 1198450, 1271830, 612340]),
-      fila('Daily y únicos', 'Únicos del mes', [337410, 236410, 246141.11, 153320, 230500]),
-      fila('Cuotas', 'Aire acondicionado, 12 cuotas', [null, 146250, 146250, 146250, 146250]),
-      fila('Cuotas', 'Notebook, 12 cuotas', [94100, 94100, 94100, 94100, 94100]),
-      fila('Cuotas', 'Smart TV, 9 cuotas', [null, null, 73618.89, 73618.89, 73618.89]),
-      fila('Cuotas', 'Vuelo a Bariloche, tu mitad', [null, null, null, 59200, 59200]),
-      fila('Cuotas', 'Zapatillas, 6 cuotas', [null, null, 28500, 28500, 28500]),
-      fila('Cuotas', 'Regalo de mamá, tu tercio', [null, null, null, 11111.11, 11111.11]),
-      fila('Cuotas', 'Colchón, terminó en septiembre', [52300, 52300, null, null, null]),
-      fila('Recurrentes', 'SportClub', [38000, 38000, 40000, 40000, 42000]),
-      fila('Recurrentes', 'Socio de Boca', [28000, 28000, 30000, 30000, 32000]),
-      fila('Recurrentes', 'Personal', [21900, 21900, 23100, 23100, 24500]),
-      fila('Recurrentes', 'Figma', [15900, 16050, 16200, 16380, 16510]),
-      fila('Recurrentes', 'Seguro del celular', [10400, 10400, 11200, 11200, 11900]),
-      fila('Recurrentes', 'Netflix, tu tercio', [6900, 6900, 7300, 7300, 7800]),
-      fila('Recurrentes', 'Spotify', [5900, 5900, 6400, 6400, 6900]),
-      fila('Recurrentes', 'YouTube Premium', [3700, 3700, 4000, 4000, 4300]),
-      fila('Recurrentes', 'iCloud', [2990, 2990, 2990, 2990, 2990])
+      ...ingresos,
+      fila('', 'Gasto', gasto, { strong: true, tone: 'down' }),
+      fila('', 'Resto', resto, { strong: true, tone: 'up' }),
+      ...gastos
     ];
     return {
       theme: this.props.theme ?? 'light',
@@ -124,7 +139,8 @@ class Component extends DCLogic {
       ],
       vistas: [{ value: 'mes', label: 'Mes' }, { value: 'cinco', label: '5 meses' }],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
-      cols: [{ key: 'desc', label: 'Concepto', sticky: true }].concat(K.map((k) => ({ key: k, label: N[k], amount: true, width: 150, highlight: k === 'dic' }))),
+      cols: [{ key: 'desc', label: 'Concepto', sticky: true, lead: { icon: (r) => r.icon || null, pre: (r) => r.pre || null } }]
+        .concat(K.map((k) => ({ key: k, label: N[k], amount: true, width: 150, highlight: k === 'dic' }))),
       meses: K,
       porGrupo: (r) => r.grupo,
       filas
