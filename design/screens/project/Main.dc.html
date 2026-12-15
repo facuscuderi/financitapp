@@ -156,7 +156,7 @@ class Component extends DCLogic {
       colsProx: [
         { key: 'que', label: 'Qué', lead: { pre: (r) => r.fecha } },
         { key: 'medio', label: 'Medio', muted: true, width: 240 },
-        { key: 'monto', label: 'Monto', amount: true, tone: 'gain', sign: 'always', width: 180 }
+        { key: 'monto', label: 'Monto', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],
       proximos: [
         { id: 'p1', fecha: '1 ene', que: 'Netflix de Agustina', medio: 'Transferencia', monto: -3900 },
@@ -169,7 +169,7 @@ class Component extends DCLogic {
         { key: 'desc', label: 'Movimiento', lead: {} },
         { key: 'tipo', label: 'Tipo', tag: true, width: 160 },
         { key: 'medio', label: 'Medio', muted: true, width: 240 },
-        { key: 'importe', label: 'Tu parte', amount: true, tone: 'gain', sign: 'always', width: 180 }
+        { key: 'importe', label: 'Tu parte', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],
       porDia: (r) => r.dia,
       movs: [

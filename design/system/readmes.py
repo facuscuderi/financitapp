@@ -198,6 +198,7 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 - `highlight: true` resalta la columna con un fondo suave de punta a punta (el mes en curso en una planilla de meses).
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
+- Importes con `tone: 'auto'`: positivo en verde y negativo en rojo, también en el subtotal de cada grupo. Para listas cortas de movimientos (el Dashboard).
 - Jerarquía: título de grupo y subtotal 15/600 con 24 px arriba; nombre 14/400; importes 14/500 con cifras tabulares; columnas apagadas 13 px en gris.
 - Filas de 40 px (48 con segunda línea). Sin bordes verticales; divisores de 1 px en gris claro entre filas. El hover es una capa propia detrás de la fila (40 % del gris hundido, radio chico) que deja 3 px libres arriba y abajo: no pisa ni curva los divisores.
 - Sin `maxHeight` scrollea solo de costado y la rueda vertical sigue de largo a la página.
