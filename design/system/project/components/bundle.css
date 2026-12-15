@@ -323,7 +323,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* ---------- tabla ---------- */
 /* encabezado liviano; cada grupo es un título con su subtotal alineado a la columna; las filas, en tono de lectura */
 .fa-table-wrap { width: 100%; }
-.fa-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; }
+.fa-table { position: relative; z-index: 0; width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; }
 .fa-table thead th { height: 36px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface);
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .fa-table-wrap.is-sticky thead th { position: sticky; top: 0; z-index: 2; }
@@ -333,17 +333,18 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-table.is-dense td { height: 34px; }
 .fa-table td.is-muted { font-size: 13px; color: var(--ink-3); }
 .fa-table td:not(.is-muted) > .fa-amount { font-weight: 500; }
-/* divisores finos en gris claro; el hover es una banda liviana que deja 3 px libres arriba y abajo, así nunca pisa la línea */
+/* divisores finos en gris claro, siempre derechos. El hover es una capa propia detrás de la fila (no el fondo de las celdas):
+   se redondea sola y deja 3 px libres arriba y abajo, así nunca toca ni curva la línea */
+.fa-table__row { position: relative; }
 .fa-table__row td { border-top: 1px solid transparent; }
 .fa-table__row + .fa-table__row td { border-top-color: color-mix(in srgb, var(--line) 65%, transparent); }
-.fa-table__row:hover td { --fa-hov: color-mix(in srgb, var(--sunken) 40%, transparent);
-  background: linear-gradient(transparent 3px, var(--fa-hov) 3px, var(--fa-hov) calc(100% - 3px), transparent calc(100% - 3px)); }
-.fa-table__row:hover td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
-.fa-table__row:hover td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.fa-table__row::after { content: ""; position: absolute; inset: 4px 0 3px; z-index: -1; border-radius: var(--radius-sm); pointer-events: none;
+  background: color-mix(in srgb, var(--sunken) 40%, transparent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.fa-table__row:hover::after { opacity: 1; }
 .fa-table__row.is-click { cursor: pointer; }
 /* fila de resumen (gasto, resto): mismo cuerpo, más peso y su propio divisor; no se resalta al pasar */
 .fa-table__row.is-strong td { height: 44px; font-weight: 600; color: var(--ink); }
-.fa-table__row.is-strong:hover td { background: transparent; }
+.fa-table__row.is-strong::after { display: none; }
 .fa-table__row.is-strong td > .fa-amount { font-weight: 600; }
 .fa-table__row.is-strong .fa-cell-lead__name { font-weight: 600; }
 .fa-table__row.is-strong + .fa-table__row.is-strong td { border-top-color: var(--line-strong); }
@@ -361,6 +362,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-table thead th.is-hl { border-radius: var(--radius-sm) var(--radius-sm) 0 0; color: var(--ink); }
 .fa-table tfoot td.is-hl { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .fa-table .is-sticky { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.fa-scroll:not(.has-left) .fa-table .is-sticky:not(.is-hl) { background: transparent; }
 .fa-table thead th.is-sticky { z-index: 3; }
 .fa-th-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .fa-th-sort .fa-icon { color: var(--ink-3); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out); }
@@ -375,9 +377,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cell-lead__icon { flex-shrink: 0; color: var(--ink-3); }
 /* prefijo (la cuota): chip de ancho fijo, cifras tabulares y centradas, así 2/6 y 11/12 ocupan lo mismo y los nombres arrancan alineados */
 .fa-cell-lead__pre { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 20px; margin-right: var(--space-3);
-  vertical-align: 1px; border-radius: var(--radius-xs); background: var(--sunken); font-size: 12px; line-height: 16px; font-weight: 500;
-  color: var(--ink-2); font-feature-settings: "tnum" 1; letter-spacing: 0; }
-.fa-table__row:hover .fa-cell-lead__pre { background: var(--surface); }
+  vertical-align: 1px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-xs); background: transparent;
+  font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); font-feature-settings: "tnum" 1; letter-spacing: 0; }
 .fa-cell-lead__sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
 .fa-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--radius-xs); background: var(--sunken);
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2); }

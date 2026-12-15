@@ -8,12 +8,12 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 
 **Filas:** cualquier objeto; `strong: true` la marca como resumen (gasto, resto): más peso, divisor fuerte entre dos seguidas y sin hover; `tone` pinta sus importes (`down` para el gasto, `up` para el resto).
 
-- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo en chip de ancho fijo (48 px) con cifras tabulares centradas (la cuota: `2/6` y `11/12` ocupan lo mismo y los nombres quedan alineados).
+- `lead: { sub, icon, pre }` arma la celda principal: nombre, una segunda línea en gris, un ícono lineal en gris a la izquierda (para distinguir clases dentro de un grupo, como casa y suscripciones) y un prefijo en chip de ancho fijo (48 px), sin relleno, con borde de línea y cifras tabulares centradas en gris claro, que no cambia con el hover (la cuota: `2/6` y `11/12` ocupan lo mismo y los nombres quedan alineados).
 - `tag: true` muestra el valor como etiqueta (categoría).
 - `highlight: true` resalta la columna con un fondo suave de punta a punta (el mes en curso en una planilla de meses).
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
 - Jerarquía: título de grupo y subtotal 15/600 con 24 px arriba; nombre 14/400; importes 14/500 con cifras tabulares; columnas apagadas 13 px en gris.
-- Filas de 40 px (48 con segunda línea). Sin bordes verticales; divisores de 1 px en gris claro entre filas. El hover es una banda liviana (40 % del gris hundido) que deja 3 px libres arriba y abajo, para no pisar los divisores.
+- Filas de 40 px (48 con segunda línea). Sin bordes verticales; divisores de 1 px en gris claro entre filas. El hover es una capa propia detrás de la fila (40 % del gris hundido, radio chico) que deja 3 px libres arriba y abajo: no pisa ni curva los divisores.
 - Sin `maxHeight` scrollea solo de costado y la rueda vertical sigue de largo a la página.
 - El orden se marca con una flecha que aparece al pasar el mouse.
