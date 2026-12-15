@@ -198,11 +198,26 @@
     var autoId = useId(), id = p.id || autoId;
     var st = useState(function () { return textFor(p.defaultValue); }), text = st[0], setText = st[1];
     var ref = useRef(null), caret = useRef(null);
+    // Los centavos van más chicos, como en Amount: el texto del input es invisible y el espejo dibuja
+    // los números, el cursor y la selección donde corresponden.
+    var sf = useState(false), focused = sf[0], setFocused = sf[1];
+    var ss = useState([0, 0]), sel = ss[0], setSel = ss[1];
+    function readSel() {
+      var el = ref.current;
+      if (!el || el.selectionStart == null) return;
+      if (el.selectionStart !== sel[0] || el.selectionEnd !== sel[1]) setSel([el.selectionStart, el.selectionEnd]);
+    }
     useLayoutEffect(function () {
       if (caret.current != null && ref.current && document.activeElement === ref.current) {
         ref.current.setSelectionRange(caret.current, caret.current);
+        setSel([caret.current, caret.current]);
         caret.current = null;
       }
+    });
+    useEffect(function () {
+      if (!focused) return undefined;
+      document.addEventListener('selectionchange', readSel);
+      return function () { document.removeEventListener('selectionchange', readSel); };
     });
     function emit(t) { if (p.onChange) p.onChange(t === '' || t === MINUS ? null : parseAR(t)); }
     function onChange(e) {
@@ -220,8 +235,18 @@
       var n = parseAR(text);
       if (n != null) setText(textFor(n));
     }
-    var neg = text.charAt(0) === MINUS, body = neg ? text.slice(1) : text, ci = body.indexOf(',');
-    var intPart = ci >= 0 ? body.slice(0, ci) : body, decPart = ci >= 0 ? body.slice(ci) : '';
+    var ci = text.indexOf(','), a = Math.min(sel[0], sel[1]), b = Math.max(sel[0], sel[1]);
+    var caretEl = focused && a === b ? h('span', { key: 'caret-' + text + a, className: 'fa-amountinput__caret' }) : null;
+    var mirror = [];
+    if (text === '') mirror.push(caretEl, h('span', { key: 'ph', className: 'fa-amountinput__ph' }, p.placeholder || '0,00'));
+    else {
+      for (var k = 0; k <= text.length; k++) {
+        if (k === a && caretEl) mirror.push(caretEl);
+        if (k === text.length) break;
+        var ch = text.charAt(k);
+        mirror.push(h('span', { key: k, className: cx(ci >= 0 && k >= ci && 'fa-cents', ch === '.' && 'fa-sep', focused && k >= a && k < b && 'is-sel') || undefined }, ch));
+      }
+    }
     return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
       h('div', {
         className: cx('fa-amountinput', 'fa-amountinput--' + (p.size || 'lg')),
@@ -229,24 +254,61 @@
       },
         h('span', { className: 'fa-amountinput__cur' }, p.currency || '$'),
         h('span', { className: 'fa-amountinput__box' },
-          h('span', { className: 'fa-amountinput__mirror', 'aria-hidden': true },
-            text === '' ? h('span', { className: 'fa-amountinput__ph' }, p.placeholder || '0,00') :
-              [neg ? MINUS : null, h(Fragment, { key: 'i' }, withSeps(intPart)),
-                decPart ? h('span', { key: 'd', className: 'fa-cents' }, decPart) : null]),
+          h('span', { className: 'fa-amountinput__mirror', 'aria-hidden': true }, mirror),
           h('input', {
             id: id, ref: ref, className: 'fa-amountinput__el', inputMode: 'decimal', autoComplete: 'off',
-            value: text, onChange: onChange, onBlur: onBlur, name: p.name,
+            value: text, onChange: onChange, name: p.name, onSelect: readSel, onKeyUp: readSel,
+            onFocus: function () { setFocused(true); setTimeout(readSel, 0); },
+            onBlur: function () { setFocused(false); onBlur(); },
             'aria-invalid': p.error ? true : undefined, 'aria-describedby': describedBy(p, id)
           }))));
   }
 
-  function useOutside(ref, onOut, active) {
+  function useOutside(ref, onOut, active, ref2) {
     useEffect(function () {
       if (!active) return undefined;
-      function f(e) { if (ref.current && !ref.current.contains(e.target)) onOut(); }
+      function f(e) {
+        var t = e.target;
+        if (ref.current && ref.current.contains(t)) return;
+        if (ref2 && ref2.current && ref2.current.contains(t)) return;
+        onOut();
+      }
       document.addEventListener('pointerdown', f);
       return function () { document.removeEventListener('pointerdown', f); };
     }, [active]);
+  }
+
+  // Capa flotante para listas y calendarios: va en un portal al tema más cercano y se ubica con position fixed,
+  // así ningún contenedor con scroll (un Sheet, una tabla) la recorta. Si abajo no entra, abre para arriba.
+  function Floating(p) {
+    var el = useRef(null);
+    var a = p.anchor.current;
+    var host = (a && a.closest && a.closest('[data-theme]')) || (typeof document !== 'undefined' ? document.body : null);
+    useLayoutEffect(function () {
+      var node = el.current, anc = p.anchor.current;
+      if (!node || !anc) return undefined;
+      function place() {
+        var r = anc.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, gap = 6;
+        if (p.match) node.style.width = r.width + 'px';
+        var w = node.offsetWidth, hh = node.offsetHeight;
+        var left = p.align === 'right' ? r.right - w : r.left;
+        left = Math.max(8, Math.min(left, vw - w - 8));
+        var up = hh > vh - r.bottom - gap - 8 && r.top > vh - r.bottom;
+        node.style.left = Math.round(left) + 'px';
+        node.style.top = Math.round(up ? Math.max(8, r.top - gap - hh) : Math.max(8, Math.min(r.bottom + gap, vh - hh - 8))) + 'px';
+        node.classList.toggle('is-up', up);
+      }
+      place();
+      window.addEventListener('scroll', place, true);
+      window.addEventListener('resize', place);
+      var ro = window.ResizeObserver ? new window.ResizeObserver(place) : null;
+      if (ro) ro.observe(node);
+      return function () { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); if (ro) ro.disconnect(); };
+    }, []);
+    function setRef(n) { el.current = n; if (p.popRef) p.popRef.current = n; }
+    var node = h('div', { ref: setRef, className: cx('fa-float', p.align === 'right' && 'is-right') }, p.children);
+    var RD = window.ReactDOM;
+    return RD && RD.createPortal && host ? RD.createPortal(node, host) : node;
   }
 
   function Select(p) {
@@ -255,8 +317,8 @@
     var value = p.value !== undefined ? p.value : inner;
     var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
     var sa = useState(function () { var i = opts.map(function (o) { return o.value; }).indexOf(p.value !== undefined ? p.value : p.defaultValue); return i < 0 ? 0 : i; }), act = sa[0], setAct = sa[1];
-    var root = useRef(null), btn = useRef(null);
-    useOutside(root, function () { setOpen(false); }, open);
+    var root = useRef(null), btn = useRef(null), pop = useRef(null);
+    useOutside(root, function () { setOpen(false); }, open, pop);
     var sel = opts.filter(function (o) { return o.value === value; })[0];
     function choose(o) { setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus(); }
     function openList() { var i = opts.indexOf(sel); setAct(i < 0 ? 0 : i); setOpen(true); }
@@ -281,7 +343,8 @@
           sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
           h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
-        open && h(ScrollArea, { className: 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } },
+        open && h(Floating, { anchor: btn, popRef: pop, match: true },
+        h(ScrollArea, { className: 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } },
           opts.map(function (o, i) {
             return h('li', {
               key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
@@ -291,7 +354,11 @@
               h('span', { className: 'fa-option__label' }, o.label),
               o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
               h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 })));
-          }))));
+          }),
+          p.action && h('li', {
+            key: '__action', role: 'presentation', className: 'fa-option fa-option--action',
+            onClick: function () { setOpen(false); p.action.onClick(); }
+          }, h(Icon, { name: p.action.icon || 'add-circle', size: 18 }), h('span', { className: 'fa-option__label' }, p.action.label))))));
   }
 
   // ---------- DatePicker (calendario y hora a medida) ----------
@@ -381,8 +448,8 @@
     var sm = useState(function () { var b = value || today; return new Date(b.getFullYear(), b.getMonth(), 1); }), view = sm[0], setView = sm[1];
     var sd = useState(0), dir = sd[0], setDir = sd[1];
     var smode = useState('days'), mode = smode[0], setMode = smode[1];
-    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false), yearsRef = useRef(null);
-    useOutside(root, function () { setOpen(false); }, open);
+    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false), yearsRef = useRef(null), pop = useRef(null);
+    useOutside(root, function () { setOpen(false); }, open, pop);
     function emit(d) { setInner(d); if (p.onChange) p.onChange(d); }
     function blocked(d) { return (p.min && day0(d) < day0(p.min)) || (p.max && day0(d) > day0(p.max)); }
     function show(d) {
@@ -472,7 +539,8 @@
           h(Icon, { name: time ? 'clock-circle' : 'calendar', size: 18 }),
           h('span', { className: cx('fa-select__value', !value && 'is-placeholder') }, value ? fmtShort(value, time) : (p.placeholder || 'Elegí una fecha')),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
-        open && h('div', { className: cx('fa-pop', 'fa-cal', time && 'has-time', p.align === 'right' && 'is-right'), role: 'dialog', 'aria-label': p.label || 'Elegir fecha' },
+        open && h(Floating, { anchor: btn, popRef: pop, align: p.align },
+        h('div', { className: cx('fa-pop', 'fa-cal', time && 'has-time', p.align === 'right' && 'is-right'), role: 'dialog', 'aria-label': p.label || 'Elegir fecha' },
           h('div', { className: 'fa-cal__main' },
             p.shortcuts !== false && h('div', { className: 'fa-cal__rail' }, quick.map(function (q) {
               return h('button', {
@@ -531,7 +599,7 @@
                 h(Wheel, { id: id + '-m', label: 'Minutos', values: MINS, value: mm, onChange: function (v) { setTime(hh, v); } })))),
           time && h('div', { className: 'fa-cal__foot' },
             h('span', { className: 'fa-cal__summary' }, value ? fmtLong(value, true) : 'Elegí un día'),
-            h(Button, { variant: 'primary', size: 'sm', onClick: function () { setOpen(false); if (btn.current) btn.current.focus(); } }, 'Listo')))));
+            h(Button, { variant: 'primary', size: 'sm', onClick: function () { setOpen(false); if (btn.current) btn.current.focus(); } }, 'Listo'))))));
   }
 
   // Como el de iOS: al apretar la perilla crece como una lente; se puede arrastrar y al soltar va al lado más cercano.
@@ -1108,10 +1176,23 @@
   }
 
   // ---------- Overlays ----------
+  // Mantiene montado un panel mientras corre su animación de salida.
+  function usePresence(open, ms) {
+    var sm = useState(open), mounted = sm[0], setMounted = sm[1];
+    useEffect(function () {
+      if (open) { setMounted(true); return undefined; }
+      if (!mounted) return undefined;
+      if (reduced()) { setMounted(false); return undefined; }
+      var t = setTimeout(function () { setMounted(false); }, ms);
+      return function () { clearTimeout(t); };
+    }, [open]);
+    return { show: open || mounted, closing: !open && mounted };
+  }
   function useEsc(open, onClose) {
     useEffect(function () {
       if (!open) return undefined;
-      function f(e) { if (e.key === 'Escape' && onClose) onClose(); }
+      // con una lista o un calendario abiertos, Esc cierra eso primero
+      function f(e) { if (e.key === 'Escape' && onClose && !document.querySelector('.fa-float')) onClose(); }
       document.addEventListener('keydown', f);
       return function () { document.removeEventListener('keydown', f); };
     }, [open, onClose]);
@@ -1124,15 +1205,16 @@
     }, [open]);
   }
   function Overlay(p) {
-    return h('div', { className: cx('fa-overlay', p.place && 'fa-overlay--' + p.place, p.contained && 'is-contained') },
+    return h('div', { className: cx('fa-overlay', p.place && 'fa-overlay--' + p.place, p.contained && 'is-contained', p.closing && 'is-closing') },
       h('div', { className: 'fa-scrim', onClick: p.onClose }), p.children);
   }
   function Modal(p) {
     var id = useId(), panel = useRef(null);
     useEsc(p.open, p.onClose);
     useAutoFocus(p.open, panel, p.autoFocus);
-    if (!p.open) return null;
-    return h(Overlay, { contained: p.contained, onClose: p.onClose },
+    var pr = usePresence(p.open, 180);
+    if (!pr.show) return null;
+    return h(Overlay, { contained: p.contained, onClose: p.onClose, closing: pr.closing },
       h('div', { className: cx('fa-modal', 'fa-modal--' + (p.size || 'md')), role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel },
         h('div', { className: 'fa-modal__head' },
           h('div', null,
@@ -1146,8 +1228,9 @@
     var id = useId(), panel = useRef(null);
     useEsc(p.open, p.onClose);
     useAutoFocus(p.open, panel, p.autoFocus);
-    if (!p.open) return null;
-    return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'right' },
+    var pr = usePresence(p.open, 280);
+    if (!pr.show) return null;
+    return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'right', closing: pr.closing },
       h('div', { className: 'fa-sheet', role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel, style: p.width ? { width: p.width + 'px' } : undefined },
         h('div', { className: 'fa-sheet__bar' },
           p.eyebrow ? h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow) : h('span', null),

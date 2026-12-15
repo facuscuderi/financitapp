@@ -163,8 +163,8 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 - [ ] Cuentas compartidas (familia y novia) + **imagen para compartir por WhatsApp** (lista del mes + saldo, alta calidad, copiar/compartir con un botón). _En el canvas (`Familia`, `Agos`, `AgosImagen` a 540×675, sale a 1080×1350), a validar._
 - [ ] Freelance. _En el canvas, a validar._
 - [ ] Inversiones: Total / Tradicional / Cripto, filtros de período, detalle de activo, operaciones. _Resumen, tenencias, operaciones y detalle de activo (`Activo`, con Meta de ejemplo: compras que seguís teniendo, precio contra costo promedio, ventas y dividendos) en el canvas, a validar._
-- [ ] Carga y edición manual de todo + bandeja "A confirmar". _En el canvas (`Movimientos`, `CargarGasto`, `EditarMovimiento`, `AConfirmar`), a validar: un mismo panel para cargar, editar, borrar y confirmar, con quién pagó, cuotas, reparto y "Así queda". Falta el panel de operaciones de inversión y de facturas._
-- [ ] Configuración (theme, tarjetas y cierres, personas, plataformas).
+- [ ] Carga y edición manual de todo + bandeja "A confirmar". _En el canvas (`Movimientos`, `CargarGasto`, `EditarMovimiento`, `AConfirmar`), a validar: un mismo panel para cargar, editar, borrar y confirmar, gasto o ingreso, cada cuánto (una vez, todos los meses, en cuotas), quién pagó, reparto (incluido "todo de otro": lo pagaste vos y es entero de otra persona) y "Así queda". Medios de pago y personas se suman desde el mismo panel. Falta el panel de operaciones de inversión y de facturas._
+- [ ] Configuración (theme, tarjetas y cierres, medios de pago y personas: agregar, editar y borrar; cuál es la persona de los botones rápidos y si su parte del daily suma a su cuenta; plataformas).
 - [ ] Estados: vacíos, error, carga, success con ilustraciones.
 - [ ] Mobile correcto de cada pantalla.
 - ✅ _Validás pantallas._

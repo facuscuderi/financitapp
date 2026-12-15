@@ -76,13 +76,14 @@ Campo de texto: trazo gris suave, ícono que se enciende al escribir y un sufijo
 "AmountInput": """
 # AmountInput
 
-Campo de importe grande que formatea mientras escribís (`128.450,50`) y atenúa los centavos igual que `Amount`.
+Campo de importe grande que formatea mientras escribís (`128.450,50`) con los centavos más chicos y atenuados, igual que `Amount`.
 
 **Qué le pasás:** `label`, `defaultValue` (número), `onChange(valor | null)`, `currency` (`"$"`, `"US$"`), `size` (`lg` 64 px de alto, `md` 44), `allowNegative`, `hint`, `error`.
 
 - Es no controlado: arranca en `defaultValue` y avisa cada cambio con el número ya interpretado.
 - Se escribe con coma para los centavos; los puntos de miles los pone solo y el cursor no salta.
 - Al salir del campo completa los centavos (`1.500` pasa a `1.500,00`).
+- El texto del input es invisible: un espejo dibuja los números, el cursor (que titila) y la selección, así los centavos chicos no desalinean el cursor.
 - Uno por formulario en tamaño `lg`: es la cifra protagonista de la carga.
 """,
 "Select": """
@@ -90,11 +91,12 @@ Campo de importe grande que formatea mientras escribís (`128.450,50`) y atenúa
 
 Lista desplegable con el mismo trazo que `TextField`. Menú flotante con sombra suave, opción activa en `sunken` y la elegida con una tilde cobalto.
 
-**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`.
+**Qué le pasás:** `label`, `options` (`{ value, label, icon?, hint? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`, `action` (`{ label, icon?, onClick }`: una última fila separada, por ejemplo «Agregar medio de pago»).
 
 - Con teclado: flechas, Enter y Esc.
 - El `hint` de cada opción va a la derecha en números tabulares (saldo de una cuenta, por ejemplo).
 - La lista scrollea con `ScrollArea` si no entra.
+- La lista (y el calendario de `DatePicker`) va en una capa flotante sobre todo, así no la recorta un `Sheet` ni una tabla con scroll. Si abajo no entra, abre para arriba.
 """,
 "DatePicker": """
 # DatePicker
@@ -259,7 +261,8 @@ Panel lateral para ver o editar un elemento sin perder la pantalla de atrás.
 - Jerarquía: barra chica con el eyebrow y la cruz; cabecera con ícono, título y bajada; un bloque destacado con la cifra; después secciones.
 - Adentro usá `Section` (`title`, `action`) para cada bloque y `Details` (`items: [{ label, value, icon? }]`) para pares de dato.
 - Borrar va como ícono suelto a la izquierda del pie, no compite con Guardar.
-- Se cierra con Esc, con la cruz o tocando el velo.
+- Se cierra con Esc, con la cruz o tocando el velo. Con una lista abierta adentro, Esc cierra primero la lista.
+- Movimiento: el velo aparece en 320 ms; el panel entra entero desde el borde en 520 ms con `ease-sheet` (arranque decidido, llegada larga y suave) y su contenido llega escalonado, 40 ms entre bloques, con menos recorrido: da profundidad. Sale en 280 ms con `ease-in`, más rápido de lo que entra. Sin rebotes.
 """,
 "Toast": """
 # Toast

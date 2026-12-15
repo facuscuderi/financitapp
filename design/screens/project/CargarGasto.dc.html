@@ -30,7 +30,9 @@ body{margin:0;background:var(--bg)}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
+.campo{display:flex;flex-direction:column;gap:7px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chips .k{margin-right:4px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -64,7 +66,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar gasto</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar movimiento</x-import>
 </div>
 </header>
 
@@ -84,38 +86,45 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel de carga y edición: el mismo para cargar, editar y confirmar -->
-<sc-if value="{{ f.abierto }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ true }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <sc-if value="{{ f.conTipo }}" hint-placeholder-val="{{ false }}">
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Qué cargás"></x-import></div>
 </sc-if>
 <div class="form">
 <x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" size="lg" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0"></x-import>
-<x-import component-from-global-scope="Financitapp.TextField" label="Qué fue" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Verdulería Don Tito"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Qué fue" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="{{ f.nombrePh }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" time="{{ true }}" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
 <sc-if value="{{ f.esGasto }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.personasPago }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.personasPago }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}" action="{{ f.agregarPersona }}"></x-import>
 </sc-if>
 <sc-if value="{{ f.esIngreso }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Select" label="Dónde entró" options="{{ f.cuentas }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}"></x-import>
 </sc-if>
-<sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.medios }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}"></x-import>
-</sc-if>
-<sc-if value="{{ f.conCuotas }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Cuotas" options="{{ f.opcionesCuotas }}" value="{{ f.cuotas }}" on-change="{{ f.setCuotas }}"></x-import>
-</sc-if>
 </div>
+<sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.medios }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" action="{{ f.agregarMedio }}"></x-import>
+</sc-if>
+<div class="campo">
+<span class="fa-field__label">Cada cuánto</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.frecuencias }}" value="{{ f.frec }}" on-change="{{ f.setFrec }}" variant="segmented" aria-label="Cada cuánto"></x-import></div>
+</div>
+<sc-if value="{{ f.enCuotas }}" hint-placeholder-val="{{ false }}">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Cuántas cuotas" options="{{ f.opcionesCuotas }}" value="{{ f.cuotas }}" on-change="{{ f.setCuotas }}"></x-import>
+</div>
+</sc-if>
 </div>
 <sc-if value="{{ f.esGasto }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Section" title="Cómo se divide">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="Cómo se divide"></x-import></div>
-<sc-if value="{{ f.esVarios }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Section" title="De quién es">
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="De quién es"></x-import></div>
+<sc-if value="{{ f.conChips }}" hint-placeholder-val="{{ false }}">
 <div class="chips">
+<span class="k">{{ f.chipsLabel }}</span>
 <sc-for list="{{ f.personas }}" as="p" hint-placeholder-count="3">
 <x-import component-from-global-scope="Financitapp.Chip" label="{{ p.label }}" selected="{{ p.on }}" on-toggle="{{ p.toggle }}"></x-import>
 </sc-for>
+<x-import component-from-global-scope="Financitapp.Chip" label="Agregar" icon="add-circle" selected="{{ false }}" on-toggle="{{ f.agregarPersonaChip }}"></x-import>
 </div>
 </sc-if>
 </x-import>
@@ -125,7 +134,19 @@ body{margin:0;background:var(--bg)}
 </x-import>
 <x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" placeholder="Opcional"></x-import>
 </x-import>
+
+<!-- Sumar un medio de pago o una persona sin salir de la carga; se editan y borran en Configuración -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ m.abierto }}" on-close="{{ m.cerrar }}" title="{{ m.titulo }}" description="{{ m.desc }}" footer="{{ m.footer }}" size="sm">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" placeholder="{{ m.ph }}" on-change="{{ m.setNombre }}"></x-import>
+<sc-if value="{{ m.esMedio }}" hint-placeholder-val="{{ false }}">
+<div class="campo">
+<span class="fa-field__label">Tipo</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ m.tiposMedio }}" value="{{ m.tipoMedio }}" on-change="{{ m.setTipoMedio }}" variant="segmented" aria-label="Tipo de medio"></x-import></div>
+</div>
 </sc-if>
+</div>
+</x-import>
 
 <!-- Avisos: guardado, borrado, confirmado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
@@ -145,129 +166,216 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
   // ---- formulario de carga y edición: el mismo en Movimientos y en A confirmar ----
+  // Personas y medios de muestra: en la app salen de Configuración (se agregan, editan y borran ahí).
+  // La primera persona es la de los botones rápidos ("Mitad con …"); dailyNoSuma: su parte del daily no va a su cuenta.
+  cat() {
+    const s = this.state || {};
+    return {
+      personas: s.personas || [
+        { id: 'agos', nombre: 'Agos', dailyNoSuma: true },
+        { id: 'agustina', nombre: 'Agustina' },
+        { id: 'yami', nombre: 'Yami' }],
+      medios: s.medios || [
+        { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily' },
+        { value: 'modo', label: 'MODO', hint: 'Débito Santander', clase: 'daily' },
+        { value: 'santander', label: 'Santander', hint: 'Débito', clase: 'daily' },
+        { value: 'visa', label: 'Visa Galicia', hint: 'Crédito', clase: 'credito' },
+        { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito' },
+        { value: 'transf', label: 'Transferencia', hint: 'Santander', clase: 'otro' },
+        { value: 'debauto', label: 'Débito automático', hint: 'Santander', clase: 'otro' },
+        { value: 'efectivo', label: 'Efectivo', clase: 'daily' }]
+    };
+  }
+  nombreDe(id) { const p = this.cat().personas.filter((x) => x.id === id)[0]; return p ? p.nombre : id; }
+  medioDe(id) { return this.cat().medios.filter((x) => x.value === id)[0] || {}; }
+  selVacio() {
+    return { modo: 'nuevo', eyebrow: 'Movimientos', titulo: 'Nuevo movimiento', icon: 'add-circle', tipo: 'gasto', monto: null, nombre: '',
+      fecha: new Date(2026, 11, 14, 19, 30), medio: 'mp', quien: 'vos', frec: 'una', cuotas: 3, rep: 'mio', con: [] };
+  }
   estadoDe(sel) {
-    return { sel, tipo: sel.tipo || 'gasto', monto: sel.monto == null ? null : sel.monto, nombre: sel.nombre || '',
-      fecha: sel.fecha, medio: sel.medio || 'mp', quien: sel.quien || 'vos', cuotas: sel.cuotas || 1,
-      rep: sel.rep || 'mio', otros: sel.otros || [] };
+    return { abierto: true, modal: null, sel, tipo: sel.tipo || 'gasto', monto: sel.monto == null ? null : sel.monto, nombre: sel.nombre || '',
+      fecha: sel.fecha, medio: sel.medio || 'mp', quien: sel.quien || 'vos', frec: sel.frec || 'una', cuotas: sel.cuotas || 3,
+      rep: sel.rep || 'mio', con: sel.con || [] };
   }
   abrir = (sel) => { this.setState(this.estadoDe(sel)); };
-  cerrar = () => { this.setState({ sel: null }); };
+  cerrar = () => { this.setState({ abierto: false }); };
   avisar = (message, deshacer) => {
-    const id = 'a' + Date.now();
+    const id = 'a' + Date.now() + Math.random();
     const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
     const t = { id, icon: 'check-circle', message, onClose: quitar };
     if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
     this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
     setTimeout(quitar, 5000);
   };
-  // a qué parte del gasto va, con las reglas de la spec: débito al daily del mes, crédito al mes que viene o en cuotas
+  // a qué parte va, con las reglas de la spec: débito al daily del mes, crédito al mes que viene o en cuotas
   destino(x) {
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const m0 = x.fecha.getMonth(), y0 = x.fecha.getFullYear();
     const mes = (k) => MESES[(m0 + k) % 12];
     const anio = (k) => y0 + Math.floor((m0 + k) / 12);
-    const credito = x.medio === 'visa' || x.medio === 'master';
-    const aCredito = x.quien !== 'vos' || credito;
-    if (x.tipo === 'ingreso') return 'Ingresos de ' + mes(0);
-    if (x.fijo) return 'Fijos de ' + mes(0);
-    if (aCredito && x.cuotas > 1) {
-      const fin = mes(x.cuotas) + ' de ' + anio(x.cuotas);
-      return 'Cuotas, de ' + mes(1) + (anio(1) === anio(x.cuotas) ? '' : ' de ' + anio(1)) + ' a ' + fin;
+    const md = this.medioDe(x.medio);
+    const credito = md.clase === 'credito' && x.quien === 'vos';
+    if (x.tipo === 'ingreso') return x.frec === 'mensual' ? 'Ingresos, todos los meses' : 'Ingresos de ' + mes(0);
+    if (x.deOtro) return 'Cuenta con ' + x.deOtro;
+    if (x.frec === 'mensual') return 'Fijos, todos los meses';
+    if (x.frec === 'cuotas' && x.cuotas > 1) {
+      const k0 = credito || x.quien !== 'vos' ? 1 : 0, k1 = k0 + x.cuotas - 1;
+      return 'Cuotas, de ' + mes(k0) + (anio(k0) === anio(k1) ? '' : ' de ' + anio(k0)) + ' a ' + mes(k1) + ' de ' + anio(k1);
     }
     if (credito) return 'Únicos de ' + mes(1);
     if (x.quien !== 'vos') return 'Únicos de ' + mes(0);
-    if (x.medio === 'mp' || x.medio === 'modo' || x.medio === 'santander') return 'Daily de ' + mes(0);
+    if (md.clase === 'daily') return 'Daily de ' + mes(0);
     return 'Únicos de ' + mes(0);
   }
   // con quién se divide, sin contarte a vos
   conQuien(s) {
+    const personas = this.cat().personas;
+    const primera = (s.con && s.con[0]) || (personas[0] && personas[0].id);
     if (s.rep === 'mio') return [];
-    if (s.rep === 'mitad') return [s.quien === 'vos' ? 'agos' : s.quien];
-    const xs = (s.otros || []).filter((p) => p !== s.quien);
+    if (s.rep === 'mitad') return [s.quien === 'vos' ? primera : s.quien];
+    if (s.rep === 'otro') return [primera];
+    const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
+  }
+  // los números del panel, para guardar y para "Así queda"
+  calculo(st, sel) {
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const gasto = st.tipo === 'gasto';
+    const enCuotas = gasto && st.frec === 'cuotas';
+    const cuotas = enCuotas ? st.cuotas : 1;
+    const deOtro = gasto && st.quien === 'vos' && st.rep === 'otro';
+    const con = gasto ? this.conQuien(st) : [];
+    const monto = st.monto || 0;
+    const parte = deOtro ? 0 : r2(monto / (con.length + 1));
+    const x = { tipo: st.tipo, fecha: st.fecha || sel.fecha, medio: st.medio, quien: st.quien, frec: gasto || st.frec !== 'cuotas' ? st.frec : 'una', cuotas,
+      deOtro: deOtro ? this.nombreDe(con[0]) : null };
+    return { gasto, enCuotas, cuotas, deOtro, con, monto, parte, x, va: this.destino(x) };
   }
   formVals() {
     const s = this.state || {};
-    if (!s.sel) return { abierto: false };
+    const sel = s.sel || this.selVacio();
+    const st = s.sel ? s : this.estadoDe(sel);
     const h = window.React.createElement, F = window.Financitapp;
-    const NOMBRE = { vos: 'Vos', agos: 'Agos', agustina: 'Agustina', yami: 'Yami' };
     const r2 = (x) => Math.round(x * 100) / 100;
     const $ = (v) => h(F.Amount, { value: v || 0, size: 'sm', sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
-    const sel = s.sel, gasto = s.tipo === 'gasto';
-    const credito = s.medio === 'visa' || s.medio === 'master';
-    const conCuotas = gasto && !sel.fijo && (credito || s.quien !== 'vos');
-    const cuotas = conCuotas ? s.cuotas : 1;
-    const con = gasto ? this.conQuien(s) : [];
-    const monto = s.monto || 0;
-    const parte = r2(monto / (con.length + 1));
-    const x = { tipo: s.tipo, fecha: s.fecha || sel.fecha, medio: s.medio, quien: s.quien, cuotas, fijo: sel.fijo };
-    const va = this.destino(x);
+    const { personas, medios } = this.cat();
+    const c = this.calculo(st, sel);
+    const { gasto, cuotas, deOtro, con, monto, parte, va } = c;
     const daily = va.indexOf('Daily') === 0;
-    const porMes = cuotas > 1 ? ' por mes' : '';
+    const pm = cuotas > 1 || st.frec === 'mensual' ? ' por mes' : '';
     const resumen = [];
     if (gasto) {
-      resumen.push({ label: con.length ? 'Tu parte' : 'Tu gasto', value: $(-parte) });
-      if (cuotas > 1) resumen.push({ label: 'Cada cuota', value: $(-r2(parte / cuotas)) });
+      if (deOtro) resumen.push({ label: 'Tu gasto', value: 'No suma a tu gasto' });
+      else resumen.push({ label: con.length ? 'Tu parte' : 'Tu gasto', value: $(-parte) });
+      if (cuotas > 1 && !deOtro) resumen.push({ label: 'Cada cuota', value: $(-r2(parte / cuotas)) });
       resumen.push({ label: 'Va a', value: va });
-      if (s.quien === 'vos') {
-        con.forEach((p) => {
-          if (p === 'agos' && daily) resumen.push({ label: 'Agos', value: 'Es daily, no suma a su cuenta' });
-          else resumen.push({ label: NOMBRE[p] + ' te debe' + porMes, value: $(r2(parte / cuotas)) });
+      if (st.frec === 'mensual') resumen.push({ label: 'Se repite', value: 'Todos los meses, el ' + c.x.fecha.getDate() });
+      if (st.quien === 'vos') {
+        if (deOtro) resumen.push({ label: this.nombreDe(con[0]) + ' te debe' + pm, value: $(r2(monto / cuotas)) });
+        else con.forEach((id) => {
+          const per = personas.filter((p) => p.id === id)[0] || {};
+          if (per.dailyNoSuma && daily) resumen.push({ label: per.nombre, value: 'Es daily, no suma a su cuenta' });
+          else resumen.push({ label: this.nombreDe(id) + ' te debe' + pm, value: $(r2(parte / cuotas)) });
         });
       } else {
-        resumen.push({ label: 'Le debés a ' + NOMBRE[s.quien] + porMes, value: $(-r2(parte / cuotas)) });
+        resumen.push({ label: 'Le debés a ' + this.nombreDe(st.quien) + pm, value: $(-r2(parte / cuotas)) });
       }
     } else {
       resumen.push({ label: 'Entra', value: $(monto) });
       resumen.push({ label: 'Va a', value: va });
+      if (st.frec === 'mensual') resumen.push({ label: 'Se repite', value: 'Todos los meses, el ' + c.x.fecha.getDate() });
     }
     const btn = (variant, label, onClick) => h(F.Button, { variant, onClick }, label);
     const modo = sel.modo;
     const footer = h(window.React.Fragment, null,
       btn('ghost', 'Cancelar', this.cerrar),
-      btn('primary', modo === 'confirmar' ? 'Confirmar' : 'Guardar', () => this.guardar(x, con, parte)));
+      btn('primary', modo === 'confirmar' ? 'Confirmar' : 'Guardar', () => this.guardar(c)));
     const footerStart = modo === 'editar' ? h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento', onClick: () => this.borrar(sel) }) : null;
-    const otrosQuePagan = ['agos', 'agustina', 'yami'];
+    const single = st.rep === 'mitad' || st.rep === 'otro';
+    const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
+    const nuevaPersona = (desde) => () => this.setState({ modal: 'persona', modalDesde: desde, nuevoNombre: '' });
     return {
-      abierto: true, cerrar: this.cerrar, footer, footerStart,
+      abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
       conTipo: modo === 'nuevo',
       tipos: [{ value: 'gasto', label: 'Gasto' }, { value: 'ingreso', label: 'Ingreso' }],
-      tipo: s.tipo, setTipo: (v) => this.setState({ tipo: v, medio: v === 'ingreso' ? 'santander' : 'mp' }),
+      tipo: st.tipo, setTipo: (v) => this.setState((x) => ({ tipo: v, medio: v === 'ingreso' ? 'santander' : 'mp', frec: v === 'ingreso' && x.frec === 'cuotas' ? 'una' : x.frec })),
       esGasto: gasto, esIngreso: !gasto,
       montoLabel: gasto ? 'Monto total' : 'Monto',
       monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
       nombre: sel.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
+      nombrePh: gasto ? 'Ej. Verdulería Don Tito' : 'Ej. Sueldo',
       fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
       nota: sel.nota || '',
-      personasPago: [{ value: 'vos', label: 'Vos' }].concat(otrosQuePagan.map((p) => ({ value: p, label: NOMBRE[p] }))),
-      quien: s.quien, setQuien: (v) => this.setState({ quien: v }),
-      conMedio: gasto && s.quien === 'vos',
-      medios: [
-        { value: 'mp', label: 'Mercado Pago', hint: 'Saldo' },
-        { value: 'modo', label: 'MODO', hint: 'Débito Santander' },
-        { value: 'santander', label: 'Santander', hint: 'Débito' },
-        { value: 'visa', label: 'Visa Galicia', hint: 'Crédito' },
-        { value: 'master', label: 'Master Santander', hint: 'Crédito' },
-        { value: 'transf', label: 'Transferencia', hint: 'Santander' },
-        { value: 'debauto', label: 'Débito automático', hint: 'Santander' },
-        { value: 'efectivo', label: 'Efectivo' }],
+      personasPago: [{ value: 'vos', label: 'Vos' }].concat(personas.map((p) => ({ value: p.id, label: p.nombre }))),
+      quien: st.quien, setQuien: (v) => this.setState((x) => ({ quien: v, rep: v !== 'vos' && x.rep === 'otro' ? 'mio' : x.rep })),
+      agregarPersona: { label: 'Agregar persona', onClick: nuevaPersona('quien') },
+      conMedio: gasto && st.quien === 'vos',
+      medios: medios.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+      agregarMedio: { label: 'Agregar medio de pago', onClick: () => this.setState({ modal: 'medio', nuevoNombre: '', nuevoTipo: 'daily' }) },
       cuentas: [{ value: 'santander', label: 'Santander' }, { value: 'mp', label: 'Mercado Pago' }, { value: 'efectivo', label: 'Efectivo' }],
-      medio: s.medio, setMedio: (v) => this.setState({ medio: v }),
-      conCuotas,
-      opcionesCuotas: Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: i ? (i + 1) + ' cuotas' : 'En 1 pago' })),
-      cuotas: String(s.cuotas || 1), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
-      repartos: [
-        { value: 'mio', label: s.quien === 'vos' ? 'Todo mío' : 'Todo mío, le debo' },
-        { value: 'mitad', label: 'Mitad con ' + (s.quien === 'vos' ? 'Agos' : NOMBRE[s.quien]) },
-        { value: 'varios', label: 'Entre varios' }],
-      rep: s.rep, setRep: (v) => this.setState({ rep: v }),
-      esVarios: s.rep === 'varios',
-      personas: otrosQuePagan.filter((p) => p !== s.quien).map((p) => ({
-        label: NOMBRE[p], on: (s.otros || []).indexOf(p) >= 0,
-        toggle: (on) => this.setState((st) => ({ otros: on ? (st.otros || []).concat([p]) : (st.otros || []).filter((q) => q !== p) }))
+      medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
+      frecuencias: gasto
+        ? [{ value: 'una', label: 'Una vez' }, { value: 'mensual', label: 'Todos los meses' }, { value: 'cuotas', label: 'En cuotas' }]
+        : [{ value: 'una', label: 'Una vez' }, { value: 'mensual', label: 'Todos los meses' }],
+      frec: st.frec, setFrec: (v) => this.setState({ frec: v }),
+      enCuotas: c.enCuotas,
+      opcionesCuotas: Array.from({ length: 23 }, (_, i) => ({ value: String(i + 2), label: (i + 2) + ' cuotas' })),
+      cuotas: String(st.cuotas || 3), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
+      repartos: st.quien === 'vos'
+        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'otro', label: 'Todo de otro' }, { value: 'varios', label: 'Entre varios' }]
+        : [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien) }, { value: 'varios', label: 'Entre varios' }],
+      rep: st.rep, setRep: (v) => this.setState({ rep: v }),
+      conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
+      chipsLabel: st.rep === 'otro' ? 'De' : st.rep === 'mitad' ? 'Con' : 'Con',
+      personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
+        label: p.nombre,
+        on: single ? elegida === p.id : (st.con || []).indexOf(p.id) >= 0,
+        toggle: (on) => this.setState((x) => ({
+          con: single ? [p.id] : on ? (x.con || []).concat([p.id]) : (x.con || []).filter((q) => q !== p.id)
+        }))
       })),
+      agregarPersonaChip: nuevaPersona('chips'),
       resumen
+    };
+  }
+  // modal para sumar un medio de pago o una persona
+  modalVals() {
+    const s = this.state || {};
+    const h = window.React.createElement, F = window.Financitapp;
+    const esMedio = s.modal === 'medio';
+    const agregar = () => {
+      const n = (this.state.nuevoNombre || '').trim();
+      if (!n) return;
+      const id = 'x' + Date.now();
+      const { medios, personas } = this.cat();
+      if (esMedio) {
+        const cred = this.state.nuevoTipo === 'credito';
+        this.setState({ modal: null, medio: id, medios: medios.concat([{ value: id, label: n, hint: cred ? 'Crédito' : 'Débito', clase: cred ? 'credito' : 'daily' }]) });
+        this.avisar('Sumaste ' + n + ' a tus medios de pago');
+      } else {
+        const desde = this.state.modalDesde;
+        this.setState((x) => {
+          const single = x.rep === 'mitad' || x.rep === 'otro';
+          const cambio = { modal: null, personas: personas.concat([{ id, nombre: n }]) };
+          if (desde === 'quien') cambio.quien = id;
+          else cambio.con = single ? [id] : (x.con || []).concat([id]);
+          return cambio;
+        });
+        this.avisar('Sumaste a ' + n);
+      }
+    };
+    return {
+      abierto: !!s.modal, cerrar: () => this.setState({ modal: null }), esMedio,
+      titulo: esMedio ? 'Nuevo medio de pago' : 'Nueva persona',
+      desc: esMedio ? 'Queda en tu lista. Lo editás o lo borrás en Configuración.' : 'Para dividir gastos y llevar su cuenta. La editás o la borrás en Configuración.',
+      ph: esMedio ? 'Ej. Visa BBVA' : 'Ej. Mamá',
+      setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
+      tiposMedio: [{ value: 'daily', label: 'Débito o saldo' }, { value: 'credito', label: 'Crédito' }],
+      tipoMedio: s.nuevoTipo || 'daily', setTipoMedio: (v) => this.setState({ nuevoTipo: v }),
+      footer: h(window.React.Fragment, null,
+        h(F.Button, { variant: 'ghost', onClick: () => this.setState({ modal: null }) }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: agregar }, 'Agregar'))
     };
   }
   // movimientos de diciembre: los del daily, los fijos el día que se pagan, ingresos y lo que cargaste a mano
@@ -307,62 +415,59 @@ class Component extends DCLogic {
       dl(2, '18:30', 'Ferretería El Tornillo', MO, 11200), dl(2, '17:45', 'Lavadero Burbujas', MP, 8500), dl(2, '9:03', 'Café Tostado', MO, 4600),
       fj(2, 'iCloud', 'Visa Galicia', 2990),
       dl(1, '19:40', 'Coto', SA, 54800), dl(1, '9:07', 'Café Tostado', MO, 4600), dl(1, '8:55', 'Carga SUBE', MP, 10000),
-      fila(1, '9:00', 'Sueldo', 'Ingreso', 'Transferencia', 4850000, '', { ingreso: true, medioId: 'santander' }),
+      fila(1, '9:00', 'Sueldo', 'Ingreso', 'Transferencia', 4850000, '', { ingreso: true, medioId: 'santander', fijo: true }),
       fj(1, 'Alquiler', 'Transferencia', 720000), fj(1, 'SportClub', 'Débito automático', 42000)
     ];
   }
   // fila de la tabla → datos del panel
   selDe(r) {
     const [hh, mm] = r.hora.split(':').map(Number);
-    const auto = r.tipo === 'Daily' && r.medio !== 'Efectivo';
+    const auto = r.tipo === 'Daily';
     return {
       modo: 'editar', id: r.id, eyebrow: 'Editar movimiento', titulo: r.desc,
       icon: r.ingreso ? 'wallet-2' : r.fijo ? 'refresh' : r.cuotas ? 'calendar' : r.tipo === 'Daily' ? 'cart-large-minimalistic' : 'bill-list',
       desc: auto ? 'Llegó del mail de ' + r.medio + ' y lo confirmaste' : r.fijo ? 'Se repite todos los meses' : 'Cargado a mano',
       tipo: r.ingreso ? 'ingreso' : 'gasto', monto: Math.abs(r.total), nombre: r.desc, fecha: new Date(2026, 11, r.d, hh, mm),
-      medio: r.medioId, quien: r.quien || 'vos', cuotas: r.cuotas || 1, rep: r.reparto ? 'mitad' : 'mio', otros: [], fijo: !!r.fijo,
+      medio: r.medioId, quien: r.quien || 'vos', frec: r.fijo ? 'mensual' : r.cuotas ? 'cuotas' : 'una', cuotas: r.cuotas || 3,
+      rep: r.rep || (r.reparto ? 'mitad' : 'mio'), con: r.con || (r.reparto ? ['agos'] : []),
       fila: r
     };
   }
-  nuevo() {
-    return { modo: 'nuevo', eyebrow: 'Nuevo movimiento', titulo: 'Cargar gasto', icon: 'add-circle', tipo: 'gasto', monto: null, nombre: '',
-      fecha: new Date(2026, 11, 14, 19, 30), medio: 'mp', quien: 'vos', cuotas: 1, rep: 'mio', otros: [] };
-  }
   // panel → fila de la tabla
-  filaDe(x, con, parte, base) {
+  filaDe(c, base) {
     const s = this.state;
-    const MEDIO = { mp: 'Mercado Pago', modo: 'MODO', santander: 'Santander', visa: 'Visa Galicia', master: 'Master Santander', transf: 'Transferencia', debauto: 'Débito automático', efectivo: 'Efectivo' };
-    const NOMBRE = { agos: 'Agos', agustina: 'Agustina', yami: 'Yami' };
-    const ing = x.tipo === 'ingreso', va = this.destino(x);
-    const tipo = ing ? 'Ingreso' : x.cuotas > 1 ? x.cuotas + ' cuotas' : x.fijo ? 'Fijo' : va.indexOf('Daily') === 0 ? 'Daily' : 'Único';
-    const reparto = ing || !con.length ? '' : con.length === 1 && con[0] === 'agos' ? 'Mitad con Agos' : 'Con ' + con.map((p) => NOMBRE[p]).join(' y ');
+    const ing = !c.gasto, x = c.x, va = c.va;
+    const tipo = ing ? 'Ingreso' : c.deOtro ? 'Compartido' : c.cuotas > 1 ? c.cuotas + ' cuotas' : x.frec === 'mensual' ? 'Fijo' : va.indexOf('Daily') === 0 ? 'Daily' : 'Único';
+    const nom = (id) => this.nombreDe(id);
+    const reparto = ing || !c.con.length ? '' : c.deOtro ? 'Todo de ' + nom(c.con[0])
+      : s.rep === 'mitad' ? 'Mitad con ' + nom(c.con[0]) : 'Con ' + c.con.map(nom).join(' y ');
     const d = x.fecha.getDate(), hora = x.fecha.getHours() + ':' + String(x.fecha.getMinutes()).padStart(2, '0');
     return { ...(base || {}), id: (base && base.id) || 'n' + Date.now(), d, hora, min: x.fecha.getHours() * 60 + x.fecha.getMinutes(),
-      desc: s.nombre || (base && base.desc) || 'Sin nombre', tipo, medio: x.quien !== 'vos' ? 'Paga ' + NOMBRE[x.quien] : MEDIO[x.medio],
-      medioId: x.medio, quien: x.quien, reparto, total: ing ? (s.monto || 0) : -(s.monto || 0), importe: ing ? (s.monto || 0) : -parte,
-      cuotas: x.cuotas > 1 ? x.cuotas : undefined, ingreso: ing };
+      desc: s.nombre || (base && base.desc) || 'Sin nombre', tipo, medio: x.quien !== 'vos' ? 'Paga ' + nom(x.quien) : this.medioDe(x.medio).label,
+      medioId: x.medio, quien: x.quien, reparto, rep: s.rep, con: s.con, total: ing ? c.monto : -c.monto, importe: ing ? c.monto : (c.parte ? -c.parte : 0),
+      cuotas: c.cuotas > 1 ? c.cuotas : undefined, fijo: x.frec === 'mensual', ingreso: ing };
   }
-  guardar = (x, con, parte) => {
+  guardar = (c) => {
     const sel = this.state.sel;
     if (sel.modo === 'editar') {
-      const fila = this.filaDe(x, con, parte, sel.fila);
+      const fila = this.filaDe(c, sel.fila);
       const antes = sel.fila;
-      this.setState((s) => ({ sel: null, editadas: { ...(s.editadas || {}), [fila.id]: fila } }));
+      this.setState((s) => ({ abierto: false, editadas: { ...(s.editadas || {}), [fila.id]: fila } }));
       this.avisar('Guardaste ' + fila.desc, () => this.setState((s) => ({ editadas: { ...(s.editadas || {}), [antes.id]: antes } })));
     } else {
-      const fila = this.filaDe(x, con, parte);
-      this.setState((s) => ({ sel: null, nuevas: [fila].concat(s.nuevas || []) }));
+      const fila = this.filaDe(c);
+      this.setState((s) => ({ abierto: false, nuevas: [fila].concat(s.nuevas || []) }));
       this.avisar('Cargaste ' + fila.desc, () => this.setState((s) => ({ nuevas: (s.nuevas || []).filter((r) => r.id !== fila.id) })));
     }
   };
   borrar = (sel) => {
     const id = sel.fila.id;
-    this.setState((s) => ({ sel: null, borradas: { ...(s.borradas || {}), [id]: true } }));
+    this.setState((s) => ({ abierto: false, borradas: { ...(s.borradas || {}), [id]: true } }));
     this.avisar('Borraste ' + sel.fila.desc, () => this.setState((s) => ({ borradas: { ...(s.borradas || {}), [id]: false } })));
   };
   // la lámina arranca con el panel abierto
-  state = this.estadoDe({ ...this.nuevo(), monto: 90000, nombre: 'Regalo de Navidad para papá', fecha: new Date(2026, 11, 14, 11, 20),
-      medio: 'visa', cuotas: 3, rep: 'varios', otros: ['agustina', 'yami'] });
+  state = this.estadoDe({ ...this.selVacio(), monto: 90000, nombre: 'Regalo de Navidad para papá', fecha: new Date(2026, 11, 14, 11, 20),
+      medio: 'visa', frec: 'cuotas', cuotas: 3, rep: 'varios', con: ['agustina', 'yami'] });
   renderVals() {
     const s = this.state || {};
     const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -373,11 +478,11 @@ class Component extends DCLogic {
     const todas = (s.nuevas || []).concat(filas).filter((r) => !borradas[r.id]).map((r) => editadas[r.id] || r)
       .map((r) => ({ ...r, dia: nombreDia(r.d) }))
       .sort((a, b) => b.d - a.d || (b.min - a.min));
-    const FILTROS = [['todo', 'Todos'], ['Daily', 'Daily'], ['Fijo', 'Fijos'], ['Cuotas', 'Cuotas'], ['Único', 'Únicos'], ['Ingreso', 'Ingresos']];
-    const grupo = (r) => (r.tipo.indexOf('cuotas') > 0 ? 'Cuotas' : r.tipo === 'Compartido' ? 'Ingreso' : r.tipo);
+    const FILTROS = [['todo', 'Todos'], ['Daily', 'Daily'], ['Fijo', 'Fijos'], ['Cuotas', 'Cuotas'], ['Único', 'Únicos'], ['Ingreso', 'Ingresos'], ['Compartido', 'Compartidos']];
+    const grupo = (r) => (r.tipo.indexOf('cuotas') > 0 ? 'Cuotas' : r.tipo);
     const filtro = s.filtro || 'todo', q = (s.q || '').toLowerCase();
     const vistas = todas.filter((r) => (filtro === 'todo' || grupo(r) === filtro) && (!q || r.desc.toLowerCase().indexOf(q) >= 0));
-    const f = this.formVals();
+    const f = this.formVals(), m = this.modalVals();
     return {
       theme: (this.state && this.state.theme) || this.props.theme || 'light',
       setTheme: this.setTheme,
@@ -400,13 +505,12 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
-      f,
+      f, m,
       avisos: s.avisos || [],
-      cargar: () => this.abrir(this.nuevo()),
+      cargar: () => this.abrir(this.selVacio()),
       filtros: FILTROS.map(([value, label]) => ({ value, label, count: value === 'todo' ? todas.length : todas.filter((r) => grupo(r) === value).length })),
       filtro, setFiltro: (v) => this.setState({ filtro: v }),
       buscar: (e) => this.setState({ q: e.target.value }),
-      cuantos: todas.length,
       cols: [
         { key: 'desc', label: 'Movimiento', lead: {} },
         { key: 'tipo', label: 'Tipo', tag: true, width: 140 },

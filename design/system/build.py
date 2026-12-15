@@ -170,6 +170,8 @@ tokens = {
     "easing": {"tokens": [
         {"name": "ease-out", "value": "cubic-bezier(0.2, 0, 0, 1)", "usage": "La curva de casi todo: salida rápida, llegada suave, sin rebote. Animá opacidad y posición."},
         {"name": "ease-press", "value": "cubic-bezier(0.3, 0, 0.2, 1)", "usage": "Apretar y soltar botones y la perilla del tema: firme al hundirse, suave al volver. Sin rebote."},
+        {"name": "ease-in", "value": "cubic-bezier(0.4, 0, 1, 1)", "usage": "Salidas: lo que se cierra o se va acelera al irse. Más corto que la entrada."},
+        {"name": "ease-sheet", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "usage": "Paneles que entran desde el borde: arranque decidido y una llegada larga y suave. Sin rebote."},
     ]},
 }
 write("tokens.json", json.dumps(tokens, ensure_ascii=False, indent=1) + "\n")

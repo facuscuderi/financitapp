@@ -43,6 +43,8 @@ export interface SelectOption { value: string; label: string; icon?: IconName; h
 export interface SelectProps {
   label?: React.ReactNode; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void;
   placeholder?: string; hint?: React.ReactNode; error?: React.ReactNode; id?: string; defaultOpen?: boolean;
+  /** Última fila de la lista, separada: «Agregar medio de pago». */
+  action?: { label: string; icon?: IconName; onClick: () => void };
 }
 export declare function Select(props: SelectProps): React.ReactElement;
 

@@ -122,10 +122,17 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amountinput__cur { color: var(--ink-3); font-weight: 500; }
 .fa-amountinput__box { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
 .fa-amountinput__mirror { white-space: pre; pointer-events: none; }
+/* centavos más chicos también mientras escribís, igual que en Amount */
+.fa-amountinput .fa-cents { font-size: .7em; font-weight: 500; letter-spacing: 0; }
+.fa-amountinput--md .fa-cents { font-size: .78em; }
+.fa-amountinput__mirror .is-sel { background: var(--accent-soft); }
+.fa-amountinput__caret { display: inline-block; width: 2px; height: .92em; margin: 0 -1px; vertical-align: -0.1em; border-radius: 1px;
+  background: var(--ink); animation: fa-caret 1.06s steps(1) infinite; }
+@keyframes fa-caret { 50% { opacity: 0; } }
 .fa-amountinput__ph { color: var(--gray-400); font-weight: 400; }
 .fa-amountinput__el { position: absolute; inset: 0; width: 100%; border: 0; outline: 0; padding: 0; background: transparent;
-  font: inherit; letter-spacing: inherit; color: transparent; caret-color: var(--ink); }
-.fa-amountinput__el::selection { background: var(--accent-soft); color: transparent; }
+  font: inherit; letter-spacing: inherit; color: transparent; caret-color: transparent; }
+.fa-amountinput__el::selection { background: transparent; color: transparent; }
 
 .fa-select { position: relative; }
 .fa-select__trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--control-md);
@@ -144,7 +151,12 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   box-shadow: 0 1px 2px rgba(28, 27, 24, 0.05), 0 12px 32px -8px rgba(28, 27, 24, 0.16);
   transform-origin: top center; animation: fa-pop-in var(--dur-base) var(--ease-out); }
 :root[data-theme="dark"] .fa-pop { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.6); }
-.fa-select__list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: 280px; }
+/* listas y calendarios van en una capa flotante (portal), por encima de paneles y modales */
+.fa-float { position: fixed; z-index: 80; top: 0; left: 0; }
+.fa-float.is-up > .fa-pop { transform-origin: bottom center; }
+.fa-select__list { width: 100%; max-height: 280px; }
+.fa-option--action { position: relative; margin-top: 5px; color: var(--ink-2); }
+.fa-option--action::before { content: ""; position: absolute; left: -5px; right: -5px; top: -3px; border-top: 1px solid var(--line); }
 .fa-select__ul { margin: 0; padding: 5px; list-style: none; }
 .fa-option { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 var(--space-2) 0 10px;
   border-radius: var(--radius-sm); font-size: 14px; color: var(--ink-2); cursor: pointer; }
@@ -158,8 +170,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-option__check .fa-icon, .fa-option.is-sel .fa-option__check .fa-icon { color: var(--accent); }
 
 /* ---------- date picker ---------- */
-.fa-cal { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; overflow: hidden; }
-.fa-cal.is-right { left: auto; right: 0; transform-origin: top right; }
+.fa-cal { display: flex; flex-direction: column; overflow: hidden; }
+.fa-cal.is-right { transform-origin: top right; }
 .fa-cal__main { display: flex; }
 .fa-cal { width: max-content; }
 .fa-cal__rail { display: flex; flex-direction: column; gap: 2px; width: 190px; padding: var(--space-3) var(--space-2); border-right: 1px solid var(--line); }
@@ -454,10 +466,13 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-overlay--top { align-items: flex-start; padding-top: 12vh; }
 .fa-overlay--top.is-contained { padding-top: var(--space-10); }
 .fa-overlay--right { justify-content: flex-end; align-items: stretch; padding: var(--space-2); }
-.fa-scrim { position: absolute; inset: 0; background: var(--scrim); animation: fa-fade var(--dur-base) var(--ease-out); }
+.fa-scrim { position: absolute; inset: 0; background: var(--scrim); animation: fa-fade 320ms var(--ease-out); }
+.fa-overlay.is-closing { pointer-events: none; }
+.fa-overlay.is-closing .fa-scrim { animation: fa-fade-out 240ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
 .fa-modal { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 100%;
   background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-  animation: fa-rise var(--dur-slow) var(--ease-out); }
+  animation: fa-modal-in 320ms var(--ease-out); }
+.fa-overlay.is-closing .fa-modal { animation: fa-modal-out 180ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
 .fa-modal--sm { max-width: 400px; }
 .fa-modal--lg { max-width: 640px; }
 .fa-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-5) 0 var(--space-6); }
@@ -468,7 +483,17 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-modal__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
 .fa-modal__foot, .fa-sheet__foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line); }
 .fa-sheet { position: relative; display: flex; flex-direction: column; width: 440px; max-width: 100%; background: var(--surface-raised);
-  border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); animation: fa-slide var(--dur-slow) var(--ease-out); }
+  border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); animation: fa-sheet-in 520ms var(--ease-sheet, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+/* el panel entra entero desde el borde con una curva larga y suave; el contenido llega un poco después,
+   escalonado y con menos recorrido, así se siente profundidad. Sale más rápido de lo que entra. */
+.fa-sheet__body > *, .fa-sheet__foot { animation: fa-sheet-item 440ms var(--ease-out) both; animation-delay: 300ms; }
+.fa-sheet__body > :nth-child(1) { animation-delay: 110ms; }
+.fa-sheet__body > :nth-child(2) { animation-delay: 150ms; }
+.fa-sheet__body > :nth-child(3) { animation-delay: 190ms; }
+.fa-sheet__body > :nth-child(4) { animation-delay: 230ms; }
+.fa-sheet__body > :nth-child(5) { animation-delay: 270ms; }
+.fa-sheet__foot { animation-name: fa-fade; animation-delay: 220ms; }
+.fa-overlay.is-closing .fa-sheet { animation: fa-sheet-out 280ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
 .fa-sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 52px; padding: 0 var(--space-3) 0 var(--space-6); }
 .fa-sheet__eyebrow { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
 .fa-sheet__body { padding: var(--space-1) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
@@ -608,6 +633,12 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 @keyframes fa-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fa-slide { from { opacity: 0; transform: translateX(24px); } }
 @keyframes fa-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes fa-fade-out { to { opacity: 0; } }
+@keyframes fa-modal-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes fa-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
+@keyframes fa-sheet-in { from { transform: translateX(calc(100% + 16px)); } }
+@keyframes fa-sheet-out { to { transform: translateX(calc(100% + 16px)); } }
+@keyframes fa-sheet-item { from { opacity: 0; transform: translateX(28px); } }
 @media (prefers-reduced-motion: reduce) {
   [class*="fa-"] { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
