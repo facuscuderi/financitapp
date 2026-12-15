@@ -35,7 +35,7 @@ El logo de un banco, una billetera, una tarjeta o una plataforma de inversión: 
 - El filo de 1 px separa los logos blancos (Naranja X, Ualá, Visa) de la hoja. No le sumes borde, sombra ni fondo.
 - No lo recolorees ni lo recortes en círculo: las marcas se muestran como son.
 - La tarjeta Naranja usa `naranjax`; Visa, Mastercard y Apple Pay son las marcas de la red, no una app.
-- Fuentes: íconos de la App Store argentina; MODO, Lemon y Claro Pay de Google Play (en diciembre la App Store los muestra con adorno navideño); Macro, BNA, Visa, Mastercard y Apple Pay armados con su símbolo oficial. El detalle, en `vendor/marcas/marcas.json`. Son marcas registradas de cada empresa: se usan solo para identificar la cuenta.
+- Fuentes: íconos de la App Store argentina, siempre la versión de todo el año. MODO, Lemon y Claro Pay salen de Google Play, y Macro y BNA de su ficha de Google Play de agosto, porque en diciembre llevan adorno navideño. Visa, Mastercard y Apple Pay se armaron con la marca de la red. El detalle, en `vendor/marcas/marcas.json`. Son marcas registradas de cada empresa: se usan solo para identificar la cuenta.
 """,
 "Amount": """
 # Amount
