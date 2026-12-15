@@ -70,21 +70,21 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
-<!-- 1. Lo que quedó en el año: un solo número grande, y facturado menos impuestos -->
+<!-- 1. Lo facturado en el año: un solo número grande, y el monotributo (que va como gasto fijo) -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
-<span class="k">Neto de 2026, después del monotributo</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ neto }}" size="xl"></x-import>
-<span class="k">{{ cuantas }} facturas, la última en octubre. Diciembre va sin facturas.</span>
+<span class="k">Facturado en 2026</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ bruto }}" size="xl"></x-import>
+<span class="k">{{ cuantas }} facturas, la última en octubre. Entra como ingreso en Gasto del mes.</span>
 </div>
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
-<span class="k">Cómo se llega al neto</span>
-<a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
+<span class="k">Monotributo, categoría D</span>
+<a class="lnk" href="Fijos.dc.html">Ver recurrentes y fijos</a>
 </div>
-<div class="fila"><span style="flex: 1;">Facturado</span><span class="k">{{ cuantas }} facturas</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ bruto }}" size="sm" tone="up" tabular="{{ true }}"></x-import></span></div>
-<div class="fila"><span style="flex: 1;">Monotributo</span><span class="k">Categoría D, {{ cuotasMono }} cuotas</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ mono }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
-<div class="fila fila--total"><span style="flex: 1;">Neto</span><span class="k" style="font-weight: 400;">Entra como ingreso en Gasto del mes</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ neto }}" size="sm" tone="up" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">Cuota del mes</span><span class="k">Gasto fijo, vence el 20</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ cuota }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">Facturado en los últimos 12 meses</span><span class="k">El {{ usoTope }} % del tope</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ ult12 }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">Tope anual de la categoría D</span><span class="k">Recategorizás en enero</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ tope }}" size="sm" tabular="{{ true }}"></x-import></span></div>
 </div>
 </section>
 
@@ -102,12 +102,12 @@ body{margin:0;background:var(--bg)}
 <section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
 <h2 class="h2">Cómo viene el año</h2>
-<p class="prosa">Facturaste en {{ conFactura }} de los 11 meses. Con lo de los últimos 12 meses usás el {{ usoTope }} % del tope de la categoría D; en enero toca recategorizar.</p>
+<p class="prosa">Facturaste en {{ conFactura }} de los 11 meses. Con lo de los últimos 12 meses usás el {{ usoTope }} % del tope, así que en enero seguís en la categoría D.</p>
 <div class="tope" role="img" aria-label="{{ topeLabel }}"><span style="width: {{ usoTope }}%;"></span></div>
 <div style="display: flex; flex-direction: column; margin-top: 4px;">
 <div class="fila"><span style="flex: 1;">Promedio por factura</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ promedio }}" size="sm" tabular="{{ true }}"></x-import></div>
 <div class="fila"><span style="flex: 1;">Mejor cliente, {{ mejor.nombre }}</span><span class="k">{{ mejor.cuantas }} facturas</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ mejor.monto }}" size="sm" tabular="{{ true }}"></x-import></span></div>
-<div class="fila"><span style="flex: 1;">Tope anual de la categoría D</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ tope }}" size="sm" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">Última factura</span><span class="k">{{ ultima.cliente }}, {{ ultima.fecha }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ ultima.monto }}" size="sm" tabular="{{ true }}"></x-import></span></div>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
@@ -155,9 +155,8 @@ class Component extends DCLogic {
       f(11, 1, 'Pampa Labs', 'Landing y marca', 800000)
     ];
     const bruto = facturas.reduce((s, x) => s + x.monto, 0);
-    // monotributo pagado de enero a noviembre
-    const CUOTA = 42386, cuotasMono = 11;
-    const mono = -CUOTA * cuotasMono;
+    // el monotributo va como gasto fijo (Recurrentes y fijos), no se descuenta de lo facturado
+    const CUOTA = 42386;
     const porMes = MC.map((_, i) => facturas.filter((x) => x.m === i).reduce((s, x) => s + x.monto, 0));
     // últimos 12 meses: lo de 2026 más diciembre 2025
     const ult12 = bruto + 690000, TOPE = 17280000;
@@ -186,10 +185,10 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
-      neto: bruto + mono,
       bruto,
-      mono,
-      cuotasMono,
+      cuota: -CUOTA,
+      ult12,
+      ultima: facturas[0],
       cuantas: facturas.length,
       filtros: [{ value: 'todo', label: 'Todos', count: facturas.length },
         ...clientes.map((c) => ({ value: c, label: c, count: facturas.filter((x) => x.cliente === c).length }))],

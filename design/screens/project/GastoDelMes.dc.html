@@ -72,7 +72,7 @@ body{margin:0;background:var(--bg)}
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Gasto, tu parte</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2384520 }}" size="lg" tone="down"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="lg" tone="down"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
 <div class="det"><span>Al día 14 de 31</span></div>
 <div class="det" style="color: var(--ink-3);"><span>De lo compartido, solo lo tuyo</span></div>
@@ -81,9 +81,9 @@ body{margin:0;background:var(--bg)}
 <span class="op" aria-hidden="true">=</span>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Resto</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2465480 }}" size="lg" tone="up"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2423094 }}" size="lg" tone="up"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
-<div class="det"><span>Ahorrás el 51 % de lo que entró</span></div>
+<div class="det"><span>Ahorrás el 50 % de lo que entró</span></div>
 </div>
 </div>
 </section>
@@ -99,7 +99,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line);">
 <div style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
 <h2 class="h2" style="margin-bottom: 6px;">Cómo viene el mes</h2>
-<p style="margin: 0; max-width: 420px; font-size: 14px; line-height: 20px; color: var(--ink-2);">Si el daily sigue a este ritmo, cerrás cerca de <span class="tnum" style="color: var(--ink); font-weight: 500;">$ 3.128.000</span>, un 7 % más que noviembre.</p>
+<p style="margin: 0; max-width: 420px; font-size: 14px; line-height: 20px; color: var(--ink-2);">Si el daily sigue a este ritmo, cerrás cerca de <span class="tnum" style="color: var(--ink); font-weight: 500;">$ 3.170.000</span>, un 9 % más que noviembre.</p>
 <div style="display: flex; gap: 2px; height: 8px; margin-top: 18px;">
 <sc-for list="{{ tipos }}" as="t" hint-placeholder-count="5">
 <span style="flex: {{ t.flex }}; background: {{ t.color }}; border-radius: 2px;"></span>
@@ -144,7 +144,7 @@ class Component extends DCLogic {
   componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
   renderVals() {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const gasto26 = [2412300, 2281950, 2549800, 2618400, 2493100, 2710650, 2948200, 2771300, 2830900, 2896750, 2912400, 2384520];
+    const gasto26 = [2412300, 2281950, 2549800, 2618400, 2493100, 2710650, 2948200, 2771300, 2830900, 2896750, 2912400, 2426906];
     const tipoColor = ['var(--gray-800)', 'var(--gray-600)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
     // los gastos van en negativo: la tabla y los subtotales muestran el −
     const g = (tipo, rows) => rows.map((r) => ({ tipo, ...r, parte: -r.parte }));
@@ -158,6 +158,7 @@ class Component extends DCLogic {
         { id: 'vs4', desc: 'Telecentro', icon: casa, medio: 'Débito automático', parte: 32600 },
         { id: 'vs5', desc: 'Metrogas', icon: casa, medio: 'Mercado Pago', parte: 21900 },
         { id: 'vs6', desc: 'AySA', icon: casa, medio: 'Mercado Pago', parte: 19100 },
+        { id: 'r0', desc: 'Monotributo', icon: sus, medio: 'Débito automático', parte: 42386 },
         { id: 'r1', desc: 'SportClub', icon: sus, medio: 'Débito automático', parte: 42000 },
         { id: 'r2', desc: 'Socio de Boca', icon: sus, medio: 'Visa Galicia', parte: 32000 },
         { id: 'r3', desc: 'Personal', icon: sus, medio: 'Débito automático', parte: 24500 },
@@ -209,7 +210,7 @@ class Component extends DCLogic {
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
       filtros: [
         { value: 'todo', label: 'Todo' },
-        { value: 'fijos', label: 'Fijos', count: 16 },
+        { value: 'fijos', label: 'Fijos', count: 17 },
         { value: 'cuotas', label: 'Cuotas', count: 6 },
         { value: 'unicos', label: 'Únicos del mes', count: 5 }
       ],
@@ -222,11 +223,11 @@ class Component extends DCLogic {
       tonoGrupo: () => 'down',
       gastos,
       tipos: [
-        { nombre: 'Vivir solo', monto: '− $ 980.000', pct: '41 %', flex: 41 },
-        { nombre: 'Daily', monto: '− $ 612.340', pct: '26 %', flex: 26 },
+        { nombre: 'Vivir solo', monto: '− $ 980.000', pct: '40 %', flex: 40 },
+        { nombre: 'Daily', monto: '− $ 612.340', pct: '25 %', flex: 25 },
         { nombre: 'Cuotas', monto: '− $ 412.780', pct: '17 %', flex: 17 },
-        { nombre: 'Únicos del mes', monto: '− $ 230.500', pct: '10 %', flex: 10 },
-        { nombre: 'Recurrentes', monto: '− $ 148.900', pct: '6 %', flex: 6 }
+        { nombre: 'Únicos del mes', monto: '− $ 230.500', pct: '9 %', flex: 9 },
+        { nombre: 'Recurrentes', monto: '− $ 191.286', pct: '8 %', flex: 8 }
       ].map((t, i) => ({ ...t, color: tipoColor[i] })),
       meses: gasto26.map((v, i) => ({ label: M[i], value: v, title: i === 11 ? 'dic 2026, hasta hoy' : M[i] + ' 2026' }))
     };

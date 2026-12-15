@@ -67,3 +67,4 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   (la tabla crece y queda aire). Lo que ya tiene pantalla propia no se repite: se linkea ("Ver gasto del mes").
 - Las listas de "lo que se viene" llevan monto en todas las filas. No mostrar algo que no se entiende solo (ej. "Cuentas": se llama "Bancos y billeteras").
 - Los cambios de estilo de tablas, montos y etiquetas se hacen en el design system, no en la pantalla, así valen para todas.
+- El monotributo es un gasto fijo (Recurrentes, grupo Impuestos), no se descuenta de Freelance: con 0 facturas no da un ingreso negativo.

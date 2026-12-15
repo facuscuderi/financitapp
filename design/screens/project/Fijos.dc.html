@@ -123,7 +123,7 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Recurrentes</h2>
-<span class="k">De lo compartido, solo tu parte</span>
+<span class="k">Servicios, clubes, impuestos y suscripciones. De lo compartido, solo tu parte</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Gastos recurrentes de diciembre, con cuándo se pagan y su último aumento" columns="{{ cols }}" rows="{{ recurrentes }}" group-by="{{ porGrupo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
 </section>
@@ -176,7 +176,7 @@ class Component extends DCLogic {
       estado: (dia <= HOY ? 'Pagado el ' : 'Vence el ') + dia,
       parte: -parte
     });
-    // mismos montos que la fila Fijos de Gasto del mes: vivir solo 980.000 y recurrentes 148.900
+    // mismos montos que la fila Fijos de Gasto del mes: vivir solo 980.000 y recurrentes 191.286 (con el monotributo)
     const vivir = [
       f('Alquiler y expensas', 'Alquiler', casa, 'Transferencia', 1, 'Subió 14 % en septiembre', 720000),
       f('Alquiler y expensas', 'Expensas', casa, 'Transferencia', 10, 'Subió 4 % en noviembre', 148000),
@@ -190,6 +190,7 @@ class Component extends DCLogic {
       f('Clubes y servicios', 'Socio de Boca', sus, 'Visa Galicia', 5, 'Subió 20 % en julio', 32000),
       f('Clubes y servicios', 'Personal', sus, 'Débito automático', 20, 'Subió 4 % en diciembre', 24500),
       f('Clubes y servicios', 'Seguro del celular', sus, 'Visa Galicia', 26, 'Subió 6 % en junio', 11900),
+      f('Impuestos', 'Monotributo', sus, 'Débito automático', 20, 'Subió 12 % en agosto', 42386),
       f('Suscripciones', 'Figma', sus, 'Visa Galicia', 3, 'Se cobra en dólares', 16510),
       f('Suscripciones', 'Netflix', sus, 'Paga Agustina', 7, 'Subió 10 % en octubre', 7800),
       f('Suscripciones', 'Spotify', sus, 'Visa Galicia', 9, 'Subió 15 % en septiembre', 6900),
@@ -202,7 +203,9 @@ class Component extends DCLogic {
     const sueldo = 4850000;
     // alquiler: 560.000 hasta febrero, 632.000 desde marzo, 720.000 desde septiembre; el resto sube de a poco
     const alq = [560000, 560000, 632000, 632000, 632000, 632000, 632000, 632000, 720000, 720000, 720000, 720000];
-    const resto = [318400, 324900, 331200, 338700, 345100, 352800, 361500, 369900, 378200, 389600, 398300, 408900];
+    // el monotributo va adentro: 37.845 hasta julio, 42.386 desde agosto
+    const mono = [37845, 37845, 37845, 37845, 37845, 37845, 37845, 42386, 42386, 42386, 42386, 42386];
+    const resto = [318400, 324900, 331200, 338700, 345100, 352800, 361500, 369900, 378200, 389600, 398300, 408900].map((v, i) => v + mono[i]);
     const anio = alq.map((a, i) => a + resto[i]);
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
