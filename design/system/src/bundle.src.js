@@ -863,6 +863,26 @@
     var ss = useState(p.defaultSort || null), sort = ss[0], setSort = ss[1];
     // etiquetas de una misma columna, todas del ancho de la más larga: sin escalonado
     var tbl = useRef(null);
+    // animateRows: cuando entra una fila, las demás se corren con suavidad (FLIP) y la nueva aparece; nada salta
+    var posRef = useRef(null);
+    useLayoutEffect(function () {
+      var el = tbl.current;
+      if (!p.animateRows || !el) { posRef.current = null; return; }
+      var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var prev = posRef.current, now = {};
+      Array.prototype.forEach.call(el.querySelectorAll('tr[data-key]'), function (tr) {
+        var k = tr.getAttribute('data-key');
+        now[k] = tr.offsetTop;
+        if (!prev || quieto || !tr.animate) return;
+        if (prev[k] == null) {
+          tr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
+        } else if (prev[k] !== now[k]) {
+          tr.animate([{ transform: 'translateY(' + (prev[k] - now[k]) + 'px)' }, { transform: 'none' }],
+            { duration: 480, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' });
+        }
+      });
+      posRef.current = now;
+    });
     useLayoutEffect(function () {
       var el = tbl.current;
       if (!el) return undefined;
@@ -947,7 +967,7 @@
             })),
             g.rows.map(function (r, i) {
               return h('tr', {
-                key: r.id != null ? r.id : i, className: cx('fa-table__row', r.strong && 'is-strong', p.onRowClick && 'is-click'),
+                key: r.id != null ? r.id : i, 'data-key': p.animateRows && r.id != null ? String(r.id) : undefined, className: cx('fa-table__row', r.strong && 'is-strong', p.onRowClick && 'is-click'),
                 onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
               }, cols.map(function (c) {
                 return h('td', { key: c.key, 'data-tag': c.tag ? c.key : undefined, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead', colCls(c)) }, cell(c, r));

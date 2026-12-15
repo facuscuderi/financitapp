@@ -104,6 +104,8 @@ export interface TableColumn<R = Record<string, unknown>> {
 export interface TableProps<R = Record<string, unknown>> {
   columns: TableColumn<R>[]; rows: (R & { strong?: boolean; tone?: Tone })[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
+  /** Filas que entran sin salto: las demás se corren con suavidad y la nueva aparece. Las filas necesitan `id`. */
+  animateRows?: boolean;
   /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
   maxHeight?: number | string;
   /** Agrupa las filas y titula cada grupo. */

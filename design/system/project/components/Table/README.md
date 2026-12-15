@@ -2,7 +2,7 @@
 
 Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en tono de lectura y grupos que mandan: cada grupo es un título de 15 px con su subtotal alineado debajo de su columna.
 
-**Qué le pasás:** `columns`, `rows`, `defaultSort`, `footer`, `onRowClick`, `caption`, `maxHeight` (encabezado fijo y scroll), `groupBy(fila)` (agrupa y titula; si devuelve vacío, el grupo va sin título), `groupTotal` (una clave o varias: se suman en el título de cada grupo, en su columna), `groupTone(grupo)` (tono del subtotal: rojo en los grupos de gasto), `dense`.
+**Qué le pasás:** `columns`, `rows`, `defaultSort`, `footer`, `onRowClick`, `caption`, `maxHeight` (encabezado fijo y scroll), `groupBy(fila)` (agrupa y titula; si devuelve vacío, el grupo va sin título), `groupTotal` (una clave o varias: se suman en el título de cada grupo, en su columna), `groupTone(grupo)` (tono del subtotal: rojo en los grupos de gasto), `dense`, `animateRows` (cuando entra una fila, las demás se corren con suavidad y la nueva aparece; las filas necesitan `id`).
 
 **Columnas:** `{ key, label, width?, align?, sortable?, muted?, amount?, tone?, sign?, currency?, tag?, lead?, render?, highlight?, sticky? }`.
 

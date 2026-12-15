@@ -34,22 +34,21 @@ body{margin:0;background:var(--bg)}
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .chips .k{margin-right:4px}
 .pend{position:relative;display:flex;align-items:center;gap:12px;height:48px;font-size:14px;line-height:20px;overflow:hidden}
-.pend + .pend{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.pend + .pend::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:color-mix(in srgb, var(--line) 65%, transparent)}
 .pend__linea{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:12px}
 .pend__nombre{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pend__dato{flex:0 0 auto;color:var(--ink-3);white-space:nowrap}
 .pend__acc{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:0 0 372px}
 .pend__acc{position:relative}
-.pend__btns{display:flex;align-items:center;justify-content:flex-end;gap:4px;transition:opacity 160ms var(--ease-out),transform 220ms var(--ease-out)}
-.pend__linea,.pend > .fa-tag{transition:opacity 420ms var(--ease-out) 80ms}
+.pend__btns{display:flex;align-items:center;justify-content:flex-end;gap:4px}
 /* confirmar, todo en un solo gesto que se superpone:
    0 ms los botones se apagan y entra a quién fue; 60 ms una línea fina tacha la fila mientras el texto baja a medio tono;
    700 ms la fila se pliega con una curva pareja y las de abajo suben solas */
 .pend__tachado{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ink-3);
   transform:scaleX(0);transform-origin:left center;pointer-events:none}
 .pend.is-ok .pend__tachado{animation:pend-tachar 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards}
-.pend.is-ok .pend__linea,.pend.is-ok > .fa-tag{opacity:.45}
-.pend.is-ok .pend__btns,.pend.is-out .pend__btns{opacity:0;transform:translateX(6px);pointer-events:none}
+.pend.is-ok .pend__linea,.pend.is-ok > .fa-tag{animation:pend-apagar 420ms var(--ease-out) 80ms forwards}
+.pend.is-ok .pend__btns,.pend.is-out .pend__btns{animation:pend-btns 200ms var(--ease-out) forwards;pointer-events:none}
 .pend__ok{position:absolute;right:8px;top:50%;display:inline-flex;align-items:center;gap:6px;margin-top:-9px;
   font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);opacity:0;pointer-events:none}
 .pend__ok .fa-icon{color:var(--up)}
@@ -58,6 +57,8 @@ body{margin:0;background:var(--bg)}
 /* descartar: se corre apenas a la derecha mientras se apaga, y se pliega en el mismo gesto */
 .pend.is-out{animation:pend-fuera 540ms cubic-bezier(0.65, 0, 0.35, 1) forwards}
 @keyframes pend-tachar{to{transform:scaleX(1)}}
+@keyframes pend-apagar{to{opacity:.45}}
+@keyframes pend-btns{to{opacity:0;transform:translateX(6px)}}
 @keyframes pend-ok{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @keyframes pend-plegar{0%{height:48px;opacity:1}55%{opacity:0}100%{height:0;opacity:0}}
 @keyframes pend-fuera{0%{transform:none;opacity:1;height:48px}45%{transform:translateX(20px);opacity:0;height:48px}100%{transform:translateX(20px);opacity:0;height:0}}
@@ -154,7 +155,7 @@ body{margin:0;background:var(--bg)}
 <h2 class="h2">Últimos confirmados</h2>
 <a class="lnk" href="Movimientos.dc.html">Ver movimientos</a>
 </div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos confirmados, con tu parte de cada uno" columns="{{ cols }}" rows="{{ hechos }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos confirmados, con tu parte de cada uno" columns="{{ cols }}" rows="{{ hechos }}" animate-rows="{{ true }}"></x-import>
 </section>
 
 </div>
@@ -506,15 +507,18 @@ class Component extends DCLogic {
     const antes = this.totalActual();
     this.setState((s) => ({ abierto: false, saliendo: { ...(s.saliendo || {}), [p.id]: { kind: 'ok', label: reparto } } }));
     this.contar(antes, antes - p.monto);
+    const q = this.quieto();
+    // mientras la fila se pliega arriba, entra en confirmados: una lista se achica y la otra crece a la vez
+    setTimeout(() => this.setState((s) => ({ hechos: [hecho].concat(s.hechos || []) })), q ? 0 : 700);
     setTimeout(() => {
       this.setState((s) => {
         const sal = { ...(s.saliendo || {}) }; delete sal[p.id];
-        return { saliendo: sal, hechos: [hecho].concat(s.hechos || []) };
+        return { saliendo: sal };
       });
       const adonde = va.indexOf('Daily') === 0 ? 'al d' + va.slice(1) : va.indexOf('Únicos') === 0 ? 'a los ú' + va.slice(1)
         : va.indexOf('Cuotas') === 0 ? 'en c' + va.slice(1) : va.indexOf('Cuenta') === 0 ? 'a la c' + va.slice(1) : 'a ' + va.toLowerCase();
       this.avisar(desc + ', ' + adonde, () => this.setState((s) => ({ hechos: (s.hechos || []).filter((x) => x.id !== p.id) })));
-    }, this.quieto() ? 0 : 1200);
+    }, q ? 0 : 1200);
   };
   guardar = (c) => {
     const s = this.state;
@@ -539,7 +543,8 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state || {};
     const hechos = s.hechos || [], descartados = s.descartados || {}, saliendo = s.saliendo || {};
-    const pend = this.pendientes().filter((p) => hechos.every((x) => x.id !== p.id) && !descartados[p.id]);
+    // la fila que se está yendo sigue en la lista hasta terminar de plegarse, aunque ya esté en confirmados
+    const pend = this.pendientes().filter((p) => saliendo[p.id] || (hechos.every((x) => x.id !== p.id) && !descartados[p.id]));
     const vivos = pend.filter((p) => !saliendo[p.id]);
     const total = vivos.reduce((a, p) => a + p.monto, 0);
     const primera = this.cat().personas[0];
