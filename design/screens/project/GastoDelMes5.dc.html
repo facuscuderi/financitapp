@@ -56,7 +56,7 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 8px 40px 48px;">
 <div class="k">Diciembre va hasta hoy, día 14 de 31. De enero en adelante, los fijos repiten el último monto y las cuotas y los únicos son lo que ya está comprometido; el daily se suma a medida que pasa.</div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Ingresos, gasto y resto de diciembre a abril, con el detalle por concepto" columns="{{ cols }}" rows="{{ filas }}" group-by="{{ porGrupo }}" group-total="{{ meses }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Ingresos, gasto y resto de diciembre a abril, con el detalle por concepto" columns="{{ cols }}" rows="{{ filas }}" group-by="{{ porGrupo }}" group-total="{{ meses }}" group-tone="{{ tonoGrupo }}"></x-import>
 </div>
 </main>
 </div>
@@ -143,6 +143,7 @@ class Component extends DCLogic {
         .concat(K.map((k) => ({ key: k, label: N[k], amount: true, width: 150, highlight: k === 'dic' }))),
       meses: K,
       porGrupo: (r) => r.grupo,
+      tonoGrupo: (g) => (g === 'Ingresos' ? 'neutral' : 'down'),
       filas
     };
   }

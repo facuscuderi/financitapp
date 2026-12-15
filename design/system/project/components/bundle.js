@@ -856,7 +856,7 @@
               var tot = totalKeys.indexOf(c.key) >= 0, sum = 0;
               if (tot) g.rows.forEach(function (r) { sum += r[c.key] || 0; });
               return h('td', { key: c.key, style: { textAlign: align(c) }, className: colCls(c) },
-                tot ? h(Amount, { value: sum, currency: c.currency, sign: c.sign, tone: c.tone === 'gain' ? 'gain' : 'neutral', size: 'sm', tabular: true }) : null);
+                tot ? h(Amount, { value: sum, currency: c.currency, sign: c.sign, tone: p.groupTone ? p.groupTone(g.key) : (c.tone === 'gain' ? 'gain' : 'neutral'), size: 'sm', tabular: true }) : null);
             })),
             g.rows.map(function (r, i) {
               return h('tr', {

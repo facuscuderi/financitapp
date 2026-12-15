@@ -108,6 +108,8 @@ export interface TableProps<R = Record<string, unknown>> {
   groupBy?: (row: R) => string;
   /** Claves de importe que se suman en el título de cada grupo, cada una en su columna. Un grupo con clave vacía va sin título. */
   groupTotal?: string | string[];
+  /** Tono del subtotal de cada grupo, según su título (`down` para los grupos de gasto). */
+  groupTone?: (group: string) => Tone;
   dense?: boolean;
 }
 export declare function Table(props: TableProps): React.ReactElement;

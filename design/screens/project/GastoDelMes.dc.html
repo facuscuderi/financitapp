@@ -89,7 +89,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px;">
 <h2 class="h2">Gastos de diciembre</h2>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Tipo de gasto"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
 </section>
 
 <!-- Datos y proyección -->
@@ -202,6 +202,7 @@ class Component extends DCLogic {
         { key: 'parte', label: 'Tu parte', amount: true, width: 180 }
       ],
       porTipo: (r) => r.tipo,
+      tonoGrupo: () => 'down',
       gastos,
       tipos: [
         { nombre: 'Vivir solo', monto: '$ 980.000', pct: '41 %', flex: 41 },
