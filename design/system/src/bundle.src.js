@@ -974,7 +974,16 @@
     }
     var line = monotone(data.map(function (d, i) { return [x(i), y(d.value)]; }));
     var area = data.length ? line + 'L' + fx(x(data.length - 1)) + ' ' + base + 'L' + fx(x(0)) + ' ' + base + 'Z' : '';
-    var cmpLine = cmp ? monotone(cmp.map(function (v, i) { return [x(i), y(v)]; })) : null;
+    // Los null del comparativo cortan la línea (no valen 0): cada tramo con datos se dibuja por separado.
+    var cmpLine = null;
+    if (cmp) {
+      var runs = [[]];
+      cmp.forEach(function (v, i) {
+        if (v == null) { if (runs[runs.length - 1].length) runs.push([]); }
+        else runs[runs.length - 1].push([x(i), y(v)]);
+      });
+      cmpLine = runs.filter(function (r) { return r.length > 1; }).map(monotone).join('') || null;
+    }
     var ticks = [0, 1, 2, 3, 4].map(function (k) { return sc.min + (sc.max - sc.min) * k / 4; });
     var show = hov, cut = show != null ? x(show) : null;
     var prev = show != null && show > 0 ? data[show - 1] : null;
