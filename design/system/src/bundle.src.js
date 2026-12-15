@@ -811,7 +811,8 @@
       });
       return out;
     }, [rows, p.groupBy]);
-    var totalCol = p.groupTotal && cols.filter(function (c) { return c.key === p.groupTotal; })[0];
+    var totalKeys = p.groupTotal == null ? [] : [].concat(p.groupTotal);
+    function colCls(c) { return cx(c.highlight && 'is-hl', c.sticky && 'is-sticky'); }
     function align(c) { return c.align || (c.amount ? 'right' : 'left'); }
     function toggle(c) {
       setSort(sort && sort.key === c.key ? { key: c.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: c.amount ? 'desc' : 'asc' });
@@ -840,30 +841,33 @@
         h('thead', null, h('tr', null, cols.map(function (c) {
           var on = sort && sort.key === c.key;
           return h('th', {
-            key: c.key, scope: 'col', style: { width: c.width, textAlign: align(c) },
+            key: c.key, scope: 'col', className: colCls(c), style: { width: c.width, textAlign: align(c) },
             'aria-sort': on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
           }, c.sortable ? h('button', { type: 'button', className: cx('fa-th-sort', on && 'is-on', on && sort.dir === 'asc' && 'is-asc'), onClick: function () { toggle(c); } },
             c.label, h(Icon, { name: 'alt-arrow-down', size: 14 })) : c.label);
         }))),
         groups.map(function (g) {
-          var sum = totalCol ? g.rows.reduce(function (s, r) { return s + (r[totalCol.key] || 0); }, 0) : null;
-          return h('tbody', { key: g.key },
-            p.groupBy && h('tr', { className: 'fa-table__group' }, h('th', { colSpan: n, scope: 'rowgroup' },
-              h('div', { className: 'fa-table__gh' },
-                h('span', null, g.key),
-                totalCol && h(Amount, { value: sum, currency: totalCol.currency, sign: totalCol.sign, size: 'sm', tabular: true })))),
+          var head = p.groupBy && g.key != null && g.key !== '';
+          return h('tbody', { key: g.key == null ? '_' : g.key },
+            head && h('tr', { className: 'fa-table__group' }, cols.map(function (c, ci) {
+              if (ci === 0) return h('th', { key: c.key, scope: 'rowgroup', className: colCls(c) }, g.key);
+              var tot = totalKeys.indexOf(c.key) >= 0, sum = 0;
+              if (tot) g.rows.forEach(function (r) { sum += r[c.key] || 0; });
+              return h('td', { key: c.key, style: { textAlign: align(c) }, className: colCls(c) },
+                tot ? h(Amount, { value: sum, currency: c.currency, sign: c.sign, tone: c.tone === 'gain' ? 'gain' : 'neutral', size: 'sm', tabular: true }) : null);
+            })),
             g.rows.map(function (r, i) {
               return h('tr', {
-                key: r.id != null ? r.id : i, className: cx('fa-table__row', p.onRowClick && 'is-click'),
+                key: r.id != null ? r.id : i, className: cx('fa-table__row', r.strong && 'is-strong', p.onRowClick && 'is-click'),
                 onClick: p.onRowClick ? function () { p.onRowClick(r); } : undefined
               }, cols.map(function (c) {
-                return h('td', { key: c.key, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead') }, cell(c, r));
+                return h('td', { key: c.key, style: { textAlign: align(c) }, className: cx(c.muted && 'is-muted', c.lead && 'is-lead', colCls(c)) }, cell(c, r));
               }));
             }));
         }),
         p.footer && h('tfoot', null, h('tr', null, cols.map(function (c) {
           var v = p.footer[c.key];
-          return h('td', { key: c.key, style: { textAlign: align(c) } },
+          return h('td', { key: c.key, style: { textAlign: align(c) }, className: colCls(c) },
             v == null ? null : (c.amount && typeof v === 'number' ? h(Amount, { value: v, currency: c.currency, sign: c.sign, tone: c.tone === 'gain' ? 'gain' : 'neutral', size: 'sm', tabular: true }) : v));
         })))));
   }

@@ -1,6 +1,6 @@
 # Amount
 
-Muestra un importe en formato argentino con los centavos al 60 % de opacidad del mismo color.
+Muestra un importe en formato argentino con los centavos al 60 % de opacidad del mismo color; en `md`, `lg` y `xl` además van más chicos y en peso 500, para que no compitan con los pesos.
 
 **Qué le pasás:** `value` (número), `currency` (`"$"` por defecto, `"US$"`, o `null` para cripto y porcentajes), `unit` (`"BTC"`, `"%"`), `decimals` (2), `sign` (`"always"` para mostrar `+`), `tone` (`"neutral"`, `"auto"`, `"up"`, `"down"`), `size` (`xl`, `lg`, `md`, `sm` que hereda), `tabular`.
 

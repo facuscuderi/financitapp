@@ -94,16 +94,20 @@ export interface TableColumn<R = Record<string, unknown>> {
   tag?: boolean;
   /** Celda principal: nombre y una segunda línea en gris. */
   lead?: { sub?: (row: R) => React.ReactNode };
+  /** Fondo suave en toda la columna (el mes en curso). */
+  highlight?: boolean;
+  /** Fija la columna a la izquierda al scrollear de costado. */
+  sticky?: boolean;
 }
 export interface TableProps<R = Record<string, unknown>> {
-  columns: TableColumn<R>[]; rows: R[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
+  columns: TableColumn<R>[]; rows: (R & { strong?: boolean })[]; defaultSort?: { key: string; dir: 'asc' | 'desc' };
   footer?: Record<string, React.ReactNode | number>; onRowClick?: (row: R) => void; caption?: string;
   /** Con alto máximo el encabezado queda fijo y el cuerpo scrollea con barra flotante. */
   maxHeight?: number | string;
   /** Agrupa las filas y titula cada grupo. */
   groupBy?: (row: R) => string;
-  /** Clave del importe que se suma en el título de cada grupo. */
-  groupTotal?: string;
+  /** Claves de importe que se suman en el título de cada grupo, cada una en su columna. Un grupo con clave vacía va sin título. */
+  groupTotal?: string | string[];
   dense?: boolean;
 }
 export declare function Table(props: TableProps): React.ReactElement;

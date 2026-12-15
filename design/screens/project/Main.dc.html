@@ -22,9 +22,9 @@ a{color:var(--ink-2)}a:hover{color:var(--ink)}
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
 
-<!-- Menú -->
-<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px;">
-<div style="flex: 1; min-height: 640px; display: flex;">
+<!-- Menú: fijo al alto de la ventana (en la app, 100vh; acá con tope de 900 para que el frame alto no lo estire) -->
+<div style="position: sticky; top: 0; align-self: flex-start; display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: min(100vh, 900px);">
+<div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="dashboard" style="height: 100%;"></x-import>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; padding: 12px 20px 20px; border-top: 1px solid var(--line); margin: 0 12px;">
