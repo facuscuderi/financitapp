@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Configuración</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila--total{font-weight:500}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+.monto{min-width:120px;text-align:right}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.campo{display:flex;flex-direction:column;gap:7px}
+.copia{display:flex;align-items:flex-end;gap:8px}
+.copia > :first-child{flex:1;min-width:0}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="config" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Configuración</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Tema: el mismo que el toggle del menú -->
+<section style="display: flex; flex-direction: column; gap: 16px; padding: 8px 0 40px;">
+<div class="sec__head">
+<h2 class="h2">Tema</h2>
+<span class="k">También lo cambiás con la perilla del menú.</span>
+</div>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ temas }}" value="{{ theme }}" on-change="{{ setTheme }}" variant="segmented" aria-label="Tema"></x-import></div>
+</section>
+
+<!-- 2. Medios de pago: se tocan para editarlos o borrarlos -->
+<section class="sec">
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Medios de pago</h2>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ nuevoMedio }}">Agregar medio de pago</x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Medios de pago, con su tipo, banco y días de cierre y vencimiento" columns="{{ colsMedios }}" rows="{{ medios }}" on-row-click="{{ editarMedio }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá uno para editarlo o borrarlo. Lo de débito o saldo va al daily; lo de crédito, al mes en que vence el resumen.</span>
+</section>
+
+<!-- 3. Cierres de tarjetas: el resumen abierto y los 4 que siguen; las fechas del banco pisan a las estimadas -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Cierres de tarjetas</h2>
+<span class="k">Cargá las fechas cuando el banco las publica. Las que faltan se estiman con el día de cierre.</span>
+</div>
+<sc-if value="{{ hayTarjetas }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Próximos resúmenes de cada tarjeta, con sus fechas de cierre y vencimiento" columns="{{ colsCierres }}" rows="{{ cierres }}" group-by="{{ porTarjeta }}" on-row-click="{{ editarResumen }}"></x-import>
+</sc-if>
+<sc-if value="{{ sinTarjetas }}" hint-placeholder-val="{{ false }}">
+<p class="prosa">No tenés tarjetas de crédito. Cuando sumes una en Medios de pago, sus cierres aparecen acá.</p>
+</sc-if>
+</section>
+
+<!-- 4. Personas: con quién dividís gastos; la primera es la del botón rápido -->
+<section class="sec">
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Personas</h2>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ nuevaPersona }}">Agregar persona</x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Personas con las que dividís gastos" columns="{{ colsPersonas }}" rows="{{ personas }}" on-row-click="{{ editarPersona }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá una para editarla o borrarla.</span>
+<sc-if value="{{ hayPersonas }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Botón rápido en A confirmar" hint="La persona elegida va primera en todas las listas." options="{{ opcionesRapida }}" value="{{ rapida }}" on-change="{{ setRapida }}" style="width: 320px; margin-top: 8px;"></x-import>
+</sc-if>
+</section>
+
+<!-- 5. Integraciones: de dónde llegan los movimientos solos -->
+<section class="sec" style="padding-bottom: 48px;">
+<div class="sec__head">
+<h2 class="h2">Integraciones</h2>
+<a class="lnk" href="AConfirmar.dc.html">Ver A confirmar</a>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Plataformas de donde llegan los movimientos" columns="{{ colsInteg }}" rows="{{ integ }}" group-by="{{ porGrupo }}" on-row-click="{{ abrirInteg }}"></x-import>
+<span class="k">Los gastos llegan a A confirmar; las inversiones se suman a sus tenencias.</span>
+</section>
+
+</div>
+</x-import>
+</main>
+<!-- Panel lateral: editar o agregar un medio de pago, una persona, o ver una integración -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<sc-if value="{{ f.esMedio }}" hint-placeholder-val="{{ false }}">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Visa BBVA" error="{{ f.error }}"></x-import>
+<div class="campo">
+<span class="fa-field__label">Tipo</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Tipo de medio"></x-import></div>
+</div>
+<x-import component-from-global-scope="Financitapp.TextField" label="Banco o billetera" default-value="{{ f.banco }}" on-change="{{ f.setBanco }}" placeholder="Ej. Galicia"></x-import>
+<sc-if value="{{ f.esCredito }}" hint-placeholder-val="{{ false }}">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Día de cierre" options="{{ f.dias }}" value="{{ f.cierre }}" on-change="{{ f.setCierre }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Día de vencimiento" options="{{ f.dias }}" value="{{ f.vence }}" on-change="{{ f.setVence }}"></x-import>
+</div>
+</sc-if>
+</div>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
+</sc-if>
+<sc-if value="{{ f.esPersona }}" hint-placeholder-val="{{ false }}">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Mamá" error="{{ f.error }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Su cuenta" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
+</div>
+<div class="form">
+<x-import component-from-global-scope="Financitapp.Toggle" label="Su parte del daily suma a su cuenta" hint="Apagado, el daily que comparten no genera deuda." checked="{{ f.sumaDaily }}" on-change="{{ f.setSumaDaily }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Toggle" label="Botón rápido en A confirmar" hint="{{ f.rapidaHint }}" checked="{{ f.rapida }}" on-change="{{ f.setRapida }}" disabled="{{ f.rapidaFija }}"></x-import>
+</div>
+</sc-if>
+<sc-if value="{{ f.esInteg }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
+<p class="prosa">{{ f.como }}</p>
+<sc-if value="{{ f.conMail }}" hint-placeholder-val="{{ false }}">
+<div class="copia">
+<x-import component-from-global-scope="Financitapp.TextField" label="Reenviá los mails a" value="{{ f.mail }}" read-only="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="copy" on-click="{{ f.copiar }}">Copiar</x-import>
+</div>
+</sc-if>
+<sc-if value="{{ f.conAtajo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Las compras se cargan con" options="{{ f.mediosAtajo }}" value="{{ f.medioAtajo }}" on-change="{{ f.setMedioAtajo }}"></x-import>
+</sc-if>
+<sc-if value="{{ f.conApi }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.TextField" label="API key de solo lectura" placeholder="Pegala y se sincroniza sola" hint="Solo lectura: no puede operar ni retirar."></x-import>
+</sc-if>
+</sc-if>
+</x-import>
+
+<!-- Fechas de un resumen, como las publica el banco -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ m.abierto }}" on-close="{{ m.cerrar }}" title="{{ m.titulo }}" description="{{ m.desc }}" footer="{{ m.footer }}" size="sm">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Cierre" default-value="{{ m.cierre }}" on-change="{{ m.setCierre }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Vencimiento" default-value="{{ m.vence }}" on-change="{{ m.setVence }}"></x-import>
+</div>
+</x-import>
+
+<!-- Avisos: guardado y borrado, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  // ---- Configuración ----
+  // Mismos datos de muestra que Movimientos (cat()); acá se suman el banco, los días de cierre y vencimiento y la cuenta de cada persona.
+  // La primera persona es la de los botones rápidos ("Mitad con …"); dailyNoSuma: su parte del daily no va a su cuenta.
+  cat() {
+    const s = this.state || {};
+    return {
+      personas: s.personas || [
+        { id: 'agos', nombre: 'Agos', dailyNoSuma: true, cuenta: 'propia' },
+        { id: 'agustina', nombre: 'Agustina', cuenta: 'familia' },
+        { id: 'yami', nombre: 'Yami', cuenta: 'familia' }],
+      medios: s.medios || [
+        { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily', banco: '' },
+        { value: 'modo', label: 'MODO', hint: 'Débito Santander', clase: 'daily', banco: 'Santander' },
+        { value: 'santander', label: 'Santander', hint: 'Débito', clase: 'daily', banco: 'Santander' },
+        { value: 'visa', label: 'Visa Galicia', hint: 'Crédito', clase: 'credito', banco: 'Galicia', cierre: 24, vence: 4 },
+        { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito', banco: 'Santander', cierre: 22, vence: 5 },
+        { value: 'transf', label: 'Transferencia', hint: 'Santander', clase: 'otro', banco: 'Santander' },
+        { value: 'debauto', label: 'Débito automático', hint: 'Santander', clase: 'otro', banco: 'Santander' },
+        { value: 'efectivo', label: 'Efectivo', clase: 'daily', banco: '' }]
+    };
+  }
+  // integraciones: los gastos llegan por mail o por el atajo de Apple Pay; las inversiones, por archivo
+  integraciones() {
+    return [
+      { id: 'mp', grupo: 'Gastos', nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', va: 'A confirmar', ultimo: 'Hoy 18:25', mail: true, medio: 'mp' },
+      { id: 'modo', grupo: 'Gastos', nombre: 'MODO', como: 'Mail de cada pago con QR', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true, medio: 'modo' },
+      { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada compra con débito', va: 'A confirmar', ultimo: 'Sábado 12', mail: true, medio: 'santander' },
+      { id: 'applepay', grupo: 'Gastos', nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', va: 'A confirmar', ultimo: 'Domingo 13', atajo: true, medio: 'master' },
+      { id: 'balanz', grupo: 'Inversiones', nombre: 'Balanz', como: 'Importás las órdenes y los resultados', va: 'Inversiones', ultimo: 'Viernes 11',
+        texto: 'Bajá ordenes.xlsx y resultados_por_info_completa.xlsx de Balanz y subilos acá. Lo que ya estaba no se duplica; los precios se actualizan solos.' },
+      { id: 'binance', grupo: 'Inversiones', nombre: 'Binance', como: 'Importás el PDF de órdenes', va: 'Inversiones', ultimo: 'Viernes 11', api: true,
+        texto: 'Por ahora, subí el PDF de órdenes spot. Con una API key de solo lectura, el saldo y las compras se sincronizan solos.' },
+      { id: 'nexo', grupo: 'Inversiones', nombre: 'Nexo', como: 'Importás el CSV; el interés se estima a diario', va: 'Inversiones', ultimo: 'Viernes 11',
+        texto: 'Subí el CSV de transacciones. Entre un import y otro, el interés de cada bolsillo se estima día a día y se corrige con el CSV real.' }];
+  }
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  // ---- fechas de los resúmenes ----
+  // las cargadas del banco pisan a las estimadas; la estimada usa el día de cierre (si cae en fin de semana, el viernes antes)
+  // y el de vencimiento (si cae en fin de semana, el lunes después)
+  delBanco() {
+    return {
+      'visa:0': { cierre: new Date(2026, 11, 24), vence: new Date(2027, 0, 4) },
+      'master:0': { cierre: new Date(2026, 11, 22), vence: new Date(2027, 0, 5) },
+      ...((this.state && this.state.cargadas) || {})
+    };
+  }
+  dia(y, mo, d) { return new Date(y, mo, Math.min(d, new Date(y, mo + 1, 0).getDate())); }
+  habil(d, paso) { const x = new Date(d); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + paso); return x; }
+  resumenes(m) {
+    const banco = this.delBanco(), HOY = new Date(2026, 11, 14);
+    const todos = [];
+    for (let k = -1; k < 7; k++) {
+      const key = m.value + ':' + k, b = banco[key];
+      const cierre = b ? b.cierre : this.habil(this.dia(2026, 11 + k, m.cierre), -1);
+      const vence = b ? b.vence : this.habil(this.dia(2026, m.vence > m.cierre ? 11 + k : 12 + k, m.vence), 1);
+      todos.push({ key, k, cierre, vence, delBanco: !!b });
+    }
+    // el abierto es el primero que todavía no cerró; se muestran ese y los 4 que siguen
+    const i = Math.max(1, todos.findIndex((r) => r.cierre >= HOY));
+    return todos.slice(i, i + 5).map((r, j) => ({ ...r, desde: new Date(todos[i + j - 1].cierre.getTime() + 864e5) }));
+  }
+  fmt(d) { return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
+  mesDe(d) { return ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][d.getMonth()] + ' ' + d.getFullYear(); }
+  // ---- panel lateral ----
+  cerrar = () => { this.setState({ abierto: false }); };
+  abrirMedio = (m) => {
+    const nuevo = !m;
+    this.setState({ abierto: true, kind: 'medio', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : m.value, err: false, titulo0: nuevo ? null : m.label,
+      nombre: nuevo ? '' : m.label, tipo: nuevo ? 'daily' : m.clase, banco: nuevo ? '' : (m.banco || ''),
+      cierre: (m && m.cierre) || 24, vence: (m && m.vence) || 5 });
+  };
+  abrirPersona = (p, i) => {
+    const nuevo = !p;
+    this.setState({ abierto: true, kind: 'persona', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : p.id, err: false, titulo0: nuevo ? null : p.nombre,
+      nombre: nuevo ? '' : p.nombre, cuenta: nuevo ? 'familia' : (p.cuenta || 'familia'), sumaDaily: nuevo ? true : !p.dailyNoSuma, rapida: !nuevo && i === 0 });
+  };
+  abrirInteg = (r) => { this.setState({ abierto: true, kind: 'integ', modo: 'ver', selId: r.id, medioAtajo: null }); };
+  hintDe(clase, banco) { return clase === 'credito' ? 'Crédito' : clase === 'otro' ? (banco || 'Transferencia') : banco ? 'Débito ' + banco : 'Saldo'; }
+  guardarMedio = () => {
+    const s = this.state, n = (s.nombre || '').trim();
+    if (!n) { this.setState({ err: true }); return; }
+    const { medios } = this.cat(), antes = medios;
+    const m = { value: s.selId || 'x' + Date.now(), label: n, hint: this.hintDe(s.tipo, s.banco.trim()), clase: s.tipo, banco: s.banco.trim() };
+    if (s.tipo === 'credito') { m.cierre = s.cierre; m.vence = s.vence; }
+    const lista = s.modo === 'nuevo' ? medios.concat([m]) : medios.map((x) => (x.value === m.value ? m : x));
+    this.setState({ abierto: false, medios: lista });
+    this.avisar(s.modo === 'nuevo' ? 'Sumaste ' + n + ' a tus medios de pago' : 'Guardaste ' + n, () => this.setState({ medios: antes }));
+  };
+  borrarMedio = () => {
+    const s = this.state, { medios } = this.cat(), m = medios.filter((x) => x.value === s.selId)[0];
+    this.setState({ abierto: false, medios: medios.filter((x) => x.value !== s.selId) });
+    this.avisar('Borraste ' + m.label + '. Lo que ya cargaste con él queda igual', () => this.setState({ medios }));
+  };
+  // la persona del botón rápido va primera en la lista
+  alFrente(lista, id) { return lista.filter((p) => p.id === id).concat(lista.filter((p) => p.id !== id)); }
+  setRapida = (id) => {
+    const { personas } = this.cat();
+    if (personas[0] && personas[0].id === id) return;
+    const lista = this.alFrente(personas, id);
+    this.setState({ personas: lista });
+    this.avisar('El botón rápido ahora dice Mitad con ' + lista[0].nombre, () => this.setState({ personas }));
+  };
+  guardarPersona = () => {
+    const s = this.state, n = (s.nombre || '').trim();
+    if (!n) { this.setState({ err: true }); return; }
+    const { personas } = this.cat();
+    const p = { id: s.selId || 'p' + Date.now(), nombre: n, cuenta: s.cuenta, dailyNoSuma: !s.sumaDaily };
+    let lista = s.modo === 'nuevo' ? personas.concat([p]) : personas.map((x) => (x.id === p.id ? p : x));
+    if (s.rapida) lista = this.alFrente(lista, p.id);
+    this.setState({ abierto: false, personas: lista });
+    this.avisar(s.modo === 'nuevo' ? 'Sumaste a ' + n : 'Guardaste a ' + n, () => this.setState({ personas }));
+  };
+  borrarPersona = () => {
+    const s = this.state, { personas } = this.cat();
+    const p = personas.filter((x) => x.id === s.selId)[0], lista = personas.filter((x) => x.id !== s.selId);
+    const era = personas[0] && personas[0].id === p.id && lista.length;
+    this.setState({ abierto: false, personas: lista });
+    this.avisar('Borraste a ' + p.nombre + (era ? '. El botón rápido ahora es con ' + lista[0].nombre : ''), () => this.setState({ personas }));
+  };
+  estadoInteg(r) {
+    const x = ((this.state && this.state.integ) || {})[r.id] || {};
+    return { ...r, off: !!x.off, ultimo: x.ultimo || r.ultimo, medio: x.medio || r.medio };
+  }
+  setInteg(id, cambio) { this.setState((s) => ({ integ: { ...(s.integ || {}), [id]: { ...((s.integ || {})[id] || {}), ...cambio } } })); }
+  formVals() {
+    const s = this.state || {};
+    const h = window.React.createElement, F = window.Financitapp;
+    const btn = (variant, label, onClick, extra) => h(F.Button, { variant, onClick, ...(extra || {}) }, label);
+    const frag = (...xs) => h(window.React.Fragment, null, ...xs);
+    const { medios, personas } = this.cat();
+    const kind = s.kind, nuevo = s.modo === 'nuevo';
+    const base = { abierto: !!s.abierto, cerrar: this.cerrar, esMedio: kind === 'medio', esPersona: kind === 'persona', esInteg: kind === 'integ',
+      error: s.err && !(s.nombre || '').trim() ? 'Ponele un nombre' : null, setNombre: (e) => this.setState({ nombre: e.target.value }), nombre: s.nombre || '' };
+    if (kind === 'medio') {
+      const cred = s.tipo === 'credito';
+      const resumen = [];
+      if (cred) {
+        const r = this.resumenes({ value: s.selId || 'nuevo', cierre: s.cierre, vence: s.vence })[0];
+        resumen.push({ label: 'Lo que compres hoy va a', value: 'Gasto de ' + this.mesDe(r.vence).split(' ')[0].toLowerCase() });
+        const ban = r.delBanco ? ', del banco' : '';
+        resumen.push({ label: 'Cierra', value: this.fmt(r.cierre) + ban });
+        resumen.push({ label: 'Vence', value: this.fmt(r.vence) + ban });
+      } else {
+        resumen.push({ label: 'Lo que pagues hoy va a', value: s.tipo === 'daily' ? 'Daily de diciembre' : 'Únicos de diciembre' });
+        resumen.push({ label: 'Fijos y cuotas', value: 'Van a su grupo, como siempre' });
+      }
+      return { ...base,
+        eyebrow: 'Medios de pago', icon: cred ? 'card' : s.tipo === 'otro' ? 'hand-money' : 'wallet-2',
+        titulo: nuevo ? 'Nuevo medio de pago' : s.titulo0, desc: 'Aparece al cargar un gasto y en A confirmar.',
+        tipos: [{ value: 'daily', label: 'Débito o saldo' }, { value: 'credito', label: 'Crédito' }, { value: 'otro', label: 'Transferencia' }],
+        tipo: s.tipo, setTipo: (v) => this.setState({ tipo: v }), esCredito: cred,
+        banco: s.banco || '', setBanco: (e) => this.setState({ banco: e.target.value }),
+        dias: Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: 'Día ' + (i + 1) })),
+        cierre: String(s.cierre), setCierre: (v) => this.setState({ cierre: Number(v) }),
+        vence: String(s.vence), setVence: (v) => this.setState({ vence: Number(v) }),
+        resumen,
+        footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar' : 'Guardar', this.guardarMedio)),
+        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar medio de pago', onClick: this.borrarMedio })
+      };
+    }
+    if (kind === 'persona') {
+      const primera = personas[0];
+      const fija = !nuevo && primera && primera.id === s.selId;
+      return { ...base,
+        eyebrow: 'Personas', icon: 'user-circle', titulo: nuevo ? 'Nueva persona' : s.titulo0, desc: 'Para dividir gastos y llevar su cuenta.',
+        cuentas: [{ value: 'familia', label: 'En Familia' }, { value: 'propia', label: 'En su propia pestaña' }],
+        cuenta: s.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
+        sumaDaily: !!s.sumaDaily, setSumaDaily: (v) => this.setState({ sumaDaily: v }),
+        rapida: !!s.rapida, setRapida: (v) => this.setState({ rapida: v }), rapidaFija: fija,
+        rapidaHint: fija ? 'Para cambiarla, elegí a otra persona.' : 'El botón dice Mitad con ' + ((s.nombre || '').trim() || '…') + '.',
+        footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar' : 'Guardar', this.guardarPersona)),
+        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar persona', onClick: this.borrarPersona })
+      };
+    }
+    if (kind === 'integ') {
+      const r = this.estadoInteg(this.integraciones().filter((x) => x.id === s.selId)[0]);
+      const gasto = r.grupo === 'Gastos';
+      const medioAtajo = s.medioAtajo || r.medio;
+      const nombreMedio = (id) => (medios.filter((m) => m.value === id)[0] || {}).label || '';
+      const detalles = [{ label: 'Llega a', value: r.va }];
+      if (gasto) detalles.push({ label: 'Se carga con', value: nombreMedio(r.atajo ? medioAtajo : r.medio) });
+      detalles.push({ label: gasto ? 'Último movimiento' : 'Último import', value: r.off ? 'Desconectada' : r.ultimo });
+      const desconectar = () => {
+        this.setState({ abierto: false }); this.setInteg(r.id, { off: true });
+        this.avisar('Desconectaste ' + r.nombre, () => this.setInteg(r.id, { off: false }));
+      };
+      const conectar = () => { this.setState({ abierto: false }); this.setInteg(r.id, { off: false }); this.avisar('Conectaste ' + r.nombre); };
+      const listo = () => {
+        this.setState({ abierto: false });
+        if (r.atajo && medioAtajo !== r.medio) { this.setInteg(r.id, { medio: medioAtajo }); this.avisar('Apple Pay se carga con ' + nombreMedio(medioAtajo)); }
+      };
+      const importar = () => {
+        this.setState({ abierto: false }); this.setInteg(r.id, { ultimo: 'Hoy 19:40' });
+        this.avisar('Importaste lo nuevo de ' + r.nombre, () => this.setInteg(r.id, { ultimo: null }));
+      };
+      return { ...base,
+        eyebrow: 'Integraciones', icon: gasto ? 'bill-list' : 'graph-up', titulo: r.nombre, desc: r.como,
+        detalles,
+        como: r.mail ? 'Un filtro de Gmail reenvía a esta dirección los mails de ' + r.nombre + '. Cada uno llega a A confirmar con el monto, el comercio y la hora.'
+          : r.atajo ? 'En el iPhone, sumá en Atajos la automatización Transacción con tus tarjetas de Wallet. Cada compra con el iPhone llega a A confirmar.'
+          : r.texto,
+        conMail: !!r.mail, mail: 'facu.gastos@entrantes.financitapp.app',
+        copiar: () => { try { navigator.clipboard.writeText('facu.gastos@entrantes.financitapp.app'); } catch (e) {} this.avisar('Copiaste la dirección'); },
+        conAtajo: !!r.atajo, mediosAtajo: medios.filter((m) => m.clase !== 'otro' && m.value !== 'efectivo').map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+        medioAtajo, setMedioAtajo: (v) => this.setState({ medioAtajo: v }),
+        conApi: !!r.api,
+        footer: !gasto ? frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Importar archivo', importar, { icon: 'download-minimalistic' }))
+          : r.off ? frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Conectar', conectar)) : btn('primary', 'Listo', listo),
+        footerStart: gasto && !r.off ? btn('ghost', 'Desconectar', desconectar) : null
+      };
+    }
+    return { ...base, footer: null, footerStart: null };
+  }
+  // ---- fechas de un resumen ----
+  modalVals() {
+    const s = this.state || {}, x = s.resumen;
+    const h = window.React.createElement, F = window.Financitapp;
+    if (!x) return { abierto: false, cerrar: () => {} };
+    const cerrar = () => this.setState({ resumen: null });
+    const guardar = () => {
+      const antes = s.cargadas || {};
+      this.setState({ resumen: null, cargadas: { ...antes, [x.key]: { cierre: s.rCierre || x.cierre, vence: s.rVence || x.vence } } });
+      this.avisar('Guardaste el resumen de ' + x.gasto.split(' ')[0].toLowerCase() + ' de ' + x.tarjeta, () => this.setState({ cargadas: antes }));
+    };
+    return {
+      abierto: true, cerrar, titulo: 'Resumen de ' + x.gasto.split(' ')[0].toLowerCase(),
+      desc: x.tarjeta + '. ' + (x.delBanco ? 'Fechas del banco.' : 'Fechas estimadas: cambialas por las del resumen.'),
+      cierre: x.cierre, setCierre: (d) => this.setState({ rCierre: d }),
+      vence: x.vence, setVence: (d) => this.setState({ rVence: d }),
+      footer: h(window.React.Fragment, null,
+        h(F.Button, { variant: 'ghost', onClick: cerrar }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: guardar }, 'Guardar'))
+    };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const { medios, personas } = this.cat();
+    const TIPO = { daily: 'Débito o saldo', credito: 'Crédito', otro: 'Transferencia' };
+    const cierres = [];
+    medios.filter((m) => m.clase === 'credito').forEach((m) => this.resumenes(m).forEach((r) => cierres.push({
+      id: r.key, key: r.key, tarjeta: m.label, gasto: this.mesDe(r.vence),
+      compras: 'Del ' + r.desde.getDate() + '/' + (r.desde.getMonth() + 1) + ' al ' + r.cierre.getDate() + '/' + (r.cierre.getMonth() + 1),
+      cierreTxt: this.fmt(r.cierre), venceTxt: this.fmt(r.vence), fechas: r.delBanco ? 'Del banco' : 'Estimadas',
+      cierre: r.cierre, vence: r.vence, delBanco: r.delBanco })));
+    const f = this.formVals(), m = this.modalVals();
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] },
+        { id: 'ajustes', label: null, items: [
+          { id: 'config', label: 'Configuración', icon: 'settings', href: 'Configuracion.dc.html' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      temas: [{ value: 'light', label: 'Claro', icon: 'sun-2' }, { value: 'dark', label: 'Oscuro', icon: 'moon' }],
+      f, m,
+      avisos: s.avisos || [],
+      nuevoMedio: () => this.abrirMedio(null),
+      editarMedio: (r) => this.abrirMedio(medios.filter((x) => x.value === r.id)[0]),
+      colsMedios: [
+        { key: 'nombre', label: 'Medio', lead: { icon: (r) => r.icon } },
+        { key: 'tipo', label: 'Tipo', tag: true, width: 180 },
+        { key: 'banco', label: 'Banco', muted: true, width: 200 },
+        { key: 'cierre', label: 'Cierre', muted: true, width: 140 },
+        { key: 'vence', label: 'Vencimiento', muted: true, width: 140 }
+      ],
+      medios: medios.map((x) => ({ id: x.value, nombre: x.label, tipo: TIPO[x.clase], banco: x.banco || '',
+        icon: x.clase === 'credito' ? 'card' : x.clase === 'otro' ? 'hand-money' : 'wallet-2',
+        cierre: x.clase === 'credito' ? 'Día ' + x.cierre : '', vence: x.clase === 'credito' ? 'Día ' + x.vence : '' })),
+      hayTarjetas: cierres.length > 0, sinTarjetas: cierres.length === 0,
+      colsCierres: [
+        { key: 'gasto', label: 'Va al gasto de', lead: {} },
+        { key: 'compras', label: 'Compras', muted: true, width: 200 },
+        { key: 'cierreTxt', label: 'Cierre', muted: true, width: 170 },
+        { key: 'venceTxt', label: 'Vencimiento', muted: true, width: 170 },
+        { key: 'fechas', label: 'Fechas', tag: true, width: 140 }
+      ],
+      cierres, porTarjeta: (r) => r.tarjeta,
+      editarResumen: (r) => this.setState({ resumen: r, rCierre: null, rVence: null }),
+      nuevaPersona: () => this.abrirPersona(null),
+      editarPersona: (r) => { const i = personas.findIndex((p) => p.id === r.id); this.abrirPersona(personas[i], i); },
+      colsPersonas: [
+        { key: 'nombre', label: 'Persona', lead: { icon: () => 'user-circle' } },
+        { key: 'cuentaTxt', label: 'Su cuenta', muted: true, width: 240 },
+        { key: 'dailyTxt', label: 'Daily compartido', muted: true, width: 240 }
+      ],
+      personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, cuentaTxt: p.cuenta === 'propia' ? 'En su propia pestaña' : 'En Familia',
+        dailyTxt: p.dailyNoSuma ? 'No suma a su cuenta' : 'Suma a su cuenta' })),
+      hayPersonas: personas.length > 0,
+      opcionesRapida: personas.map((p) => ({ value: p.id, label: 'Mitad con ' + p.nombre })),
+      rapida: personas[0] ? personas[0].id : null, setRapida: this.setRapida,
+      colsInteg: [
+        { key: 'nombre', label: 'Plataforma', lead: {} },
+        { key: 'como', label: 'Cómo llega', muted: true, width: 360 },
+        { key: 'va', label: 'Va a', muted: true, width: 160 },
+        { key: 'ultimoTxt', label: 'Último', muted: true, width: 160 }
+      ],
+      integ: this.integraciones().map((r) => { const x = this.estadoInteg(r); return { ...x, ultimoTxt: x.off ? 'Desconectada' : x.ultimo }; }),
+      porGrupo: (r) => r.grupo,
+      abrirInteg: this.abrirInteg,
+    };
+  }
+}
+</script>
+</body>
+</html>
