@@ -70,7 +70,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">Daily de diciembre, tu parte</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="down"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ totalGrande }}" size="xl"></x-import>
 <span class="k">{{ cuantas }} compras al día 14 de 31</span>
 </div>
 <div style="display: flex; flex-direction: column;">
@@ -216,6 +216,8 @@ class Component extends DCLogic {
       ],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
       total,
+      // el número grande va sin − y en tinta: se entiende solo que es gasto
+      totalGrande: Math.abs(total),
       cuantas: base.length,
       medios: [MP, SA, MO].map((m) => {
         const rows = base.filter((r) => r.medio === m);

@@ -52,7 +52,9 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Shell: viewport 1440×900, menú fijo al alto de la ventana, scrollea solo la hoja de contenido.
 - Tablas con `Financitapp.Table`, a ancho completo (a media pantalla quedan apretadas). Filas de 40 px en una sola línea:
   nada de segunda línea gris debajo del nombre; el dato extra va en una columna (Medio, en gris).
-- Gastos siempre en negativo, con "−". Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
+- Gastos siempre en negativo, con "−", salvo el número grande de una pantalla de gasto (Daily): va sin signo y en tinta, porque se entiende solo.
+  El número grande es `Amount size="xl"` (48 px), igual en todas las pantallas.
+- Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
   En tablas de gastos agrupadas (Gasto del mes, Daily), los montos de las filas van en tinta y el rojo queda solo en los subtotales (`groupTone`).
 - Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
 - Montos siempre con `Financitapp.Amount`, nunca texto suelto con `tnum` (en Schibsted ensancha los separadores).

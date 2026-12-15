@@ -116,7 +116,7 @@ tokens = {
         "families": {"sans": "\"Schibsted Grotesk\", system-ui, sans-serif"},
         "groups": [
             {"name": "Cifras y títulos", "family": "sans", "styles": [
-                {"name": "figure-xl", "fontSize": "56px", "lineHeight": "60px", "fontWeight": 600, "letterSpacing": "-0.03em", "sample": "$ 1.210.777,32", "usage": "La cifra protagonista de una pantalla. Una sola."},
+                {"name": "figure-xl", "fontSize": "48px", "lineHeight": "52px", "fontWeight": 600, "letterSpacing": "-0.03em", "sample": "$ 1.210.777,32", "usage": "La cifra protagonista de una pantalla. Una sola."},
                 {"name": "title", "fontSize": "32px", "lineHeight": "38px", "fontWeight": 600, "letterSpacing": "-0.02em", "sample": "Resumen de diciembre", "usage": "Título de pantalla y cifras de tarjetas (Stat)."},
                 {"name": "section", "fontSize": "22px", "lineHeight": "28px", "fontWeight": 600, "letterSpacing": "-0.01em", "sample": "Cuotas que vienen", "usage": "Título de modal, sheet o sección; cifra mediana."},
             ]},

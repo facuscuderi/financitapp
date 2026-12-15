@@ -41,7 +41,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amount--lg .fa-cents { font-size: .7em; }
 .fa-amount--md .fa-cents { font-size: .78em; }
 .fa-amount--sm .fa-cents { font-size: .85em; }
-.fa-amount--xl { font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.03em; }
+.fa-amount--xl { font-size: 48px; line-height: 52px; font-weight: 600; letter-spacing: -0.03em; }
 .fa-amount--lg { font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
 .fa-amount--md { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
 .fa-amount--sm { font-size: inherit; line-height: inherit; font-weight: inherit; }
