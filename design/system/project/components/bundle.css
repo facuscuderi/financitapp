@@ -327,19 +327,22 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-table thead th { height: 36px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); background: var(--surface);
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .fa-table-wrap.is-sticky thead th { position: sticky; top: 0; z-index: 2; }
-.fa-table td { height: 44px; padding: 0 var(--space-3); white-space: nowrap; transition: background-color var(--dur-fast) var(--ease-out); }
-.fa-table td.is-lead { height: 52px; }
-.fa-table.is-dense td { height: 40px; }
+.fa-table td { height: 40px; padding: 0 var(--space-3); white-space: nowrap; transition: background-color var(--dur-fast) var(--ease-out); }
+.fa-table td.is-lead { height: 40px; }
+.fa-table td.is-lead:has(.fa-cell-lead__sub) { height: 48px; }
+.fa-table.is-dense td { height: 34px; }
 .fa-table td.is-muted { font-size: 13px; color: var(--ink-3); }
 .fa-table td:not(.is-muted) > .fa-amount { font-weight: 500; }
-/* sin divisores entre filas: el ritmo lo dan el alto de fila y los títulos; el hover es una pastilla suave */
+/* divisores finos en gris claro; el hover es una banda liviana que deja 3 px libres arriba y abajo, así nunca pisa la línea */
 .fa-table__row td { border-top: 1px solid transparent; }
-.fa-table__row:hover td { background: color-mix(in srgb, var(--sunken) 55%, transparent); }
+.fa-table__row + .fa-table__row td { border-top-color: color-mix(in srgb, var(--line) 65%, transparent); }
+.fa-table__row:hover td { --fa-hov: color-mix(in srgb, var(--sunken) 40%, transparent);
+  background: linear-gradient(transparent 3px, var(--fa-hov) 3px, var(--fa-hov) calc(100% - 3px), transparent calc(100% - 3px)); }
 .fa-table__row:hover td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .fa-table__row:hover td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .fa-table__row.is-click { cursor: pointer; }
 /* fila de resumen (gasto, resto): mismo cuerpo, más peso y su propio divisor; no se resalta al pasar */
-.fa-table__row.is-strong td { height: 48px; font-weight: 600; color: var(--ink); }
+.fa-table__row.is-strong td { height: 44px; font-weight: 600; color: var(--ink); }
 .fa-table__row.is-strong:hover td { background: transparent; }
 .fa-table__row.is-strong td > .fa-amount { font-weight: 600; }
 .fa-table__row.is-strong .fa-cell-lead__name { font-weight: 600; }

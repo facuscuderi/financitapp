@@ -199,7 +199,7 @@ Tabla de movimientos y de planilla. Encabezado liviano con una línea, filas en 
 - `sticky: true` deja la columna fija a la izquierda cuando la tabla scrollea de costado.
 - Importes con `tone: 'gain'`: solo lo positivo va en verde, los gastos en tinta. Evita una tabla llena de rojo.
 - Jerarquía: título de grupo y subtotal 15/600 con 24 px arriba; nombre 14/400; importes 14/500 con cifras tabulares; columnas apagadas 13 px en gris.
-- Sin bordes ni divisores entre filas: el ritmo lo dan el alto de fila y los títulos de grupo. El hover es una pastilla suave, al 55 % del gris hundido.
+- Filas de 40 px (48 con segunda línea). Sin bordes verticales; divisores de 1 px en gris claro entre filas. El hover es una banda liviana (40 % del gris hundido) que deja 3 px libres arriba y abajo, para no pisar los divisores.
 - Sin `maxHeight` scrollea solo de costado y la rueda vertical sigue de largo a la página.
 - El orden se marca con una flecha que aparece al pasar el mouse.
 """,
