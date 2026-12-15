@@ -103,9 +103,9 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Tenencias</h2>
-<span class="k">Resultado sin realizar, contra lo que pagaste</span>
+<span class="k">Resultado sin realizar, contra lo que pagaste. Tocá un activo para ver su detalle</span>
 </div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Tenencias por plataforma, con valor y resultado de cada activo" columns="{{ cols }}" rows="{{ tenencias }}" group-by="{{ porPlataforma }}" group-total="valor"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Tenencias por plataforma, con valor y resultado de cada activo" columns="{{ cols }}" rows="{{ tenencias }}" group-by="{{ porPlataforma }}" group-total="valor" on-row-click="{{ verActivo }}"></x-import>
 </section>
 
 <!-- 4. Operaciones -->
@@ -149,7 +149,7 @@ class Component extends DCLogic {
         valor, resultado: Math.round((valor - costo) * 100) / 100, pct: pct(r) };
     };
     const ced = [
-      ['META', 'Meta Platforms', 30, 41250, 0.38], ['GOOGL', 'Alphabet', 50, 24380, 0.22], ['MELI', 'Mercado Libre', 50, 26900, 0.15],
+      ['META', 'Meta Platforms', 30, 41250, 1237500 / 897400 - 1], ['GOOGL', 'Alphabet', 50, 24380, 0.22], ['MELI', 'Mercado Libre', 50, 26900, 0.15],
       ['NVDA', 'Nvidia', 120, 10420, 0.64], ['MSFT', 'Microsoft', 50, 21760, 0.12], ['AAPL', 'Apple', 55, 17640, 0.09],
       ['AMZN', 'Amazon', 60, 12350, 0.18], ['BRKB', 'Berkshire Hathaway', 25, 26180, 0.14], ['GLD', 'SPDR Gold', 30, 15920, 0.27],
       ['SPY', 'SPDR S&P 500', 15, 30550, 0.19], ['KO', 'Coca-Cola', 25, 17340, 0.06]
@@ -224,6 +224,8 @@ class Component extends DCLogic {
       ],
       tenencias,
       porPlataforma: (r) => r.plataforma,
+      // cada fila abre el detalle del activo (en el canvas, el de Meta)
+      verActivo: () => { window.location.href = 'Activo.dc.html'; },
       colsOps: [
         { key: 'desc', label: 'Activo', lead: {} },
         { key: 'tipo', label: 'Operación', tag: true, width: 130 },

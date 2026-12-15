@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Meta Platforms</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila--total{font-weight:500}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+.monto{min-width:120px;text-align:right}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="inversiones" style="height: 100%;"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;"><a class="lnk" href="Inversiones.dc.html">Inversiones</a></div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Meta Platforms</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar operación</x-import>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Lo que tenés de este activo: un solo número grande, y cómo te va -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Tenés hoy</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ valor }}" size="xl"></x-import>
+<span class="k">{{ cantidad }} CEDEARs de META en Balanz, el {{ peso }} % de lo invertido</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Cómo te va</span>
+<span class="k">Precios de hace 5 minutos</span>
+</div>
+<sc-for list="{{ datos }}" as="d" hint-placeholder-count="5">
+<div class="fila"><span style="flex: 1;">{{ d.nombre }}</span><span class="k">{{ d.hint }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.valor }}" size="sm" tone="{{ d.tone }}" sign="{{ d.sign }}" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. Precio contra lo que pagaste -->
+<section class="sec">
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Precio</h2>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ periodos }}" default-value="1a" variant="segmented" aria-label="Período"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.LineChart" data="{{ precios }}" compare="{{ costoProm }}" series-label="Precio" compare-label="Tu costo promedio" zero="{{ false }}" height="{{ 240 }}" label="Precio del CEDEAR al cierre de cada mes y tu costo promedio, último año"></x-import>
+</section>
+
+<!-- 3. Las compras que seguís teniendo -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Compras que seguís teniendo</h2>
+<span class="k">Cuando vendés, salen primero las más viejas</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Compras de Meta que seguís teniendo, con su resultado" columns="{{ colsLotes }}" rows="{{ lotes }}"></x-import>
+</section>
+
+<!-- 4. Todas las operaciones del activo -->
+<section class="sec" style="padding-bottom: 48px;">
+<div class="sec__head">
+<h2 class="h2">Operaciones</h2>
+<a class="lnk" href="Inversiones.dc.html">Ver todas las operaciones</a>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Compras, ventas y dividendos de Meta" columns="{{ colsOps }}" rows="{{ ops }}"></x-import>
+</section>
+
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ theme: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+  }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  renderVals() {
+    const num = (x, d) => {
+      const [e, c] = x.toFixed(d).split('.');
+      return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
+    };
+    const pct = (x) => (x >= 0 ? '+ ' : '− ') + Math.abs(Math.round(x * 100)) + ' %';
+    const r2 = (x) => Math.round(x * 100) / 100;
+    // Meta en Balanz: 4 compras, una venta de 6 el 12 dic (salen de la compra más vieja) y 3 dividendos
+    const PRECIO = 41250, AYER = 40520, INVERTIDO = 42703028;
+    const compras = [
+      { id: 'c1', fecha: '14 feb 2026', cant: 12, precio: 25900 },
+      { id: 'c2', fecha: '9 may 2026', cant: 10, precio: 28300 },
+      { id: 'c3', fecha: '18 ago 2026', cant: 8, precio: 31200 },
+      { id: 'c4', fecha: '3 oct 2026', cant: 6, precio: 34900 }
+    ];
+    const vendidos = 6;
+    let falta = vendidos;
+    const lotes = compras.map((c) => {
+      const sale = Math.min(falta, c.cant); falta -= sale;
+      const cant = c.cant - sale;
+      const costo = cant * c.precio, valor = cant * PRECIO;
+      return { id: c.id, fecha: c.fecha, cantidad: num(cant, 0) + (sale ? ' de ' + c.cant : ''), cant, precio: c.precio,
+        costo, valor, resultado: valor - costo, pct: pct(valor / costo - 1) };
+    }).filter((l) => l.cant > 0);
+    const cantidad = lotes.reduce((s, l) => s + l.cant, 0);
+    const costo = lotes.reduce((s, l) => s + l.costo, 0);
+    const valor = cantidad * PRECIO;
+    const realizada = vendidos * (PRECIO - compras[0].precio);
+    const divs = [{ fecha: '26 mar 2026', cant: 12, monto: 340 }, { fecha: '26 jun 2026', cant: 22, monto: 680 }, { fecha: '26 sep 2026', cant: 30, monto: 1020 }];
+    const dividendos = divs.reduce((s, d) => s + d.monto, 0);
+    // precio al cierre de cada mes y costo promedio de lo que tenías en ese momento
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const cierre = [24600, 26200, 26900, 25400, 28900, 29700, 30600, 31800, 33400, 35600, 38700, PRECIO];
+    const prom = (hasta) => { const cs = compras.slice(0, hasta); return r2(cs.reduce((s, c) => s + c.cant * c.precio, 0) / cs.reduce((s, c) => s + c.cant, 0)); };
+    const costoProm = [null, prom(1), prom(1), prom(1), prom(2), prom(2), prom(2), prom(3), prom(3), prom(4), prom(4), r2(costo / cantidad)];
+    let k = 0;
+    const op = (fecha, tipo, cant, precio, monto) => ({ id: 'o' + (k++), fecha, tipo, cantidad: cant ? num(cant, 0) : '', precio, monto });
+    return {
+      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      setTheme: this.setTheme,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3 }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      valor,
+      cantidad,
+      peso: (valor / INVERTIDO * 100).toFixed(1).replace('.', ','),
+      datos: [
+        { nombre: 'Precio de hoy', hint: 'Un ' + ((PRECIO / AYER - 1) * 100).toFixed(1).replace('.', ',') + ' % más que ayer', valor: PRECIO, tone: 'neutral', sign: 'auto' },
+        { nombre: 'Tu costo promedio', hint: 'Lo que pagaste por cada uno', valor: r2(costo / cantidad), tone: 'neutral', sign: 'auto' },
+        { nombre: 'Resultado sin realizar', hint: 'Un ' + Math.round((valor / costo - 1) * 100) + ' % sobre lo que pagaste', valor: valor - costo, tone: 'up', sign: 'always' },
+        { nombre: 'Realizado en ventas', hint: 'Vendiste ' + vendidos + ' el 12 de diciembre', valor: realizada, tone: 'up', sign: 'always' },
+        { nombre: 'Dividendos', hint: divs.length + ' pagos en 2026, ya sin retenciones', valor: dividendos, tone: 'up', sign: 'always' }
+      ],
+      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l })),
+      precios: cierre.map((v, i) => ({ label: M[i], value: v, title: M[i] + ' 2026' })),
+      costoProm,
+      colsLotes: [
+        { key: 'fecha', label: 'Compra', lead: {} },
+        { key: 'cantidad', label: 'Cantidad', muted: true, align: 'right', width: 120 },
+        { key: 'precio', label: 'Pagaste cada uno', amount: true, width: 160 },
+        { key: 'costo', label: 'Costo', amount: true, width: 150 },
+        { key: 'valor', label: 'Valor hoy', amount: true, width: 150 },
+        { key: 'resultado', label: 'Resultado', amount: true, tone: 'auto', sign: 'always', width: 150 },
+        { key: 'pct', label: '%', muted: true, align: 'right', width: 72 }
+      ],
+      lotes,
+      colsOps: [
+        { key: 'fecha', label: 'Fecha', lead: {} },
+        { key: 'tipo', label: 'Operación', tag: true, width: 130 },
+        { key: 'cantidad', label: 'Cantidad', muted: true, align: 'right', width: 120 },
+        { key: 'precio', label: 'Precio', amount: true, width: 160 },
+        { key: 'monto', label: 'Monto', amount: true, tone: 'auto', sign: 'always', width: 180 }
+      ],
+      ops: [
+        op('12 dic 2026', 'Venta', vendidos, PRECIO, vendidos * PRECIO),
+        op('3 oct 2026', 'Compra', 6, 34900, -6 * 34900),
+        op('26 sep 2026', 'Dividendo', null, null, 1020),
+        op('18 ago 2026', 'Compra', 8, 31200, -8 * 31200),
+        op('26 jun 2026', 'Dividendo', null, null, 680),
+        op('9 may 2026', 'Compra', 10, 28300, -10 * 28300),
+        op('26 mar 2026', 'Dividendo', null, null, 340),
+        op('14 feb 2026', 'Compra', 12, 25900, -12 * 25900)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

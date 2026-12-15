@@ -162,7 +162,7 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 - Canvas navegable en Play: sidebar y "Ver …" linkeados, toggle de tema que funciona, scroll flotante del DS en la hoja (15/12/2026).
 - [ ] Cuentas compartidas (familia y novia) + **imagen para compartir por WhatsApp** (lista del mes + saldo, alta calidad, copiar/compartir con un botón). _En el canvas (`Familia`, `Agos`, `AgosImagen` a 540×675, sale a 1080×1350), a validar._
 - [ ] Freelance. _En el canvas, a validar._
-- [ ] Inversiones: Total / Tradicional / Cripto, filtros de período, detalle de activo, operaciones. _Resumen, tenencias y operaciones en el canvas, a validar; falta el detalle de activo._
+- [ ] Inversiones: Total / Tradicional / Cripto, filtros de período, detalle de activo, operaciones. _Resumen, tenencias, operaciones y detalle de activo (`Activo`, con Meta de ejemplo: compras que seguís teniendo, precio contra costo promedio, ventas y dividendos) en el canvas, a validar._
 - [ ] Carga y edición manual de todo + bandeja "A confirmar".
 - [ ] Configuración (theme, tarjetas y cierres, personas, plataformas).
 - [ ] Estados: vacíos, error, carga, success con ilustraciones.
