@@ -28,9 +28,12 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Una pantalla = un `.dc.html` con su entrada en `boards` y `order` de `canvas.json`. Frames de escritorio a 1440 de ancho, `expand: "fill"`.
 - Navegación en Play: cada pantalla nueva suma su `href: 'X.dc.html'` al ítem del sidebar en **todas** las pantallas,
   y los "Ver …" van como `<a class="lnk" href="X.dc.html">`. Tabs que cambian de pantalla (Mes / 5 meses) llevan `href` en cada ítem.
-- Tema: el toggle del menú manda (`theme`/`setTheme` en el script, guardado en `localStorage` como `fa-theme`);
-  el Tweak `theme` de cada lámina queda como valor inicial. Copiar el bloque de una pantalla existente.
-- Pie del menú: sin divider, `padding: 12px 10px 20px` (alineado con los ítems) y el toggle en una caja fija de 64 px.
+- Tema: claro, oscuro o sistema. La perilla del menú y Configuración guardan la preferencia en `localStorage` (`fa-theme`:
+  `light`/`dark`/`system`); `tema()` la resuelve con `prefers-color-scheme`. El Tweak `theme` de cada lámina queda como valor
+  inicial. Copiar el bloque de una pantalla existente.
+- Pie del menú: sin divider, `padding: 8px 10px 16px 0`; el nombre es un botón `.yo` de 36 px (sangría de los ítems) que abre
+  el menú de tu cuenta hacia arriba (Configuración y Cerrar sesión; ahí se suman cosas de ese tipo). El toggle va en una caja
+  fija de 64 px. Configuración no está en el sidebar.
 - Scroll de la hoja: siempre `Financitapp.ScrollArea` (barra flotante, sin fondo ni flechas), nunca el scroll nativo.
   `<main>` con `display: flex; overflow: hidden` y adentro el `x-import` con `class="hoja"`, más `.hoja{height:100%}` en el helmet.
 - El navegador integrado no tiene sesión de claude.ai: no se puede ver el canvas renderizado. Se revisa

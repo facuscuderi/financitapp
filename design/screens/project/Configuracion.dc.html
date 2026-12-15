@@ -13,6 +13,16 @@
 <helmet>
 <style>
 body{margin:0;background:var(--bg)}
+/* tu cuenta: el nombre abre un menú con Configuración y Cerrar sesión */
+.yo{box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}
+.yo:hover,.yo[aria-expanded="true"]{background:var(--nav-hover)}
+.yo__av{flex:0 0 28px;height:28px;border-radius:50%;background:var(--sunken);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.yo__nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-fondo{position:fixed;inset:0;z-index:40}
+.yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
+.yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
+.yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
+[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .hoja{height:100%}
 .hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
 .k{font-size:13px;line-height:18px;color:var(--ink-3)}
@@ -42,10 +52,19 @@ body{margin:0;background:var(--bg)}
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="config" style="height: 100%;"></x-import>
 </div>
-<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 20px; margin: 0 12px;">
-<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--sunken); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--ink-2);">F</span>
-<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500;">Facu</span>
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
+<button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
+<span class="yo__av">F</span>
+<span class="yo__nombre">Facu</span>
+</button>
 <span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+<sc-if value="{{ menuAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
+<div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
+<a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html">Configuración</a>
+<button type="button" class="fa-option yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}">Cerrar sesión</button>
+</div>
+</sc-if>
 </div>
 </div>
 
@@ -66,13 +85,10 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
-<!-- 1. Tema: el mismo que el toggle del menú -->
+<!-- 1. Tema: claro, oscuro o el del sistema; la perilla del menú cambia el mismo valor -->
 <section style="display: flex; flex-direction: column; gap: 16px; padding: 8px 0 40px;">
-<div class="sec__head">
 <h2 class="h2">Tema</h2>
-<span class="k">También lo cambiás con la perilla del menú.</span>
-</div>
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ temas }}" value="{{ theme }}" on-change="{{ setTheme }}" variant="segmented" aria-label="Tema"></x-import></div>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ temas }}" value="{{ themePref }}" on-change="{{ setTheme }}" variant="segmented" aria-label="Tema"></x-import></div>
 </section>
 
 <!-- 2. Medios de pago: se tocan para editarlos o borrarlos -->
@@ -188,17 +204,32 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  // el toggle del menú cambia el tema de la pantalla; si se puede, lo guarda para las demás pantallas
+  // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
-    this.setState({ theme: t });
+    this.setState({ themePref: t });
     try { localStorage.setItem('fa-theme', t); } catch (e) {}
   };
   componentDidMount() {
-    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark') this.setState({ theme: t }); } catch (e) {}
-    this.onStorage = (e) => { if (e.key === 'fa-theme' && (e.newValue === 'light' || e.newValue === 'dark')) this.setState({ theme: e.newValue }); };
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
     window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    document.addEventListener('keydown', this.onKey);
   }
-  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('keydown', this.onKey);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
+  abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
+  cerrarMenu = () => this.setState({ yoMenu: false });
   // ---- Configuración ----
   // Mismos datos de muestra que Movimientos (cat()); acá se suman el banco, los días de cierre y vencimiento y la cuenta de cada persona.
   // La primera persona es la de los botones rápidos ("Mitad con …"); dailyNoSuma: su parte del daily no va a su cuenta.
@@ -452,8 +483,9 @@ class Component extends DCLogic {
       cierre: r.cierre, vence: r.vence, delBanco: r.delBanco })));
     const f = this.formVals(), m = this.modalVals();
     return {
-      theme: (this.state && this.state.theme) || this.props.theme || 'light',
+      theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
+      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
       sections: [
         { id: 'general', label: null, items: [
           { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
@@ -470,12 +502,10 @@ class Component extends DCLogic {
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
-          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] },
-        { id: 'ajustes', label: null, items: [
-          { id: 'config', label: 'Configuración', icon: 'settings', href: 'Configuracion.dc.html' }] }
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
-      temas: [{ value: 'light', label: 'Claro', icon: 'sun-2' }, { value: 'dark', label: 'Oscuro', icon: 'moon' }],
+      temas: [{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }, { value: 'system', label: 'Sistema' }],
       f, m,
       avisos: s.avisos || [],
       nuevoMedio: () => this.abrirMedio(null),
