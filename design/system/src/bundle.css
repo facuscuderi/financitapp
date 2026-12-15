@@ -36,10 +36,11 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-sep { font-feature-settings: "tnum" 0; }
 .fa-cents { opacity: .6; }
 /* centavos más chicos y livianos en los montos grandes */
-.fa-amount--xl .fa-cents, .fa-amount--lg .fa-cents, .fa-amount--md .fa-cents { font-weight: 500; letter-spacing: 0; }
+.fa-amount .fa-cents { font-weight: 500; letter-spacing: 0; }
 .fa-amount--xl .fa-cents { font-size: .62em; }
 .fa-amount--lg .fa-cents { font-size: .7em; }
 .fa-amount--md .fa-cents { font-size: .78em; }
+.fa-amount--sm .fa-cents { font-size: .85em; }
 .fa-amount--xl { font-size: 56px; line-height: 60px; font-weight: 600; letter-spacing: -0.03em; }
 .fa-amount--lg { font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
 .fa-amount--md { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }

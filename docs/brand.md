@@ -62,7 +62,7 @@ gris 500 claro bajó de `#75716A` a `#6E6A63`, el verde 600 de `#1F8A4C` a `#187
   sección 22/28 600 −0,01 em · texto 15/23 400 · texto chico 13/18 400 · etiqueta 12/16 500.
 - Importes en formato argentino: `$ 1.210.777,32`, `US$ 7.812,40`, `+ $ 4.212.910,50`,
   `− $ 82.733,00` (menos tipográfico U+2212), `0,10277 BTC`, `+ 2,4 %`, `$ 11,3 M` (compacto solo en ejes).
-- **Centavos**: mismo color del número al 60 % de opacidad. En los montos grandes (md, lg, xl) van más chicos (78 %, 70 % y 62 % del cuerpo) y en peso 500; en tablas y texto, mismo tamaño. Vale para verde y rojo.
+- **Centavos**: mismo color del número al 60 % de opacidad. Van más chicos en todos los tamaños, en proporción: 85 % del cuerpo en tablas y texto (sm), 78 % en md, 70 % en lg y 62 % en xl, siempre en peso 500. Vale para verde y rojo.
 - **Cifras tabulares** solo en tablas y columnas. En Schibsted, `tnum` también ensancha `.` y `,`:
   los separadores van envueltos con `font-feature-settings: normal`. Las cifras grandes usan dígitos
   proporcionales.
