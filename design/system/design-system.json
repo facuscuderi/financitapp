@@ -88,6 +88,7 @@
     "hand-money.svg",
     "home-2.svg",
     "home-smile.svg",
+    "logout-2.svg",
     "magnifer.svg",
     "menu-dots.svg",
     "moon.svg",
@@ -371,6 +372,12 @@
      "name": "home-smile.svg",
      "blob": "25296fee7880f794286cf63249f82b5f",
      "size": 708,
+     "type": "image/svg+xml"
+    },
+    "logout-2.svg": {
+     "name": "logout-2.svg",
+     "blob": "c689536c2d35a7ab343254fc57c4640d",
+     "size": 612,
      "type": "image/svg+xml"
     }
    }
