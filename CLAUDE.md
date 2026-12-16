@@ -51,7 +51,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 
 - Hablar siempre en español rioplatense, con voseo.
 - Push directo a `main`, sin ramas ni PRs. Deploy automático en Cloudflare.
-- No se codea UI sin pantalla validada en el canvas.
+- No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
+  cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch).
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - Datos de muestra plausibles y en formato argentino; el único dato real usado hasta ahora es el total de Balanz al 11/12/2026 ($ 11.353.028).

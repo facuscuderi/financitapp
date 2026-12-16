@@ -166,7 +166,7 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 - [ ] Carga y edición manual de todo + bandeja "A confirmar". _En el canvas (`Movimientos`, `CargarGasto`, `EditarMovimiento`, `AConfirmar`), a validar: un mismo panel para cargar, editar, borrar y confirmar, gasto o ingreso, cada cuánto (una vez, todos los meses, en cuotas), quién pagó, reparto (incluido "todo de otro": lo pagaste vos y es entero de otra persona) y "Así queda". Medios de pago y personas se suman desde el mismo panel. Panel de operaciones de inversión en el canvas (`CargarOperacion`, se abre desde "Cargar operación" en Inversiones y tocando una operación para editarla o borrarla), a validar: compra (de cualquier ticker del mercado, con buscador y lo que tenés primero), venta (con "queda en la plataforma" o "la retirás", que va a ingresos del mes), cobro (dividendo, interés, cupón) y mover plata (depositar, retirar, pasar a otra plataforma); la venta sale de la compra más vieja y "Así queda" muestra ganancia realizada, lo disponible en la plataforma y lo que te queda. El panel de facturas está en Freelance._
 - [ ] Configuración (theme, tarjetas y cierres, medios de pago y personas: agregar, editar y borrar; cuál es la persona de los botones rápidos y si su parte del daily suma a su cuenta; plataformas). _En el canvas (`Configuracion`), a validar: tema, medios de pago (nombre, tipo, banco y, en crédito, día de cierre y de vencimiento), cierres de tarjetas (el resumen abierto y 4 más, con fechas del banco o estimadas y a qué mes va cada uno), personas (cuenta, si el daily suma y el botón rápido) e integraciones (MP, MODO, Santander, Apple Pay, Balanz, Binance, Nexo). Editar y agregar en un panel lateral, borrar con Deshacer. Se entra tocando tu nombre abajo en el menú (Configuración y Cerrar sesión); el tema suma Sistema en todas las pantallas._
 - [ ] Estados: vacíos, error, carga, success con ilustraciones. _En el canvas (lámina `Estados` con el patrón, y `EstadoDashboardVacio`, `EstadoDashboardCargando`, `EstadoMovimientosError`, `EstadoInversionesPrecios`), a validar: dibujo solo en la pantalla entera vacía o que no cargó (primer uso del Dashboard, Inversiones sin inversiones, Movimientos que no cargó) y en el éxito de quedar a mano (propuesto, todavía no está en el panel de Saldar); vacíos de sección y búsquedas sin resultados en una línea con su acción; error de una sección con «Probar de nuevo» y precios caídos con el último precio y de qué hora es; carga con bloques grises que aparecen a los 300 ms y laten lento. En Play: Tweak «estado» en Dashboard, Movimientos e Inversiones, búsqueda sin resultados en Movimientos y un mes sin cuotas en Cuotas. DS: `Skeleton`, `Loading`, `EmptyState`, `Notice` e `Illustration` (movimiento, cotizacion, a-mano, error)._
-- [ ] Mobile correcto de cada pantalla.
+- Mobile **no** pasa por el canvas _(decisión de Facu, 15/12/2026)_: se resuelve al codear cada pantalla en la Fase 5.
 - ✅ _Validás pantallas._
 
 ### Fase 4 — Landing unlog + Login _(Carril D)_
@@ -177,6 +177,10 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 ### Fase 5 — Construcción de UI _(los carriles se juntan)_
 
 Orden propuesto (cada paso deployado y usable):
+
+Cada pantalla sale responsive en el mismo paso: en mobile se adapta el layout de escritorio validado (menú como barra o drawer,
+tablas que resignan columnas, paneles laterales como sheet de abajo) sin pasar por el canvas. Que se vea y funcione bien;
+los retoques finos, si hacen falta, después.
 
 1. DS en código (tokens + componentes + charts) + shell.
 2. Finanzas personales: carga manual, gasto del mes, daily, recurrentes, cuotas → **acá ya podés dejar el sheet**.
