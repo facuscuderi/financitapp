@@ -1745,6 +1745,26 @@
           h('rect', { className: 'fa-ill__panel', x: 129.5, y: 94.5, width: 20, height: 24, rx: 4 }),
           h('path', { className: 'fa-ill__s', d: 'M133.5 100.5h3M133.5 112.5h3M149.5 106.5C181.5 106.5 183.5 140.5 215.5 140.5' }))];
     },
+    // login, inicio: el mail que se escribe y el link que viaja hasta la app, que se arma en el anillo de la marca
+    ingresar: function () {
+      return [
+        h('text', { key: 'l', className: 'fa-ill__tm', x: 24.5, y: 56 }, 'Mail'),
+        h('rect', { key: 'f', className: 'fa-ill__field', x: 24.5, y: 62.5, width: 116, height: 36, rx: 6 }),
+        h('text', { key: 't', className: 'fa-ill__t fa-ill__in', style: dl(300), x: 36, y: 84.5 }, 'tu@mail.com'),
+        h('path', { key: 'c', className: 'fa-ill__a fa-ill__caret', d: 'M112.5 71v18' }),
+        h('path', { key: 'd', className: 'fa-ill__dash', d: 'M146.5 80.5h12' }),
+        h('circle', { key: 'o', className: 'fa-ill__dot fa-ill__travel', style: { '--ill-x': '14px' }, cx: 146.5, cy: 80.5, r: 2.5 }),
+        illRing('r', 186, 80.5, 22, 4, 6, 800, 160)];
+    },
+    // login, revisá tu mail: el sobre con el visto, y las líneas de lo que salió
+    enviado: function () {
+      return [
+        h('path', { key: 'm', className: 'fa-ill__soft fa-ill__in', style: dl(150), d: 'M24.5 62.5h20M32.5 80.5h20M24.5 98.5h20' }),
+        h('rect', { key: 'p', className: 'fa-ill__panel', x: 60.5, y: 44.5, width: 128, height: 88, rx: 8 }),
+        h('path', { key: 'v', className: 'fa-ill__s fa-ill__draw', style: dl(250), pathLength: 100, d: 'M64.5 50.5L124.5 100L184.5 50.5' }),
+        h('circle', { key: 'o', className: 'fa-ill__panel fa-ill__pop', style: dl(900), cx: 188.5, cy: 44.5, r: 11 }),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1100), pathLength: 100, d: 'M183.5 44.5l3.5 3.5 6-6.5' })];
+    },
     // landing (lienzo propio, 400 × 240, no se usa dentro de la app): el mes armándose solo. Un gasto entra y queda confirmado
     landing: function () {
       return [

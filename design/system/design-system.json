@@ -82,17 +82,20 @@
     "document-text.svg",
     "download-minimalistic.svg",
     "filter.svg",
+    "fingerprint.svg",
     "gas-station.svg",
     "graph-up.svg",
     "hamburger-menu.svg",
     "hand-money.svg",
     "home-2.svg",
     "home-smile.svg",
+    "letter.svg",
     "logout-2.svg",
     "magnifer.svg",
     "menu-dots.svg",
     "moon.svg",
     "music-note-2.svg",
+    "pen.svg",
     "pie-chart-2.svg",
     "pills.svg",
     "refresh.svg",
@@ -120,6 +123,12 @@
      "name": "alt-arrow-down.svg",
      "blob": "18f2c5c94a4a9aa9f0d42cd0edc31393",
      "size": 217,
+     "type": "image/svg+xml"
+    },
+    "alt-arrow-left.svg": {
+     "name": "alt-arrow-left.svg",
+     "blob": "8e502d9189ac1fd410bafa4071e15840",
+     "size": 218,
      "type": "image/svg+xml"
     },
     "alt-arrow-right.svg": {
@@ -152,6 +161,12 @@
      "size": 536,
      "type": "image/svg+xml"
     },
+    "cart-large-minimalistic.svg": {
+     "name": "cart-large-minimalistic.svg",
+     "blob": "42375c57195d1bde55de3363945786e6",
+     "size": 925,
+     "type": "image/svg+xml"
+    },
     "chart-2.svg": {
      "name": "chart-2.svg",
      "blob": "54e35b6d153606498e723c6450177163",
@@ -164,10 +179,28 @@
      "size": 277,
      "type": "image/svg+xml"
     },
+    "check.svg": {
+     "name": "check.svg",
+     "blob": "e903a0b587b0a61a0af8d1900ed49c93",
+     "size": 223,
+     "type": "image/svg+xml"
+    },
+    "clock-circle.svg": {
+     "name": "clock-circle.svg",
+     "blob": "2d73ab22b69bbdfb6a688564838f920a",
+     "size": 267,
+     "type": "image/svg+xml"
+    },
     "close-circle.svg": {
      "name": "close-circle.svg",
      "blob": "7a47f7d2ccd5f11434922e03322aac86",
      "size": 293,
+     "type": "image/svg+xml"
+    },
+    "close.svg": {
+     "name": "close.svg",
+     "blob": "284b2de610368569319fa01cff423438",
+     "size": 234,
      "type": "image/svg+xml"
     },
     "copy.svg": {
@@ -194,6 +227,18 @@
      "size": 957,
      "type": "image/svg+xml"
     },
+    "fingerprint.svg": {
+     "name": "fingerprint.svg",
+     "blob": "2a3b02da23cb1b257ec3aa73c5b18a6b",
+     "size": 1066,
+     "type": "image/svg+xml"
+    },
+    "gas-station.svg": {
+     "name": "gas-station.svg",
+     "blob": "b7b99ff31e851a501dc201b40e769aec",
+     "size": 1044,
+     "type": "image/svg+xml"
+    },
     "graph-up.svg": {
      "name": "graph-up.svg",
      "blob": "c25a0aa95cd78424cd49f2d47d5d9482",
@@ -206,10 +251,34 @@
      "size": 252,
      "type": "image/svg+xml"
     },
+    "hand-money.svg": {
+     "name": "hand-money.svg",
+     "blob": "6e7932164181569472624817f98d6bc5",
+     "size": 1939,
+     "type": "image/svg+xml"
+    },
     "home-2.svg": {
      "name": "home-2.svg",
      "blob": "f0177bcd7d60248b22ab62481baf4514",
      "size": 649,
+     "type": "image/svg+xml"
+    },
+    "home-smile.svg": {
+     "name": "home-smile.svg",
+     "blob": "25296fee7880f794286cf63249f82b5f",
+     "size": 708,
+     "type": "image/svg+xml"
+    },
+    "letter.svg": {
+     "name": "letter.svg",
+     "blob": "89eb2c55c540c991bb6e480b447cee9f",
+     "size": 585,
+     "type": "image/svg+xml"
+    },
+    "logout-2.svg": {
+     "name": "logout-2.svg",
+     "blob": "c689536c2d35a7ab343254fc57c4640d",
+     "size": 612,
      "type": "image/svg+xml"
     },
     "magnifer.svg": {
@@ -230,10 +299,28 @@
      "size": 467,
      "type": "image/svg+xml"
     },
+    "music-note-2.svg": {
+     "name": "music-note-2.svg",
+     "blob": "a6cdefef7328d51f10e3f13296e3c4a6",
+     "size": 283,
+     "type": "image/svg+xml"
+    },
+    "pen.svg": {
+     "name": "pen.svg",
+     "blob": "bb3546421c493884831883f623717b06",
+     "size": 958,
+     "type": "image/svg+xml"
+    },
     "pie-chart-2.svg": {
      "name": "pie-chart-2.svg",
      "blob": "1a651d75fc6a2300d43e0555a8df69fa",
      "size": 1040,
+     "type": "image/svg+xml"
+    },
+    "pills.svg": {
+     "name": "pills.svg",
+     "blob": "ca9c0e09d80e63d73f6f02a97fff1a95",
+     "size": 794,
      "type": "image/svg+xml"
     },
     "refresh.svg": {
@@ -272,6 +359,12 @@
      "size": 590,
      "type": "image/svg+xml"
     },
+    "tv.svg": {
+     "name": "tv.svg",
+     "blob": "219bbdfea804d2227419b5851d165308",
+     "size": 634,
+     "type": "image/svg+xml"
+    },
     "undo-left.svg": {
      "name": "undo-left.svg",
      "blob": "f048af66f08689ad57d0900331ee64da",
@@ -296,88 +389,16 @@
      "size": 933,
      "type": "image/svg+xml"
     },
-    "close.svg": {
-     "name": "close.svg",
-     "blob": "284b2de610368569319fa01cff423438",
-     "size": 234,
-     "type": "image/svg+xml"
-    },
     "widget-5.svg": {
      "name": "widget-5.svg",
      "blob": "762a88359b82b2a90864d6d6cdae4efb",
      "size": 1858,
      "type": "image/svg+xml"
     },
-    "alt-arrow-left.svg": {
-     "name": "alt-arrow-left.svg",
-     "blob": "8e502d9189ac1fd410bafa4071e15840",
-     "size": 218,
-     "type": "image/svg+xml"
-    },
-    "check.svg": {
-     "name": "check.svg",
-     "blob": "e903a0b587b0a61a0af8d1900ed49c93",
-     "size": 223,
-     "type": "image/svg+xml"
-    },
-    "clock-circle.svg": {
-     "name": "clock-circle.svg",
-     "blob": "2d73ab22b69bbdfb6a688564838f920a",
-     "size": 267,
-     "type": "image/svg+xml"
-    },
-    "cart-large-minimalistic.svg": {
-     "name": "cart-large-minimalistic.svg",
-     "blob": "42375c57195d1bde55de3363945786e6",
-     "size": 925,
-     "type": "image/svg+xml"
-    },
-    "tv.svg": {
-     "name": "tv.svg",
-     "blob": "219bbdfea804d2227419b5851d165308",
-     "size": 634,
-     "type": "image/svg+xml"
-    },
-    "gas-station.svg": {
-     "name": "gas-station.svg",
-     "blob": "b7b99ff31e851a501dc201b40e769aec",
-     "size": 1044,
-     "type": "image/svg+xml"
-    },
-    "hand-money.svg": {
-     "name": "hand-money.svg",
-     "blob": "6e7932164181569472624817f98d6bc5",
-     "size": 1939,
-     "type": "image/svg+xml"
-    },
     "wineglass.svg": {
      "name": "wineglass.svg",
      "blob": "f109fc2a659fd89228a97e7eb5fe4722",
      "size": 528,
-     "type": "image/svg+xml"
-    },
-    "pills.svg": {
-     "name": "pills.svg",
-     "blob": "ca9c0e09d80e63d73f6f02a97fff1a95",
-     "size": 794,
-     "type": "image/svg+xml"
-    },
-    "music-note-2.svg": {
-     "name": "music-note-2.svg",
-     "blob": "a6cdefef7328d51f10e3f13296e3c4a6",
-     "size": 283,
-     "type": "image/svg+xml"
-    },
-    "home-smile.svg": {
-     "name": "home-smile.svg",
-     "blob": "25296fee7880f794286cf63249f82b5f",
-     "size": 708,
-     "type": "image/svg+xml"
-    },
-    "logout-2.svg": {
-     "name": "logout-2.svg",
-     "blob": "c689536c2d35a7ab343254fc57c4640d",
-     "size": 612,
      "type": "image/svg+xml"
     }
    }

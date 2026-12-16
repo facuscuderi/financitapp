@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Login</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* sin menú: una hoja con radius, como el contenido de la app; a la izquierda el acceso, a la derecha el dibujo */
+.lg{box-sizing:border-box;display:flex;height:100vh;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);overflow:hidden}
+.lg__hoja{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--surface);overflow:hidden}
+.lg__form{display:flex;flex-direction:column;min-width:0;padding:32px 56px 32px 64px}
+.lg__top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lg__cuerpo{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:380px}
+.lg__h1{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-0.02em}
+.lg__p{margin:8px 0 0;font-size:15px;line-height:23px;color:var(--ink-2)}
+.lg__campos{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:32px}
+.lg__campos .fa-btn{box-sizing:border-box;width:100%;justify-content:center;text-decoration:none}
+.lg__campos .fa-btn--ghost{width:auto;align-self:flex-start;padding:0 12px;margin-left:-12px}
+.lg__campos .fa-notice{margin:0}
+.lg__o{display:flex;align-items:center;gap:12px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lg__o::before,.lg__o::after{content:"";flex:1;height:1px;background:var(--line)}
+.lg__k{margin:0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lg__pie{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px;line-height:18px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+.lnk--ic{display:inline-flex;align-items:center;gap:6px}
+/* el dibujo va en una superficie hundida, con el radius que cierra la hoja (16 − 8 = 8) */
+.lg__panel{box-sizing:border-box;margin:8px;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md);background:var(--sunken)}
+.lg__cargando{display:flex;flex-direction:column;align-items:flex-start}
+.lg__cargando .fa-loading > div{display:flex;flex-direction:column;align-items:flex-start}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="lg">
+<div class="lg__hoja">
+
+<!-- Acceso: logo (se completa al entrar), tema, el paso que corresponde y el link a la landing -->
+<section class="lg__form">
+<header class="lg__top">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 22 }}" animate="{{ true }}" label="Financitapp"></x-import>
+<x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</header>
+
+<div class="lg__cuerpo">
+
+<!-- Inicio y error: pedir el mail o entrar con passkey -->
+<sc-if value="{{ formulario }}" hint-placeholder-val="{{ true }}">
+<h1 class="lg__h1">Entrá a Financitapp</h1>
+<p class="lg__p">Te mandamos un link a tu mail. Sin contraseña.</p>
+<div class="lg__campos">
+<x-import component-from-global-scope="Financitapp.TextField" id="mail" label="Mail" type="email" autocomplete="email" placeholder="tu@mail.com" icon="letter" size="lg" default-value="{{ mailVal }}" error="{{ errorMail }}"></x-import>
+<sc-if value="{{ vencido }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error">El link venció o ya lo usaste. Pedí uno nuevo.</x-import>
+</sc-if>
+<sc-if value="{{ passkey }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error">No se completó la passkey. Probá de nuevo o entrá con el link.</x-import>
+</sc-if>
+<a class="fa-btn fa-btn--primary fa-btn--lg" href="LoginEnviado.dc.html">Mandarme el link</a>
+<div class="lg__o">o</div>
+<a class="fa-btn fa-btn--secondary fa-btn--lg" href="LoginEntrando.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="fingerprint" size="{{ 20 }}"></x-import>Entrar con passkey</a>
+</div>
+</sc-if>
+
+<!-- Link enviado: revisá el mail, reenviar o cambiar el mail -->
+<sc-if value="{{ enviado }}" hint-placeholder-val="{{ false }}">
+<h1 class="lg__h1">Revisá tu mail</h1>
+<p class="lg__p">Te mandamos un link a tu@mail.com. Sirve una sola vez y vence a los 15 minutos.</p>
+<div class="lg__campos">
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon="refresh">Reenviar el link</x-import>
+<a class="fa-btn fa-btn--ghost fa-btn--md" href="Login.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="pen" size="{{ 18 }}"></x-import>Cambiar mail</a>
+<p class="lg__k">Si no llega, revisá spam o reenviá el link.</p>
+</div>
+</sc-if>
+
+<!-- Entrando: el logo se completa mientras se valida el acceso -->
+<sc-if value="{{ entrando }}" hint-placeholder-val="{{ false }}">
+<div class="lg__cargando">
+<x-import component-from-global-scope="Financitapp.Loading" label="Entrando a Financitapp">
+<div style="display: flex; flex-direction: column; align-items: flex-start;">
+<x-import component-from-global-scope="Financitapp.Logo" variant="mark" size="{{ 44 }}" animate="{{ true }}" filled="{{ 6 }}"></x-import>
+<h1 class="lg__h1" style="margin-top: 32px;">Entrando</h1>
+<p class="lg__p">Estamos validando tu acceso.</p>
+<div style="margin-top: 32px;"><a class="lnk" href="Main.dc.html">Ver el dashboard</a></div>
+</div>
+</x-import>
+</div>
+</sc-if>
+
+</div>
+
+<footer class="lg__pie">
+<a class="lnk lnk--ic" href="Landing.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="alt-arrow-left" size="{{ 16 }}"></x-import>Volver a la landing</a>
+</footer>
+</section>
+
+<!-- Dibujo: el mismo de la pantalla, cambia con el paso (login inicio o revisá tu mail) -->
+<aside class="lg__panel" style="grid-column: 2;">
+<x-import component-from-global-scope="Financitapp.Illustration" name="{{ ilustracion }}" width="{{ 360 }}" height="{{ 240 }}" label="{{ textoDibujo }}"></x-import>
+</aside>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["inicio","enviado","entrando","error"],"default":"inicio"},"motivo":{"editor":"enum","options":["vencido","passkey","sinAcceso"],"default":"vencido"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema. Lo cambia la perilla de esta pantalla; se guarda para las demás
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  renderVals() {
+    // paso de la pantalla (Tweak): inicio, enviado (revisá tu mail), entrando o error (motivo: vencido, passkey o sinAcceso)
+    const estado = this.props.estado || 'inicio', motivo = this.props.motivo || 'vencido';
+    const inicio = estado === 'inicio', enviado = estado === 'enviado', entrando = estado === 'entrando', error = estado === 'error';
+    const vencido = error && motivo === 'vencido', passkey = error && motivo === 'passkey', sinAcceso = error && motivo === 'sinAcceso';
+    return {
+      theme: this.tema(), themePref: this.pref(), setTheme: this.setTheme,
+      inicio, enviado, entrando, formulario: inicio || error, vencido, passkey, sinAcceso,
+      // el mail que se escribió: el de muestra en los errores que lo necesitan
+      mailVal: sinAcceso ? 'alguien@mail.com' : vencido ? 'tu@mail.com' : '',
+      errorMail: sinAcceso ? 'Ese mail no tiene acceso. Por ahora la app es solo para Facu.' : undefined,
+      ilustracion: enviado ? 'enviado' : 'ingresar',
+      textoDibujo: enviado ? 'Un link saliendo de un mail, con el visto' : 'Un mail que se escribe y un link que llega a la app'
+    };
+  }
+}
+</script>
+</body>
+</html>
