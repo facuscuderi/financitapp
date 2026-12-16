@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Landing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* sin sesión: no hay menú. Misma hoja con radio que el resto de la app, con el logo arriba y el mes a la derecha */
+.lnd{box-sizing:border-box;display:flex;flex-direction:column;height:100vh;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.lnd__hoja{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
+.lnd__top{display:flex;align-items:center;justify-content:space-between;padding:24px 40px}
+.lnd__cuerpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:80px;padding:0 80px 56px}
+.lnd__texto{display:flex;flex-direction:column;align-items:flex-start;gap:24px;max-width:560px}
+.lnd__h{margin:0;font-size:56px;line-height:60px;font-weight:600;letter-spacing:-0.03em}
+.lnd__p{margin:0;font-size:22px;line-height:28px;font-weight:400;color:var(--ink-2)}
+.lnd__accion{margin-top:8px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="lnd">
+<div class="lnd__hoja">
+<div class="lnd__top">
+<x-import component-from-global-scope="Financitapp.Logo" size="{{ 20 }}"></x-import>
+<x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</div>
+<div class="lnd__cuerpo">
+<div class="lnd__texto">
+<h1 class="lnd__h">Cuánto te queda cada mes.</h1>
+<p class="lnd__p">Cargás cada gasto una vez. El mes se arma solo: tu parte, las cuotas que vienen y lo que te deben o debés.</p>
+<a class="fa-btn fa-btn--primary fa-btn--lg lnd__accion" href="Login.dc.html">Entrar</a>
+</div>
+<!-- Ilustración de landing: un gasto entra al mes y queda confirmado. Se anima; queda quieta con movimiento reducido -->
+<x-import component-from-global-scope="Financitapp.Illustration" name="landing" label="Un gasto entra al mes y queda confirmado"></x-import>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema. La perilla lo guarda en localStorage (fa-theme) para todas las pantallas
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  renderVals() {
+    return { theme: this.tema(), setTheme: this.setTheme };
+  }
+}
+</script>
+</body>
+</html>

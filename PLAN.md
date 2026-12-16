@@ -172,6 +172,7 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 ### Fase 4 — Landing unlog + Login _(Carril D)_
 
 - [ ] Landing mínima + login.
+- Landing lista en el canvas de Pantallas (`Landing.dc.html`, primera del orden): logo, una línea de qué es, la ilustración animada del mes (lienzo nuevo de landing en el DS, 400×240) y «Entrar». _A validar por Facu:_ [Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M5uBwM). El login va en la otra sesión.
 - ✅ _Validás._
 
 ### Fase 5 — Construcción de UI _(los carriles se juntan)_

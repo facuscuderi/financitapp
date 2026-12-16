@@ -189,8 +189,8 @@ export declare function Skeleton(props: SkeletonProps): React.ReactElement;
 /** Zona que carga: se muestra recién a los 300 ms y la anuncia a lectores de pantalla con `label`. */
 export declare function Loading(props: { label?: string; className?: string; style?: React.CSSProperties; children?: React.ReactNode }): React.ReactElement;
 
-export type IllustrationName = 'bienvenida' | 'movimiento' | 'busqueda' | 'cotizacion' | 'cuotas' | 'al-dia' | 'factura' | 'a-mano' | 'conectar' | 'daily' | 'error';
-/** Ilustración de la marca, 240×160 (`Illustration.names` las lista). Se anima, se pausa fuera de pantalla y queda quieta con movimiento reducido. */
+export type IllustrationName = 'bienvenida' | 'movimiento' | 'busqueda' | 'cotizacion' | 'cuotas' | 'al-dia' | 'factura' | 'a-mano' | 'conectar' | 'daily' | 'error' | 'landing';
+/** Ilustración de la marca: 240×160 en la app; `landing` es el lienzo de landing, 400×240 (`Illustration.names` las lista). Se anima, se pausa fuera de pantalla y queda quieta con movimiento reducido. */
 export declare const Illustration: ((props: { name: IllustrationName; animate?: boolean; label?: string; width?: number; height?: number; className?: string }) => React.ReactElement | null) & { names: IllustrationName[] };
 
 export interface EmptyStateProps {

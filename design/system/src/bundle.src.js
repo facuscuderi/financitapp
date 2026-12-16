@@ -1744,8 +1744,34 @@
         h('g', { key: 'z', className: 'fa-ill__float', style: { '--ill-x': '-5px' } },
           h('rect', { className: 'fa-ill__panel', x: 129.5, y: 94.5, width: 20, height: 24, rx: 4 }),
           h('path', { className: 'fa-ill__s', d: 'M133.5 100.5h3M133.5 112.5h3M149.5 106.5C181.5 106.5 183.5 140.5 215.5 140.5' }))];
+    },
+    // landing (lienzo propio, 400 × 240, no se usa dentro de la app): el mes armándose solo. Un gasto entra y queda confirmado
+    landing: function () {
+      return [
+        h('rect', { key: 'p', className: 'fa-ill__panel', x: 20.5, y: 20.5, width: 359, height: 199, rx: 12 }),
+        h('text', { key: 'm', className: 'fa-ill__tm fa-ill__in', x: 44, y: 50 }, 'Diciembre'),
+        h('text', { key: 'v', className: 'fa-ill__big fa-ill__in', style: dl(150), x: 44, y: 80 }, formatAmount(1218430, { decimals: 0 })),
+        illRing('r', 326, 68, 22, 4, 4, 400, 120),
+        h('path', { key: 's', className: 'fa-ill__soft', d: 'M44.5 100.5h311' }),
+        h('path', { key: 'd1', className: 'fa-ill__soft', d: 'M44.5 138.5h311M44.5 162.5h311M44.5 186.5h311' }),
+        illFila('f1', 126, 'Coto', -48210, 600),
+        illFila('f2', 150, 'Vuelo a Bariloche', -82733, 900, '3/6'),
+        illFila('f3', 174, 'Fiambrería La Nonna', -9800, 1200),
+        illFila('f4', 198, 'Café Tostado', -4600, 1500),
+        h('circle', { key: 'ok', className: 'fa-ill__s fa-ill__pop', style: dl(1700), cx: 356, cy: 194, r: 7 }),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1850), pathLength: 100, d: 'M352.5 194l2.5 2.5 4.5-5' })];
     }
   };
+  // lienzos de cada dibujo; los que no están, son de la app (240 × 160)
+  var ILL_LIENZO = { landing: [400, 240] };
+  // una fila del panel del mes (lienzo de landing): cuota opcional como etiqueta antes del nombre
+  function illFila(key, y, label, value, delay, cuota) {
+    return h('g', { key: key, className: 'fa-ill__in', style: dl(delay) },
+      cuota && h('rect', { className: 'fa-ill__s', x: 44.5, y: y - 9.5, width: 30, height: 18, rx: 4 }),
+      cuota && h('text', { className: 'fa-ill__tm', x: 59.5, y: y + 3.5, textAnchor: 'middle' }, cuota),
+      h('text', { className: 'fa-ill__t', x: cuota ? 84 : 44, y: y + 4 }, label),
+      h('text', { className: 'fa-ill__t', x: 330, y: y + 4, textAnchor: 'end' }, formatAmount(value, { decimals: 0, sign: 'always' })));
+  }
   function Illustration(p) {
     var ref = useRef(null);
     var so = useState(false), on = so[0], setOn = so[1];
@@ -1758,8 +1784,9 @@
     }, []);
     var draw = ILL[p.name];
     if (!draw) return null;
+    var lz = ILL_LIENZO[p.name] || [240, 160];
     return h('svg', { ref: ref, className: cx('fa-ill', 'fa-ill--' + p.name, on && p.animate !== false && 'is-on', p.className),
-      viewBox: '0 0 240 160', width: p.width || 240, height: p.height || 160, role: p.label ? 'img' : undefined,
+      viewBox: '0 0 ' + lz[0] + ' ' + lz[1], width: p.width || lz[0], height: p.height || lz[1], role: p.label ? 'img' : undefined,
       'aria-label': p.label, 'aria-hidden': p.label ? undefined : true, fill: 'none' }, draw());
   }
   Illustration.names = Object.keys(ILL);
