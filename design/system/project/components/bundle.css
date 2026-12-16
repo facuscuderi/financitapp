@@ -711,6 +711,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-ill__strong { fill: var(--ink); font-size: 13px; font-weight: 600; }
 .fa-ill__big { fill: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .fa-ill__bar { stroke: var(--line); stroke-width: 6; }
+.fa-ill__col { fill: var(--line); stroke: none; }
 .fa-ill__ink, .fa-ill__track { stroke-linecap: butt; }
 .fa-ill .fa-ill__ink { stroke: var(--ink); }
 .fa-ill__track { stroke: var(--line); }

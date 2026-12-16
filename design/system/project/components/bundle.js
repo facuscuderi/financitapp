@@ -1646,11 +1646,20 @@
         h('path', { key: 'a', className: 'fa-ill__a fa-ill__draw', style: dl(1150), pathLength: 100, d: 'M172.5 88.5l26-20' }),
         h('circle', { key: 'd', className: 'fa-ill__dot fa-ill__pop', style: dl(1600), cx: 198.5, cy: 68.5, r: 4 })];
     },
-    // un mes sin cuotas: el anillo completo y la tilde
+    // un mes sin cuotas: lo que pagabas por mes en cuotas baja hasta cero
     cuotas: function () {
+      var meses = [['oct', 64], ['nov', 46], ['dic', 26], ['ene', 0], ['feb', 0]];
       return [
-        illRing('r', 120, 80, 42, 6, 6, 150, 170),
-        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1250), pathLength: 100, d: 'M105.5 80.5l10 10 19-20' })];
+        h('text', { key: 'l', className: 'fa-ill__tm', x: 28, y: 30 }, 'Cuotas por mes'),
+        h('path', { key: 'b', className: 'fa-ill__s', d: 'M28.5 128.5h184' }),
+        meses.map(function (m, i) {
+          var x = 35 + i * 37, cur = i === 3;
+          return h('g', { key: m[0] },
+            m[1] > 0 && h('rect', { className: 'fa-ill__col fa-ill__grow', style: dl(150 + i * 150), x: x, y: 127 - m[1], width: 22, height: m[1], rx: 3 }),
+            m[1] === 0 && h('path', { className: cur ? 'fa-ill__a fa-ill__draw' : 'fa-ill__dash', style: cur ? dl(700) : undefined, pathLength: 100, d: 'M' + (x + 0.5) + ' 128.5h21' }),
+            h('text', { className: cur ? 'fa-ill__t' : 'fa-ill__tm', x: x + 11, y: 147, textAnchor: 'middle' }, m[0]));
+        }),
+        h('text', { key: 'v', className: 'fa-ill__strong fa-ill__pop', style: dl(950), x: 157, y: 116, textAnchor: 'middle' }, formatAmount(0, { decimals: 0 }))];
     },
     // nada para confirmar: lo que llegó de cada medio, confirmado de a uno
     'al-dia': function () {
