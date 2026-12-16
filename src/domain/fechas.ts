@@ -1,0 +1,89 @@
+/**
+ * Fechas de calendario sin hora ni zona horaria, como strings ISO: `Fecha` = "2026-12-16",
+ * `Mes` = "2026-12". Se comparan como strings (el orden ISO es el cronológico) y no pasan por
+ * `Date`, así un gasto del 31 a las 23 h no cambia de mes por el huso horario.
+ */
+
+/** Día de calendario "AAAA-MM-DD". */
+export type Fecha = string;
+/** Mes de calendario "AAAA-MM". */
+export type Mes = string;
+
+const FECHA_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MES_RE = /^(\d{4})-(\d{2})$/;
+
+const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+
+export function esBisiesto(anio: number): boolean {
+  return (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+}
+
+export function diasDelMes(anio: number, mes: number): number {
+  if (mes === 2) return esBisiesto(anio) ? 29 : 28;
+  return [4, 6, 9, 11].includes(mes) ? 30 : 31;
+}
+
+/** Arma y valida una fecha; `mes` va de 1 a 12. */
+export function fecha(anio: number, mes: number, dia: number): Fecha {
+  if (!Number.isInteger(anio) || anio < 1 || anio > 9999) throw new RangeError("Año inválido");
+  if (!Number.isInteger(mes) || mes < 1 || mes > 12) throw new RangeError("Mes inválido");
+  if (!Number.isInteger(dia) || dia < 1 || dia > diasDelMes(anio, mes)) {
+    throw new RangeError(`Día inválido: ${anio}-${pad(mes)}-${dia}`);
+  }
+  return `${pad(anio, 4)}-${pad(mes)}-${pad(dia)}`;
+}
+
+export function partesDeFecha(f: Fecha): { anio: number; mes: number; dia: number } {
+  const m = FECHA_RE.exec(f);
+  if (!m) throw new RangeError(`Fecha inválida: "${f}"`);
+  const anio = Number(m[1]);
+  const mes = Number(m[2]);
+  const dia = Number(m[3]);
+  fecha(anio, mes, dia);
+  return { anio, mes, dia };
+}
+
+export function mes(anio: number, mesNum: number): Mes {
+  if (!Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) throw new RangeError("Mes inválido");
+  return `${pad(anio, 4)}-${pad(mesNum)}`;
+}
+
+export function partesDeMes(m: Mes): { anio: number; mes: number } {
+  const r = MES_RE.exec(m);
+  if (!r) throw new RangeError(`Mes inválido: "${m}"`);
+  const anio = Number(r[1]);
+  const mesNum = Number(r[2]);
+  mes(anio, mesNum);
+  return { anio, mes: mesNum };
+}
+
+/** El mes de una fecha. */
+export function mesDe(f: Fecha): Mes {
+  const { anio, mes: m } = partesDeFecha(f);
+  return mes(anio, m);
+}
+
+/** Corre un mes `k` meses (k puede ser negativo). */
+export function sumarMeses(m: Mes, k: number): Mes {
+  const { anio, mes: n } = partesDeMes(m);
+  const total = anio * 12 + (n - 1) + k;
+  return mes(Math.floor(total / 12), (total % 12) + 1);
+}
+
+/** Cuántos meses van de `a` a `b` (positivo si `b` es posterior). */
+export function mesesEntre(a: Mes, b: Mes): number {
+  const pa = partesDeMes(a);
+  const pb = partesDeMes(b);
+  return pb.anio * 12 + pb.mes - (pa.anio * 12 + pa.mes);
+}
+
+/** El día `dia` de un mes; si el mes es más corto, el último (un cierre el 31 en febrero cae el 28). */
+export function diaDelMes(m: Mes, dia: number): Fecha {
+  const { anio, mes: n } = partesDeMes(m);
+  return fecha(anio, n, Math.min(dia, diasDelMes(anio, n)));
+}
+
+/** Los `cantidad` meses que arrancan en `desde`, incluido. */
+export function rangoDeMeses(desde: Mes, cantidad: number): Mes[] {
+  return Array.from({ length: cantidad }, (_, k) => sumarMeses(desde, k));
+}

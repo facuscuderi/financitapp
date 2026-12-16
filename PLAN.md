@@ -140,7 +140,7 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 ### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
 
 - [ ] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth.
-- [ ] Motor de cálculo en TypeScript puro con tests: mes de impacto, cuotas, repartos, saldos de cuentas compartidas, lotes, P&L, conversión de monedas.
+- [x] Motor de cálculo en TypeScript puro con tests: mes de impacto, cuotas, repartos, saldos de cuentas compartidas, lotes, P&L, conversión de monedas. _En `src/domain/` (16/12/2026): dinero en enteros (`bigint` en la unidad mínima de cada moneda, redondeo una sola vez, repartos sin perder centavos), fechas como strings ISO sin huso, mes de impacto por cierre de tarjeta (o el calendario del banco cuando lo carga), cuotas 1/N, repartos (todo mío, mitad, todo de otro, entre varios), cuentas compartidas con saldo corrido (el daily de Agos no genera deuda), lotes FIFO, P&L con dividendos, intereses en especie y comisiones, y tablas de cambio por fecha (la del día o la última anterior, inversa o cruzando por USD). 42 tests._
 - [ ] Workers de precios + cron + histórico de tipo de cambio.
 
 ### Fase T2 — Migración de data _(Carril T)_
