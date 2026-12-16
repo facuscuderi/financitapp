@@ -76,7 +76,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Las listas de "lo que se viene" llevan monto en todas las filas. No mostrar algo que no se entiende solo (ej. "Cuentas": se llama "Bancos y billeteras").
 - Los cambios de estilo de tablas, montos y etiquetas se hacen en el design system, no en la pantalla, así valen para todas.
 - En los paneles, borrar es siempre un botón ghost con `trash-bin-minimalistic`, `destructive: true` y el texto "Borrar" (nada de "Dar de baja"
-  ni ícono solo), abajo a la izquierda; el DS lo corre para que el ícono quede a ras del contenido. Al pasar, fondo rojo tenue
-  (`down-soft`), igual que Cerrar sesión en el menú de tu cuenta (`fa-option--destructive`).
+  ni ícono solo), abajo a la izquierda; el DS lo corre para que el ícono quede a ras del contenido. Al pasar, velo rojo tenue
+  (`--destructive-hover`: 5 % de rojo en claro, 10 % en oscuro, transparente), igual que Cerrar sesión en el menú de tu cuenta (`fa-option--destructive`).
 - Cuotas: solo 2, 3, 6, 9, 12, 18 o 24. Una compra en cuotas aparece en el mes de su primera cuota como 1/N (nunca 0/N).
 - El monotributo es un gasto fijo (Recurrentes, grupo Impuestos), no se descuenta de Freelance: con 0 facturas no da un ingreso negativo.
