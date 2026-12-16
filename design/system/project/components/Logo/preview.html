@@ -6,7 +6,7 @@
 <title>Logo</title>
 </head>
 <body>
-<div id="root" class="fa-demo fa-demo--col"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 function Demo() {
@@ -19,7 +19,11 @@ function Demo() {
       h(F.Logo, { size: 15 }), h(F.Logo, { size: 20 }), h(F.Logo, { key: 'l' + k, size: 28, animate: true }),
       h(F.Button, { variant: 'ghost', size: 'sm', icon: 'refresh', onClick: function () { setK(k + 1); } }, 'Repetir animación')));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo fa-demo--col' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

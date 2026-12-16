@@ -1,4 +1,4 @@
-<!-- @dsCard group="Estados" height=420 subtitle="Carga con la forma de lo que viene" -->
+<!-- @dsCard group="Estados" height=640 subtitle="Carga con la forma de lo que viene" -->
 <!doctype html>
 <html lang="es">
 <head>
@@ -10,15 +10,20 @@
 </style>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 function Demo() {
   return h(F.Loading, { label: 'Cargando el dashboard', className: 'wrap' },
     h('div', { className: 'top' }, h(F.Skeleton, { kind: 'label' }), h(F.Skeleton, { kind: 'amount-xl' }), h(F.Skeleton, { kind: 'text', width: 220 })),
+    h(F.Skeleton, { kind: 'chart', height: 160 }),
     h(F.Skeleton, { kind: 'table', rows: 4, columns: ['1fr', 160, 180] }));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var V = [612, 580, 655, 701, 640, 690, 720, 705, 760, 748, 790, 842];
@@ -18,7 +18,11 @@ function Demo() {
   return h('div', { className: 'wrap' }, h(F.Panel, { title: 'Gastos por mes', subtitle: 'El mes en curso, en cobalto' },
     h(F.BarChart, { data: DATA, height: 200, label: 'Gastos por mes' })));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

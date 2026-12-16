@@ -3,9 +3,14 @@
 HEAD = "var F = window.Financitapp, h = React.createElement, useState = React.useState;\n"
 
 
+# Cada preview se ve dos veces, en claro y en oscuro: lado a lado si entran, si no una debajo de la otra.
 def body(script, root_class="fa-demo"):
-    return (f'<div id="root" class="{root_class}"></div>\n<script>\n{HEAD}{script.strip()}\n'
-            "ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));\n</script>")
+    return (f'<div id="root" class="fa-demo-themes"></div>\n<script>\n{HEAD}{script.strip()}\n'
+            "ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {\n"
+            "  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },\n"
+            "    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),\n"
+            f"    h('div', {{ className: '{root_class}' }}, h(Demo, {{ theme: t }})));\n"
+            "})));\n</script>")
 
 
 NAV = """var SECTIONS = [
@@ -165,7 +170,7 @@ function Demo() {
 """)},
 
     "Select": {"group": "Formularios", "height": 330, "subtitle": "Abrilo: también va con teclado", "style": """
-.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; }
+.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; min-height: 250px; }
 """, "body": body("""
 var CUENTAS = [
   { value: 'mp', label: 'Mercado Pago', icon: 'wallet-2', hint: '$ 312.400' },
@@ -183,7 +188,7 @@ function Demo() {
 """, "fa-demo fa-demo--col")},
 
     "DatePicker": {"group": "Formularios", "height": 470, "subtitle": "Atajos, calendario y rueda de hora", "style": """
-.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; }
+.row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; min-height: 520px; }
 """, "body": body("""
 function Demo() {
   return h('div', { className: 'row' },
@@ -204,10 +209,10 @@ function Demo() {
 """)},
 
     "ThemeToggle": {"group": "Formularios", "height": 120, "subtitle": "Perilla de vidrio: arrastrala o tocala", "body": body("""
-function Demo() {
-  var s = useState(document.documentElement.getAttribute('data-theme') || 'light'), t = s[0], setT = s[1];
+function Demo(props) {
+  var s = useState(props.theme), t = s[0], setT = s[1];
   return h(React.Fragment, null,
-    h(F.ThemeToggle, { onChange: setT }),
+    h(F.ThemeToggle, { defaultTheme: props.theme, applyToDocument: false, onChange: setT }),
     h('span', { className: 'fa-demo__label' }, t === 'dark' ? 'Tema oscuro' : 'Tema claro'));
 }
 """)},
@@ -397,13 +402,14 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
-    "Skeleton": {"group": "Estados", "height": 420, "subtitle": "Carga con la forma de lo que viene", "style": """
+    "Skeleton": {"group": "Estados", "height": 640, "subtitle": "Carga con la forma de lo que viene", "style": """
 .wrap { width: 640px; display: flex; flex-direction: column; gap: 32px; }
 .top { display: flex; flex-direction: column; gap: 6px; }
 """, "body": body("""
 function Demo() {
   return h(F.Loading, { label: 'Cargando el dashboard', className: 'wrap' },
     h('div', { className: 'top' }, h(F.Skeleton, { kind: 'label' }), h(F.Skeleton, { kind: 'amount-xl' }), h(F.Skeleton, { kind: 'text', width: 220 })),
+    h(F.Skeleton, { kind: 'chart', height: 160 }),
     h(F.Skeleton, { kind: 'table', rows: 4, columns: ['1fr', 160, 180] }));
 }
 """)},
@@ -428,14 +434,30 @@ function Demo() {
     h(F.Notice, { tone: 'error', action: { label: 'Reconectar', onClick: function () {} } }, 'Mercado Pago no responde desde el sábado.'));
 }
 """, "fa-demo fa-demo--col")},
-    "Illustration": {"group": "Estados", "height": 400, "subtitle": "Piezas reales de la app, trazo 1,5, un acento", "style": """
-.grid { display: grid; grid-template-columns: repeat(2, 240px); gap: 24px 40px; }
-.cell { display: flex; flex-direction: column; gap: 8px; }
+    "Illustration": {"group": "Estados", "height": 1840, "subtitle": "Todas, en claro y en oscuro: piezas reales de la app, trazo 1,5, un acento", "style": """
+.grid { display: grid; grid-template-columns: repeat(2, 240px); gap: 32px 40px; }
+.cell { display: flex; flex-direction: column; gap: 10px; }
+.cell b { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
+.cell span { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
 """, "body": body("""
+var DONDE = {
+  bienvenida: ['bienvenida', 'Dashboard, la primera vez'],
+  movimiento: ['movimiento', 'Movimientos, un mes sin nada'],
+  busqueda: ['busqueda', 'Una búsqueda sin resultados'],
+  cotizacion: ['cotizacion', 'Inversiones, sin inversiones'],
+  cuotas: ['cuotas', 'Cuotas, un mes sin cuotas'],
+  'al-dia': ['al-dia', 'A confirmar, nada pendiente'],
+  factura: ['factura', 'Freelance, un mes sin facturas'],
+  'a-mano': ['a-mano', 'Agos, quedaron a mano'],
+  conectar: ['conectar', 'Sin bancos ni billeteras conectados'],
+  daily: ['daily', 'Daily, todavía sin gastos'],
+  error: ['error', 'Una pantalla que no cargó']
+};
 function Demo() {
-  var N = [['movimiento', 'Primer uso'], ['cotizacion', 'Sin inversiones'], ['a-mano', 'Quedaron a mano'], ['error', 'No cargó']];
-  return h('div', { className: 'grid' }, N.map(function (n) {
-    return h('div', { key: n[0], className: 'cell' }, h(F.Illustration, { name: n[0] }), h('span', { className: 'fa-demo__label' }, n[1]));
+  return h('div', { className: 'grid' }, F.Illustration.names.map(function (n) {
+    var d = DONDE[n] || [n, ''];
+    return h('div', { key: n, className: 'cell' }, h(F.Illustration, { name: n }),
+      h('div', null, h('b', null, d[0]), h('span', null, d[1])));
   }));
 }
 """)},

@@ -6,7 +6,7 @@
 <title>Tabs</title>
 </head>
 <body>
-<div id="root" class="fa-demo fa-demo--col"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 function Demo() {
@@ -17,7 +17,11 @@ function Demo() {
     h(F.Tabs, { variant: 'segmented', 'aria-label': 'Período', defaultValue: 'mes', items: [
       { value: 'mes', label: 'Mes' }, { value: 'tri', label: 'Trimestre' }, { value: 'anio', label: 'Año' }] }));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo fa-demo--col' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

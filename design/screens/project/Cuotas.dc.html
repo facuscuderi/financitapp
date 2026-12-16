@@ -88,10 +88,10 @@ body{margin:0;background:var(--bg)}
 </div>
 </header>
 
-<!-- Mes sin cuotas (las flechas llevan a uno): una línea con la acción, sin dibujo -->
+<!-- Mes sin cuotas (las flechas llevan a uno): lo principal de la pantalla queda vacío, va con dibujo -->
 <sc-if value="{{ sinPlanes }}" hint-placeholder-val="{{ false }}">
-<div style="padding: 8px 40px 40px;">
-<x-import component-from-global-scope="Financitapp.EmptyState" icon="calendar" actions="{{ accionesVacio }}">{{ textoVacio }}</x-import>
+<div style="padding: 0 40px 40px;">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cuotas" title="{{ textoVacio }}" actions="{{ accionesVacio }}">Lo que compres en cuotas aparece en el mes de la primera, según el cierre de la tarjeta.</x-import>
 </div>
 </sc-if>
 
@@ -461,8 +461,8 @@ class Component extends DCLogic {
     const rango = this.may(this.mesLargo(V)) + ' a ' + this.mesLargo(V + 11);
     return {
       sinPlanes: planes.length === 0, hayPlanes: planes.length > 0,
-      textoVacio: 'No tenés cuotas en ' + this.nom(V) + ' de ' + (2026 + Math.floor(V / 12)) + '.',
-      accionesVacio: [{ label: 'Cargar cuota', icon: 'add-circle', onClick: () => this.abrir(this.selVacio()) }],
+      textoVacio: 'No tenés cuotas en ' + this.nom(V) + ' de ' + (2026 + Math.floor(V / 12)),
+      accionesVacio: [{ label: 'Cargar cuota', icon: 'add-circle', variant: 'primary', onClick: () => this.abrir(this.selVacio()) }],
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,

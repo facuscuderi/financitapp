@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 function Demo() {
@@ -18,7 +18,11 @@ function Demo() {
     h(F.TextField, { label: 'Buscar', icon: 'magnifer', placeholder: 'Netflix, Coto, Agos…' }),
     h(F.TextField, { label: 'Alias', defaultValue: 'facu.mp.', error: 'Los alias no terminan en punto.', suffix: 'CBU o alias' }));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

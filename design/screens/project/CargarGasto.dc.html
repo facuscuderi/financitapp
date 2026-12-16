@@ -96,12 +96,14 @@ body{margin:0;background:var(--bg)}
 
 <!-- Cargando: la misma grilla que con datos -->
 <sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Loading" label="Cargando movimientos" style="padding: 8px 40px 40px; gap: 16px;">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando movimientos">
+<div style="display: flex; flex-direction: column; padding: 8px 40px 40px; gap: 16px;">
 <div class="sec__head" style="align-items: center; min-height: 36px;">
 <x-import component-from-global-scope="Financitapp.Skeleton" width="{{ 460 }}" height="{{ 14 }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Skeleton" width="{{ 280 }}" height="{{ 36 }}" radius="var(--radius-md)"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 9 }}" columns="{{ colsSk }}"></x-import>
+</div>
 </x-import>
 </sc-if>
 
@@ -120,7 +122,7 @@ body{margin:0;background:var(--bg)}
 </sc-if>
 <!-- Búsqueda o filtro sin resultados: nombra lo que buscaste y ofrece ampliar o borrar -->
 <sc-if value="{{ sinResultados }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" icon="magnifer" actions="{{ accionesVacio }}">{{ textoVacio }}</x-import>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="{{ dibujoVacio }}" title="{{ textoVacio }}" actions="{{ accionesVacio }}">{{ bajadaVacio }}</x-import>
 </sc-if>
 </section>
 
@@ -560,15 +562,18 @@ class Component extends DCLogic {
     const estado = this.props.estado || 'datos';
     const nombreFiltro = (FILTROS.find(([v]) => v === filtro) || [])[1] || '';
     const enAnio = !!s.enAnio && !!q;
-    const textoVacio = q ? 'Nada con «' + s.q.trim() + '» en ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() + ' de ' : '') + (enAnio ? '2026 tampoco.' : 'diciembre.')
-      : 'No hay ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() : 'movimientos') + ' en diciembre.';
+    const textoVacio = q ? 'Nada con «' + s.q.trim() + '» en ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() + ' de ' : '') + (enAnio ? '2026 tampoco' : 'diciembre')
+      : 'No hay ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() : 'movimientos') + ' en diciembre';
+    const bajadaVacio = q ? (enAnio ? 'Probá con otra palabra: buscamos en el nombre de cada movimiento.' : 'Puede estar en otro mes o anotado con otro nombre.')
+      : 'Cuando cargues uno o entre de tus cuentas, aparece acá.';
+    const dibujoVacio = q ? 'busqueda' : 'movimiento';
     const accionesVacio = [];
     if (q && !enAnio) accionesVacio.push({ label: 'Buscar en todo el año', onClick: () => this.setState({ enAnio: true }) });
     if (filtro !== 'todo') accionesVacio.push({ label: 'Ver todos los tipos', onClick: () => this.setState({ filtro: 'todo' }) });
     if (q) accionesVacio.push({ label: 'Borrar búsqueda', variant: 'ghost', onClick: () => this.setState({ q: '', enAnio: false }) });
     return {
       cargando: estado === 'cargando', error: estado === 'error', conDatos: estado === 'datos',
-      hayMovs: vistas.length > 0, sinResultados: vistas.length === 0, textoVacio, accionesVacio,
+      hayMovs: vistas.length > 0, sinResultados: vistas.length === 0, textoVacio, bajadaVacio, dibujoVacio, accionesVacio,
       reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: () => {} }],
       colsSk: ['1fr', 140, 200, 180, 180], q: s.q || '',
       theme: this.tema(), themePref: this.pref(),

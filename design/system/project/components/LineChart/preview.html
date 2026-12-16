@@ -11,7 +11,7 @@
 </style>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var V = [8.21, 8.35, 8.3, 8.72, 9.05, 9.0, 9.48, 9.9, 10.12, 10.4, 10.86, 11.32];
@@ -24,7 +24,11 @@ function Demo() {
       h(F.Amount, { value: 37.9, currency: null, unit: '%', decimals: 1, sign: 'always', tone: 'up', size: 'sm' }), 'en el año'),
     h(F.LineChart, { data: DATA, compare: P.map(function (v) { return v * 1e6; }), seriesLabel: '2026', compareLabel: '2025', height: 220, label: 'Patrimonio por mes' })));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

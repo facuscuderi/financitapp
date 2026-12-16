@@ -38,7 +38,10 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Scroll de la hoja: siempre `Financitapp.ScrollArea` (barra flotante, sin fondo ni flechas), nunca el scroll nativo.
   `<main>` con `display: flex; overflow: hidden` y adentro el `x-import` con `class="hoja"`, más `.hoja{height:100%}` en el helmet.
 - Estados (vacío, cargando, error): con los componentes del DS `EmptyState`, `Notice`, `Skeleton`/`Loading` e `Illustration`.
-  Dibujo solo en la pantalla entera vacía o que no cargó; lo de una sección es una línea con su acción. Las pantallas con estados
+  Dibujo (`Illustration`, una por caso; todas en el DS, grupo Estados) cuando lo principal de la pantalla queda vacío (primer uso,
+  búsqueda sin resultados, mes sin cuotas, nada para confirmar), cuando no cargó y en éxitos que lo valen; nada en el dibujo puede
+  parecer un botón. Lo de una sección secundaria es una línea con su acción. La carga va con `Loading` y adentro un `div` con el
+  padding de la hoja (el `style` del `x-import` no llega). Las previews del DS se ven en claro y en oscuro. Las pantallas con estados
   tienen un Tweak `estado` y sus láminas de estado son archivos chicos que la importan con `<dc-import name="Main" estado="vacio">`,
   sin copiar la pantalla. Acciones de `EmptyState` como datos: `[{ label, icon, variant, onClick | href }]`.
 - El navegador integrado no tiene sesión de claude.ai: no se puede ver el canvas renderizado. Se revisa

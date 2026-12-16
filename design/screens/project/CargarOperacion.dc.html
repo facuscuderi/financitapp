@@ -92,7 +92,8 @@ body{margin:0;background:var(--bg)}
 
 <!-- Cargando: títulos reales, datos en gris con la misma grilla -->
 <sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Loading" label="Cargando inversiones" style="padding: 0 40px 8px;">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando inversiones">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">Invertido hoy</span>
@@ -112,6 +113,7 @@ body{margin:0;background:var(--bg)}
 <div class="sec__head"><h2 class="h2">Tenencias</h2></div>
 <x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 7 }}" columns="{{ colsSkTen }}"></x-import>
 </section>
+</div>
 </x-import>
 </sc-if>
 

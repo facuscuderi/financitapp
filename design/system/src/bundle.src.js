@@ -1548,7 +1548,9 @@
     }
     if (kind === 'chart') {
       return h('div', { className: cx('fa-skel-chart', p.className), style: Object.assign({ height: p.height || 240 }, p.style), 'aria-hidden': true },
-        h('div', { className: 'fa-skel-chart__plot' }, [0, 1, 2, 3].map(function (i) { return h('span', { key: i, className: 'fa-skel-chart__grid' }); })),
+        h('div', { className: 'fa-skel-chart__plot' }, [0, 1, 2, 3].map(function (i) { return h('span', { key: i, className: 'fa-skel-chart__grid' }); }),
+          h('svg', { className: 'fa-skel fa-skel-chart__area', viewBox: '0 0 100 100', preserveAspectRatio: 'none' },
+            h('path', { d: 'M0 78C8 74 12 80 20 70S34 60 42 64 56 50 64 52 78 36 86 40 96 30 100 28V100H0Z' }))),
         h('div', { className: 'fa-skel-chart__axis' }, Array.apply(null, Array(p.labels || 12)).map(function (x, i) {
           return h('span', { key: i, className: 'fa-skel' });
         })));
@@ -1566,59 +1568,173 @@
       h('span', { className: 'fa-sr' }, p.label || 'Cargando'), p.children);
   }
 
-  // Ilustraciones: piezas reales de la app, trazo 1,5 (2 el dato activo), un solo acento. Se animan con un gesto,
-  // se pausan fuera de pantalla y quedan quietas con movimiento reducido.
+  // Ilustraciones: piezas reales de la app, trazo 1,5 (2 el dato activo), un solo acento. Las piezas entran escalonadas,
+  // se dibujan o flotan en un ciclo de 6,4 s; se pausan fuera de pantalla y quedan quietas con movimiento reducido.
+  function dl(ms) { return { animationDelay: ms + 'ms' }; }
+  function illSeg(c0, c1, r, n, i, gap) {
+    var a0 = (-90 + i * 360 / n + gap) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / n - gap) * Math.PI / 180;
+    return 'M' + (c0 + r * Math.cos(a0)).toFixed(2) + ' ' + (c1 + r * Math.sin(a0)).toFixed(2) + 'A' + r + ' ' + r + ' 0 0 1 ' +
+      (c0 + r * Math.cos(a1)).toFixed(2) + ' ' + (c1 + r * Math.sin(a1)).toFixed(2);
+  }
+  // el anillo de la marca: 6 segmentos, los primeros `on` en tinta; con `delay`, entran de a uno
+  function illRing(key, c0, c1, r, sw, on, delay, step) {
+    var out = [];
+    for (var i = 0; i < 6; i++) out.push(h('path', { key: key + i, d: illSeg(c0, c1, r, 6, i, 7), strokeWidth: sw,
+      className: i < on ? cx('fa-ill__ink', delay != null && 'fa-ill__in') : 'fa-ill__track',
+      style: i < on && delay != null ? dl(delay + i * (step || 0)) : undefined }));
+    return out;
+  }
+  function illRow(key, y, label, value, delay) {
+    return h('g', { key: key, className: 'fa-ill__in', style: dl(delay) },
+      h('circle', { className: 'fa-ill__s', cx: 34.5, cy: y - 4.5, r: 6 }),
+      h('text', { className: 'fa-ill__t', x: 48, y: y }, label),
+      h('text', { className: 'fa-ill__t', x: 212, y: y, textAnchor: 'end' }, formatAmount(value, { decimals: 0, sign: 'always' })));
+  }
+  function illBars(key, ys, left, right) {
+    return ys.map(function (y, i) {
+      return h('g', { key: key + y },
+        h('path', { className: 'fa-ill__bar', d: 'M31.5 ' + y + 'h' + left[i] }),
+        h('path', { className: 'fa-ill__bar', d: 'M' + (208.5 - right[i]) + ' ' + y + 'h' + right[i] }));
+    });
+  }
   var ILL = {
-    // primer uso: el panel de carga con el monto recién escrito
+    // primer uso del Dashboard: el patrimonio, el mes y los movimientos que van entrando
+    bienvenida: function () {
+      return [
+        h('text', { key: 'l', className: 'fa-ill__tm fa-ill__in', x: 28, y: 30 }, 'Patrimonio'),
+        h('text', { key: 'v', className: 'fa-ill__big fa-ill__in', style: dl(150), x: 28, y: 51 }, formatAmount(2480000, { decimals: 0 })),
+        illRing('r', 196, 34, 14, 4, 3, 500, 220),
+        h('path', { key: 'g', className: 'fa-ill__soft', d: 'M28.5 72.5h184M28.5 100.5h184' }),
+        h('path', { key: 's', className: 'fa-ill__s fa-ill__draw', style: dl(300), pathLength: 100,
+          d: 'M28.5 100.5L51.5 94.5L74.5 97.5L97.5 86.5L120.5 89.5L143.5 78.5L166.5 80.5L189.5 70.5' }),
+        h('path', { key: 'a', className: 'fa-ill__a fa-ill__draw', style: dl(1250), pathLength: 100, d: 'M189.5 70.5L212.5 60.5' }),
+        h('circle', { key: 'd', className: 'fa-ill__dot fa-ill__pop', style: dl(1700), cx: 212.5, cy: 60.5, r: 3.5 }),
+        illRow('r1', 124, 'Sueldo', 1200000, 2000),
+        illRow('r2', 148, 'Coto', -48210, 2400)];
+    },
+    // sin movimientos: el panel de carga con el monto recién escrito
     movimiento: function () {
       return [
         h('rect', { key: 'p', className: 'fa-ill__panel', x: 24.5, y: 14.5, width: 191, height: 131, rx: 10 }),
         h('text', { key: 'l1', className: 'fa-ill__tm', x: 44, y: 40 }, 'Monto'),
         h('rect', { key: 'f1', className: 'fa-ill__field fa-ill__a', x: 44, y: 48, width: 152, height: 36, rx: 6 }),
-        h('text', { key: 'm', className: 'fa-ill__big', x: 56, y: 71.5 }, formatAmount(9800, { decimals: 0 })),
+        h('text', { key: 'm', className: 'fa-ill__big fa-ill__in', style: dl(200), x: 56, y: 71.5 }, formatAmount(9800, { decimals: 0 })),
         h('path', { key: 'c', className: 'fa-ill__a fa-ill__caret', d: 'M121 58v16' }),
         h('text', { key: 'l2', className: 'fa-ill__tm', x: 44, y: 104 }, 'Qué es'),
         h('rect', { key: 'f2', className: 'fa-ill__field', x: 44, y: 111, width: 152, height: 22, rx: 5 }),
-        h('text', { key: 't', className: 'fa-ill__t', x: 54, y: 126 }, 'Fiambrería La Nonna')];
+        h('text', { key: 't', className: 'fa-ill__t fa-ill__in', style: dl(900), x: 54, y: 126 }, 'Fiambrería La Nonna')];
+    },
+    // búsqueda sin resultados: la lupa recorre la lista y no encuentra nada
+    busqueda: function () {
+      return [
+        h('rect', { key: 'f', className: 'fa-ill__field', x: 28.5, y: 16.5, width: 183, height: 28, rx: 6 }),
+        h('text', { key: 'q', className: 'fa-ill__t', x: 40, y: 35 }, 'fiambre'),
+        h('path', { key: 'c', className: 'fa-ill__a fa-ill__caret', d: 'M85.5 24v13' }),
+        illBars('b', [64.5, 86.5, 108.5, 130.5], [92, 66, 104, 78], [34, 46, 30, 42]),
+        h('g', { key: 'm', className: 'fa-ill__scan' },
+          h('circle', { className: 'fa-ill__panel', cx: 84.5, cy: 97.5, r: 20 }),
+          h('path', { className: 'fa-ill__a', d: 'M99 112l12 12' }))];
     },
     // sin inversiones: una cotización que se dibuja hasta el precio de hoy
     cotizacion: function () {
       return [
         h('text', { key: 'n', className: 'fa-ill__tm', x: 28, y: 30 }, 'META'),
-        h('text', { key: 'v', className: 'fa-ill__big', x: 28, y: 50 }, formatAmount(41250, { decimals: 0 })),
+        h('text', { key: 'v', className: 'fa-ill__big fa-ill__in', x: 28, y: 50 }, formatAmount(41250, { decimals: 0 })),
         h('path', { key: 'g', className: 'fa-ill__soft', d: 'M28.5 74.5h184M28.5 102.5h184M28.5 130.5h184' }),
-        h('path', { key: 'l', className: 'fa-ill__s fa-ill__draw', pathLength: 100, d: 'M28.5 124.5l26-8 22 6 26-22 22 8 26-24 22 4' }),
-        h('path', { key: 'a', className: 'fa-ill__a fa-ill__draw2', pathLength: 100, d: 'M172.5 88.5l26-20' }),
-        h('circle', { key: 'd', className: 'fa-ill__dot', cx: 198.5, cy: 68.5, r: 4 })];
+        h('path', { key: 'l', className: 'fa-ill__s fa-ill__draw', style: dl(200), pathLength: 100, d: 'M28.5 124.5l26-8 22 6 26-22 22 8 26-24 22 4' }),
+        h('path', { key: 'a', className: 'fa-ill__a fa-ill__draw', style: dl(1150), pathLength: 100, d: 'M172.5 88.5l26-20' }),
+        h('circle', { key: 'd', className: 'fa-ill__dot fa-ill__pop', style: dl(1600), cx: 198.5, cy: 68.5, r: 4 })];
+    },
+    // un mes sin cuotas: el anillo completo y la tilde
+    cuotas: function () {
+      return [
+        illRing('r', 120, 80, 42, 6, 6, 150, 170),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1250), pathLength: 100, d: 'M105.5 80.5l10 10 19-20' })];
+    },
+    // nada para confirmar: lo que llegó de cada medio, confirmado de a uno
+    'al-dia': function () {
+      return [[40, '12/12', 'Mercado Pago'], [80, '13/12', 'MODO'], [120, '14/12', 'Santander']].map(function (r, i) {
+        var c = r[0];
+        return h('g', { key: c },
+          i > 0 && h('path', { className: 'fa-ill__soft', d: 'M28.5 ' + (c - 19.5) + 'h184' }),
+          h('rect', { className: 'fa-ill__s', x: 28.5, y: c - 10.5, width: 44, height: 20, rx: 4 }),
+          h('text', { className: 'fa-ill__tm', x: 50.5, y: c + 3.5, textAnchor: 'middle' }, r[1]),
+          h('text', { className: 'fa-ill__t', x: 86, y: c + 4.5 }, r[2]),
+          h('circle', { className: 'fa-ill__s fa-ill__pop', style: dl(300 + i * 450), cx: 202.5, cy: c, r: 9 }),
+          h('path', { className: 'fa-ill__a fa-ill__draw', style: dl(500 + i * 450), pathLength: 100, d: 'M198 ' + c + 'l3 3 6-6.5' }));
+      });
+    },
+    // sin facturas: la factura que se escribe sola
+    factura: function () {
+      return [
+        h('rect', { key: 'p', className: 'fa-ill__panel', x: 56.5, y: 12.5, width: 127, height: 136, rx: 8 }),
+        h('text', { key: 'h', className: 'fa-ill__tm', x: 70, y: 36 }, 'Factura C'),
+        h('path', { key: 'l1', className: 'fa-ill__bar fa-ill__draw', style: dl(150), pathLength: 100, d: 'M73.5 58.5h80' }),
+        h('path', { key: 'l2', className: 'fa-ill__bar fa-ill__draw', style: dl(400), pathLength: 100, d: 'M73.5 74.5h58' }),
+        h('path', { key: 'l3', className: 'fa-ill__bar fa-ill__draw', style: dl(650), pathLength: 100, d: 'M73.5 90.5h70' }),
+        h('path', { key: 'd', className: 'fa-ill__s', d: 'M70.5 112.5h100' }),
+        h('text', { key: 't', className: 'fa-ill__tm', x: 70, y: 134 }, 'Total'),
+        h('text', { key: 'v', className: 'fa-ill__strong fa-ill__in', style: dl(950), x: 170, y: 134, textAnchor: 'end' }, formatAmount(850000, { decimals: 0 })),
+        h('path', { key: 'u', className: 'fa-ill__a fa-ill__draw', style: dl(1300), pathLength: 100, d: 'M110.5 141.5h60' })];
     },
     // a mano: lo que te pasó cubre lo compartido y el saldo queda en cero
     'a-mano': function () {
       return [
-        h('text', { key: 'r1', className: 'fa-ill__t', x: 28, y: 42 }, 'Agos te pasó'),
-        h('text', { key: 'v1', className: 'fa-ill__t', x: 212, y: 42, textAnchor: 'end' }, formatAmount(59200, { decimals: 0, sign: 'always' })),
+        h('g', { key: 'r1', className: 'fa-ill__in' },
+          h('text', { className: 'fa-ill__t', x: 28, y: 42 }, 'Agos te pasó'),
+          h('text', { className: 'fa-ill__t', x: 212, y: 42, textAnchor: 'end' }, formatAmount(59200, { decimals: 0, sign: 'always' }))),
         h('path', { key: 'd1', className: 'fa-ill__soft', d: 'M28.5 56.5h184' }),
-        h('text', { key: 'r2', className: 'fa-ill__t', x: 28, y: 78 }, 'Compartido'),
-        h('text', { key: 'v2', className: 'fa-ill__t', x: 212, y: 78, textAnchor: 'end' }, formatAmount(-59200, { decimals: 0 })),
+        h('g', { key: 'r2', className: 'fa-ill__in', style: dl(300) },
+          h('text', { className: 'fa-ill__t', x: 28, y: 78 }, 'Compartido'),
+          h('text', { className: 'fa-ill__t', x: 212, y: 78, textAnchor: 'end' }, formatAmount(-59200, { decimals: 0 }))),
         h('path', { key: 'd2', className: 'fa-ill__s', d: 'M28.5 94.5h184' }),
-        h('text', { key: 'r3', className: 'fa-ill__strong', x: 28, y: 120 }, 'Saldo'),
-        h('text', { key: 'v3', className: 'fa-ill__strong', x: 182, y: 120, textAnchor: 'end' }, formatAmount(0, { decimals: 0 })),
-        h('circle', { key: 'o', className: 'fa-ill__s', cx: 201, cy: 115.5, r: 9 }),
-        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', pathLength: 100, d: 'M196.5 115.5l3 3 6-6.5' })];
+        h('g', { key: 'r3', className: 'fa-ill__in', style: dl(700) },
+          h('text', { className: 'fa-ill__strong', x: 28, y: 120 }, 'Saldo'),
+          h('text', { className: 'fa-ill__strong', x: 182, y: 120, textAnchor: 'end' }, formatAmount(0, { decimals: 0 }))),
+        h('circle', { key: 'o', className: 'fa-ill__s fa-ill__pop', style: dl(950), cx: 201, cy: 115.5, r: 9 }),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1150), pathLength: 100, d: 'M196.5 115.5l3 3 6-6.5' })];
     },
-    // no cargó: la lista sin datos y el botón de volver a probar
-    error: function () {
-      var rows = [44, 72, 100, 128].map(function (y, i) {
-        return h('g', { key: y },
-          h('path', { className: 'fa-ill__dash', d: 'M28.5 ' + (y + 0.5) + 'h' + [96, 72, 108, 84][i] }),
-          h('path', { className: 'fa-ill__dash', d: 'M' + (212.5 - [40, 52, 36, 48][i]) + ' ' + (y + 0.5) + 'h' + [40, 52, 36, 48][i] }));
-      });
+    // sin cuentas conectadas: la app y tus medios, con los datos viajando por la conexión
+    conectar: function () {
+      var nodos = [40.5, 80.5, 120.5];
       return [
-        h('text', { key: 'h', className: 'fa-ill__tm', x: 28, y: 24 }, 'Diciembre'),
-        rows,
-        h('circle', { key: 'b', className: 'fa-ill__panel', cx: 120.5, cy: 86.5, r: 22 }),
-        h('g', { key: 'r', className: 'fa-ill__turn' },
-          h('path', { className: 'fa-ill__a', d: 'M128.7 80.8A10 10 0 1 0 130.3 88.6' }),
-          h('path', { className: 'fa-ill__a', d: 'M129.2 74.2v7h-7' }))];
+        illRing('r', 60, 80.5, 16, 4, 4),
+        h('path', { key: 'c', className: 'fa-ill__dash', d: 'M84.5 80.5H165.5M84.5 76.5C122.5 76.5 126.5 40.5 165.5 40.5M84.5 84.5C122.5 84.5 126.5 120.5 165.5 120.5' }),
+        nodos.map(function (y, i) {
+          return h('g', { key: 'n' + y, className: 'fa-ill__in', style: dl(i * 200) },
+            h('circle', { className: 'fa-ill__panel', cx: 180.5, cy: y, r: 13 }),
+            h('rect', { className: 'fa-ill__s', x: 174.5, y: y - 4, width: 12, height: 8, rx: 2 }));
+        }),
+        h('circle', { key: 'd1', className: 'fa-ill__dot fa-ill__travel', style: { '--ill-x': '-76px' }, cx: 163.5, cy: 80.5, r: 3 }),
+        h('circle', { key: 'd2', className: 'fa-ill__dot fa-ill__travel', style: { '--ill-x': '-76px', animationDelay: '1600ms' }, cx: 163.5, cy: 80.5, r: 3 })];
+    },
+    // daily sin gastos: los días del mes y hoy todavía en cero
+    daily: function () {
+      var hs = [38, 52, 30, 61, 44, 26, 49, 57, 35, 42, 64, 31, 47];
+      return [
+        h('text', { key: 'l', className: 'fa-ill__tm', x: 28, y: 46 }, 'Daily'),
+        h('text', { key: 'v', className: 'fa-ill__tm', x: 212, y: 46, textAnchor: 'end' }, formatAmount(25000, { decimals: 0 })),
+        h('path', { key: 'p', className: 'fa-ill__dash', d: 'M28.5 56.5h184' }),
+        hs.map(function (v, i) {
+          var x = 34.5 + i * 13;
+          return h('path', { key: 'b' + i, className: 'fa-ill__bar fa-ill__grow', style: dl(i * 70), d: 'M' + x + ' 126.5V' + (126.5 - v) });
+        }),
+        h('path', { key: 'b', className: 'fa-ill__s', d: 'M28.5 132.5h184' }),
+        h('circle', { key: 'd', className: 'fa-ill__dot fa-ill__pop', style: dl(1100), cx: 203.5, cy: 126.5, r: 3.5 }),
+        h('text', { key: 'h', className: 'fa-ill__tm', x: 203.5, y: 150, textAnchor: 'middle' }, 'Hoy')];
+    },
+    // no cargó: la lista sin datos y el enchufe suelto, que se acerca sin llegar a conectar
+    error: function () {
+      return [
+        h('text', { key: 'h', className: 'fa-ill__tm', x: 28, y: 26 }, 'Diciembre'),
+        illBars('b', [44.5, 62.5], [96, 72], [40, 52]),
+        h('g', { key: 'e', className: 'fa-ill__float' },
+          h('path', { className: 'fa-ill__s', d: 'M24.5 140.5C56.5 140.5 52.5 106.5 84.5 106.5' }),
+          h('rect', { className: 'fa-ill__panel', x: 84.5, y: 94.5, width: 20, height: 24, rx: 4 }),
+          h('path', { className: 'fa-ill__s', d: 'M104.5 100.5h8M104.5 112.5h8' })),
+        h('g', { key: 'z', className: 'fa-ill__float', style: { '--ill-x': '-5px' } },
+          h('rect', { className: 'fa-ill__panel', x: 129.5, y: 94.5, width: 20, height: 24, rx: 4 }),
+          h('path', { className: 'fa-ill__s', d: 'M133.5 100.5h3M133.5 112.5h3M149.5 106.5C181.5 106.5 183.5 140.5 215.5 140.5' }))];
     }
   };
   function Illustration(p) {
@@ -1637,6 +1753,7 @@
       viewBox: '0 0 240 160', width: p.width || 240, height: p.height || 160, role: p.label ? 'img' : undefined,
       'aria-label': p.label, 'aria-hidden': p.label ? undefined : true, fill: 'none' }, draw());
   }
+  Illustration.names = Object.keys(ILL);
 
   // Acciones de un vacío: elementos ya armados o datos ({ label, icon, variant, size, onClick, href }).
   function emptyAction(a, i, page) {

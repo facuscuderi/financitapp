@@ -314,7 +314,7 @@ Lo que se ve cuando no hay datos o no se pudieron traer.
 **Qué le pasás:** `size` (`section` o `page`), `tone` (`neutral` o `error`), `title`, `children` (la bajada), `actions` (botones, o datos `{ label, icon, variant, onClick, href }`), `illustration` (solo en `page`), `icon`.
 
 - **Sección** (por defecto): una línea con el dato concreto y lo que sigue, sin dibujo ni caja. «No tenés cuotas en enero.» + «Cargar cuota». Con `tone="error"` suma `close-circle` en rojo y la acción es «Probar de nuevo».
-- **Pantalla**: solo cuando la pantalla entera está vacía (primer uso, sin inversiones) o no cargó. Ilustración, título de 20 px, una bajada y una o dos acciones; una sola primaria.
+- **Pantalla**: cuando lo principal de la pantalla está vacío (primer uso, sin inversiones, una búsqueda sin resultados, un mes sin cuotas, nada para confirmar) o no cargó, y en un éxito que lo merece. Ilustración, título de 20 px, una bajada y una o dos acciones; una sola primaria. Lo de una sección secundaria sigue siendo una línea.
 - Nada de «No hay elementos todavía»: decí qué falta y cómo se llena. Filtros y búsquedas sin resultados nombran lo que buscaste y ofrecen ampliar o borrar.
 """,
 "Notice": """
@@ -330,14 +330,14 @@ Aviso de una línea junto a un dato que se sigue mostrando: precios de hace un r
 "Illustration": """
 # Illustration
 
-Dibujos de la marca para vacíos de pantalla, errores y algún éxito. 240×160, todo con tokens.
+Dibujos de la marca para vacíos, errores y éxitos: uno por caso, para que cada pantalla vacía tenga vida. 240×160, todo con tokens.
 
-**Qué le pasás:** `name` (`movimiento`, `cotizacion`, `a-mano`, `error`), `animate` (por defecto sí), `label` si el dibujo dice algo que el texto no.
+**Qué le pasás:** `name` (`bienvenida`, `movimiento`, `busqueda`, `cotizacion`, `cuotas`, `al-dia`, `factura`, `a-mano`, `conectar`, `daily`, `error`; la lista está en `Illustration.names`), `animate` (por defecto sí), `label` si el dibujo dice algo que el texto no.
 
-- Piezas reales de la app: el campo de monto, una cotización, el saldo en cero, la lista que no cargó. Nada de personajes, manos ni monedas.
+- Piezas reales de la app: el patrimonio con su gráfico, el campo de monto, la lupa sobre la lista, el anillo de cuotas, la factura, el enchufe suelto. Nada de personajes, manos ni monedas.
 - Trazo 1,5; el dato activo en 2 con el acento cobalto, en una o dos piezas. Sin relleno salvo superficies, sin degradados ni sombras.
-- Un gesto por dibujo (el cursor que titila, la línea que se dibuja, la tilde, la flecha de volver a probar) y la mayor parte del ciclo quieto. Se pausa fuera de pantalla y queda quieto con movimiento reducido.
-- Nuevos dibujos: mismo lienzo, mismas clases (`fa-ill__panel`, `__s`, `__soft`, `__a`, `__t`), y que al lado de los demás parezcan de la misma mano.
+- Las piezas entran escalonadas, se dibujan, crecen o flotan en un ciclo de 6,4 s, y salen juntas. Nada que parezca un botón: el error es un enchufe que se acerca sin conectar, no una flecha de volver a probar (eso es el botón de abajo). Se pausa fuera de pantalla y queda quieto con movimiento reducido.
+- Nuevos dibujos: mismo lienzo, mismas clases (`fa-ill__panel`, `__s`, `__soft`, `__bar`, `__a`, `__t`; para moverse `__in`, `__draw`, `__pop`, `__grow`, `__float` con `animationDelay`), y que al lado de los demás parezcan de la misma mano.
 """,
 "Panel": """
 # Panel

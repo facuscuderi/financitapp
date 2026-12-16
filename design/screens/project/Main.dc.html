@@ -82,12 +82,13 @@ body{margin:0;background:var(--bg)}
 
 <!-- Primer uso: la pantalla entera vacía, con el dibujo del panel de carga -->
 <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="movimiento" title="Acá vas a ver tu patrimonio y el mes" actions="{{ accionesVacio }}">Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.</x-import>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="bienvenida" title="Acá vas a ver tu patrimonio y el mes" actions="{{ accionesVacio }}">Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.</x-import>
 </sc-if>
 
 <!-- Cargando: el encabezado y los títulos son reales; cargan los datos, con la misma grilla -->
 <sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Loading" label="Cargando el dashboard" style="padding: 0 40px 8px;">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando el dashboard">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">Patrimonio total</span>
@@ -114,6 +115,7 @@ body{margin:0;background:var(--bg)}
 <div class="sec__head"><h2 class="h2">Últimos movimientos</h2><a class="lnk" href="Movimientos.dc.html">Ver todos</a></div>
 <x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 6 }}" columns="{{ colsSkMovs }}"></x-import>
 </section>
+</div>
 </x-import>
 </sc-if>
 

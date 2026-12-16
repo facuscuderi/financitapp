@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
 var M = [['Coto','cart-large-minimalistic',48210],['Netflix','tv',8999],['Expensas','home-smile',98700],['Nafta','gas-station',62400],['Farmacia','pills',15340],['Spotify','music-note-2',3499],['Verdulería','cart-large-minimalistic',11200],['Cena con Agos','wineglass',17969.74],['Luz','home-smile',24500],['Gas','home-smile',18300],['Internet','home-smile',21999],['Gimnasio','users-group-rounded',32000]];
@@ -45,7 +45,11 @@ function Demo() {
       })))),
       h('p', { className: 'note' }, 'El borde se desvanece del lado donde queda contenido, así se nota que hay más. La barra aparece apenas al pasar el mouse, se marca al scrollear y se puede agarrar.')));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>

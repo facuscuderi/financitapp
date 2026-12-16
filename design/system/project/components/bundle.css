@@ -25,6 +25,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* ---------- demo (solo previews) ---------- */
 .fa-demo { padding: var(--space-6); display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; }
 .fa-demo--col { flex-direction: column; align-items: flex-start; }
+/* las previews se ven en claro y en oscuro, lado a lado si entran */
+.fa-demo-themes { display: flex; flex-wrap: wrap; }
+.fa-demo-theme { position: relative; flex: 1 1 440px; padding-top: var(--space-6); background: var(--bg); color: var(--ink); font-family: var(--font-sans); }
+.fa-demo-theme__name { position: absolute; top: var(--space-3); left: var(--space-6); font-size: 11px; line-height: 14px; font-weight: 500; color: var(--ink-3); }
 .fa-demo__label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
 .fa-demo__stage { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); }
 
@@ -110,7 +114,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-field.is-error .fa-field__hint { color: var(--down); }
 /* campos: trazo gris suave, sombra de un pixel, sin anillo con mouse */
 .fa-input, .fa-select__trigger { box-shadow: 0 1px 1px rgba(28, 27, 24, 0.03); }
-:root[data-theme="dark"] .fa-input, :root[data-theme="dark"] .fa-select__trigger { box-shadow: none; }
+[data-theme="dark"] .fa-input, [data-theme="dark"] .fa-select__trigger { box-shadow: none; }
 .fa-input { display: flex; align-items: center; gap: 10px; height: var(--control-md); padding: 0 var(--space-3);
   background: var(--surface); border: 1px solid var(--line-control); border-radius: var(--radius-sm);
   transition: border-color var(--dur-fast) var(--ease-out); }
@@ -130,7 +134,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; transition: border-color var(--dur-fast) var(--ease-out); }
 .fa-amountinput--md { height: var(--control-md); padding: 0 var(--space-3); gap: 6px; border-radius: var(--radius-sm);
   font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; box-shadow: 0 1px 1px rgba(28, 27, 24, 0.03); }
-:root[data-theme="dark"] .fa-amountinput--md { box-shadow: none; }
+[data-theme="dark"] .fa-amountinput--md { box-shadow: none; }
 .fa-amountinput--md .fa-amountinput__cur { font-weight: 400; }
 .fa-amountinput:focus-within { border-color: var(--line-control-focus); }
 [data-fa-kbd] .fa-amountinput:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -165,7 +169,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-pop { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md);
   box-shadow: 0 1px 2px rgba(28, 27, 24, 0.05), 0 12px 32px -8px rgba(28, 27, 24, 0.16);
   transform-origin: top center; animation: fa-pop-in var(--dur-base) var(--ease-out); }
-:root[data-theme="dark"] .fa-pop { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.6); }
+[data-theme="dark"] .fa-pop { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.6); }
 /* En oscuro lo que flota (surface-raised) es gray-100, igual que sunken: adentro, el hover y los rellenos suben un paso para que se vean. */
 [data-theme="dark"] :is(.fa-pop, .fa-modal, .fa-sheet, .fa-cmd, .fa-tip) { --sunken: var(--gray-200); }
 /* listas y calendarios van en una capa flotante (portal), por encima de paneles y modales */
@@ -283,7 +287,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-switch:disabled { opacity: .45; cursor: not-allowed; }
 .fa-switch__track { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--track);
   box-shadow: inset 0 1px 2px rgba(28, 27, 24, 0.10), inset 0 0 0 0.5px rgba(28, 27, 24, 0.06); }
-:root[data-theme="dark"] .fa-switch__track { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+[data-theme="dark"] .fa-switch__track { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
 .fa-switch__fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--accent-fill);
   width: calc(6px + var(--kw) + var(--x) * (46px - var(--kw))); opacity: calc(var(--x) * 3);
   transition: width 360ms var(--ease-press), opacity 200ms var(--ease-out); }
@@ -296,7 +300,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* apretada: lente casi transparente que deja ver el riel debajo */
 .fa-switch.is-pressed .fa-switch__knob { background: var(--glass-lens);
   box-shadow: var(--shadow-glass), 0 4px 14px rgba(28, 27, 24, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
-:root[data-theme="dark"] .fa-switch.is-pressed .fa-switch__knob { box-shadow: var(--shadow-glass), 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+[data-theme="dark"] .fa-switch.is-pressed .fa-switch__knob { box-shadow: var(--shadow-glass), 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
 .fa-switch.is-drag .fa-switch__knob, .fa-switch.is-drag .fa-switch__fill { transition-property: width, scale, background-color, box-shadow, opacity; }
 @media (prefers-reduced-motion: reduce) { .fa-switch__knob, .fa-switch__fill { transition-duration: 1ms; } }
 .fa-switchrow { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-6); width: 100%; }
@@ -463,7 +467,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md);
   box-shadow: 0 1px 2px rgba(28, 27, 24, 0.05), 0 10px 28px -8px rgba(28, 27, 24, 0.18); white-space: nowrap;
   animation: fa-fade var(--dur-fast) var(--ease-out); }
-:root[data-theme="dark"] .fa-tip { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -8px rgba(0, 0, 0, 0.6); }
+[data-theme="dark"] .fa-tip { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -8px rgba(0, 0, 0, 0.6); }
 .fa-tip--top { transform: translate(-50%, calc(-100% - 14px)); font-size: 13px; line-height: 18px; font-weight: 600; }
 .fa-tip--right { transform: translate(18px, -50%); }
 .fa-tip--left { transform: translate(calc(-100% - 18px), -50%); }
@@ -675,7 +679,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-skel--text { margin: 5px 0; }
 .fa-skel--label { width: 120px; height: 10px; margin: 4px 0; }
 .fa-skel--title { width: 200px; height: 16px; margin: 5px 0; }
-.fa-skel--amount-xl { width: 320px; height: 40px; margin: 6px 0; border-radius: var(--radius-sm); }
+.fa-skel--amount-xl { width: 260px; height: 34px; margin: 9px 0 5px; }
 .fa-skel--amount-sm { width: 96px; height: 12px; margin: 4px 0; }
 .fa-skel-table { display: flex; flex-direction: column; }
 .fa-skel-row { display: grid; align-items: center; min-height: 40px; }
@@ -686,8 +690,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-skel-cell { display: flex; min-width: 0; padding: 0 var(--space-3); }
 .fa-skel-cell.is-end { justify-content: flex-end; }
 .fa-skel-chart { display: flex; flex-direction: column; gap: var(--space-3); }
-.fa-skel-chart__plot { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: var(--space-2); }
-.fa-skel-chart__grid { display: block; height: 1px; background: var(--data-grid); }
+.fa-skel-chart__plot { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: var(--space-2); }
+.fa-skel-chart__area { position: absolute; inset: 22% 0 0; width: 100%; height: 78%; background: none; border-radius: 0; }
+.fa-skel-chart__area path { fill: var(--sunken); }
+.fa-skel-chart__grid { position: relative; z-index: 1; display: block; height: 1px; background: var(--data-grid); }
 .fa-skel-chart__axis { display: flex; justify-content: space-between; }
 .fa-skel-chart__axis .fa-skel { width: 22px; height: 10px; }
 
@@ -704,19 +710,31 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-ill__tm { fill: var(--ink-3); font-size: 11px; font-weight: 500; }
 .fa-ill__strong { fill: var(--ink); font-size: 13px; font-weight: 600; }
 .fa-ill__big { fill: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-/* un gesto por dibujo, con casi todo el ciclo quieto; se pausa fuera de pantalla */
-.fa-ill__draw, .fa-ill__draw2 { stroke-dasharray: 100; }
-.fa-ill__turn { transform-origin: 120.5px 86.5px; }
+.fa-ill__bar { stroke: var(--line); stroke-width: 6; }
+.fa-ill__ink, .fa-ill__track { stroke-linecap: butt; }
+.fa-ill .fa-ill__ink { stroke: var(--ink); }
+.fa-ill__track { stroke: var(--line); }
+/* Las piezas entran escalonadas (animation-delay en cada una), se dibujan o flotan en un ciclo de 6,4 s que casi todo
+   el tiempo queda quieto, y salen juntas al final. Solo corren con el dibujo en pantalla (.is-on). */
+.fa-ill__draw { stroke-dasharray: 100; }
+.fa-ill__pop, .fa-ill__grow { transform-box: fill-box; transform-origin: center; }
+.fa-ill__grow { transform-origin: bottom; }
+.fa-ill.is-on .fa-ill__in { animation: fa-ill-in 6400ms var(--ease-out) infinite both; }
+.fa-ill.is-on .fa-ill__draw { animation: fa-ill-draw 6400ms var(--ease-out) infinite both; }
+.fa-ill.is-on .fa-ill__pop { animation: fa-ill-pop 6400ms var(--ease-out) infinite both; }
+.fa-ill.is-on .fa-ill__grow { animation: fa-ill-grow 6400ms var(--ease-out) infinite both; }
 .fa-ill.is-on .fa-ill__caret { animation: fa-ill-caret 1100ms steps(1) infinite; }
-.fa-ill.is-on .fa-ill__draw { animation: fa-ill-draw 5200ms var(--ease-out) infinite; }
-.fa-ill.is-on .fa-ill__draw2 { animation: fa-ill-draw2 5200ms var(--ease-out) infinite; }
-.fa-ill.is-on .fa-ill__dot { animation: fa-ill-dot 5200ms var(--ease-out) infinite; }
-.fa-ill.is-on .fa-ill__turn { animation: fa-ill-turn 4000ms var(--ease-out) infinite; }
+.fa-ill.is-on .fa-ill__scan { animation: fa-ill-scan 6400ms var(--ease-in-out, ease-in-out) infinite; }
+.fa-ill.is-on .fa-ill__float { animation: fa-ill-float 1800ms var(--ease-in-out, ease-in-out) infinite alternate; }
+.fa-ill.is-on .fa-ill__travel { animation: fa-ill-travel 3200ms var(--ease-in-out, ease-in-out) infinite both; }
+@keyframes fa-ill-in { 0% { opacity: 0; transform: translateY(4px); } 7%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes fa-ill-draw { 0% { stroke-dashoffset: 100; opacity: 1; } 16%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fa-ill-pop { 0% { opacity: 0; transform: scale(.5); } 6%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes fa-ill-grow { 0% { transform: scaleY(0); } 10%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 @keyframes fa-ill-caret { 50% { opacity: 0; } }
-@keyframes fa-ill-draw { 0% { stroke-dashoffset: 100; } 24%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes fa-ill-draw2 { 0%, 22% { stroke-dashoffset: 100; } 32%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes fa-ill-dot { 0%, 30% { opacity: 0; } 36%, 90% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes fa-ill-turn { 0% { transform: rotate(0deg); } 24%, 100% { transform: rotate(360deg); } }
+@keyframes fa-ill-scan { 0%, 100% { transform: none; } 50% { transform: translateX(56px); } }
+@keyframes fa-ill-float { from { transform: none; } to { transform: translateX(var(--ill-x, 5px)); } }
+@keyframes fa-ill-travel { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 62% { opacity: 1; transform: translateX(var(--ill-x)); } 74%, 100% { opacity: 0; transform: translateX(var(--ill-x)); } }
 
 /* Vacío y error. Sección: una línea con su acción, como el resto del texto. Pantalla: dibujo, título, bajada y acciones, centrado. */
 .fa-empty__text { margin: 0; max-width: 520px; font-size: 14px; line-height: 22px; color: var(--ink-2); }
@@ -747,5 +765,5 @@ a.fa-btn { text-decoration: none; }
 }
 /* lo que late o se dibuja en loop queda quieto (el 1 ms de arriba lo haría parpadear) */
 @media (prefers-reduced-motion: reduce) {
-  .fa-skel, .fa-ill .fa-ill__caret, .fa-ill .fa-ill__draw, .fa-ill .fa-ill__draw2, .fa-ill .fa-ill__dot, .fa-ill .fa-ill__turn { animation: none !important; }
+  .fa-skel, .fa-ill * { animation: none !important; }
 }

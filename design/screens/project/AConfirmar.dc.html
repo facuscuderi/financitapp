@@ -164,7 +164,7 @@ body{margin:0;background:var(--bg)}
 </div>
 </sc-if>
 <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
-<p class="prosa">No queda nada para confirmar. Lo próximo que pagues con Mercado Pago, MODO, Santander o Apple Pay aparece acá.</p>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="al-dia" title="Estás al día">No queda nada para confirmar. Lo próximo que pagues con Mercado Pago, MODO, Santander o Apple Pay aparece acá.</x-import>
 </sc-if>
 </section>
 
@@ -247,7 +247,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["pendientes","al-dia"],"default":"pendientes"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -593,7 +593,8 @@ class Component extends DCLogic {
     const s = this.state || {};
     const hechos = s.hechos || [], descartados = s.descartados || {}, saliendo = s.saliendo || {};
     // la fila que se está yendo sigue en la lista hasta terminar de plegarse, aunque ya esté en confirmados
-    const pend = this.pendientes().filter((p) => saliendo[p.id] || (hechos.every((x) => x.id !== p.id) && !descartados[p.id]));
+    // Tweak estado: «al-dia» arranca sin nada pendiente; si no, se vacía al confirmar los tres
+    const pend = this.props.estado === 'al-dia' ? [] : this.pendientes().filter((p) => saliendo[p.id] || (hechos.every((x) => x.id !== p.id) && !descartados[p.id]));
     const vivos = pend.filter((p) => !saliendo[p.id]);
     const total = vivos.reduce((a, p) => a + p.monto, 0);
     const primera = this.cat().personas[0];

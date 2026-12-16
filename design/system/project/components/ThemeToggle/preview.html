@@ -6,16 +6,20 @@
 <title>ThemeToggle</title>
 </head>
 <body>
-<div id="root" class="fa-demo"></div>
+<div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
-function Demo() {
-  var s = useState(document.documentElement.getAttribute('data-theme') || 'light'), t = s[0], setT = s[1];
+function Demo(props) {
+  var s = useState(props.theme), t = s[0], setT = s[1];
   return h(React.Fragment, null,
-    h(F.ThemeToggle, { onChange: setT }),
+    h(F.ThemeToggle, { defaultTheme: props.theme, applyToDocument: false, onChange: setT }),
     h('span', { className: 'fa-demo__label' }, t === 'dark' ? 'Tema oscuro' : 'Tema claro'));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
 </script>
 </body>
 </html>
