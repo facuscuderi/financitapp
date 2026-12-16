@@ -294,6 +294,51 @@ Aviso breve con colores invertidos que confirma lo que pasó y, si se puede, ofr
 - La acción es una palabra: «Deshacer», «Ver».
 - Los errores dicen qué va a pasar después: «Reintentamos en 5 minutos.»
 """,
+"Skeleton": """
+# Skeleton
+
+Bloques grises con la forma de lo que está cargando: el número grande, las filas de una tabla, un gráfico. Nunca una ruedita sola.
+
+**Qué le pasás:** `kind` (`block`, `text`, `label`, `title`, `amount-xl`, `amount-sm`, `table`, `chart`), `width`, `height`; en `table`, `rows` y `columns` (los mismos anchos que la tabla real; la última columna va a la derecha, como el monto); en `text`, `lines`; en `chart`, `height`.
+Envolvé la zona en `Loading` (`label`: «Cargando movimientos»), que la anuncia una vez y la muestra recién a los 300 ms: si los datos llegan antes, no se ve nada.
+
+- El encabezado de la pantalla (título, mes, botones) no carga: se dibuja real. Cargan los datos.
+- Misma grilla que la pantalla con datos: al llegar, nada salta de lugar.
+- Late lento (1,4 s, solo opacidad). Con movimiento reducido queda quieto.
+""",
+"EmptyState": """
+# EmptyState
+
+Lo que se ve cuando no hay datos o no se pudieron traer.
+
+**Qué le pasás:** `size` (`section` o `page`), `tone` (`neutral` o `error`), `title`, `children` (la bajada), `actions` (botones, o datos `{ label, icon, variant, onClick, href }`), `illustration` (solo en `page`), `icon`.
+
+- **Sección** (por defecto): una línea con el dato concreto y lo que sigue, sin dibujo ni caja. «No tenés cuotas en enero.» + «Cargar cuota». Con `tone="error"` suma `close-circle` en rojo y la acción es «Probar de nuevo».
+- **Pantalla**: solo cuando la pantalla entera está vacía (primer uso, sin inversiones) o no cargó. Ilustración, título de 20 px, una bajada y una o dos acciones; una sola primaria.
+- Nada de «No hay elementos todavía»: decí qué falta y cómo se llena. Filtros y búsquedas sin resultados nombran lo que buscaste y ofrecen ampliar o borrar.
+""",
+"Notice": """
+# Notice
+
+Aviso de una línea junto a un dato que se sigue mostrando: precios de hace un rato, una integración que no responde.
+
+**Qué le pasás:** `children` o `message`, `tone` (`neutral` con `clock-circle`, `error` con `close-circle` en rojo), `icon`, `action` (`{ label, onClick }`).
+
+- No tapa la pantalla: el dato queda con el último valor y el aviso dice de cuándo es y quién falló. «Precios de las 14:20. Balanz no responde.»
+- Va debajo del número o del título al que se refiere, en 13 px y gris.
+""",
+"Illustration": """
+# Illustration
+
+Dibujos de la marca para vacíos de pantalla, errores y algún éxito. 240×160, todo con tokens.
+
+**Qué le pasás:** `name` (`movimiento`, `cotizacion`, `a-mano`, `error`), `animate` (por defecto sí), `label` si el dibujo dice algo que el texto no.
+
+- Piezas reales de la app: el campo de monto, una cotización, el saldo en cero, la lista que no cargó. Nada de personajes, manos ni monedas.
+- Trazo 1,5; el dato activo en 2 con el acento cobalto, en una o dos piezas. Sin relleno salvo superficies, sin degradados ni sombras.
+- Un gesto por dibujo (el cursor que titila, la línea que se dibuja, la tilde, la flecha de volver a probar) y la mayor parte del ciclo quieto. Se pausa fuera de pantalla y queda quieto con movimiento reducido.
+- Nuevos dibujos: mismo lienzo, mismas clases (`fa-ill__panel`, `__s`, `__soft`, `__a`, `__t`), y que al lado de los demás parezcan de la misma mano.
+""",
 "Panel": """
 # Panel
 

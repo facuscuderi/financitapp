@@ -1,0 +1,25 @@
+<!-- @dsCard group="Estados" height=400 subtitle="Piezas reales de la app, trazo 1,5, un acento" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Illustration</title>
+<style>
+.grid { display: grid; grid-template-columns: repeat(2, 240px); gap: 24px 40px; }
+.cell { display: flex; flex-direction: column; gap: 8px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  var N = [['movimiento', 'Primer uso'], ['cotizacion', 'Sin inversiones'], ['a-mano', 'Quedaron a mano'], ['error', 'No cargó']];
+  return h('div', { className: 'grid' }, N.map(function (n) {
+    return h('div', { key: n[0], className: 'cell' }, h(F.Illustration, { name: n[0] }), h('span', { className: 'fa-demo__label' }, n[1]));
+  }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

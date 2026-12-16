@@ -172,6 +172,48 @@ export interface ToastProps { message?: React.ReactNode; children?: React.ReactN
 export declare function Toast(props: ToastProps): React.ReactElement;
 export declare function Toaster(props: { toasts: (ToastProps & { id: string })[]; contained?: boolean }): React.ReactElement;
 
+export interface SkeletonProps {
+  /** `block` (con width/height), `text`, `label`, `title`, `amount-xl`, `amount-sm`, `table` o `chart`. */
+  kind?: 'block' | 'text' | 'label' | 'title' | 'amount-xl' | 'amount-sm' | 'table' | 'chart';
+  width?: number | string; height?: number | string; radius?: number | string;
+  /** text: cuántas líneas (la última, más corta). */
+  lines?: number;
+  /** table: filas y anchos de columna (número en px o valor de grid, como `'1fr'`); la última va a la derecha, como un monto. */
+  rows?: number; columns?: (number | string)[]; head?: boolean;
+  /** chart: cuántas etiquetas en el eje. */
+  labels?: number;
+  className?: string; style?: React.CSSProperties;
+}
+/** Bloque gris con la forma de lo que está cargando. Late lento, solo opacidad. */
+export declare function Skeleton(props: SkeletonProps): React.ReactElement;
+/** Zona que carga: se muestra recién a los 300 ms y la anuncia a lectores de pantalla con `label`. */
+export declare function Loading(props: { label?: string; className?: string; style?: React.CSSProperties; children?: React.ReactNode }): React.ReactElement;
+
+export type IllustrationName = 'movimiento' | 'cotizacion' | 'a-mano' | 'error';
+/** Ilustración de la marca, 240×160. Se anima con un gesto, se pausa fuera de pantalla y queda quieta con movimiento reducido. */
+export declare function Illustration(props: { name: IllustrationName; animate?: boolean; label?: string; width?: number; height?: number; className?: string }): React.ReactElement | null;
+
+export interface EmptyStateProps {
+  /** `section` (por defecto): una línea con su acción. `page`: pantalla entera con dibujo. */
+  size?: 'section' | 'page';
+  tone?: 'neutral' | 'error';
+  /** En section va en tinta al principio de la línea; en page es el título. */
+  title?: React.ReactNode;
+  children?: React.ReactNode;
+  illustration?: IllustrationName;
+  /** section: ícono al principio. Con tone error, `close-circle`. */
+  icon?: IconName;
+  /** Botones: elementos o datos `{ label, icon?, variant?, size?, onClick?, href? }` (secundario; sm en sección, md en pantalla). */
+  actions?: React.ReactNode | EmptyAction | EmptyAction[];
+  className?: string; style?: React.CSSProperties;
+}
+export interface EmptyAction { label: string; icon?: IconName; variant?: 'primary' | 'secondary' | 'ghost'; size?: 'sm' | 'md'; onClick?: () => void; href?: string }
+/** Vacío o error, en una sección o en una pantalla entera. */
+export declare function EmptyState(props: EmptyStateProps): React.ReactElement;
+export interface NoticeProps { message?: React.ReactNode; children?: React.ReactNode; tone?: 'neutral' | 'error'; icon?: IconName; action?: { label: string; onClick: () => void }; className?: string; style?: React.CSSProperties }
+/** Aviso de una línea junto a un dato: precios de hace un rato, una integración que no responde. */
+export declare function Notice(props: NoticeProps): React.ReactElement;
+
 export interface PanelProps { title?: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; flush?: boolean; children?: React.ReactNode }
 export declare function Panel(props: PanelProps): React.ReactElement;
 
@@ -201,7 +243,8 @@ declare global {
       TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; DatePicker: typeof DatePicker; Toggle: typeof Toggle; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
-      Toast: typeof Toast; Toaster: typeof Toaster; Panel: typeof Panel; ScrollArea: typeof ScrollArea; AppShell: typeof AppShell;
+      Toast: typeof Toast; Toaster: typeof Toaster; Skeleton: typeof Skeleton; Loading: typeof Loading; Illustration: typeof Illustration;
+      EmptyState: typeof EmptyState; Notice: typeof Notice; Panel: typeof Panel; ScrollArea: typeof ScrollArea; AppShell: typeof AppShell;
       formatAmount: typeof formatAmount; formatCompact: typeof formatCompact; parseAmount: typeof parseAmount; icons: IconName[];
     };
   }

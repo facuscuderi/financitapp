@@ -71,12 +71,53 @@ body{margin:0;background:var(--bg)}
 <div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
 <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Dashboard</h1>
 </div>
+<sc-if value="{{ hayDatos }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="check-circle">A confirmar <span class="fa-tag" style="margin-left: 4px;">3</span></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar movimiento</x-import>
 </div>
+</sc-if>
 </header>
+
+<!-- Primer uso: la pantalla entera vacía, con el dibujo del panel de carga -->
+<sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="movimiento" title="Acá vas a ver tu patrimonio y el mes" actions="{{ accionesVacio }}">Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.</x-import>
+</sc-if>
+
+<!-- Cargando: el encabezado y los títulos son reales; cargan los datos, con la misma grilla -->
+<sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando el dashboard" style="padding: 0 40px 8px;">
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Patrimonio total</span>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="amount-xl"></x-import>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 220 }}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Diciembre, al día 14 de 31</span>
+<a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
+</div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 3 }}" columns="{{ colsSkResumen }}"></x-import>
+</div>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Evolución del patrimonio</h2><span class="k">Cierre de cada mes, contra 2025</span></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="chart" height="{{ 240 }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Lo que se viene</h2><span class="k">Próximos 30 días</span></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 5 }}" columns="{{ colsSkProx }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Últimos movimientos</h2><a class="lnk" href="Movimientos.dc.html">Ver todos</a></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 6 }}" columns="{{ colsSkMovs }}"></x-import>
+</section>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ conTabla }}" hint-placeholder-val="{{ true }}">
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
@@ -89,6 +130,10 @@ body{margin:0;background:var(--bg)}
 <span class="tnum" style="color: var(--up); font-weight: 500;">+ 3,9 %</span>
 <span class="tnum" style="color: var(--ink-3);">en diciembre, + $ 1.718.420</span>
 </div>
+<!-- Error: si una API de precios no responde, el patrimonio queda con el último precio y lo dice -->
+<sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" action="{{ reintentar }}">Precios de las 14:20. Balanz no responde.</x-import>
+</sc-if>
 </div>
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
@@ -131,17 +176,24 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Últimos movimientos</h2>
-<a class="lnk" href="#">Ver todos</a>
+<a class="lnk" href="Movimientos.dc.html">Ver todos</a>
 </div>
+<sc-if value="{{ movsOk }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos, con tu parte de cada gasto" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe"></x-import>
+</sc-if>
+<!-- Error de una sección: una línea con qué no cargó y la acción, el resto de la pantalla sigue -->
+<sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" tone="error" actions="{{ reintentarBtn }}">No se pudieron traer los últimos movimientos.</x-import>
+</sc-if>
 </section>
 
 </div>
+</sc-if>
 </x-import>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -187,7 +239,16 @@ class Component extends DCLogic {
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const v26 = [31.2, 32.0, 33.4, 34.1, 35.9, 36.4, 38.0, 39.6, 41.2, 42.0, 44.2, 45.9];
     const v25 = [18.4, 19.1, 20.6, 21.0, 22.3, 23.9, 24.2, 25.8, 26.4, 27.9, 29.0, 30.1];
+    // estado de la pantalla (Tweak): datos, vacio (primer uso), cargando o error (precios y una sección que no cargó)
+    const estado = this.props.estado || 'datos';
+    const vacio = estado === 'vacio', cargando = estado === 'cargando', error = estado === 'error';
+    const reintentar = { label: 'Probar de nuevo', onClick: () => {} };
     return {
+      vacio, cargando, error, hayDatos: !vacio, conTabla: !vacio && !cargando, movsOk: !error,
+      reintentar, reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: () => {} }],
+      accionesVacio: [{ label: 'Cargar movimiento', icon: 'add-circle', variant: 'primary', href: 'CargarGasto.dc.html' },
+        { label: 'Conectar cuentas', href: 'Configuracion.dc.html' }],
+      colsSkResumen: ['1fr', 140], colsSkProx: ['1fr', 240, 180], colsSkMovs: ['1fr', 160, 240, 180],
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
@@ -195,7 +256,7 @@ class Component extends DCLogic {
         { id: 'general', label: null, items: [
           { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
           { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
-          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: vacio ? undefined : 3, href: 'AConfirmar.dc.html' }] },
         { id: 'gastos', label: 'Gastos', items: [
           { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
           { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },

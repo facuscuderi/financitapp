@@ -397,6 +397,49 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
+    "Skeleton": {"group": "Estados", "height": 420, "subtitle": "Carga con la forma de lo que viene", "style": """
+.wrap { width: 640px; display: flex; flex-direction: column; gap: 32px; }
+.top { display: flex; flex-direction: column; gap: 6px; }
+""", "body": body("""
+function Demo() {
+  return h(F.Loading, { label: 'Cargando el dashboard', className: 'wrap' },
+    h('div', { className: 'top' }, h(F.Skeleton, { kind: 'label' }), h(F.Skeleton, { kind: 'amount-xl' }), h(F.Skeleton, { kind: 'text', width: 220 })),
+    h(F.Skeleton, { kind: 'table', rows: 4, columns: ['1fr', 160, 180] }));
+}
+""")},
+    "EmptyState": {"group": "Estados", "height": 560, "subtitle": "Vacío y error, en una sección o en la pantalla", "style": """
+.wrap { width: 640px; display: flex; flex-direction: column; gap: 28px; }
+.page { border-top: 1px solid var(--line); }
+""", "body": body("""
+function Demo() {
+  return h('div', { className: 'wrap' },
+    h(F.EmptyState, { actions: h(F.Button, { variant: 'secondary', size: 'sm', icon: 'add-circle' }, 'Cargar cuota') }, 'No tenés cuotas en enero.'),
+    h(F.EmptyState, { tone: 'error', actions: h(F.Button, { variant: 'secondary', size: 'sm', icon: 'refresh' }, 'Probar de nuevo') },
+      'No se pudieron traer los movimientos de diciembre.'),
+    h('div', { className: 'page' }, h(F.EmptyState, { size: 'page', illustration: 'movimiento', title: 'Acá vas a ver tu patrimonio y el mes',
+      actions: [h(F.Button, { key: 'a', variant: 'primary', icon: 'add-circle' }, 'Cargar movimiento'), h(F.Button, { key: 'b', variant: 'secondary' }, 'Conectar cuentas')] },
+      'Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.')));
+}
+""")},
+    "Notice": {"group": "Estados", "height": 160, "body": body("""
+function Demo() {
+  return h(React.Fragment, null,
+    h(F.Notice, { action: { label: 'Probar de nuevo', onClick: function () {} } }, 'Precios de las 14:20. Balanz no responde.'),
+    h(F.Notice, { tone: 'error', action: { label: 'Reconectar', onClick: function () {} } }, 'Mercado Pago no responde desde el sábado.'));
+}
+""", "fa-demo fa-demo--col")},
+    "Illustration": {"group": "Estados", "height": 400, "subtitle": "Piezas reales de la app, trazo 1,5, un acento", "style": """
+.grid { display: grid; grid-template-columns: repeat(2, 240px); gap: 24px 40px; }
+.cell { display: flex; flex-direction: column; gap: 8px; }
+""", "body": body("""
+function Demo() {
+  var N = [['movimiento', 'Primer uso'], ['cotizacion', 'Sin inversiones'], ['a-mano', 'Quedaron a mano'], ['error', 'No cargó']];
+  return h('div', { className: 'grid' }, N.map(function (n) {
+    return h('div', { key: n[0], className: 'cell' }, h(F.Illustration, { name: n[0] }), h('span', { className: 'fa-demo__label' }, n[1]));
+  }));
+}
+""")},
+
     "Panel": {"group": "Estructura", "height": 330, "style": """
 .wrap { width: 460px; }
 .item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 6px 0;

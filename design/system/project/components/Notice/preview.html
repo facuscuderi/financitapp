@@ -1,0 +1,20 @@
+<!-- @dsCard group="Estados" height=160 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Notice</title>
+</head>
+<body>
+<div id="root" class="fa-demo fa-demo--col"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h(React.Fragment, null,
+    h(F.Notice, { action: { label: 'Probar de nuevo', onClick: function () {} } }, 'Precios de las 14:20. Balanz no responde.'),
+    h(F.Notice, { tone: 'error', action: { label: 'Reconectar', onClick: function () {} } }, 'Mercado Pago no responde desde el sábado.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

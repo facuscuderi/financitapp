@@ -89,19 +89,43 @@ body{margin:0;background:var(--bg)}
 </div>
 </header>
 
+<!-- Error: no se pudo traer la lista. La pantalla entera, con el dibujo de la lista que no cargó -->
+<sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="error" title="No se pudieron traer los movimientos de diciembre" actions="{{ reintentarBtn }}">Revisá la conexión y probá de nuevo. Lo que ya cargaste no se perdió.</x-import>
+</sc-if>
+
+<!-- Cargando: la misma grilla que con datos -->
+<sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando movimientos" style="padding: 8px 40px 40px; gap: 16px;">
+<div class="sec__head" style="align-items: center; min-height: 36px;">
+<x-import component-from-global-scope="Financitapp.Skeleton" width="{{ 460 }}" height="{{ 14 }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Skeleton" width="{{ 280 }}" height="{{ 36 }}" radius="var(--radius-md)"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 9 }}" columns="{{ colsSk }}"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ conDatos }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
 <!-- Todo lo de diciembre en una lista: se busca, se filtra y cada fila se abre para editarla o borrarla -->
 <section style="display: flex; flex-direction: column; gap: 16px; padding: 8px 0 40px;">
 <div class="sec__head" style="align-items: center;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Tipo de movimiento"></x-import>
-<x-import component-from-global-scope="Financitapp.TextField" icon="magnifer" placeholder="Buscar en diciembre" aria-label="Buscar movimientos" on-change="{{ buscar }}" style="width: 280px;"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" icon="magnifer" placeholder="Buscar en diciembre" aria-label="Buscar movimientos" value="{{ q }}" on-change="{{ buscar }}" style="width: 280px;"></x-import>
 </div>
+<sc-if value="{{ hayMovs }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Table" caption="Movimientos de diciembre por día, con tu parte de cada uno" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe" on-row-click="{{ editar }}"></x-import>
 <span class="k">Tocá un movimiento para editarlo o borrarlo. Lo compartido muestra solo tu parte.</span>
+</sc-if>
+<!-- Búsqueda o filtro sin resultados: nombra lo que buscaste y ofrece ampliar o borrar -->
+<sc-if value="{{ sinResultados }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="magnifer" actions="{{ accionesVacio }}">{{ textoVacio }}</x-import>
+</sc-if>
 </section>
 
 </div>
+</sc-if>
 </x-import>
 </main>
 <!-- Panel de carga y edición: el mismo para cargar, editar y confirmar -->
@@ -171,7 +195,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -529,7 +553,21 @@ class Component extends DCLogic {
     const filtro = s.filtro || 'todo', q = (s.q || '').toLowerCase();
     const vistas = todas.filter((r) => (filtro === 'todo' || grupo(r) === filtro) && (!q || r.desc.toLowerCase().indexOf(q) >= 0));
     const f = this.formVals(), m = this.modalVals();
+    // estado de la pantalla (Tweak): datos, cargando o error. Sin resultados sale solo al buscar o filtrar
+    const estado = this.props.estado || 'datos';
+    const nombreFiltro = (FILTROS.find(([v]) => v === filtro) || [])[1] || '';
+    const enAnio = !!s.enAnio && !!q;
+    const textoVacio = q ? 'Nada con «' + s.q.trim() + '» en ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() + ' de ' : '') + (enAnio ? '2026 tampoco.' : 'diciembre.')
+      : 'No hay ' + (filtro !== 'todo' ? nombreFiltro.toLowerCase() : 'movimientos') + ' en diciembre.';
+    const accionesVacio = [];
+    if (q && !enAnio) accionesVacio.push({ label: 'Buscar en todo el año', onClick: () => this.setState({ enAnio: true }) });
+    if (filtro !== 'todo') accionesVacio.push({ label: 'Ver todos los tipos', onClick: () => this.setState({ filtro: 'todo' }) });
+    if (q) accionesVacio.push({ label: 'Borrar búsqueda', variant: 'ghost', onClick: () => this.setState({ q: '', enAnio: false }) });
     return {
+      cargando: estado === 'cargando', error: estado === 'error', conDatos: estado === 'datos',
+      hayMovs: vistas.length > 0, sinResultados: vistas.length === 0, textoVacio, accionesVacio,
+      reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: () => {} }],
+      colsSk: ['1fr', 140, 200, 180, 180], q: s.q || '',
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
@@ -557,7 +595,7 @@ class Component extends DCLogic {
       cargar: () => this.abrir(this.selVacio()),
       filtros: FILTROS.map(([value, label]) => ({ value, label, count: value === 'todo' ? todas.length : todas.filter((r) => grupo(r) === value).length })),
       filtro, setFiltro: (v) => this.setState({ filtro: v }),
-      buscar: (e) => this.setState({ q: e.target.value }),
+      buscar: (e) => this.setState({ q: e.target.value, enAnio: false }),
       cols: [
         { key: 'desc', label: 'Movimiento', lead: {} },
         { key: 'tipo', label: 'Tipo', tag: true, width: 140 },

@@ -665,6 +665,87 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 @keyframes fa-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
 @keyframes fa-sheet-in { from { transform: translateX(calc(100% + 16px)); } }
 @keyframes fa-sheet-out { to { transform: translateX(calc(100% + 16px)); } }
+/* ---------- Estados: carga, vacío, error ---------- */
+/* Carga: aparece a los 300 ms (si llega antes, no se ve) y late lento, solo opacidad. Nada de brillo que barre ni ruedita. */
+.fa-loading { display: flex; flex-direction: column; opacity: 0; animation: fa-skel-show var(--dur-slow) var(--ease-out) 300ms forwards; }
+@keyframes fa-skel-show { to { opacity: 1; } }
+.fa-skel { display: block; height: 12px; background: var(--sunken); border-radius: var(--radius-xs); animation: fa-skel-pulse 1400ms ease-in-out infinite alternate; }
+@keyframes fa-skel-pulse { to { opacity: .5; } }
+.fa-skel-text { display: block; }
+.fa-skel--text { margin: 5px 0; }
+.fa-skel--label { width: 120px; height: 10px; margin: 4px 0; }
+.fa-skel--title { width: 200px; height: 16px; margin: 5px 0; }
+.fa-skel--amount-xl { width: 320px; height: 40px; margin: 6px 0; border-radius: var(--radius-sm); }
+.fa-skel--amount-sm { width: 96px; height: 12px; margin: 4px 0; }
+.fa-skel-table { display: flex; flex-direction: column; }
+.fa-skel-row { display: grid; align-items: center; min-height: 40px; }
+.fa-skel-row + .fa-skel-row { border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.fa-skel-row.is-head { min-height: 36px; border-bottom: 1px solid var(--line); }
+.fa-skel-row.is-head + .fa-skel-row { border-top: 0; }
+.fa-skel-row.is-head .fa-skel { height: 10px; }
+.fa-skel-cell { display: flex; min-width: 0; padding: 0 var(--space-3); }
+.fa-skel-cell.is-end { justify-content: flex-end; }
+.fa-skel-chart { display: flex; flex-direction: column; gap: var(--space-3); }
+.fa-skel-chart__plot { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: var(--space-2); }
+.fa-skel-chart__grid { display: block; height: 1px; background: var(--data-grid); }
+.fa-skel-chart__axis { display: flex; justify-content: space-between; }
+.fa-skel-chart__axis .fa-skel { width: 22px; height: 10px; }
+
+/* Ilustraciones: trazo 1,5, el dato activo en 2 con el acento; todo sale de tokens. */
+.fa-ill { display: block; flex: none; overflow: visible; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; font-family: var(--font-sans); }
+.fa-ill text { stroke: none; }
+.fa-ill__panel, .fa-ill__field { fill: var(--surface); stroke: var(--line-control); }
+.fa-ill__s { stroke: var(--line-control); }
+.fa-ill__soft { stroke: var(--line); }
+.fa-ill__dash { stroke: var(--line-control); stroke-dasharray: 2 5; }
+.fa-ill .fa-ill__a { stroke: var(--accent); stroke-width: 2; }
+.fa-ill__dot { fill: var(--accent); stroke: none; }
+.fa-ill__t { fill: var(--ink-2); font-size: 12px; }
+.fa-ill__tm { fill: var(--ink-3); font-size: 11px; font-weight: 500; }
+.fa-ill__strong { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.fa-ill__big { fill: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+/* un gesto por dibujo, con casi todo el ciclo quieto; se pausa fuera de pantalla */
+.fa-ill__draw, .fa-ill__draw2 { stroke-dasharray: 100; }
+.fa-ill__turn { transform-origin: 120.5px 86.5px; }
+.fa-ill.is-on .fa-ill__caret { animation: fa-ill-caret 1100ms steps(1) infinite; }
+.fa-ill.is-on .fa-ill__draw { animation: fa-ill-draw 5200ms var(--ease-out) infinite; }
+.fa-ill.is-on .fa-ill__draw2 { animation: fa-ill-draw2 5200ms var(--ease-out) infinite; }
+.fa-ill.is-on .fa-ill__dot { animation: fa-ill-dot 5200ms var(--ease-out) infinite; }
+.fa-ill.is-on .fa-ill__turn { animation: fa-ill-turn 4000ms var(--ease-out) infinite; }
+@keyframes fa-ill-caret { 50% { opacity: 0; } }
+@keyframes fa-ill-draw { 0% { stroke-dashoffset: 100; } 24%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fa-ill-draw2 { 0%, 22% { stroke-dashoffset: 100; } 32%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fa-ill-dot { 0%, 30% { opacity: 0; } 36%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fa-ill-turn { 0% { transform: rotate(0deg); } 24%, 100% { transform: rotate(360deg); } }
+
+/* Vacío y error. Sección: una línea con su acción, como el resto del texto. Pantalla: dibujo, título, bajada y acciones, centrado. */
+.fa-empty__text { margin: 0; max-width: 520px; font-size: 14px; line-height: 22px; color: var(--ink-2); }
+a.fa-btn { text-decoration: none; }
+.fa-empty__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.fa-empty--section { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-1) 0; }
+.fa-empty--section .fa-empty__text { display: flex; align-items: flex-start; gap: var(--space-2); }
+.fa-empty--section.has-icon .fa-empty__actions { padding-left: 26px; }
+.fa-empty__icon { flex: none; margin-top: 2px; color: var(--icon); }
+.fa-empty.is-error .fa-empty__icon { color: var(--down); }
+.fa-empty__lead { color: var(--ink); font-weight: 500; }
+.fa-empty--page { display: flex; flex-direction: column; align-items: center; max-width: 440px; margin: 0 auto; padding: var(--space-16) var(--space-6); text-align: center; }
+.fa-empty--page .fa-ill { margin-bottom: var(--space-6); }
+.fa-empty--page .fa-empty__title { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.fa-empty--page .fa-empty__text { margin-top: var(--space-2); font-size: 15px; line-height: 23px; }
+.fa-empty--page .fa-empty__actions { justify-content: center; margin-top: var(--space-6); }
+
+/* Aviso de una línea junto a un dato (precios viejos, una integración que no responde). */
+.fa-notice { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.fa-notice__icon { flex: none; color: var(--icon); }
+.fa-notice.is-error .fa-notice__icon { color: var(--down); }
+.fa-notice__action { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
+.fa-notice__action:hover { color: var(--ink); }
+[data-fa-kbd] .fa-notice__action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
   [class*="fa-"] { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+/* lo que late o se dibuja en loop queda quieto (el 1 ms de arriba lo haría parpadear) */
+@media (prefers-reduced-motion: reduce) {
+  .fa-skel, .fa-ill .fa-ill__caret, .fa-ill .fa-ill__draw, .fa-ill .fa-ill__draw2, .fa-ill .fa-ill__dot, .fa-ill .fa-ill__turn { animation: none !important; }
 }

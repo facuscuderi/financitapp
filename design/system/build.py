@@ -216,7 +216,7 @@ for fn in sorted(os.listdir(ICON_DIR)):
 
 COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "DatePicker", "Toggle", "ThemeToggle",
               "Chip", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
-              "Modal", "Sheet", "Toast", "Panel", "ScrollArea", "AppShell"]
+              "Modal", "Sheet", "Toast", "Skeleton", "EmptyState", "Notice", "Illustration", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()
 src = src.replace("/*ICONS*/{}", json.dumps(icons, ensure_ascii=False))
 # logos de bancos, billeteras, tarjetas e inversiones: vendor/marcas (webp de 96 px, fuentes en marcas.json)

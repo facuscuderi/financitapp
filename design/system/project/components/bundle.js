@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "DatePicker"}, {"name": "Toggle"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
+/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "DatePicker"}, {"name": "Toggle"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -1524,6 +1524,153 @@
       p.footer && h('div', { className: 'fa-sidebar__foot' }, p.footer));
   }
 
+  // ---------- Estados: carga, vacío, error ----------
+  // Bloque gris con la forma de lo que viene. El grupo aparece si la carga tarda más de 300 ms y late lento (solo opacidad).
+  var SKEL_W = [62, 44, 71, 38, 56, 67, 49, 41];
+  function Skeleton(p) {
+    var kind = p.kind || 'block';
+    var st = Object.assign({}, p.width != null ? { width: p.width } : null, p.height != null ? { height: p.height } : null,
+      p.radius != null ? { borderRadius: p.radius } : null, p.style);
+    if (kind === 'table') {
+      var cols = p.columns || ['1fr', 180];
+      var tpl = cols.map(function (c) { return typeof c === 'number' ? c + 'px' : c; }).join(' ');
+      var rows = [];
+      for (var i = 0; i < (p.rows || 5); i++) {
+        rows.push(h('div', { key: i, className: 'fa-skel-row', style: { gridTemplateColumns: tpl } }, cols.map(function (c, j) {
+          var last = j === cols.length - 1, w = last ? 30 + ((i * 7) % 4) * 10 : SKEL_W[(i + j * 3) % SKEL_W.length];
+          return h('span', { key: j, className: cx('fa-skel-cell', last && 'is-end') },
+            h('span', { className: 'fa-skel', style: { width: w + '%' } }));
+        })));
+      }
+      return h('div', { className: cx('fa-skel-table', p.className), style: st, 'aria-hidden': true },
+        p.head !== false && h('div', { className: 'fa-skel-row is-head', style: { gridTemplateColumns: tpl } }, cols.map(function (c, j) {
+          return h('span', { key: j, className: cx('fa-skel-cell', j === cols.length - 1 && 'is-end') }, h('span', { className: 'fa-skel', style: { width: 48 } }));
+        })), rows);
+    }
+    if (kind === 'chart') {
+      return h('div', { className: cx('fa-skel-chart', p.className), style: Object.assign({ height: p.height || 240 }, p.style), 'aria-hidden': true },
+        h('div', { className: 'fa-skel-chart__plot' }, [0, 1, 2, 3].map(function (i) { return h('span', { key: i, className: 'fa-skel-chart__grid' }); })),
+        h('div', { className: 'fa-skel-chart__axis' }, Array.apply(null, Array(p.labels || 12)).map(function (x, i) {
+          return h('span', { key: i, className: 'fa-skel' });
+        })));
+    }
+    if (kind === 'text') {
+      var n = p.lines || 1, out = [];
+      for (var k = 0; k < n; k++) out.push(h('span', { key: k, className: 'fa-skel fa-skel--text', style: { width: k === n - 1 && n > 1 ? '60%' : (p.width || '100%') } }));
+      return h('span', { className: cx('fa-skel-text', p.className), style: p.style, 'aria-hidden': true }, out);
+    }
+    return h('span', { className: cx('fa-skel', kind !== 'block' && 'fa-skel--' + kind, p.className), style: st, 'aria-hidden': true });
+  }
+  // Envuelve una zona que está cargando: la anuncia una vez y la muestra recién a los 300 ms.
+  function Loading(p) {
+    return h('div', { className: cx('fa-loading', p.className), style: p.style, role: 'status', 'aria-busy': true },
+      h('span', { className: 'fa-sr' }, p.label || 'Cargando'), p.children);
+  }
+
+  // Ilustraciones: piezas reales de la app, trazo 1,5 (2 el dato activo), un solo acento. Se animan con un gesto,
+  // se pausan fuera de pantalla y quedan quietas con movimiento reducido.
+  var ILL = {
+    // primer uso: el panel de carga con el monto recién escrito
+    movimiento: function () {
+      return [
+        h('rect', { key: 'p', className: 'fa-ill__panel', x: 24.5, y: 14.5, width: 191, height: 131, rx: 10 }),
+        h('text', { key: 'l1', className: 'fa-ill__tm', x: 44, y: 40 }, 'Monto'),
+        h('rect', { key: 'f1', className: 'fa-ill__field fa-ill__a', x: 44, y: 48, width: 152, height: 36, rx: 6 }),
+        h('text', { key: 'm', className: 'fa-ill__big', x: 56, y: 71.5 }, formatAmount(9800, { decimals: 0 })),
+        h('path', { key: 'c', className: 'fa-ill__a fa-ill__caret', d: 'M121 58v16' }),
+        h('text', { key: 'l2', className: 'fa-ill__tm', x: 44, y: 104 }, 'Qué es'),
+        h('rect', { key: 'f2', className: 'fa-ill__field', x: 44, y: 111, width: 152, height: 22, rx: 5 }),
+        h('text', { key: 't', className: 'fa-ill__t', x: 54, y: 126 }, 'Fiambrería La Nonna')];
+    },
+    // sin inversiones: una cotización que se dibuja hasta el precio de hoy
+    cotizacion: function () {
+      return [
+        h('text', { key: 'n', className: 'fa-ill__tm', x: 28, y: 30 }, 'META'),
+        h('text', { key: 'v', className: 'fa-ill__big', x: 28, y: 50 }, formatAmount(41250, { decimals: 0 })),
+        h('path', { key: 'g', className: 'fa-ill__soft', d: 'M28.5 74.5h184M28.5 102.5h184M28.5 130.5h184' }),
+        h('path', { key: 'l', className: 'fa-ill__s fa-ill__draw', pathLength: 100, d: 'M28.5 124.5l26-8 22 6 26-22 22 8 26-24 22 4' }),
+        h('path', { key: 'a', className: 'fa-ill__a fa-ill__draw2', pathLength: 100, d: 'M172.5 88.5l26-20' }),
+        h('circle', { key: 'd', className: 'fa-ill__dot', cx: 198.5, cy: 68.5, r: 4 })];
+    },
+    // a mano: lo que te pasó cubre lo compartido y el saldo queda en cero
+    'a-mano': function () {
+      return [
+        h('text', { key: 'r1', className: 'fa-ill__t', x: 28, y: 42 }, 'Agos te pasó'),
+        h('text', { key: 'v1', className: 'fa-ill__t', x: 212, y: 42, textAnchor: 'end' }, formatAmount(59200, { decimals: 0, sign: 'always' })),
+        h('path', { key: 'd1', className: 'fa-ill__soft', d: 'M28.5 56.5h184' }),
+        h('text', { key: 'r2', className: 'fa-ill__t', x: 28, y: 78 }, 'Compartido'),
+        h('text', { key: 'v2', className: 'fa-ill__t', x: 212, y: 78, textAnchor: 'end' }, formatAmount(-59200, { decimals: 0 })),
+        h('path', { key: 'd2', className: 'fa-ill__s', d: 'M28.5 94.5h184' }),
+        h('text', { key: 'r3', className: 'fa-ill__strong', x: 28, y: 120 }, 'Saldo'),
+        h('text', { key: 'v3', className: 'fa-ill__strong', x: 182, y: 120, textAnchor: 'end' }, formatAmount(0, { decimals: 0 })),
+        h('circle', { key: 'o', className: 'fa-ill__s', cx: 201, cy: 115.5, r: 9 }),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', pathLength: 100, d: 'M196.5 115.5l3 3 6-6.5' })];
+    },
+    // no cargó: la lista sin datos y el botón de volver a probar
+    error: function () {
+      var rows = [44, 72, 100, 128].map(function (y, i) {
+        return h('g', { key: y },
+          h('path', { className: 'fa-ill__dash', d: 'M28.5 ' + (y + 0.5) + 'h' + [96, 72, 108, 84][i] }),
+          h('path', { className: 'fa-ill__dash', d: 'M' + (212.5 - [40, 52, 36, 48][i]) + ' ' + (y + 0.5) + 'h' + [40, 52, 36, 48][i] }));
+      });
+      return [
+        h('text', { key: 'h', className: 'fa-ill__tm', x: 28, y: 24 }, 'Diciembre'),
+        rows,
+        h('circle', { key: 'b', className: 'fa-ill__panel', cx: 120.5, cy: 86.5, r: 22 }),
+        h('g', { key: 'r', className: 'fa-ill__turn' },
+          h('path', { className: 'fa-ill__a', d: 'M128.7 80.8A10 10 0 1 0 130.3 88.6' }),
+          h('path', { className: 'fa-ill__a', d: 'M129.2 74.2v7h-7' }))];
+    }
+  };
+  function Illustration(p) {
+    var ref = useRef(null);
+    var so = useState(false), on = so[0], setOn = so[1];
+    useEffect(function () {
+      var el = ref.current;
+      if (!el || !window.IntersectionObserver) { setOn(true); return; }
+      var io = new IntersectionObserver(function (es) { setOn(es[0].isIntersecting); });
+      io.observe(el);
+      return function () { io.disconnect(); };
+    }, []);
+    var draw = ILL[p.name];
+    if (!draw) return null;
+    return h('svg', { ref: ref, className: cx('fa-ill', 'fa-ill--' + p.name, on && p.animate !== false && 'is-on', p.className),
+      viewBox: '0 0 240 160', width: p.width || 240, height: p.height || 160, role: p.label ? 'img' : undefined,
+      'aria-label': p.label, 'aria-hidden': p.label ? undefined : true, fill: 'none' }, draw());
+  }
+
+  // Acciones de un vacío: elementos ya armados o datos ({ label, icon, variant, size, onClick, href }).
+  function emptyAction(a, i, page) {
+    if (!a || React.isValidElement(a)) return a;
+    var variant = a.variant || 'secondary', size = a.size || (page ? 'md' : 'sm');
+    if (a.href) return h('a', { key: i, href: a.href, className: cx('fa-btn', 'fa-btn--' + variant, 'fa-btn--' + size) },
+      a.icon && h(Icon, { name: a.icon, size: size === 'sm' ? 16 : 18 }), a.label);
+    return h(Button, { key: i, variant: variant, size: size, icon: a.icon, onClick: a.onClick }, a.label);
+  }
+  // Vacío o error. En una sección: una línea con su acción, sin dibujo. En una pantalla entera: dibujo, título, bajada y acciones.
+  function EmptyState(p) {
+    var page = p.size === 'page', err = p.tone === 'error';
+    var icon = p.icon || (err && !page ? 'close-circle' : null);
+    return h('div', { className: cx('fa-empty', page ? 'fa-empty--page' : 'fa-empty--section', err && 'is-error', !page && icon && 'has-icon', p.className), style: p.style,
+      role: err ? 'alert' : undefined },
+      page && p.illustration && h(Illustration, { name: p.illustration }),
+      page
+        ? h(Fragment, null,
+          p.title && h('h2', { className: 'fa-empty__title' }, p.title),
+          p.children && h('p', { className: 'fa-empty__text' }, p.children))
+        : h('p', { className: 'fa-empty__text' },
+          icon && h(Icon, { name: icon, size: 18, className: 'fa-empty__icon' }),
+          h('span', null, p.title && h('span', { className: 'fa-empty__lead' }, p.title), p.title && p.children ? ' ' : null, p.children)),
+      p.actions && h('div', { className: 'fa-empty__actions' }, [].concat(p.actions).map(function (a, i) { return emptyAction(a, i, page); })));
+  }
+  // Aviso de una línea junto a un dato: precios viejos, una integración que no responde.
+  function Notice(p) {
+    return h('p', { className: cx('fa-notice', p.tone === 'error' && 'is-error', p.className), style: p.style, role: p.tone === 'error' ? 'alert' : 'status' },
+      h(Icon, { name: p.icon || (p.tone === 'error' ? 'close-circle' : 'clock-circle'), size: 16, className: 'fa-notice__icon' }),
+      h('span', { className: 'fa-notice__msg' }, p.children || p.message),
+      p.action && h('button', { type: 'button', className: 'fa-notice__action', onClick: p.action.onClick }, p.action.label));
+  }
+
   // ---------- Layout ----------
   function Panel(p) {
     return h('section', { className: cx('fa-panel', p.flush && 'is-flush', p.className), style: p.style },
@@ -1551,7 +1698,7 @@
     TextField: TextField, AmountInput: AmountInput, Select: Select, DatePicker: DatePicker, Toggle: Toggle, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
-    Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
+    Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Skeleton: Skeleton, Loading: Loading, EmptyState: EmptyState, Notice: Notice, Illustration: Illustration, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,
     formatAmount: formatAmount, formatCompact: formatCompact, parseAmount: parseAR,
     icons: Object.keys(ICONS),
     brands: Object.keys(BRANDS).map(function (k) { return { id: k, name: BRANDS[k].n, group: BRANDS[k].g }; })

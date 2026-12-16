@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estados</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:24px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;flex-direction:column;gap:4px}
+.ilus{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:40px}
+.ilus__item{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.ilus__t{margin:16px 0 0;font-size:15px;line-height:20px;font-weight:600}
+.ilus__p{margin:0;font-size:13px;line-height:20px;color:var(--ink-2)}
+.casos{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:32px 40px}
+.caso{display:flex;flex-direction:column;gap:8px;min-width:0}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="box-sizing: border-box; min-height: 100vh; padding: 8px; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+<main style="box-sizing: border-box; min-height: calc(100vh - 16px); padding: 32px 64px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+
+<header style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 32px;">
+<div class="k">Fase 3</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Estados</h1>
+<p style="margin: 4px 0 0; max-width: 760px; font-size: 15px; line-height: 23px; color: var(--ink-2);">Vacío, cargando, error y éxito. En Play se ven con el Tweak «estado» de Dashboard, Movimientos e Inversiones; en Cuotas, yendo con las flechas a un mes sin planes; en Movimientos, buscando algo que no está.</p>
+</header>
+
+<!-- 1. Pantalla entera: el único lugar con dibujo -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Pantalla entera vacía o que no cargó</h2>
+<span class="k">Dibujo de la marca, título, una línea y una o dos acciones. Piezas reales de la app, trazo 1,5, un acento y un gesto.</span>
+</div>
+<div class="ilus">
+<div class="ilus__item">
+<x-import component-from-global-scope="Financitapp.Illustration" name="movimiento"></x-import>
+<p class="ilus__t">Acá vas a ver tu patrimonio y el mes</p>
+<p class="ilus__p">Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.</p>
+<span class="k">Dashboard, primer uso. El cursor titila en el monto.</span>
+</div>
+<div class="ilus__item">
+<x-import component-from-global-scope="Financitapp.Illustration" name="cotizacion"></x-import>
+<p class="ilus__t">Sin inversiones cargadas</p>
+<p class="ilus__p">Conectá Balanz, Binance o Nexo y entran tus tenencias con su precio, o cargá una compra a mano.</p>
+<span class="k">Inversiones. La cotización se dibuja hasta el precio de hoy.</span>
+</div>
+<div class="ilus__item">
+<x-import component-from-global-scope="Financitapp.Illustration" name="error"></x-import>
+<p class="ilus__t">No se pudieron traer los movimientos de diciembre</p>
+<p class="ilus__p">Revisá la conexión y probá de nuevo. Lo que ya cargaste no se perdió.</p>
+<span class="k">Movimientos, no cargó. La flecha da una vuelta y descansa.</span>
+</div>
+<div class="ilus__item">
+<x-import component-from-global-scope="Financitapp.Illustration" name="a-mano"></x-import>
+<p class="ilus__t">Quedaron a mano con Agos</p>
+<p class="ilus__p">Le pasaste lo que le debías. Lo próximo que compartan arranca de cero.</p>
+<span class="k">Éxito al saldar, cuando el saldo queda en cero. Propuesta: todavía no está en el panel.</span>
+</div>
+</div>
+</section>
+
+<!-- 2. Vacío de una sección: texto y acción, sin dibujo -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Vacío de una sección o búsqueda sin resultados</h2>
+<span class="k">Una línea con el dato concreto y lo que sigue, sin dibujo ni caja. El resto de la pantalla queda como está.</span>
+</div>
+<div class="casos">
+<div class="caso">
+<span class="k">Daily</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="cart-large-minimalistic">Ninguna compra del daily en diciembre. Las que pagues con Mercado Pago o MODO entran solas.</x-import>
+</div>
+<div class="caso">
+<span class="k">Movimientos, búsqueda</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="magnifer" actions="{{ accionesBusqueda }}">Nada con «fiambre» en diciembre.</x-import>
+</div>
+<div class="caso">
+<span class="k">Cuotas, un mes sin planes</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="calendar" actions="{{ accionesCuota }}">No tenés cuotas en enero de 2029.</x-import>
+</div>
+<div class="caso">
+<span class="k">Freelance</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="document-text" actions="{{ accionesFactura }}">Todavía no facturaste en 2026. Con la primera ves cuánto del tope de la D usás.</x-import>
+</div>
+<div class="caso">
+<span class="k">Agos, saldo en cero</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="user-circle">Están a mano con Agos. Lo próximo que compartan aparece acá.</x-import>
+</div>
+<div class="caso">
+<span class="k">A confirmar (ya estaba)</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="check-circle">No queda nada para confirmar. Lo próximo que pagues con Mercado Pago, MODO, Santander o Apple Pay aparece acá.</x-import>
+</div>
+</div>
+</section>
+
+<!-- 3. Error de una parte: no tapa la pantalla -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Error de una sección y datos de hace un rato</h2>
+<span class="k">No tapan la pantalla. Lo que no cargó dice qué fue y ofrece probar de nuevo; un precio viejo se sigue mostrando y dice de cuándo es.</span>
+</div>
+<div class="casos">
+<div class="caso">
+<span class="k">Dashboard, una sección que no cargó</span>
+<x-import component-from-global-scope="Financitapp.EmptyState" tone="error" actions="{{ reintentarBtn }}">No se pudieron traer los últimos movimientos.</x-import>
+</div>
+<div class="caso">
+<span class="k">Dashboard e Inversiones, una API de precios caída</span>
+<x-import component-from-global-scope="Financitapp.Notice" action="{{ reintentar }}">Precios de las 14:20. Balanz no responde.</x-import>
+</div>
+<div class="caso">
+<span class="k">A confirmar y Configuración, una integración caída</span>
+<x-import component-from-global-scope="Financitapp.Notice" tone="error" action="{{ reconectar }}">Mercado Pago no responde desde el sábado.</x-import>
+</div>
+</div>
+</section>
+
+<!-- 4. Cargando y éxito -->
+<section class="sec" style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; padding-bottom: 16px;">
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0;">
+<div class="sec__head">
+<h2 class="h2">Cargando</h2>
+<span class="k">La forma de lo que viene, con la misma grilla. Aparece a los 300 ms (si llega antes, no se ve) y late lento. Título, mes y botones se dibujan reales.</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando el ejemplo" style="gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Patrimonio total</span>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="amount-xl"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 4 }}" columns="{{ colsSk }}"></x-import>
+</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0;">
+<div class="sec__head">
+<h2 class="h2">Éxito</h2>
+<span class="k">Cada acción confirma con el aviso de siempre y Deshacer. El dibujo queda para lo que vale, como quedar a mano.</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px;">
+<x-import component-from-global-scope="Financitapp.Toast" icon="check-circle" action="{{ deshacer }}">Cargaste Fiambrería La Nonna.</x-import>
+<x-import component-from-global-scope="Financitapp.Toast" action="{{ deshacer }}">Borraste Netflix de los fijos.</x-import>
+</div>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+  // tema: el mismo que eligió en el menú (claro, oscuro o sistema); si no hay, el del Tweak
+  componentDidMount() {
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    try { const t = localStorage.getItem('fa-theme'); if (t === 'light' || t === 'dark' || t === 'system') this.setState({ themePref: t }); } catch (e) {}
+  }
+  tema() {
+    const p = (this.state && this.state.themePref) || this.props.theme || 'light';
+    return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light';
+  }
+  renderVals() {
+    const nada = () => {};
+    return {
+      theme: this.tema(),
+      accionesBusqueda: [{ label: 'Buscar en todo el año', onClick: nada }, { label: 'Borrar búsqueda', variant: 'ghost', onClick: nada }],
+      accionesCuota: [{ label: 'Cargar cuota', icon: 'add-circle', onClick: nada }],
+      accionesFactura: [{ label: 'Cargar factura', icon: 'add-circle', onClick: nada }],
+      reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: nada }],
+      reintentar: { label: 'Probar de nuevo', onClick: nada },
+      reconectar: { label: 'Reconectar', onClick: nada },
+      deshacer: { label: 'Deshacer', onClick: nada },
+      colsSk: ['1fr', 160, 180]
+    };
+  }
+}
+</script>
+</body>
+</html>
