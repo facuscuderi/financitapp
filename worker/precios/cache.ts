@@ -2,8 +2,8 @@
  * Cache de precios en vivo (KV). Un segmento por fuente; cada uno guarda cuándo se actualizó. Si
  * una API falla, el segmento no se pisa: la app muestra el último precio y de qué hora es.
  *
- * KV gratis da 1.000 escrituras por día: con el cron cada 15 min y 4 segmentos son 384, más el FCI
- * cada 3 horas.
+ * KV gratis da 1.000 escrituras por día: con el cron cada 15 min, 4 segmentos y el estado de la
+ * corrida son 480, más el FCI cada 3 horas.
  */
 import type { Dolares, PrecioCripto, PrecioTicker, ValorFci } from "./proveedores";
 

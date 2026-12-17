@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  leerBinance,
   leerCoinGecko,
   leerData912,
   leerDolarApi,
   leerDolaresArgentinaDatos,
   leerFci,
+  traerCripto,
 } from "./proveedores";
 import { precioDeCierre } from "./tareas";
 import { aDecimal, correrComa, fechaAR, sumarDias } from "./util";
@@ -194,5 +196,57 @@ describe("precioDeCierre", () => {
     expect(
       precioDeCierre({ ticker: "AL30", clase: "bono", ids_proveedor: {} }, fuentes),
     ).toBeNull();
+  });
+});
+
+describe("Binance (respaldo de cripto)", () => {
+  const RESPUESTA = [
+    { symbol: "BTCUSDT", openPrice: "44528.31", lastPrice: "44521.88" },
+    { symbol: "USDCUSDT", openPrice: "1.00128", lastPrice: "1.00115" },
+    { symbol: "NEXOUSDT", openPrice: "0.511", lastPrice: "0.516" },
+  ];
+
+  it("pasa de USDT a dólares con USDC y calcula la variación", () => {
+    const c = leerBinance(RESPUESTA, { bitcoin: "BTCUSDT", nexo: "NEXOUSDT" });
+    expect(c.bitcoin?.usd).toBe("44470.73865055");
+    expect(c.tether?.usd).toBe("0.99885132");
+    expect(c.nexo?.var).toBeCloseTo(0.978, 2);
+    expect(c.bitcoin?.ars).toBeNull();
+  });
+
+  it("falla sin USDC para convertir", () => {
+    expect(() => leerBinance([RESPUESTA[0]], { bitcoin: "BTCUSDT" })).toThrow(/USDCUSDT/);
+  });
+
+  describe("traerCripto", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const responder = (gecko: Response) =>
+      vi.fn(async (url: string) => (url.includes("coingecko") ? gecko : Response.json(RESPUESTA)));
+
+    it("si CoinGecko frena el pedido, usa Binance", async () => {
+      const fetch = responder(new Response("rate limited", { status: 429 }));
+      vi.stubGlobal("fetch", fetch);
+      const c = await traerCripto(["bitcoin", "nexo", "tether"]);
+      expect(Object.keys(c).sort()).toEqual(["bitcoin", "nexo", "tether"]);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("si CoinGecko trae todo, no llama a Binance", async () => {
+      const fetch = responder(
+        Response.json({ bitcoin: { usd: 44418 }, tether: { usd: 1 }, nexo: { usd: 0.51 } }),
+      );
+      vi.stubGlobal("fetch", fetch);
+      const c = await traerCripto(["bitcoin", "nexo", "tether"]);
+      expect(c.bitcoin?.usd).toBe("44418");
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("completa con Binance lo que CoinGecko no trajo", async () => {
+      vi.stubGlobal("fetch", responder(Response.json({ bitcoin: { usd: 44418 } })));
+      const c = await traerCripto(["bitcoin", "nexo"]);
+      expect(c.bitcoin?.usd).toBe("44418");
+      expect(c.nexo?.usd).toBe("0.51540728");
+    });
   });
 });

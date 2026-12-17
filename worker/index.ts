@@ -1,5 +1,5 @@
 import { leer, type NombreSegmento } from "./precios/cache";
-import { cierreDiario, refrescarVivo } from "./precios/tareas";
+import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 
 /** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. El otro (cada 15 min) es el vivo. */
 const CRON_CIERRE = "0 23 * * *";
@@ -73,6 +73,10 @@ export default {
         const dolar = await leer(env.PRECIOS, "dolar");
         return dolar ? json(dolar) : json({ error: "sin_datos" }, { status: 503 });
       }
+      case "/api/precios/estado":
+        return Response.json((await env.PRECIOS.get(CLAVE_ESTADO, "json")) ?? null, {
+          headers: { "cache-control": "no-store" },
+        });
       case "/api/precios":
         return precios(env, url);
       case "/api/precios/buscar":

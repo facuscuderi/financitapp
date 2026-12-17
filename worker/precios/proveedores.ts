@@ -176,13 +176,98 @@ export async function traerAcciones(): Promise<Record<string, PrecioTicker>> {
   return leerData912(await traerJson("https://data912.com/live/arg_stocks"));
 }
 
-export async function traerCripto(ids: readonly string[]): Promise<Record<string, PrecioCripto>> {
+async function traerCoinGecko(ids: readonly string[]): Promise<Record<string, PrecioCripto>> {
   const q = new URLSearchParams({
     ids: ids.join(","),
     vs_currencies: "usd,ars",
     include_24hr_change: "true",
   });
   return leerCoinGecko(await traerJson(`https://api.coingecko.com/api/v3/simple/price?${q}`));
+}
+
+/** Par de Binance (contra USDT) para cada id de CoinGecko. USDT sale de USDCUSDT. */
+export const PAR_BINANCE: Readonly<Record<string, string>> = {
+  bitcoin: "BTCUSDT",
+  nexo: "NEXOUSDT",
+};
+const USDC = "USDCUSDT";
+
+/**
+ * Binance `/ticker/24hr?type=MINI` → precios en dólares. Binance cotiza contra USDT; se pasa a USD
+ * con USDC (≈ 1 USD): precio en USD = precio en USDT / USDCUSDT. Sin pesos (`ars` null).
+ */
+export function leerBinance(
+  json: unknown,
+  pares: Readonly<Record<string, string>>,
+): Record<string, PrecioCripto> {
+  const filas = lista(json, "Binance");
+  const ultimo: Record<string, { last: number; open: number }> = {};
+  for (const f of filas) {
+    if (!esObjeto(f) || typeof f.symbol !== "string") continue;
+    const last = Number(f.lastPrice);
+    const open = Number(f.openPrice);
+    if (Number.isFinite(last) && last > 0) ultimo[f.symbol] = { last, open };
+  }
+  const usdc = ultimo[USDC]?.last;
+  if (!usdc) throw new ErrorDeProveedor("Binance: falta USDCUSDT para pasar a dólares");
+  const a8 = (n: number) => aDecimal(Number(n.toFixed(8)));
+  const variacion = (t: { last: number; open: number }) =>
+    t.open > 0 ? ((t.last - t.open) / t.open) * 100 : null;
+
+  const out: Record<string, PrecioCripto> = {
+    tether: { usd: a8(1 / usdc), ars: null, var: null },
+  };
+  for (const [id, par] of Object.entries(pares)) {
+    const t = ultimo[par];
+    if (t) out[id] = { usd: a8(t.last / usdc), ars: null, var: variacion(t) };
+  }
+  return out;
+}
+
+async function traerBinance(
+  pares: Readonly<Record<string, string>>,
+): Promise<Record<string, PrecioCripto>> {
+  const simbolos = JSON.stringify([...new Set([...Object.values(pares), USDC])]);
+  const q = new URLSearchParams({ symbols: simbolos, type: "MINI" });
+  // data-api.binance.vision: espejo público de datos de mercado, sin bloqueo por región.
+  const url = `https://data-api.binance.vision/api/v3/ticker/24hr?${q}`;
+  return leerBinance(await traerJson(url), pares);
+}
+
+/**
+ * Cripto en dólares (y pesos si hay). CoinGecko primero; lo que falte o si falla (suele frenar
+ * pedidos desde la nube), Binance.
+ */
+export async function traerCripto(
+  ids: readonly string[],
+  paresExtra: Readonly<Record<string, string>> = {},
+): Promise<Record<string, PrecioCripto>> {
+  const pares = { ...PAR_BINANCE, ...paresExtra };
+  let gecko: Record<string, PrecioCripto> = {};
+  let errorGecko: unknown = null;
+  try {
+    gecko = await traerCoinGecko(ids);
+  } catch (e) {
+    errorGecko = e;
+  }
+  const faltan = ids.filter((id) => !gecko[id]);
+  if (faltan.length === 0) return gecko;
+
+  const paresQueFaltan = Object.fromEntries(
+    faltan.filter((id) => pares[id]).map((id) => [id, pares[id] as string]),
+  );
+  try {
+    const binance = await traerBinance(paresQueFaltan);
+    const delRespaldo = Object.fromEntries(
+      faltan.filter((id) => binance[id]).map((id) => [id, binance[id] as PrecioCripto]),
+    );
+    const out = { ...gecko, ...delRespaldo };
+    if (Object.keys(out).length === 0) throw new ErrorDeProveedor("Cripto: sin precios");
+    return out;
+  } catch (e) {
+    if (Object.keys(gecko).length > 0) return gecko;
+    throw new ErrorDeProveedor(`CoinGecko: ${String(errorGecko)} | Binance: ${String(e)}`);
+  }
 }
 
 /** Categorías de FCI de ArgentinaDatos. */

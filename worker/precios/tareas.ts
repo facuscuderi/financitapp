@@ -31,7 +31,12 @@ interface Activo {
   ticker: string;
   clase: string;
   moneda: string;
-  ids_proveedor: { data912?: string; coingecko?: string; argentinadatos?: string };
+  ids_proveedor: {
+    data912?: string;
+    coingecko?: string;
+    binance?: string;
+    argentinadatos?: string;
+  };
 }
 
 async function catalogo(cfg: ConfigSupabase | null): Promise<Activo[]> {
@@ -45,7 +50,23 @@ function idsCripto(activos: readonly Activo[]): string[] {
   return [...ids].sort();
 }
 
+/** Pares de Binance del catálogo (id de CoinGecko → par), para el respaldo. */
+function paresBinance(activos: readonly Activo[]): Record<string, string> {
+  const pares: Record<string, string> = {};
+  for (const a of activos) {
+    const { coingecko, binance } = a.ids_proveedor;
+    if (coingecko && binance) pares[coingecko] = binance;
+  }
+  return pares;
+}
+
+const traerCriptoDe = (activos: readonly Activo[]) =>
+  traerCripto(idsCripto(activos), paresBinance(activos));
+
 const TRES_HORAS = 3 * 60 * 60 * 1000;
+
+/** Cómo salió la última corrida del cron en vivo (qué fuente falló y por qué). */
+export const CLAVE_ESTADO = "vivo:_estado";
 
 export interface Resultado {
   readonly ok: string[];
@@ -80,9 +101,10 @@ export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resul
     correr("dolar", traerDolares),
     correr("cedears", traerCedears),
     correr("acciones", traerAcciones),
-    correr("cripto", () => traerCripto(idsCripto(activos))),
+    correr("cripto", () => traerCriptoDe(activos)),
     fciViejo ? correr("fci", traerFci) : Promise.resolve(),
   ]);
+  await env.PRECIOS.put(CLAVE_ESTADO, JSON.stringify({ hora: ahora.toISOString(), ok, fallas }));
   return { ok, fallas };
 }
 
@@ -95,7 +117,7 @@ async function criptoFresca(
 ): Promise<Guardado<Record<string, PrecioCripto>>> {
   const guardado = await leer(env.PRECIOS, "cripto");
   if (guardado && ahora.getTime() - Date.parse(guardado.actualizado) < HORA) return guardado;
-  return { actualizado: ahora.toISOString(), datos: await traerCripto(idsCripto(activos)) };
+  return { actualizado: ahora.toISOString(), datos: await traerCriptoDe(activos) };
 }
 
 export async function cierreDiario(env: Env, ahora = new Date()): Promise<Resultado> {
