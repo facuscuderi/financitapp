@@ -139,7 +139,7 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 ### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
 
-- [ ] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth.
+- [x] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth. _En `supabase/migrations/` (16/12/2026), aplicado en el proyecto `omddarsajjgyhezclhvn`: monedas, perfil (se crea solo al registrarse), personas, medios de pago, cierres de tarjeta, movimientos (daily, únicos, ingresos y "A confirmar", con origen y id externo para no duplicar), fijos con historial de montos (aumento o solo ese mes), planes de cuotas (las cuotas salen del motor), pagos entre personas, clientes y facturas, plataformas, catálogo de activos, operaciones (una venta que retirás genera su ingreso), cotizaciones y precios por día. Plata en `numeric` con su moneda, leída como texto (`monto::text`) para el motor; repartos como en el motor (`reparto` + `reparto_con`). RLS por dueño en todo, permisos explícitos (sin sesión no se ve nada; mercado solo lectura, lo escriben los workers con la service role), probado con dos usuarios. Tipos en `src/data/database.types.ts`. Falta en el panel de Supabase, al armar el login (Fase 5, paso 6): cerrar el registro después de crear tu usuario y activar passkeys._
 - [x] Motor de cálculo en TypeScript puro con tests: mes de impacto, cuotas, repartos, saldos de cuentas compartidas, lotes, P&L, conversión de monedas. _En `src/domain/` (16/12/2026): dinero en enteros (`bigint` en la unidad mínima de cada moneda, redondeo una sola vez, repartos sin perder centavos), fechas como strings ISO sin huso, mes de impacto por cierre de tarjeta (o el calendario del banco cuando lo carga), cuotas 1/N, repartos (todo mío, mitad, todo de otro, entre varios), cuentas compartidas con saldo corrido (el daily de Agos no genera deuda), lotes FIFO, P&L con dividendos, intereses en especie y comisiones, y tablas de cambio por fecha (la del día o la última anterior, inversa o cruzando por USD). 42 tests._
 - [ ] Workers de precios + cron + histórico de tipo de cambio.
 
@@ -207,5 +207,5 @@ los retoques finos, si hacen falta, después.
 
 ## 6. Lo que necesito de vos
 
-1. **Supabase:** cuando lleguemos a T1, switcheá el conector a la cuenta del proyecto.
+1. ~~**Supabase:** switcheá el conector a la cuenta del proyecto.~~ Hecho (16/12/2026).
 2. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).

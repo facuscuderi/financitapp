@@ -9,6 +9,15 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Design system: fuente en `design/system/` (cómo regenerar y publicar: su `README.md`).
 - Pantallas: fuente del canvas en `design/screens/project/` (`canvas.json` + un `.dc.html` por pantalla).
 
+## Base de datos (Supabase)
+
+- Proyecto `omddarsajjgyhezclhvn` (https://omddarsajjgyhezclhvn.supabase.co). Migraciones en `supabase/migrations/`: el archivo lleva la versión que
+  devuelve `list_migrations` después de aplicarla con el MCP. Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar
+  `src/data/database.types.ts`.
+- Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
+- Cada tabla del usuario tiene `owner_id` (default `auth.uid()`) y RLS por dueño. Las tablas nuevas no traen permisos: darlos explícitos (ver `permisos`).
+- "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
+
 ## Artifacts (slugs)
 
 | Qué | Slug | Link |

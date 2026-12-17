@@ -1,0 +1,960 @@
+// Generado desde Supabase (proyecto financitapp). No editar a mano: se regenera con
+// `generate_typescript_types` cuando cambia una migración de `supabase/migrations/`.
+//
+// Ojo con la plata: las columnas `numeric` (montos, cantidades, tasas) figuran como `number`, pero
+// se leen como texto (`select=monto::text`) y se escriben como string, para no pasar por float.
+// Después van al motor con `money(valor, moneda)` o `cantidad(valor)` de `src/domain`.
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
+  public: {
+    Tables: {
+      activos: {
+        Row: {
+          clase: string;
+          created_at: string;
+          id: string;
+          ids_proveedor: NonNullable<Json>;
+          logo_url: string | null;
+          moneda: string;
+          nombre: string;
+          ticker: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clase: string;
+          created_at?: string;
+          id?: string;
+          ids_proveedor?: NonNullable<Json>;
+          logo_url?: string | null;
+          moneda: string;
+          nombre: string;
+          ticker: string;
+          updated_at?: string;
+        };
+        Update: {
+          clase?: string;
+          created_at?: string;
+          id?: string;
+          ids_proveedor?: NonNullable<Json>;
+          logo_url?: string | null;
+          moneda?: string;
+          nombre?: string;
+          ticker?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activos_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      cierres_de_tarjeta: {
+        Row: {
+          cierre: string;
+          created_at: string;
+          medio_id: string;
+          mes: string;
+          owner_id: string;
+          updated_at: string;
+          vencimiento: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cierre: string;
+          created_at?: string;
+          medio_id: string;
+          mes: string;
+          owner_id?: string;
+          updated_at?: string;
+          vencimiento?: string | null;
+        };
+        Update: {
+          cierre?: string;
+          created_at?: string;
+          medio_id?: string;
+          mes?: string;
+          owner_id?: string;
+          updated_at?: string;
+          vencimiento?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cierres_de_tarjeta_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clientes: {
+        Row: {
+          borrado_at: string | null;
+          created_at: string;
+          id: string;
+          nombre: string;
+          owner_id: string;
+          pais: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrado_at?: string | null;
+          created_at?: string;
+          id?: string;
+          nombre: string;
+          owner_id?: string;
+          pais?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          borrado_at?: string | null;
+          created_at?: string;
+          id?: string;
+          nombre?: string;
+          owner_id?: string;
+          pais?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      cotizaciones: {
+        Row: {
+          a: string;
+          actualizada_at: string;
+          de: string;
+          fecha: string;
+          fuente: string;
+          tasa: number;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          a: string;
+          actualizada_at?: string;
+          de: string;
+          fecha: string;
+          fuente: string;
+          tasa: number;
+          tipo: string;
+        };
+        Update: {
+          a?: string;
+          actualizada_at?: string;
+          de?: string;
+          fecha?: string;
+          fuente?: string;
+          tasa?: number;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cotizaciones_a_fkey";
+            columns: ["a"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "cotizaciones_de_fkey";
+            columns: ["de"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      facturas: {
+        Row: {
+          cliente_id: string;
+          created_at: string;
+          descripcion: string | null;
+          fecha: string;
+          fecha_cobro: string | null;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          monto: number;
+          numero: number;
+          owner_id: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id: string;
+          created_at?: string;
+          descripcion?: string | null;
+          fecha: string;
+          fecha_cobro?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          moneda: string;
+          monto: number;
+          numero: number;
+          owner_id?: string;
+          tipo: string;
+          tipo_cambio?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          cliente_id?: string;
+          created_at?: string;
+          descripcion?: string | null;
+          fecha?: string;
+          fecha_cobro?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          monto?: number;
+          numero?: number;
+          owner_id?: string;
+          tipo?: string;
+          tipo_cambio?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "facturas_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "facturas_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "facturas_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      fijo_montos: {
+        Row: {
+          created_at: string;
+          fijo_id: string;
+          id: string;
+          mes: string;
+          monto: number;
+          owner_id: string;
+          solo_ese_mes: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          fijo_id: string;
+          id?: string;
+          mes: string;
+          monto: number;
+          owner_id?: string;
+          solo_ese_mes?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          fijo_id?: string;
+          id?: string;
+          mes?: string;
+          monto?: number;
+          owner_id?: string;
+          solo_ese_mes?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fijo_montos_fijo_id_fkey";
+            columns: ["fijo_id"];
+            isOneToOne: false;
+            referencedRelation: "fijos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fijos: {
+        Row: {
+          created_at: string;
+          descripcion: string;
+          desde: string;
+          dia_pago: number | null;
+          grupo: string | null;
+          hasta: string | null;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          orden: number;
+          owner_id: string;
+          pagado_por: string | null;
+          reparto: string;
+          reparto_con: string[];
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          descripcion: string;
+          desde: string;
+          dia_pago?: number | null;
+          grupo?: string | null;
+          hasta?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          orden?: number;
+          owner_id?: string;
+          pagado_por?: string | null;
+          reparto?: string;
+          reparto_con?: string[];
+          tipo?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          descripcion?: string;
+          desde?: string;
+          dia_pago?: number | null;
+          grupo?: string | null;
+          hasta?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          orden?: number;
+          owner_id?: string;
+          pagado_por?: string | null;
+          reparto?: string;
+          reparto_con?: string[];
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fijos_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fijos_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "fijos_pagado_por_fkey";
+            columns: ["pagado_por"];
+            isOneToOne: false;
+            referencedRelation: "personas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      medios_de_pago: {
+        Row: {
+          banco: string | null;
+          borrado_at: string | null;
+          created_at: string;
+          dia_cierre: number | null;
+          dia_vencimiento: number | null;
+          id: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          banco?: string | null;
+          borrado_at?: string | null;
+          created_at?: string;
+          dia_cierre?: number | null;
+          dia_vencimiento?: number | null;
+          id?: string;
+          nombre: string;
+          orden?: number;
+          owner_id?: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          banco?: string | null;
+          borrado_at?: string | null;
+          created_at?: string;
+          dia_cierre?: number | null;
+          dia_vencimiento?: number | null;
+          id?: string;
+          nombre?: string;
+          orden?: number;
+          owner_id?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      monedas: {
+        Row: {
+          codigo: string;
+          decimales: number;
+          es_cripto: boolean;
+          nombre: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          codigo: string;
+          decimales: number;
+          es_cripto?: boolean;
+          nombre: string;
+        };
+        Update: {
+          codigo?: string;
+          decimales?: number;
+          es_cripto?: boolean;
+          nombre?: string;
+        };
+        Relationships: [];
+      };
+      movimientos: {
+        Row: {
+          created_at: string;
+          descripcion: string;
+          es_daily: boolean;
+          estado: string;
+          fecha: string;
+          hora: string | null;
+          id: string;
+          medio_id: string | null;
+          mes_impacto: string;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          operacion_id: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          pagado_por: string | null;
+          reparto: string;
+          reparto_con: string[];
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          descripcion: string;
+          es_daily?: boolean;
+          estado?: string;
+          fecha: string;
+          hora?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          mes_impacto: string;
+          moneda?: string;
+          monto: number;
+          nota?: string | null;
+          operacion_id?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          pagado_por?: string | null;
+          reparto?: string;
+          reparto_con?: string[];
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          descripcion?: string;
+          es_daily?: boolean;
+          estado?: string;
+          fecha?: string;
+          hora?: string | null;
+          id?: string;
+          medio_id?: string | null;
+          mes_impacto?: string;
+          moneda?: string;
+          monto?: number;
+          nota?: string | null;
+          operacion_id?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          pagado_por?: string | null;
+          reparto?: string;
+          reparto_con?: string[];
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "movimientos_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "movimientos_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "movimientos_operacion_id_fkey";
+            columns: ["operacion_id"];
+            isOneToOne: false;
+            referencedRelation: "operaciones";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "movimientos_pagado_por_fkey";
+            columns: ["pagado_por"];
+            isOneToOne: false;
+            referencedRelation: "personas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      operaciones: {
+        Row: {
+          activo_id: string | null;
+          cantidad: number | null;
+          comision: number | null;
+          created_at: string;
+          fecha: string;
+          id: string;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          plataforma_destino_id: string | null;
+          plataforma_id: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activo_id?: string | null;
+          cantidad?: number | null;
+          comision?: number | null;
+          created_at?: string;
+          fecha: string;
+          id?: string;
+          moneda: string;
+          monto: number;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          plataforma_destino_id?: string | null;
+          plataforma_id: string;
+          tipo: string;
+          tipo_cambio?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          activo_id?: string | null;
+          cantidad?: number | null;
+          comision?: number | null;
+          created_at?: string;
+          fecha?: string;
+          id?: string;
+          moneda?: string;
+          monto?: number;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          plataforma_destino_id?: string | null;
+          plataforma_id?: string;
+          tipo?: string;
+          tipo_cambio?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "operaciones_activo_id_fkey";
+            columns: ["activo_id"];
+            isOneToOne: false;
+            referencedRelation: "activos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "operaciones_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "operaciones_plataforma_destino_id_fkey";
+            columns: ["plataforma_destino_id"];
+            isOneToOne: false;
+            referencedRelation: "plataformas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "operaciones_plataforma_id_fkey";
+            columns: ["plataforma_id"];
+            isOneToOne: false;
+            referencedRelation: "plataformas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagos_entre_personas: {
+        Row: {
+          created_at: string;
+          fecha: string;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          owner_id: string;
+          persona_id: string;
+          sentido: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          fecha: string;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          monto: number;
+          nota?: string | null;
+          owner_id?: string;
+          persona_id: string;
+          sentido: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          fecha?: string;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          monto?: number;
+          nota?: string | null;
+          owner_id?: string;
+          persona_id?: string;
+          sentido?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_entre_personas_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagos_entre_personas_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "pagos_entre_personas_persona_id_fkey";
+            columns: ["persona_id"];
+            isOneToOne: false;
+            referencedRelation: "personas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      perfiles: {
+        Row: {
+          created_at: string;
+          id: string;
+          moneda_vista: string;
+          monotributo_categoria: string | null;
+          nombre: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          moneda_vista?: string;
+          monotributo_categoria?: string | null;
+          nombre?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          moneda_vista?: string;
+          monotributo_categoria?: string | null;
+          nombre?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "perfiles_moneda_vista_fkey";
+            columns: ["moneda_vista"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      personas: {
+        Row: {
+          borrada_at: string | null;
+          boton_rapido: boolean;
+          created_at: string;
+          cuenta: string | null;
+          daily_suma_a_cuenta: boolean;
+          id: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrada_at?: string | null;
+          boton_rapido?: boolean;
+          created_at?: string;
+          cuenta?: string | null;
+          daily_suma_a_cuenta?: boolean;
+          id?: string;
+          nombre: string;
+          orden?: number;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          borrada_at?: string | null;
+          boton_rapido?: boolean;
+          created_at?: string;
+          cuenta?: string | null;
+          daily_suma_a_cuenta?: boolean;
+          id?: string;
+          nombre?: string;
+          orden?: number;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      planes_de_cuotas: {
+        Row: {
+          cantidad: number;
+          created_at: string;
+          descripcion: string;
+          fecha_compra: string;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          nota: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          pagado_por: string | null;
+          primer_mes: string;
+          reparto: string;
+          reparto_con: string[];
+          total: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cantidad: number;
+          created_at?: string;
+          descripcion: string;
+          fecha_compra: string;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          pagado_por?: string | null;
+          primer_mes: string;
+          reparto?: string;
+          reparto_con?: string[];
+          total: number;
+          updated_at?: string;
+        };
+        Update: {
+          cantidad?: number;
+          created_at?: string;
+          descripcion?: string;
+          fecha_compra?: string;
+          id?: string;
+          medio_id?: string | null;
+          moneda?: string;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          pagado_por?: string | null;
+          primer_mes?: string;
+          reparto?: string;
+          reparto_con?: string[];
+          total?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "planes_de_cuotas_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "planes_de_cuotas_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "planes_de_cuotas_pagado_por_fkey";
+            columns: ["pagado_por"];
+            isOneToOne: false;
+            referencedRelation: "personas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plataformas: {
+        Row: {
+          borrada_at: string | null;
+          created_at: string;
+          id: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrada_at?: string | null;
+          created_at?: string;
+          id?: string;
+          nombre: string;
+          orden?: number;
+          owner_id?: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          borrada_at?: string | null;
+          created_at?: string;
+          id?: string;
+          nombre?: string;
+          orden?: number;
+          owner_id?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      precios: {
+        Row: {
+          activo_id: string;
+          actualizada_at: string;
+          fecha: string;
+          fuente: string;
+          moneda: string;
+          precio: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          activo_id: string;
+          actualizada_at?: string;
+          fecha: string;
+          fuente: string;
+          moneda: string;
+          precio: number;
+        };
+        Update: {
+          activo_id?: string;
+          actualizada_at?: string;
+          fecha?: string;
+          fuente?: string;
+          moneda?: string;
+          precio?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "precios_activo_id_fkey";
+            columns: ["activo_id"];
+            isOneToOne: false;
+            referencedRelation: "activos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "precios_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DefaultSchema = Database["public"];
+
+/** Fila de una tabla: `Tables<"movimientos">`. */
+export type Tables<T extends keyof DefaultSchema["Tables"]> = DefaultSchema["Tables"][T]["Row"];
+
+/** Lo que se manda al insertar: `TablesInsert<"movimientos">`. */
+export type TablesInsert<T extends keyof DefaultSchema["Tables"]> =
+  DefaultSchema["Tables"][T]["Insert"];
+
+/** Lo que se manda al editar: `TablesUpdate<"movimientos">`. */
+export type TablesUpdate<T extends keyof DefaultSchema["Tables"]> =
+  DefaultSchema["Tables"][T]["Update"];
