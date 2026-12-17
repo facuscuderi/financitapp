@@ -7,7 +7,7 @@ import {
   planDeCuotas,
   saldoPendiente,
 } from "./cuotas";
-import { mesPrimeraCuota } from "./impacto";
+import { mesDeImpacto } from "./impacto";
 import { money, sum, toDecimalString } from "./money";
 
 const s = toDecimalString;
@@ -27,7 +27,7 @@ describe("cuotas", () => {
 
   it("la compra aparece en el mes de su primera cuota como 1/N, nunca 0/N", () => {
     // Vuelo a Bariloche: Visa el 3/10, cierra el 24 → primera cuota en noviembre
-    const primera = mesPrimeraCuota("2026-10-03", { tipo: "credito", cierre: 24 });
+    const primera = mesDeImpacto("2026-10-03", { tipo: "credito", cierre: 24 });
     const plan = planDeCuotas({ total: money(710400, "ARS"), cantidad: 6, primera });
     expect(cuotaDelMes(plan, "2026-10")).toBeNull();
     const nov = cuotaDelMes(plan, "2026-11");

@@ -8,7 +8,7 @@ import {
   saldos,
 } from "./cuentas";
 import { planDeCuotas } from "./cuotas";
-import { mesPrimeraCuota } from "./impacto";
+import { mesDeImpacto } from "./impacto";
 import { money, toDecimalString } from "./money";
 import { miParte, parteDe, repartir, YO } from "./reparto";
 
@@ -62,7 +62,7 @@ describe("repartos", () => {
 
 describe("cuentas compartidas", () => {
   it("el regalo de mamá: Agustina paga 3 cuotas y le debés 11.111,11 por mes", () => {
-    const primera = mesPrimeraCuota("2026-10-28", { tipo: "otra_persona" });
+    const primera = mesDeImpacto("2026-10-28", { tipo: "otra_persona" });
     const plan = planDeCuotas({ total: ars(100000), cantidad: 3, primera });
     const gastos = gastosDeCuotas(plan, "agustina", { tipo: "varios", con: ["yami"] });
 
@@ -132,7 +132,7 @@ describe("cuentas compartidas", () => {
     const vuelo = planDeCuotas({
       total: ars(710400),
       cantidad: 6,
-      primera: mesPrimeraCuota("2026-10-03", visa),
+      primera: mesDeImpacto("2026-10-03", visa),
     });
     const hotel = planDeCuotas({ total: ars(600000), cantidad: 6, primera: "2026-11" });
     const gastos = [

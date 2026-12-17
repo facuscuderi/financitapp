@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { cuotaDelMes, planDeCuotas } from "./cuotas";
 import { diaDelMes, fecha, mesDe, mesesEntre, sumarMeses } from "./fechas";
-import {
-  cierreDelMes,
-  cierreQueToma,
-  mesDeImpacto,
-  mesPrimeraCuota,
-  type Tarjeta,
-} from "./impacto";
+import { cierreDelMes, cierreQueToma, mesDeImpacto, type Tarjeta } from "./impacto";
+import { money } from "./money";
 
 const VISA: Tarjeta = { tipo: "credito", cierre: 24 };
 const MASTER: Tarjeta = { tipo: "credito", cierre: 22 };
@@ -72,11 +68,19 @@ describe("mes de impacto", () => {
     expect(() => mesDeImpacto("2026-12-01", { tipo: "credito", cierre: 0 })).toThrow(RangeError);
   });
 
-  it("primera cuota: crédito como un pago único; si pagó otra persona, el mes siguiente", () => {
-    expect(mesPrimeraCuota("2026-10-03", VISA)).toBe("2026-11");
-    expect(mesPrimeraCuota("2026-08-25", VISA)).toBe("2026-10");
-    expect(mesPrimeraCuota("2026-10-28", { tipo: "otra_persona" })).toBe("2026-11");
-    expect(mesDeImpacto("2026-10-28", { tipo: "otra_persona" })).toBe("2026-10");
-    expect(mesPrimeraCuota("2026-10-28", { tipo: "debito" })).toBe("2026-10");
+  it("en 1 pago o en cuotas entra igual: el 16/12 con Visa, en enero", () => {
+    const plan = planDeCuotas({
+      total: money(60000, "ARS"),
+      cantidad: 3,
+      primera: mesDeImpacto("2026-12-16", VISA),
+    });
+    expect(mesDeImpacto("2026-12-16", VISA)).toBe("2027-01");
+    expect(cuotaDelMes(plan, "2027-01")?.numero).toBe(1);
+    expect(cuotaDelMes(plan, "2026-12")).toBeNull();
+  });
+
+  it("lo que pagó otra persona entra el mes siguiente, en 1 pago o en cuotas", () => {
+    expect(mesDeImpacto("2026-10-28", { tipo: "otra_persona" })).toBe("2026-11");
+    expect(mesDeImpacto("2026-12-16", { tipo: "otra_persona" })).toBe("2027-01");
   });
 });

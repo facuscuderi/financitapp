@@ -32,7 +32,7 @@ export interface PlanDeCuotas {
 export function planDeCuotas(input: {
   total: Money;
   cantidad: number;
-  /** Mes de la primera cuota (ver `mesPrimeraCuota`). */
+  /** Mes de la primera cuota (el mes de impacto de la compra, ver `mesDeImpacto`). */
   primera: Mes;
 }): PlanDeCuotas {
   const { total, cantidad, primera } = input;
