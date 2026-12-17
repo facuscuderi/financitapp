@@ -169,12 +169,12 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 - Mobile **no** pasa por el canvas _(decisión de Facu, 15/12/2026)_: se resuelve al codear cada pantalla en la Fase 5.
 - ✅ _Validado por Facu el 15/12/2026 (todas las pantallas, paneles y estados)._
 
-### Fase 4 — Landing unlog + Login _(Carril D)_
+### Fase 4 — Landing unlog + Login _(Carril D)_ — **cerrada 16/12/2026**
 
-- [ ] Landing mínima + login.
-- Landing lista en el canvas de Pantallas (`Landing.dc.html`, primera del orden): logo, una línea de qué es, la ilustración animada del mes (lienzo nuevo de landing en el DS, 400×240) y «Entrar». _A validar por Facu:_ [Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M5uBwM). El login va en la otra sesión.
-- Login en el canvas de Pantallas (`Login.dc.html`, entre la Landing y el Dashboard): link mágico por mail o passkey, tema claro, oscuro y sistema. Estados en láminas: revisá tu mail, entrando y error (link vencido o usado, passkey cancelada, mail sin acceso). Dibujos nuevos en el DS: `ingresar` y `enviado`. _A validar por Facu en el mismo canvas:_ [Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M5uBwM).
-- ✅ _Validás._
+- [x] Landing mínima + login.
+- Landing lista en el canvas de Pantallas (`Landing.dc.html`, primera del orden): logo, una línea de qué es, la ilustración animada del mes (lienzo nuevo de landing en el DS, 400×240) y «Entrar».
+- Login en el canvas de Pantallas (`Login.dc.html`, entre la Landing y el Dashboard): link mágico por mail o passkey, tema claro, oscuro y sistema. Estados en láminas: revisá tu mail, entrando y error (link vencido o usado, passkey cancelada, mail sin acceso). Dibujos nuevos en el DS: `ingresar` y `enviado`.
+- ✅ _Validado por Facu el 16/12/2026._
 
 ### Fase 5 — Construcción de UI _(los carriles se juntan)_
 

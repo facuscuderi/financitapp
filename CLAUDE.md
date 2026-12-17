@@ -81,7 +81,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Orden de lectura de arriba hacia abajo: mes, ingresos, gasto, resto, conceptos. Vistas de varios meses: el actual y 4 para adelante, el actual resaltado suave.
 - Lo compartido vive en su pestaña; en las demás pantallas va solo tu parte. Nada de tarjetas sueltas al costado de una tabla
   (la tabla crece y queda aire). Lo que ya tiene pantalla propia no se repite: se linkea ("Ver gasto del mes").
-- Las listas de "lo que se viene" llevan monto en todas las filas. No mostrar algo que no se entiende solo (ej. "Cuentas": se llama "Bancos y billeteras").
+- Las listas de "lo que se viene" llevan monto en todas las filas. No mostrar algo que no se entiende solo (ej. una sección de saldos se llama "Bancos y billeteras"). El ítem del menú sí queda "Cuentas", como en el canvas (decisión de Facu, 16/12/2026).
 - Los cambios de estilo de tablas, montos y etiquetas se hacen en el design system, no en la pantalla, así valen para todas.
 - En los paneles, borrar es siempre un botón ghost con `trash-bin-minimalistic`, `destructive: true` y el texto "Borrar" (nada de "Dar de baja"
   ni ícono solo), abajo a la izquierda; el DS lo corre para que el ícono quede a ras del contenido. Al pasar, velo rojo tenue
