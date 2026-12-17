@@ -185,53 +185,41 @@ async function traerCoinGecko(ids: readonly string[]): Promise<Record<string, Pr
   return leerCoinGecko(await traerJson(`https://api.coingecko.com/api/v3/simple/price?${q}`));
 }
 
-/** Par de Binance (contra USDT) para cada id de CoinGecko. USDT sale de USDCUSDT. */
-export const PAR_BINANCE: Readonly<Record<string, string>> = {
-  bitcoin: "BTCUSDT",
-  nexo: "NEXOUSDT",
-};
-const USDC = "USDCUSDT";
-
 /**
- * Binance `/ticker/24hr?type=MINI` → precios en dólares. Binance cotiza contra USDT; se pasa a USD
- * con USDC (≈ 1 USD): precio en USD = precio en USDT / USDCUSDT. Sin pesos (`ars` null).
+ * DefiLlama `/prices/current` y `/percentage` → precios en dólares. Usa los mismos ids que
+ * CoinGecko (`coingecko:<id>`), así que cubre todo el catálogo sin mapear pares. Sin pesos.
  */
-export function leerBinance(
-  json: unknown,
-  pares: Readonly<Record<string, string>>,
+export function leerDefiLlama(
+  precios: unknown,
+  porcentajes: unknown,
+  ids: readonly string[],
 ): Record<string, PrecioCripto> {
-  const filas = lista(json, "Binance");
-  const ultimo: Record<string, { last: number; open: number }> = {};
-  for (const f of filas) {
-    if (!esObjeto(f) || typeof f.symbol !== "string") continue;
-    const last = Number(f.lastPrice);
-    const open = Number(f.openPrice);
-    if (Number.isFinite(last) && last > 0) ultimo[f.symbol] = { last, open };
+  if (!esObjeto(precios) || !esObjeto(precios.coins)) {
+    throw new ErrorDeProveedor("DefiLlama: respuesta inválida");
   }
-  const usdc = ultimo[USDC]?.last;
-  if (!usdc) throw new ErrorDeProveedor("Binance: falta USDCUSDT para pasar a dólares");
-  const a8 = (n: number) => aDecimal(Number(n.toFixed(8)));
-  const variacion = (t: { last: number; open: number }) =>
-    t.open > 0 ? ((t.last - t.open) / t.open) * 100 : null;
-
-  const out: Record<string, PrecioCripto> = {
-    tether: { usd: a8(1 / usdc), ars: null, var: null },
-  };
-  for (const [id, par] of Object.entries(pares)) {
-    const t = ultimo[par];
-    if (t) out[id] = { usd: a8(t.last / usdc), ars: null, var: variacion(t) };
+  const pct = esObjeto(porcentajes) && esObjeto(porcentajes.coins) ? porcentajes.coins : {};
+  const out: Record<string, PrecioCripto> = {};
+  for (const id of ids) {
+    const c = precios.coins[`coingecko:${id}`];
+    if (!esObjeto(c) || typeof c.price !== "number" || !(c.price > 0)) continue;
+    const v = pct[`coingecko:${id}`];
+    out[id] = {
+      usd: aDecimal(Number(c.price.toFixed(12))),
+      ars: null,
+      var: typeof v === "number" ? v : null,
+    };
   }
   return out;
 }
 
-async function traerBinance(
-  pares: Readonly<Record<string, string>>,
-): Promise<Record<string, PrecioCripto>> {
-  const simbolos = JSON.stringify([...new Set([...Object.values(pares), USDC])]);
-  const q = new URLSearchParams({ symbols: simbolos, type: "MINI" });
-  // data-api.binance.vision: espejo público de datos de mercado, sin bloqueo por región.
-  const url = `https://data-api.binance.vision/api/v3/ticker/24hr?${q}`;
-  return leerBinance(await traerJson(url), pares);
+async function traerDefiLlama(ids: readonly string[]): Promise<Record<string, PrecioCripto>> {
+  const monedas = ids.map((id) => `coingecko:${id}`).join(",");
+  const [precios, porcentajes] = await Promise.all([
+    traerJson(`https://coins.llama.fi/prices/current/${monedas}`),
+    // La variación es un extra: si falla, el precio igual sirve.
+    traerJson(`https://coins.llama.fi/percentage/${monedas}?period=24h`).catch(() => null),
+  ]);
+  return leerDefiLlama(precios, porcentajes, ids);
 }
 
 /** Par de Kraken (contra USD) para cada id de CoinGecko. */
@@ -282,27 +270,24 @@ async function traerKraken(
   return leerKraken(await traerJson(`https://api.kraken.com/0/public/Ticker?${q}`), pares);
 }
 
-/** Pares que suma el catálogo (`ids_proveedor.kraken` / `.binance`), por id de CoinGecko. */
-export interface ParesExtra {
-  readonly kraken?: Readonly<Record<string, string>>;
-  readonly binance?: Readonly<Record<string, string>>;
-}
+/** Pares de Kraken que suma el catálogo (`ids_proveedor.kraken`), por id de CoinGecko. */
+export type ParesKraken = Readonly<Record<string, string>>;
 
 /**
- * Cripto en dólares (y pesos si hay). CoinGecko primero; lo que falte o si falla, Kraken, y después
- * Binance. CoinGecko y Binance suelen frenar pedidos que salen de Cloudflare (429 y 403).
+ * Cripto en dólares (y pesos si hay). CoinGecko primero; lo que falte o si falla, DefiLlama, y
+ * después Kraken. Cada una completa lo que faltó. Desde Cloudflare CoinGecko suele dar 429 y
+ * Binance 403 (por eso no está).
  */
 export async function traerCripto(
   ids: readonly string[],
-  extra: ParesExtra = {},
+  extra: ParesKraken = {},
 ): Promise<Record<string, PrecioCripto>> {
-  const kraken = { ...PAR_KRAKEN, ...extra.kraken };
-  const binance = { ...PAR_BINANCE, ...extra.binance };
+  const kraken = { ...PAR_KRAKEN, ...extra };
   const fuentes: [string, (faltan: readonly string[]) => Promise<Record<string, PrecioCripto>>][] =
     [
       ["CoinGecko", (faltan) => traerCoinGecko(faltan)],
+      ["DefiLlama", (faltan) => traerDefiLlama(faltan)],
       ["Kraken", (faltan) => traerKraken(elegir(kraken, faltan))],
-      ["Binance", (faltan) => traerBinance(elegir(binance, faltan))],
     ];
 
   const out: Record<string, PrecioCripto> = {};

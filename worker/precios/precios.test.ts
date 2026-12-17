@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  leerBinance,
   leerCoinGecko,
   leerData912,
+  leerDefiLlama,
   leerDolarApi,
   leerDolaresArgentinaDatos,
   leerFci,
@@ -200,23 +200,26 @@ describe("precioDeCierre", () => {
   });
 });
 
-describe("Binance (respaldo de cripto)", () => {
-  const RESPUESTA = [
-    { symbol: "BTCUSDT", openPrice: "44528.31", lastPrice: "44521.88" },
-    { symbol: "USDCUSDT", openPrice: "1.00128", lastPrice: "1.00115" },
-    { symbol: "NEXOUSDT", openPrice: "0.511", lastPrice: "0.516" },
-  ];
+describe("respaldo de cripto", () => {
+  const LLAMA = {
+    coins: {
+      "coingecko:bitcoin": { price: 45646.04661, symbol: "BTC" },
+      "coingecko:tether": { price: 0.99883, symbol: "USDT" },
+      "coingecko:nexo": { price: 0.5285958931393194, symbol: "NEXO" },
+    },
+  };
+  const LLAMA_PCT = { coins: { "coingecko:bitcoin": 3.347, "coingecko:nexo": 4.873 } };
 
-  it("pasa de USDT a dólares con USDC y calcula la variación", () => {
-    const c = leerBinance(RESPUESTA, { bitcoin: "BTCUSDT", nexo: "NEXOUSDT" });
-    expect(c.bitcoin?.usd).toBe("44470.73865055");
-    expect(c.tether?.usd).toBe("0.99885132");
-    expect(c.nexo?.var).toBeCloseTo(0.978, 2);
-    expect(c.bitcoin?.ars).toBeNull();
+  it("DefiLlama: lee por id de CoinGecko, con la variación si vino", () => {
+    const c = leerDefiLlama(LLAMA, LLAMA_PCT, ["bitcoin", "tether", "nexo", "ethereum"]);
+    expect(c.bitcoin).toEqual({ usd: "45646.04661", ars: null, var: 3.347 });
+    expect(c.tether?.var).toBeNull();
+    expect(c.nexo?.usd).toBe("0.528595893139");
+    expect(c.ethereum).toBeUndefined();
   });
 
-  it("falla sin USDC para convertir", () => {
-    expect(() => leerBinance([RESPUESTA[0]], { bitcoin: "BTCUSDT" })).toThrow(/USDCUSDT/);
+  it("DefiLlama: sin la variación, el precio igual sirve", () => {
+    expect(leerDefiLlama(LLAMA, null, ["bitcoin"]).bitcoin?.usd).toBe("45646.04661");
   });
 
   describe("traerCripto", () => {
@@ -233,36 +236,35 @@ describe("Binance (respaldo de cripto)", () => {
     const bloqueado = (status: number) => new Response("no", { status });
 
     /** Arma un fetch falso que responde según el host. */
-    const red = (r: { gecko: () => Response; kraken: () => Response; binance?: () => Response }) =>
+    const red = (r: { gecko: () => Response; llama: () => Response; kraken?: () => Response }) =>
       vi.fn(async (url: string) => {
-        if (url.includes("coingecko")) return r.gecko();
-        if (url.includes("kraken")) return r.kraken();
-        return (r.binance ?? (() => Response.json(RESPUESTA)))();
+        if (url.includes("coingecko.com")) return r.gecko();
+        if (url.includes("llama.fi/percentage")) return Response.json(LLAMA_PCT);
+        if (url.includes("llama.fi")) return r.llama();
+        return (r.kraken ?? (() => Response.json(KRAKEN)))();
       });
 
-    it("si CoinGecko frena el pedido, usa Kraken", async () => {
-      const fetch = red({ gecko: () => bloqueado(429), kraken: () => Response.json(KRAKEN) });
+    it("si CoinGecko frena el pedido, usa DefiLlama", async () => {
+      const fetch = red({ gecko: () => bloqueado(429), llama: () => Response.json(LLAMA) });
       vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo", "tether"]);
-      expect(c.bitcoin?.usd).toBe("45746.6");
-      expect(c.tether?.usd).toBe("0.99885");
-      expect(c.nexo?.usd).toBe("0.5261");
-      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(c.bitcoin?.usd).toBe("45646.04661");
+      expect(c.tether?.usd).toBe("0.99883");
+      expect(fetch.mock.calls.some(([u]) => String(u).includes("kraken"))).toBe(false);
     });
 
-    it("si CoinGecko y Kraken fallan, usa Binance", async () => {
-      const fetch = red({ gecko: () => bloqueado(429), kraken: () => bloqueado(403) });
-      vi.stubGlobal("fetch", fetch);
+    it("si CoinGecko y DefiLlama fallan, usa Kraken", async () => {
+      vi.stubGlobal("fetch", red({ gecko: () => bloqueado(429), llama: () => bloqueado(500) }));
       const c = await traerCripto(["bitcoin", "nexo", "tether"]);
-      expect(Object.keys(c).sort()).toEqual(["bitcoin", "nexo", "tether"]);
-      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(c.bitcoin?.usd).toBe("45746.6");
+      expect(c.nexo?.usd).toBe("0.5261");
     });
 
     it("si CoinGecko trae todo, no llama a nadie más", async () => {
       const fetch = red({
         gecko: () =>
           Response.json({ bitcoin: { usd: 44418 }, tether: { usd: 1 }, nexo: { usd: 0.51 } }),
-        kraken: () => Response.json(KRAKEN),
+        llama: () => Response.json(LLAMA),
       });
       vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo", "tether"]);
@@ -273,13 +275,13 @@ describe("Binance (respaldo de cripto)", () => {
     it("completa con el respaldo solo lo que faltó", async () => {
       const fetch = red({
         gecko: () => Response.json({ bitcoin: { usd: 44418 } }),
-        kraken: () => Response.json(KRAKEN),
+        llama: () => Response.json(LLAMA),
       });
       vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo"]);
       expect(c.bitcoin?.usd).toBe("44418");
-      expect(c.nexo?.usd).toBe("0.5261");
-      expect(String(fetch.mock.calls[1]?.[0])).toContain("pair=NEXOUSD");
+      expect(c.nexo?.usd).toBe("0.528595893139");
+      expect(String(fetch.mock.calls[1]?.[0])).toMatch(/current\/coingecko:nexo$/);
     });
 
     it("si fallan todas, el error dice qué pasó con cada una", async () => {
@@ -287,12 +289,12 @@ describe("Binance (respaldo de cripto)", () => {
         "fetch",
         red({
           gecko: () => bloqueado(429),
-          kraken: () => bloqueado(403),
-          binance: () => bloqueado(403),
+          llama: () => bloqueado(500),
+          kraken: () => bloqueado(526),
         }),
       );
       await expect(traerCripto(["bitcoin"])).rejects.toThrow(
-        /CoinGecko.*429.*Kraken.*403.*Binance.*403/,
+        /CoinGecko.*429.*DefiLlama.*500.*Kraken.*526/,
       );
     });
   });

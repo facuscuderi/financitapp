@@ -7,9 +7,9 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
 ## Cómo corre (Worker `financitapp`, código en `worker/precios/`)
 
 - **Cada 15 min** (cron `*/15 * * * *`): dólar (DolarApi), CEDEARs y acciones (Data912) y cripto (CoinGecko: BTC, USDT, NEXO y las del
-  catálogo con `ids_proveedor.coingecko`; desde Cloudflare CoinGecko responde 429 y Binance 403,
-  así que la cadena es CoinGecko → Kraken (`/0/public/Ticker`, ya en USD) → Binance (`data-api.binance.vision`, de USDT a USD con USDCUSDT);
-  cada una completa lo que faltó) al KV `financitapp-precios`. El FCI (ArgentinaDatos, las 5 categorías) cada 3 horas. Si una
+  catálogo con `ids_proveedor.coingecko`; desde Cloudflare CoinGecko suele dar 429,
+  así que la cadena es CoinGecko → DefiLlama (`coins.llama.fi`, mismos ids que CoinGecko, en USD) → Kraken (`/0/public/Ticker`, en USD);
+  cada una completa lo que faltó. Binance quedó afuera: desde Cloudflare da 403) al KV `financitapp-precios`. El FCI (ArgentinaDatos, las 5 categorías) cada 3 horas. Si una
   fuente falla, su segmento no se pisa: queda el último precio con su hora (`actualizado`).
 - **Cierre diario** (cron `0 23 * * *`, 20 h de Argentina): en Supabase, `cotizaciones` del dólar de hoy y ayer (ArgentinaDatos por día,
   `tasa` = venta, USD→ARS), cripto contra USD, y en `precios` el cierre de cada activo del catálogo. Necesita el secreto
@@ -34,8 +34,9 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
 | CEDEARs histórico (OHLC diario) | Data912 | `https://data912.com/historical/cedears/{TICKER}` | OK. MELI desde 2018. |
 | FCI (valor cuotaparte) | ArgentinaDatos | `https://api.argentinadatos.com/v1/finanzas/fci/{categoria}/ultimo` (y `/{fecha}`) | OK. PER3A = **Balanz Performance III Clase A**: vcp 10.789,645 / 1000 × 112.216,60 cp = $1.210.777, igual al resumen. INSTITUA = Balanz Institucional Clase A. |
 | Cripto en vivo + 24h + logos | CoinGecko (plan público) | `/api/v3/simple/price`, `/api/v3/coins/markets` | OK. BTC, USDT, NEXO en USD y ARS. Límite bajo: el Worker cachea, nunca el browser. |
-| Cripto respaldo | Kraken API pública | `https://api.kraken.com/0/public/Ticker?pair=XBTUSD,USDTUSD,NEXOUSD` | OK (17/12/2026). Los tres en USD, sin clave. |
-| Cripto 2º respaldo | Binance (espejo de datos) | `https://data-api.binance.vision/api/v3/ticker/24hr` | OK desde afuera; desde Cloudflare da 403. |
+| Cripto respaldo | DefiLlama | `https://coins.llama.fi/prices/current/coingecko:bitcoin,coingecko:nexo` | OK desde Cloudflare (17/12/2026). Mismos ids que CoinGecko, sin clave. |
+| Cripto 2º respaldo | Kraken API pública | `https://api.kraken.com/0/public/Ticker?pair=XBTUSD,USDTUSD,NEXOUSD` | OK (17/12/2026). Los tres en USD, sin clave. |
+| (descartada) | Binance | `https://data-api.binance.vision/api/v3/ticker/24hr` | Desde Cloudflare da 403. |
 | Logos acciones/CEDEARs/ETFs | Parqet | `https://assets.parqet.com/logos/symbol/{TICKER}?format=png` | OK. Cuadrados, consistentes, 100×100. Para ETFs muestra la gestora (GLD → State Street). |
 | Logos respaldo | Financial Modeling Prep | `https://financialmodelingprep.com/image-stock/{TICKER}.png` | OK pero desparejo (GLD trae un banner). Solo si Parqet no tiene. |
 
