@@ -16,6 +16,9 @@
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
   },
   "dependencies": {
+    "@solar-icons/react": "^2.8.0",
+    "@tanstack/react-router": "^1.171.0",
+    "radix-ui": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

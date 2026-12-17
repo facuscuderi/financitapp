@@ -1,0 +1,593 @@
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { formatAmount } from "./format";
+import { cx } from "./util";
+
+// Ilustraciones: piezas reales de la app, trazo 1,5 (2 el dato activo), un solo acento. Las piezas entran escalonadas,
+// se dibujan o flotan en un ciclo de 6,4 s; se pausan fuera de pantalla y quedan quietas con movimiento reducido.
+
+const dl = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+const plata = (v: number, sign?: "always") => formatAmount(v, { decimals: 0, sign });
+
+function illSeg(c0: number, c1: number, r: number, n: number, i: number, gap: number) {
+  const a0 = ((-90 + (i * 360) / n + gap) * Math.PI) / 180;
+  const a1 = ((-90 + ((i + 1) * 360) / n - gap) * Math.PI) / 180;
+  return `M${(c0 + r * Math.cos(a0)).toFixed(2)} ${(c1 + r * Math.sin(a0)).toFixed(2)}A${r} ${r} 0 0 1 ${(c0 + r * Math.cos(a1)).toFixed(2)} ${(c1 + r * Math.sin(a1)).toFixed(2)}`;
+}
+
+/** El anillo de la marca: 6 tramos, los primeros `on` en tinta; con `delay`, entran de a uno. */
+function illRing(
+  key: string,
+  c0: number,
+  c1: number,
+  r: number,
+  sw: number,
+  on: number,
+  delay?: number,
+  step = 0,
+) {
+  return Array.from({ length: 6 }, (_, i) => (
+    <path
+      // biome-ignore lint/suspicious/noArrayIndexKey: los tramos del anillo son fijos
+      key={key + i}
+      d={illSeg(c0, c1, r, 6, i, 7)}
+      strokeWidth={sw}
+      className={i < on ? cx("fa-ill__ink", delay != null && "fa-ill__in") : "fa-ill__track"}
+      style={i < on && delay != null ? dl(delay + i * step) : undefined}
+    />
+  ));
+}
+
+function illRow(key: string, y: number, label: string, value: number, delay: number) {
+  return (
+    <g key={key} className="fa-ill__in" style={dl(delay)}>
+      <circle className="fa-ill__s" cx={34.5} cy={y - 4.5} r={6} />
+      <text className="fa-ill__t" x={48} y={y}>
+        {label}
+      </text>
+      <text className="fa-ill__t" x={212} y={y} textAnchor="end">
+        {plata(value, "always")}
+      </text>
+    </g>
+  );
+}
+
+function illBars(key: string, ys: number[], left: number[], right: number[]) {
+  return ys.map((y, i) => (
+    <g key={key + y}>
+      <path className="fa-ill__bar" d={`M31.5 ${y}h${left[i]}`} />
+      <path className="fa-ill__bar" d={`M${208.5 - (right[i] ?? 0)} ${y}h${right[i]}`} />
+    </g>
+  ));
+}
+
+/** Una fila del panel del mes (lienzo de landing): cuota opcional como etiqueta antes del nombre. */
+function illFila(
+  key: string,
+  y: number,
+  label: string,
+  value: number,
+  delay: number,
+  cuota?: string,
+) {
+  return (
+    <g key={key} className="fa-ill__in" style={dl(delay)}>
+      {cuota && <rect className="fa-ill__s" x={44.5} y={y - 9.5} width={30} height={18} rx={4} />}
+      {cuota && (
+        <text className="fa-ill__tm" x={59.5} y={y + 3.5} textAnchor="middle">
+          {cuota}
+        </text>
+      )}
+      <text className="fa-ill__t" x={cuota ? 84 : 44} y={y + 4}>
+        {label}
+      </text>
+      <text className="fa-ill__t" x={330} y={y + 4} textAnchor="end">
+        {plata(value, "always")}
+      </text>
+    </g>
+  );
+}
+
+const ILL = {
+  // primer uso del Dashboard: el patrimonio, el mes y los movimientos que van entrando
+  bienvenida: () => [
+    <text key="l" className="fa-ill__tm fa-ill__in" x={28} y={30}>
+      Patrimonio
+    </text>,
+    <text key="v" className="fa-ill__big fa-ill__in" style={dl(150)} x={28} y={51}>
+      {plata(2480000)}
+    </text>,
+    illRing("r", 196, 34, 14, 4, 3, 500, 220),
+    <path key="g" className="fa-ill__soft" d="M28.5 72.5h184M28.5 100.5h184" />,
+    <path
+      key="s"
+      className="fa-ill__s fa-ill__draw"
+      style={dl(300)}
+      pathLength={100}
+      d="M28.5 100.5L51.5 94.5L74.5 97.5L97.5 86.5L120.5 89.5L143.5 78.5L166.5 80.5L189.5 70.5"
+    />,
+    <path
+      key="a"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1250)}
+      pathLength={100}
+      d="M189.5 70.5L212.5 60.5"
+    />,
+    <circle
+      key="d"
+      className="fa-ill__dot fa-ill__pop"
+      style={dl(1700)}
+      cx={212.5}
+      cy={60.5}
+      r={3.5}
+    />,
+    illRow("r1", 124, "Sueldo", 1200000, 2000),
+    illRow("r2", 148, "Coto", -48210, 2400),
+  ],
+  // sin movimientos: el panel de carga con el monto recién escrito
+  movimiento: () => [
+    <rect key="p" className="fa-ill__panel" x={24.5} y={14.5} width={191} height={131} rx={10} />,
+    <text key="l1" className="fa-ill__tm" x={44} y={40}>
+      Monto
+    </text>,
+    <rect
+      key="f1"
+      className="fa-ill__field fa-ill__a"
+      x={44}
+      y={48}
+      width={152}
+      height={36}
+      rx={6}
+    />,
+    <text key="m" className="fa-ill__big fa-ill__in" style={dl(200)} x={56} y={71.5}>
+      {plata(9800)}
+    </text>,
+    <path key="c" className="fa-ill__a fa-ill__caret" d="M121 58v16" />,
+    <text key="l2" className="fa-ill__tm" x={44} y={104}>
+      Qué es
+    </text>,
+    <rect key="f2" className="fa-ill__field" x={44} y={111} width={152} height={22} rx={5} />,
+    <text key="t" className="fa-ill__t fa-ill__in" style={dl(900)} x={54} y={126}>
+      Fiambrería La Nonna
+    </text>,
+  ],
+  // búsqueda sin resultados: la lupa recorre la lista y no encuentra nada
+  busqueda: () => [
+    <rect key="f" className="fa-ill__field" x={28.5} y={16.5} width={183} height={28} rx={6} />,
+    <text key="q" className="fa-ill__t" x={40} y={35}>
+      fiambre
+    </text>,
+    <path key="c" className="fa-ill__a fa-ill__caret" d="M85.5 24v13" />,
+    illBars("b", [64.5, 86.5, 108.5, 130.5], [92, 66, 104, 78], [34, 46, 30, 42]),
+    <g key="m" className="fa-ill__scan">
+      <circle className="fa-ill__panel" cx={84.5} cy={97.5} r={20} />
+      <path className="fa-ill__a" d="M99 112l12 12" />
+    </g>,
+  ],
+  // sin inversiones: una cotización que se dibuja hasta el precio de hoy
+  cotizacion: () => [
+    <text key="n" className="fa-ill__tm" x={28} y={30}>
+      META
+    </text>,
+    <text key="v" className="fa-ill__big fa-ill__in" x={28} y={50}>
+      {plata(41250)}
+    </text>,
+    <path key="g" className="fa-ill__soft" d="M28.5 74.5h184M28.5 102.5h184M28.5 130.5h184" />,
+    <path
+      key="l"
+      className="fa-ill__s fa-ill__draw"
+      style={dl(200)}
+      pathLength={100}
+      d="M28.5 124.5l26-8 22 6 26-22 22 8 26-24 22 4"
+    />,
+    <path
+      key="a"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1150)}
+      pathLength={100}
+      d="M172.5 88.5l26-20"
+    />,
+    <circle
+      key="d"
+      className="fa-ill__dot fa-ill__pop"
+      style={dl(1600)}
+      cx={198.5}
+      cy={68.5}
+      r={4}
+    />,
+  ],
+  // un mes sin cuotas: lo que pagabas por mes en cuotas baja hasta cero
+  cuotas: () => {
+    const meses: [string, number][] = [
+      ["oct", 64],
+      ["nov", 46],
+      ["dic", 26],
+      ["ene", 0],
+      ["feb", 0],
+    ];
+    return [
+      <text key="l" className="fa-ill__tm" x={28} y={30}>
+        Cuotas por mes
+      </text>,
+      <path key="b" className="fa-ill__s" d="M28.5 128.5h184" />,
+      ...meses.map(([mes, alto], i) => {
+        const x = 35 + i * 37;
+        const cur = i === 3;
+        return (
+          <g key={mes}>
+            {alto > 0 && (
+              <rect
+                className="fa-ill__col fa-ill__grow"
+                style={dl(150 + i * 150)}
+                x={x}
+                y={127 - alto}
+                width={22}
+                height={alto}
+                rx={3}
+              />
+            )}
+            {alto === 0 && (
+              <path
+                className={cur ? "fa-ill__a fa-ill__draw" : "fa-ill__dash"}
+                style={cur ? dl(700) : undefined}
+                pathLength={100}
+                d={`M${x + 0.5} 128.5h21`}
+              />
+            )}
+            <text
+              className={cur ? "fa-ill__t" : "fa-ill__tm"}
+              x={x + 11}
+              y={147}
+              textAnchor="middle"
+            >
+              {mes}
+            </text>
+          </g>
+        );
+      }),
+      <text
+        key="v"
+        className="fa-ill__strong fa-ill__pop"
+        style={dl(950)}
+        x={157}
+        y={116}
+        textAnchor="middle"
+      >
+        {plata(0)}
+      </text>,
+    ];
+  },
+  // nada para confirmar: lo que llegó de cada medio, confirmado de a uno
+  "al-dia": () =>
+    (
+      [
+        [40, "12/12", "Mercado Pago"],
+        [80, "13/12", "MODO"],
+        [120, "14/12", "Santander"],
+      ] as const
+    ).map(([c, fecha, medio], i) => (
+      <g key={c}>
+        {i > 0 && <path className="fa-ill__soft" d={`M28.5 ${c - 19.5}h184`} />}
+        <rect className="fa-ill__s" x={28.5} y={c - 10.5} width={44} height={20} rx={4} />
+        <text className="fa-ill__tm" x={50.5} y={c + 3.5} textAnchor="middle">
+          {fecha}
+        </text>
+        <text className="fa-ill__t" x={86} y={c + 4.5}>
+          {medio}
+        </text>
+        <circle
+          className="fa-ill__s fa-ill__pop"
+          style={dl(300 + i * 450)}
+          cx={202.5}
+          cy={c}
+          r={9}
+        />
+        <path
+          className="fa-ill__a fa-ill__draw"
+          style={dl(500 + i * 450)}
+          pathLength={100}
+          d={`M198 ${c}l3 3 6-6.5`}
+        />
+      </g>
+    )),
+  // sin facturas: la factura que se escribe sola
+  factura: () => [
+    <rect key="p" className="fa-ill__panel" x={56.5} y={12.5} width={127} height={136} rx={8} />,
+    <text key="h" className="fa-ill__tm" x={70} y={36}>
+      Factura C
+    </text>,
+    <path
+      key="l1"
+      className="fa-ill__bar fa-ill__draw"
+      style={dl(150)}
+      pathLength={100}
+      d="M73.5 58.5h80"
+    />,
+    <path
+      key="l2"
+      className="fa-ill__bar fa-ill__draw"
+      style={dl(400)}
+      pathLength={100}
+      d="M73.5 74.5h58"
+    />,
+    <path
+      key="l3"
+      className="fa-ill__bar fa-ill__draw"
+      style={dl(650)}
+      pathLength={100}
+      d="M73.5 90.5h70"
+    />,
+    <path key="d" className="fa-ill__s" d="M70.5 112.5h100" />,
+    <text key="t" className="fa-ill__tm" x={70} y={134}>
+      Total
+    </text>,
+    <text
+      key="v"
+      className="fa-ill__strong fa-ill__in"
+      style={dl(950)}
+      x={170}
+      y={134}
+      textAnchor="end"
+    >
+      {plata(850000)}
+    </text>,
+    <path
+      key="u"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1300)}
+      pathLength={100}
+      d="M110.5 141.5h60"
+    />,
+  ],
+  // a mano: lo que te pasó cubre lo compartido y el saldo queda en cero
+  "a-mano": () => [
+    <g key="r1" className="fa-ill__in">
+      <text className="fa-ill__t" x={28} y={42}>
+        Agos te pasó
+      </text>
+      <text className="fa-ill__t" x={212} y={42} textAnchor="end">
+        {plata(59200, "always")}
+      </text>
+    </g>,
+    <path key="d1" className="fa-ill__soft" d="M28.5 56.5h184" />,
+    <g key="r2" className="fa-ill__in" style={dl(300)}>
+      <text className="fa-ill__t" x={28} y={78}>
+        Compartido
+      </text>
+      <text className="fa-ill__t" x={212} y={78} textAnchor="end">
+        {plata(-59200)}
+      </text>
+    </g>,
+    <path key="d2" className="fa-ill__s" d="M28.5 94.5h184" />,
+    <g key="r3" className="fa-ill__in" style={dl(700)}>
+      <text className="fa-ill__strong" x={28} y={120}>
+        Saldo
+      </text>
+      <text className="fa-ill__strong" x={182} y={120} textAnchor="end">
+        {plata(0)}
+      </text>
+    </g>,
+    <circle key="o" className="fa-ill__s fa-ill__pop" style={dl(950)} cx={201} cy={115.5} r={9} />,
+    <path
+      key="k"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1150)}
+      pathLength={100}
+      d="M196.5 115.5l3 3 6-6.5"
+    />,
+  ],
+  // sin cuentas conectadas: la app y tus medios, con los datos viajando por la conexión
+  conectar: () => [
+    illRing("r", 60, 80.5, 16, 4, 4),
+    <path
+      key="c"
+      className="fa-ill__dash"
+      d="M84.5 80.5H165.5M84.5 76.5C122.5 76.5 126.5 40.5 165.5 40.5M84.5 84.5C122.5 84.5 126.5 120.5 165.5 120.5"
+    />,
+    ...[40.5, 80.5, 120.5].map((y, i) => (
+      <g key={`n${y}`} className="fa-ill__in" style={dl(i * 200)}>
+        <circle className="fa-ill__panel" cx={180.5} cy={y} r={13} />
+        <rect className="fa-ill__s" x={174.5} y={y - 4} width={12} height={8} rx={2} />
+      </g>
+    )),
+    <circle
+      key="d1"
+      className="fa-ill__dot fa-ill__travel"
+      style={{ "--ill-x": "-76px" } as CSSProperties}
+      cx={163.5}
+      cy={80.5}
+      r={3}
+    />,
+    <circle
+      key="d2"
+      className="fa-ill__dot fa-ill__travel"
+      style={{ "--ill-x": "-76px", animationDelay: "1600ms" } as CSSProperties}
+      cx={163.5}
+      cy={80.5}
+      r={3}
+    />,
+  ],
+  // daily sin gastos: los días del mes y hoy todavía en cero
+  daily: () => {
+    const hs = [38, 52, 30, 61, 44, 26, 49, 57, 35, 42, 64, 31, 47];
+    return [
+      <text key="l" className="fa-ill__tm" x={28} y={46}>
+        Daily
+      </text>,
+      <text key="v" className="fa-ill__tm" x={212} y={46} textAnchor="end">
+        {plata(25000)}
+      </text>,
+      <path key="p" className="fa-ill__dash" d="M28.5 56.5h184" />,
+      ...hs.map((v, i) => (
+        <path
+          // biome-ignore lint/suspicious/noArrayIndexKey: barras fijas del dibujo
+          key={`b${i}`}
+          className="fa-ill__bar fa-ill__grow"
+          style={dl(i * 70)}
+          d={`M${34.5 + i * 13} 126.5V${126.5 - v}`}
+        />
+      )),
+      <path key="b" className="fa-ill__s" d="M28.5 132.5h184" />,
+      <circle
+        key="d"
+        className="fa-ill__dot fa-ill__pop"
+        style={dl(1100)}
+        cx={203.5}
+        cy={126.5}
+        r={3.5}
+      />,
+      <text key="h" className="fa-ill__tm" x={203.5} y={150} textAnchor="middle">
+        Hoy
+      </text>,
+    ];
+  },
+  // no cargó: la lista sin datos y el enchufe suelto, que se acerca sin llegar a conectar
+  error: () => [
+    <text key="h" className="fa-ill__tm" x={28} y={26}>
+      Diciembre
+    </text>,
+    illBars("b", [44.5, 62.5], [96, 72], [40, 52]),
+    <g key="e" className="fa-ill__float">
+      <path className="fa-ill__s" d="M24.5 140.5C56.5 140.5 52.5 106.5 84.5 106.5" />
+      <rect className="fa-ill__panel" x={84.5} y={94.5} width={20} height={24} rx={4} />
+      <path className="fa-ill__s" d="M104.5 100.5h8M104.5 112.5h8" />
+    </g>,
+    <g key="z" className="fa-ill__float" style={{ "--ill-x": "-5px" } as CSSProperties}>
+      <rect className="fa-ill__panel" x={129.5} y={94.5} width={20} height={24} rx={4} />
+      <path
+        className="fa-ill__s"
+        d="M133.5 100.5h3M133.5 112.5h3M149.5 106.5C181.5 106.5 183.5 140.5 215.5 140.5"
+      />
+    </g>,
+  ],
+  // login, inicio: el mail que se escribe y el link que viaja hasta la app, que se arma en el anillo de la marca
+  ingresar: () => [
+    <text key="l" className="fa-ill__tm" x={24.5} y={56}>
+      Mail
+    </text>,
+    <rect key="f" className="fa-ill__field" x={24.5} y={62.5} width={116} height={36} rx={6} />,
+    <text key="t" className="fa-ill__t fa-ill__in" style={dl(300)} x={36} y={84.5}>
+      tu@mail.com
+    </text>,
+    <path key="c" className="fa-ill__a fa-ill__caret" d="M112.5 71v18" />,
+    <path key="d" className="fa-ill__dash" d="M146.5 80.5h12" />,
+    <circle
+      key="o"
+      className="fa-ill__dot fa-ill__travel"
+      style={{ "--ill-x": "14px" } as CSSProperties}
+      cx={146.5}
+      cy={80.5}
+      r={2.5}
+    />,
+    illRing("r", 186, 80.5, 22, 4, 6, 800, 160),
+  ],
+  // login, revisá tu mail: el sobre con el visto, y las líneas de lo que salió
+  enviado: () => [
+    <path
+      key="m"
+      className="fa-ill__soft fa-ill__in"
+      style={dl(150)}
+      d="M24.5 62.5h20M32.5 80.5h20M24.5 98.5h20"
+    />,
+    <rect key="p" className="fa-ill__panel" x={60.5} y={44.5} width={128} height={88} rx={8} />,
+    <path
+      key="v"
+      className="fa-ill__s fa-ill__draw"
+      style={dl(250)}
+      pathLength={100}
+      d="M64.5 50.5L124.5 100L184.5 50.5"
+    />,
+    <circle
+      key="o"
+      className="fa-ill__panel fa-ill__pop"
+      style={dl(900)}
+      cx={188.5}
+      cy={44.5}
+      r={11}
+    />,
+    <path
+      key="k"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1100)}
+      pathLength={100}
+      d="M183.5 44.5l3.5 3.5 6-6.5"
+    />,
+  ],
+  // landing (lienzo propio, 400 × 240): el mes armándose solo; un gasto entra y queda confirmado
+  landing: () => [
+    <rect key="p" className="fa-ill__panel" x={20.5} y={20.5} width={359} height={199} rx={12} />,
+    <text key="m" className="fa-ill__tm fa-ill__in" x={44} y={50}>
+      Diciembre
+    </text>,
+    <text key="v" className="fa-ill__big fa-ill__in" style={dl(150)} x={44} y={80}>
+      {plata(1218430)}
+    </text>,
+    illRing("r", 326, 68, 22, 4, 4, 400, 120),
+    <path key="s" className="fa-ill__soft" d="M44.5 100.5h311" />,
+    <path key="d1" className="fa-ill__soft" d="M44.5 138.5h311M44.5 162.5h311M44.5 186.5h311" />,
+    illFila("f1", 126, "Coto", -48210, 600),
+    illFila("f2", 150, "Vuelo a Bariloche", -82733, 900, "3/6"),
+    illFila("f3", 174, "Fiambrería La Nonna", -9800, 1200),
+    illFila("f4", 198, "Café Tostado", -4600, 1500),
+    <circle key="ok" className="fa-ill__s fa-ill__pop" style={dl(1700)} cx={356} cy={194} r={7} />,
+    <path
+      key="k"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(1850)}
+      pathLength={100}
+      d="M352.5 194l2.5 2.5 4.5-5"
+    />,
+  ],
+} satisfies Record<string, () => ReactNode>;
+
+export type IllustrationName = keyof typeof ILL;
+export const illustrationNames = Object.keys(ILL) as IllustrationName[];
+
+// lienzos de cada dibujo; los que no están, son de la app (240 × 160)
+const LIENZO: Partial<Record<IllustrationName, [number, number]>> = { landing: [400, 240] };
+
+export interface IllustrationProps {
+  name: IllustrationName;
+  animate?: boolean;
+  label?: string;
+  width?: number;
+  height?: number;
+  className?: string;
+}
+
+export function Illustration({
+  name,
+  animate,
+  label,
+  width,
+  height,
+  className,
+}: IllustrationProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setOn(true);
+      return;
+    }
+    const io = new IntersectionObserver((es) => setOn(!!es[0]?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const [w, h] = LIENZO[name] || [240, 160];
+  return (
+    <svg
+      ref={ref}
+      className={cx("fa-ill", `fa-ill--${name}`, on && animate !== false && "is-on", className)}
+      viewBox={`0 0 ${w} ${h}`}
+      width={width || w}
+      height={height || h}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      fill="none"
+    >
+      {ILL[name]()}
+    </svg>
+  );
+}

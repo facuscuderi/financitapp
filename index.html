@@ -2,10 +2,22 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Financitapp</title>
+    <script>
+      // El tema guardado (fa-theme: light, dark o system) se aplica antes de pintar, sin destello.
+      (() => {
+        var t = "system";
+        try {
+          t = localStorage.getItem("fa-theme") || "system";
+        } catch {}
+        if (t !== "light" && t !== "dark")
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

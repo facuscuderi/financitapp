@@ -1,0 +1,299 @@
+/* Shell: el del canvas de pantallas (Main.dc.html). Menú fijo al alto de la ventana; scrollea solo la hoja. */
+html,
+body,
+#root {
+  height: 100%;
+}
+.app {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex: 0 0 240px;
+  height: 100%;
+}
+.menu__nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.menu__nav > .fa-sidebar {
+  height: 100%;
+}
+
+/* pie del menú: sin divisor; tu nombre en una pastilla de 36 px y el toggle en su caja de 64 */
+.pie {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 16px 0;
+  margin: 0 12px;
+}
+.pie__tema {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 0 64px;
+  width: 64px;
+}
+.yo {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 14px 0 5px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--nav-hover) 50%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.yo:hover,
+.yo[aria-expanded="true"] {
+  background: var(--nav-active);
+}
+.yo__av {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.yo__nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yo-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.yo-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 4px);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  transform-origin: bottom center;
+}
+.yo-menu:focus {
+  outline: none;
+}
+.yo-menu__item {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+}
+.yo-menu__item:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+[data-fa-kbd] :is(.yo, .yo-menu__item):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* hoja de contenido */
+.hoja-marco {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  margin: 8px 8px 8px 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+}
+.hoja {
+  width: 100%;
+  height: 100%;
+}
+.hoja > .fa-scroll__bar--y {
+  top: 16px;
+  bottom: 16px;
+}
+
+/* barra de arriba y cajón del menú: solo en el teléfono */
+.barra {
+  display: none;
+}
+.cajon__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  animation: fa-fade 320ms var(--ease-out);
+}
+.cajon {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  width: min(280px, 86vw);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+  animation: cajon-in 420ms var(--ease-sheet);
+}
+.cajon:focus {
+  outline: none;
+}
+.cajon > .menu__nav > .fa-sidebar {
+  width: 100%;
+}
+@keyframes cajon-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (max-width: 767px) {
+  .app {
+    flex-direction: column;
+  }
+  .menu {
+    display: none;
+  }
+  .barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    height: 52px;
+    padding: env(safe-area-inset-top) 6px 0 18px;
+    box-sizing: content-box;
+  }
+  .hoja-marco {
+    margin: 0 6px 6px;
+    margin-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- pantallas ---------- */
+/* La hoja: 40 px de padding en escritorio, 20 en el teléfono. */
+.app {
+  --hoja-pad: 40px;
+}
+@media (max-width: 767px) {
+  .app {
+    --hoja-pad: 20px;
+  }
+}
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 32px var(--hoja-pad) 24px;
+}
+.encabezado__fecha {
+  margin-bottom: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.encabezado__titulo {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pagina {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--hoja-pad) 8px;
+}
+@media (max-width: 767px) {
+  .encabezado {
+    padding-top: 20px;
+    padding-bottom: 16px;
+  }
+  .encabezado__titulo {
+    font-size: 26px;
+    line-height: 32px;
+  }
+}
+/* secciones sin tarjetas: título h2 de 20 px, 40 px entre secciones, 16 px del título al contenido */
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+.sec:first-child {
+  border-top: 0;
+  padding-top: 8px;
+}
+.sec__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.k {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lnk {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.lnk:hover {
+  color: var(--ink);
+}

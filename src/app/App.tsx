@@ -1,9 +1,16 @@
-// Placeholder deliberadamente sin estilos: la UI se construye recién
-// cuando branding, design system y pantallas estén validados en Claude Design.
+import { RouterProvider } from "@tanstack/react-router";
+import { installKeyboardModality, ToastProvider } from "./ds";
+import { router } from "./router";
+import { ThemeProvider } from "./theme";
+
+installKeyboardModality();
+
 export function App() {
   return (
-    <main>
-      <p>Financitapp</p>
-    </main>
+    <ThemeProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

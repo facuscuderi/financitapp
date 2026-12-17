@@ -184,7 +184,7 @@ Cada pantalla sale responsive en el mismo paso: en mobile se adapta el layout de
 tablas que resignan columnas, paneles laterales como sheet de abajo) sin pasar por el canvas. Que se vea y funcione bien;
 los retoques finos, si hacen falta, después.
 
-1. DS en código (tokens + componentes + charts) + shell.
+1. [x] DS en código (tokens + componentes + charts) + shell. _En `src/app/` (16/12/2026): tokens del DS como variables CSS, tema claro, oscuro o sistema (`fa-theme` en `localStorage`, sin destello al cargar), componentes base (Button, Amount, Tag, Table, Select, campos de monto, Tabs, Switch y toggle de tema de vidrio, Sheet/Modal, Toast, ScrollArea, Brand, EmptyState, Notice, Skeleton/Loading, Illustration, Panel), shell con menú por secciones reordenable, menú de tu cuenta abajo y hoja que scrollea sola; en mobile, barra arriba con cajón y paneles como hoja desde abajo. Una ruta vacía por ítem del menú y catálogo de componentes en `/ds`. Charts, DatePicker, Chip y CommandMenu se portan con la primera pantalla que los use._
 2. Finanzas personales: carga manual, gasto del mes, daily, recurrentes, cuotas → **acá ya podés dejar el sheet**.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.

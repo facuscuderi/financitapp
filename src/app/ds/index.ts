@@ -1,0 +1,25 @@
+// Design system de Financitapp en código. Fuente validada: design/system/ (artifact del DS).
+// Las clases fa-* y los estilos de components.css son los mismos del DS publicado.
+import "./tokens.css";
+import "./components.css";
+
+export { Amount, type AmountProps, Stat, type StatProps, type Tone } from "./Amount";
+export { Brand, type BrandProps, type BrandRef, brands, marca } from "./Brand";
+export { Button, ButtonLink, type ButtonProps, Tag } from "./Button";
+export { AmountInput, type AmountInputProps, TextField, type TextFieldProps } from "./Field";
+export { formatAmount, formatCompact, parseAmount } from "./format";
+export { Icon, type IconName, iconNames } from "./Icon";
+export { Illustration, type IllustrationName, illustrationNames } from "./Illustration";
+export { installKeyboardModality } from "./kbd";
+export { Logo, Mark } from "./Logo";
+export { Details, Modal, Section, Sheet, type SheetProps } from "./Overlay";
+export { Panel } from "./Panel";
+export { ScrollArea, type ScrollAreaProps } from "./ScrollArea";
+export { Select, type SelectOption, type SelectProps } from "./Select";
+export { type NavItem, type NavSection, Sidebar } from "./Sidebar";
+export { type EmptyAction, EmptyState, Loading, Notice, Skeleton } from "./States";
+export { Switch, ThemeToggle } from "./Switch";
+export { Table, type TableColumn, type TableProps } from "./Table";
+export { type TabItem, Tabs } from "./Tabs";
+export { Toast, ToastProvider, useToast } from "./Toast";
+export { cx } from "./util";

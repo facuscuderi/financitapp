@@ -5,9 +5,12 @@
       "**",
       "!**/dist",
       "!**/.wrangler",
+      "!**/.claude",
       "!**/worker-configuration.d.ts",
       "!**/*.md",
-      "!design"
+      "!design",
+      "!src/app/ds/tokens.css",
+      "!src/app/ds/components.css"
     ]
   },
   "formatter": {
