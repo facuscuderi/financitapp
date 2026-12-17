@@ -234,40 +234,100 @@ async function traerBinance(
   return leerBinance(await traerJson(url), pares);
 }
 
+/** Par de Kraken (contra USD) para cada id de CoinGecko. */
+export const PAR_KRAKEN: Readonly<Record<string, string>> = {
+  bitcoin: "XBTUSD",
+  tether: "USDTUSD",
+  nexo: "NEXOUSD",
+};
+
+/** Kraken responde con nombres largos (XXBTZUSD, USDTZUSD): se llevan al par pedido. */
+const normalizarPar = (par: string) =>
+  par.replace(/^X(?=[A-Z]{3}Z)/, "").replace(/Z(USD|EUR)$/, "$1");
+
+/** Kraken `/0/public/Ticker`: ya en dólares. `c[0]` último operado, `o` apertura del día (UTC). */
+export function leerKraken(
+  json: unknown,
+  pares: Readonly<Record<string, string>>,
+): Record<string, PrecioCripto> {
+  if (!esObjeto(json)) throw new ErrorDeProveedor("Kraken: respuesta inválida");
+  if (Array.isArray(json.error) && json.error.length > 0) {
+    throw new ErrorDeProveedor(`Kraken: ${json.error.join(", ")}`);
+  }
+  if (!esObjeto(json.result)) throw new ErrorDeProveedor("Kraken: sin resultado");
+  const porPar: Record<string, { last: number; open: number }> = {};
+  for (const [clave, v] of Object.entries(json.result)) {
+    if (!esObjeto(v) || !Array.isArray(v.c)) continue;
+    const last = Number(v.c[0]);
+    const open = Number(v.o);
+    if (Number.isFinite(last) && last > 0) porPar[normalizarPar(clave)] = { last, open };
+  }
+  const out: Record<string, PrecioCripto> = {};
+  for (const [id, par] of Object.entries(pares)) {
+    const t = porPar[normalizarPar(par)];
+    if (!t) continue;
+    out[id] = {
+      usd: aDecimal(t.last),
+      ars: null,
+      var: t.open > 0 ? ((t.last - t.open) / t.open) * 100 : null,
+    };
+  }
+  return out;
+}
+
+async function traerKraken(
+  pares: Readonly<Record<string, string>>,
+): Promise<Record<string, PrecioCripto>> {
+  const q = new URLSearchParams({ pair: Object.values(pares).join(",") });
+  return leerKraken(await traerJson(`https://api.kraken.com/0/public/Ticker?${q}`), pares);
+}
+
+/** Pares que suma el catálogo (`ids_proveedor.kraken` / `.binance`), por id de CoinGecko. */
+export interface ParesExtra {
+  readonly kraken?: Readonly<Record<string, string>>;
+  readonly binance?: Readonly<Record<string, string>>;
+}
+
 /**
- * Cripto en dólares (y pesos si hay). CoinGecko primero; lo que falte o si falla (suele frenar
- * pedidos desde la nube), Binance.
+ * Cripto en dólares (y pesos si hay). CoinGecko primero; lo que falte o si falla, Kraken, y después
+ * Binance. CoinGecko y Binance suelen frenar pedidos que salen de Cloudflare (429 y 403).
  */
 export async function traerCripto(
   ids: readonly string[],
-  paresExtra: Readonly<Record<string, string>> = {},
+  extra: ParesExtra = {},
 ): Promise<Record<string, PrecioCripto>> {
-  const pares = { ...PAR_BINANCE, ...paresExtra };
-  let gecko: Record<string, PrecioCripto> = {};
-  let errorGecko: unknown = null;
-  try {
-    gecko = await traerCoinGecko(ids);
-  } catch (e) {
-    errorGecko = e;
-  }
-  const faltan = ids.filter((id) => !gecko[id]);
-  if (faltan.length === 0) return gecko;
+  const kraken = { ...PAR_KRAKEN, ...extra.kraken };
+  const binance = { ...PAR_BINANCE, ...extra.binance };
+  const fuentes: [string, (faltan: readonly string[]) => Promise<Record<string, PrecioCripto>>][] =
+    [
+      ["CoinGecko", (faltan) => traerCoinGecko(faltan)],
+      ["Kraken", (faltan) => traerKraken(elegir(kraken, faltan))],
+      ["Binance", (faltan) => traerBinance(elegir(binance, faltan))],
+    ];
 
-  const paresQueFaltan = Object.fromEntries(
-    faltan.filter((id) => pares[id]).map((id) => [id, pares[id] as string]),
-  );
-  try {
-    const binance = await traerBinance(paresQueFaltan);
-    const delRespaldo = Object.fromEntries(
-      faltan.filter((id) => binance[id]).map((id) => [id, binance[id] as PrecioCripto]),
-    );
-    const out = { ...gecko, ...delRespaldo };
-    if (Object.keys(out).length === 0) throw new ErrorDeProveedor("Cripto: sin precios");
-    return out;
-  } catch (e) {
-    if (Object.keys(gecko).length > 0) return gecko;
-    throw new ErrorDeProveedor(`CoinGecko: ${String(errorGecko)} | Binance: ${String(e)}`);
+  const out: Record<string, PrecioCripto> = {};
+  const errores: string[] = [];
+  for (const [nombre, traer] of fuentes) {
+    const faltan = ids.filter((id) => !out[id]);
+    if (faltan.length === 0) break;
+    try {
+      const precios = await traer(faltan);
+      for (const id of faltan) if (precios[id]) out[id] = precios[id];
+    } catch (e) {
+      errores.push(`${nombre}: ${String(e)}`);
+    }
   }
+  if (Object.keys(out).length === 0) throw new ErrorDeProveedor(errores.join(" | "));
+  return out;
+}
+
+function elegir(
+  pares: Readonly<Record<string, string>>,
+  ids: readonly string[],
+): Record<string, string> {
+  const elegidos = Object.fromEntries(ids.filter((id) => pares[id]).map((id) => [id, pares[id]]));
+  if (Object.keys(elegidos).length === 0) throw new ErrorDeProveedor("sin pares para lo que falta");
+  return elegidos as Record<string, string>;
 }
 
 /** Categorías de FCI de ArgentinaDatos. */

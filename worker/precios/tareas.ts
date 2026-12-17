@@ -7,6 +7,7 @@
 import { type Guardado, guardar, leer, type NombreSegmento, type Segmentos } from "./cache";
 import {
   CASAS,
+  type ParesExtra,
   type PrecioCripto,
   type TipoDolar,
   traerAcciones,
@@ -35,6 +36,7 @@ interface Activo {
     data912?: string;
     coingecko?: string;
     binance?: string;
+    kraken?: string;
     argentinadatos?: string;
   };
 }
@@ -50,18 +52,21 @@ function idsCripto(activos: readonly Activo[]): string[] {
   return [...ids].sort();
 }
 
-/** Pares de Binance del catálogo (id de CoinGecko → par), para el respaldo. */
-function paresBinance(activos: readonly Activo[]): Record<string, string> {
-  const pares: Record<string, string> = {};
+/** Pares de respaldo del catálogo (id de CoinGecko → par en Kraken y Binance). */
+function paresExtra(activos: readonly Activo[]): ParesExtra {
+  const kraken: Record<string, string> = {};
+  const binance: Record<string, string> = {};
   for (const a of activos) {
-    const { coingecko, binance } = a.ids_proveedor;
-    if (coingecko && binance) pares[coingecko] = binance;
+    const { coingecko, kraken: k, binance: b } = a.ids_proveedor;
+    if (!coingecko) continue;
+    if (k) kraken[coingecko] = k;
+    if (b) binance[coingecko] = b;
   }
-  return pares;
+  return { kraken, binance };
 }
 
 const traerCriptoDe = (activos: readonly Activo[]) =>
-  traerCripto(idsCripto(activos), paresBinance(activos));
+  traerCripto(idsCripto(activos), paresExtra(activos));
 
 const TRES_HORAS = 3 * 60 * 60 * 1000;
 

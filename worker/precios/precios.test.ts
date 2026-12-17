@@ -6,6 +6,7 @@ import {
   leerDolarApi,
   leerDolaresArgentinaDatos,
   leerFci,
+  leerKraken,
   traerCripto,
 } from "./proveedores";
 import { precioDeCierre } from "./tareas";
@@ -221,32 +222,103 @@ describe("Binance (respaldo de cripto)", () => {
   describe("traerCripto", () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    const responder = (gecko: Response) =>
-      vi.fn(async (url: string) => (url.includes("coingecko") ? gecko : Response.json(RESPUESTA)));
+    const KRAKEN = {
+      error: [],
+      result: {
+        XXBTZUSD: { c: ["45746.6", "0.1"], o: "43980.9" },
+        USDTZUSD: { c: ["0.99885", "10"], o: "0.99871" },
+        NEXOUSD: { c: ["0.5261", "15"], o: "0.5201" },
+      },
+    };
+    const bloqueado = (status: number) => new Response("no", { status });
 
-    it("si CoinGecko frena el pedido, usa Binance", async () => {
-      const fetch = responder(new Response("rate limited", { status: 429 }));
+    /** Arma un fetch falso que responde según el host. */
+    const red = (r: { gecko: () => Response; kraken: () => Response; binance?: () => Response }) =>
+      vi.fn(async (url: string) => {
+        if (url.includes("coingecko")) return r.gecko();
+        if (url.includes("kraken")) return r.kraken();
+        return (r.binance ?? (() => Response.json(RESPUESTA)))();
+      });
+
+    it("si CoinGecko frena el pedido, usa Kraken", async () => {
+      const fetch = red({ gecko: () => bloqueado(429), kraken: () => Response.json(KRAKEN) });
       vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo", "tether"]);
-      expect(Object.keys(c).sort()).toEqual(["bitcoin", "nexo", "tether"]);
+      expect(c.bitcoin?.usd).toBe("45746.6");
+      expect(c.tether?.usd).toBe("0.99885");
+      expect(c.nexo?.usd).toBe("0.5261");
       expect(fetch).toHaveBeenCalledTimes(2);
     });
 
-    it("si CoinGecko trae todo, no llama a Binance", async () => {
-      const fetch = responder(
-        Response.json({ bitcoin: { usd: 44418 }, tether: { usd: 1 }, nexo: { usd: 0.51 } }),
-      );
+    it("si CoinGecko y Kraken fallan, usa Binance", async () => {
+      const fetch = red({ gecko: () => bloqueado(429), kraken: () => bloqueado(403) });
+      vi.stubGlobal("fetch", fetch);
+      const c = await traerCripto(["bitcoin", "nexo", "tether"]);
+      expect(Object.keys(c).sort()).toEqual(["bitcoin", "nexo", "tether"]);
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("si CoinGecko trae todo, no llama a nadie más", async () => {
+      const fetch = red({
+        gecko: () =>
+          Response.json({ bitcoin: { usd: 44418 }, tether: { usd: 1 }, nexo: { usd: 0.51 } }),
+        kraken: () => Response.json(KRAKEN),
+      });
       vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo", "tether"]);
       expect(c.bitcoin?.usd).toBe("44418");
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    it("completa con Binance lo que CoinGecko no trajo", async () => {
-      vi.stubGlobal("fetch", responder(Response.json({ bitcoin: { usd: 44418 } })));
+    it("completa con el respaldo solo lo que faltó", async () => {
+      const fetch = red({
+        gecko: () => Response.json({ bitcoin: { usd: 44418 } }),
+        kraken: () => Response.json(KRAKEN),
+      });
+      vi.stubGlobal("fetch", fetch);
       const c = await traerCripto(["bitcoin", "nexo"]);
       expect(c.bitcoin?.usd).toBe("44418");
-      expect(c.nexo?.usd).toBe("0.51540728");
+      expect(c.nexo?.usd).toBe("0.5261");
+      expect(String(fetch.mock.calls[1]?.[0])).toContain("pair=NEXOUSD");
     });
+
+    it("si fallan todas, el error dice qué pasó con cada una", async () => {
+      vi.stubGlobal(
+        "fetch",
+        red({
+          gecko: () => bloqueado(429),
+          kraken: () => bloqueado(403),
+          binance: () => bloqueado(403),
+        }),
+      );
+      await expect(traerCripto(["bitcoin"])).rejects.toThrow(
+        /CoinGecko.*429.*Kraken.*403.*Binance.*403/,
+      );
+    });
+  });
+});
+
+describe("Kraken", () => {
+  it("lleva los nombres largos al par pedido y calcula la variación del día", () => {
+    const c = leerKraken(
+      {
+        error: [],
+        result: {
+          XXBTZUSD: { c: ["45746.6", "0.1"], o: "43980.9" },
+          NEXOUSD: { c: ["0.5261", "15"], o: "0.5201" },
+        },
+      },
+      { bitcoin: "XBTUSD", nexo: "NEXOUSD", tether: "USDTUSD" },
+    );
+    expect(c.bitcoin?.usd).toBe("45746.6");
+    expect(c.bitcoin?.var).toBeCloseTo(4.015, 2);
+    expect(c.nexo?.usd).toBe("0.5261");
+    expect(c.tether).toBeUndefined();
+  });
+
+  it("falla con el error de Kraken", () => {
+    expect(() => leerKraken({ error: ["EQuery:Unknown asset pair"], result: {} }, {})).toThrow(
+      /Unknown asset pair/,
+    );
   });
 });
