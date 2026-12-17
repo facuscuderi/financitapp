@@ -5,6 +5,18 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "vars": {
+    "SUPABASE_URL": "https://omddarsajjgyhezclhvn.supabase.co"
+  },
+  // Secreto (no va acá): SUPABASE_SECRET_KEY, la clave secreta de Supabase para los crons.
+  "kv_namespaces": [
+    // Precios en vivo (worker/precios/cache.ts)
+    { "binding": "PRECIOS", "id": "7c8fc179caf74f7ebfa5ccb94bfc2e88" }
+  ],
+  "triggers": {
+    // Cada 15 min: precios en vivo al cache. 23:00 UTC (20 h AR): cierre del día a Supabase.
+    "crons": ["*/15 * * * *", "0 23 * * *"]
+  },
   "assets": {
     // La SPA la sirve Cloudflare directo; el Worker solo corre para /api/*
     "not_found_handling": "single-page-application",

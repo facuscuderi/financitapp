@@ -1,0 +1,225 @@
+/**
+ * Las dos tareas de los crons:
+ *   - `refrescarVivo` (cada 15 min): dólar, CEDEARs, acciones y cripto al cache; el FCI cada 3 h.
+ *   - `cierreDiario` (20 h de Argentina): deja en Supabase las cotizaciones del día y el precio de
+ *     cierre de cada activo del catálogo, para el histórico y los gráficos.
+ */
+import { type Guardado, guardar, leer, type NombreSegmento, type Segmentos } from "./cache";
+import {
+  CASAS,
+  type PrecioCripto,
+  type TipoDolar,
+  traerAcciones,
+  traerCedears,
+  traerCripto,
+  traerDolarDelDia,
+  traerDolares,
+  traerFci,
+} from "./proveedores";
+import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "./supabase";
+import { correrComa, fechaAR, sumarDias } from "./util";
+
+/** Cripto que se sigue siempre (id de CoinGecko → moneda del motor). */
+export const MONEDA_CRIPTO: Readonly<Record<string, string>> = {
+  bitcoin: "BTC",
+  tether: "USDT",
+  nexo: "NEXO",
+};
+
+interface Activo {
+  id: string;
+  ticker: string;
+  clase: string;
+  moneda: string;
+  ids_proveedor: { data912?: string; coingecko?: string; argentinadatos?: string };
+}
+
+async function catalogo(cfg: ConfigSupabase | null): Promise<Activo[]> {
+  if (!cfg) return [];
+  return seleccionar<Activo>(cfg, "activos?select=id,ticker,clase,moneda,ids_proveedor");
+}
+
+function idsCripto(activos: readonly Activo[]): string[] {
+  const ids = new Set(Object.keys(MONEDA_CRIPTO));
+  for (const a of activos) if (a.ids_proveedor.coingecko) ids.add(a.ids_proveedor.coingecko);
+  return [...ids].sort();
+}
+
+const TRES_HORAS = 3 * 60 * 60 * 1000;
+
+export interface Resultado {
+  readonly ok: string[];
+  readonly fallas: string[];
+}
+
+export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resultado> {
+  const ok: string[] = [];
+  const fallas: string[] = [];
+  const activos = await catalogo(configSupabase(env)).catch((e: unknown) => {
+    fallas.push(`catálogo: ${String(e)}`);
+    return [] as Activo[];
+  });
+
+  const fciGuardado = await leer(env.PRECIOS, "fci");
+  const fciViejo =
+    !fciGuardado || ahora.getTime() - Date.parse(fciGuardado.actualizado) > TRES_HORAS;
+
+  const correr = async <S extends NombreSegmento>(
+    segmento: S,
+    traer: () => Promise<Segmentos[S]>,
+  ): Promise<void> => {
+    try {
+      await guardar(env.PRECIOS, segmento, await traer(), ahora);
+      ok.push(segmento);
+    } catch (e) {
+      fallas.push(`${segmento}: ${String(e)}`);
+    }
+  };
+
+  await Promise.all([
+    correr("dolar", traerDolares),
+    correr("cedears", traerCedears),
+    correr("acciones", traerAcciones),
+    correr("cripto", () => traerCripto(idsCripto(activos))),
+    fciViejo ? correr("fci", traerFci) : Promise.resolve(),
+  ]);
+  return { ok, fallas };
+}
+
+const HORA = 60 * 60 * 1000;
+
+async function criptoFresca(
+  env: Env,
+  activos: readonly Activo[],
+  ahora: Date,
+): Promise<Guardado<Record<string, PrecioCripto>>> {
+  const guardado = await leer(env.PRECIOS, "cripto");
+  if (guardado && ahora.getTime() - Date.parse(guardado.actualizado) < HORA) return guardado;
+  return { actualizado: ahora.toISOString(), datos: await traerCripto(idsCripto(activos)) };
+}
+
+export async function cierreDiario(env: Env, ahora = new Date()): Promise<Resultado> {
+  const cfg = configSupabase(env);
+  if (!cfg) return { ok: [], fallas: ["sin SUPABASE_SECRET_KEY: no se guarda el cierre"] };
+
+  const ok: string[] = [];
+  const fallas: string[] = [];
+  const hoy = fechaAR(ahora);
+  const activos = await catalogo(cfg);
+
+  // Dólar: hoy y ayer (ArgentinaDatos a veces completa el día siguiente). tasa = venta.
+  try {
+    const tipos = Object.keys(CASAS) as TipoDolar[];
+    const dias = await Promise.all(
+      tipos.flatMap((t) => [sumarDias(hoy, -1), hoy].map((f) => traerDolarDelDia(t, f))),
+    );
+    const filas = dias
+      .filter((d) => d !== null)
+      .map((d) => ({
+        tipo: d.tipo,
+        de: "USD",
+        a: "ARS",
+        fecha: d.fecha,
+        tasa: d.venta,
+        fuente: "argentinadatos",
+        actualizada_at: ahora.toISOString(),
+      }));
+    await upsert(cfg, "cotizaciones", filas, "tipo,de,a,fecha");
+    ok.push(`dólar: ${filas.length}`);
+  } catch (e) {
+    fallas.push(`dólar: ${String(e)}`);
+  }
+
+  // Cripto: cotización contra el dólar.
+  let cripto: Record<string, PrecioCripto> = {};
+  try {
+    cripto = (await criptoFresca(env, activos, ahora)).datos;
+    const filas = Object.entries(MONEDA_CRIPTO)
+      .filter(([id]) => cripto[id])
+      .map(([id, moneda]) => ({
+        tipo: "cripto",
+        de: moneda,
+        a: "USD",
+        fecha: hoy,
+        tasa: cripto[id]?.usd,
+        fuente: "coingecko",
+        actualizada_at: ahora.toISOString(),
+      }));
+    await upsert(cfg, "cotizaciones", filas, "tipo,de,a,fecha");
+    ok.push(`cripto: ${filas.length}`);
+  } catch (e) {
+    fallas.push(`cripto: ${String(e)}`);
+  }
+
+  // Precio de cierre de cada activo del catálogo.
+  try {
+    const [cedears, acciones, fci] = await Promise.all([
+      leer(env.PRECIOS, "cedears"),
+      leer(env.PRECIOS, "acciones"),
+      leer(env.PRECIOS, "fci"),
+    ]);
+    const filas = activos.flatMap((a) => {
+      const precio = precioDeCierre(a, {
+        cedears: cedears?.datos ?? {},
+        acciones: acciones?.datos ?? {},
+        fci: fci?.datos ?? {},
+        cripto,
+      });
+      if (!precio) return [];
+      return [
+        {
+          activo_id: a.id,
+          fecha: precio.fecha ?? hoy,
+          precio: precio.precio,
+          moneda: a.moneda,
+          fuente: precio.fuente,
+          actualizada_at: ahora.toISOString(),
+        },
+      ];
+    });
+    await upsert(cfg, "precios", filas, "activo_id,fecha");
+    ok.push(`precios: ${filas.length} de ${activos.length}`);
+  } catch (e) {
+    fallas.push(`precios: ${String(e)}`);
+  }
+
+  return { ok, fallas };
+}
+
+interface Fuentes {
+  cedears: Record<string, { p: string }>;
+  acciones: Record<string, { p: string }>;
+  fci: Record<string, { vcp: string; fecha: string }>;
+  cripto: Record<string, PrecioCripto>;
+}
+
+/** El precio de 1 unidad de un activo según su clase, o null si la fuente no lo tiene. */
+export function precioDeCierre(
+  a: Pick<Activo, "ticker" | "clase" | "ids_proveedor">,
+  f: Fuentes,
+): { precio: string; fuente: string; fecha?: string } | null {
+  const ticker = a.ids_proveedor.data912 ?? a.ticker;
+  switch (a.clase) {
+    case "cedear": {
+      const p = f.cedears[ticker]?.p;
+      return p ? { precio: p, fuente: "data912" } : null;
+    }
+    case "accion": {
+      const p = f.acciones[ticker]?.p;
+      return p ? { precio: p, fuente: "data912" } : null;
+    }
+    case "fci": {
+      // La CNV publica el valor de 1000 cuotapartes; guardamos el de 1, como lo muestra Balanz.
+      const v = a.ids_proveedor.argentinadatos ? f.fci[a.ids_proveedor.argentinadatos] : undefined;
+      return v ? { precio: correrComa(v.vcp, 3), fuente: "argentinadatos", fecha: v.fecha } : null;
+    }
+    case "cripto":
+    case "stable": {
+      const id = a.ids_proveedor.coingecko;
+      const p = id ? f.cripto[id]?.usd : undefined;
+      return p ? { precio: p, fuente: "coingecko" } : null;
+    }
+    default:
+      return null;
+  }
+}

@@ -4,6 +4,23 @@ Probados el 13/12/2026 contra la cartera real (12 CEDEARs + PER3A en Balanz, BTC
 
 Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, guarda en cache (KV) y en Supabase el histórico, y la app lee de ahí. Si un proveedor se cae o cambia, se toca un solo archivo.
 
+## Cómo corre (Worker `financitapp`, código en `worker/precios/`)
+
+- **Cada 15 min** (cron `*/15 * * * *`): dólar (DolarApi), CEDEARs y acciones (Data912) y cripto (CoinGecko: BTC, USDT, NEXO y las del
+  catálogo con `ids_proveedor.coingecko`) al KV `financitapp-precios`. El FCI (ArgentinaDatos, las 5 categorías) cada 3 horas. Si una
+  fuente falla, su segmento no se pisa: queda el último precio con su hora (`actualizado`).
+- **Cierre diario** (cron `0 23 * * *`, 20 h de Argentina): en Supabase, `cotizaciones` del dólar de hoy y ayer (ArgentinaDatos por día,
+  `tasa` = venta, USD→ARS), cripto contra USD, y en `precios` el cierre de cada activo del catálogo. Necesita el secreto
+  `SUPABASE_SECRET_KEY`; sin él, avisa en el log y no escribe.
+- **Histórico del dólar**: cargado una vez el 16/12/2026 desde ArgentinaDatos, de 2018 en adelante (oficial, blue, MEP, CCL, tarjeta y
+  cripto; 16.747 filas). El cron lo mantiene al día.
+- **Endpoints** (leen solo el cache, nunca la fuente; 1 min de cache en el navegador):
+  - `GET /api/precios/dolar`: los 6 tipos con compra, venta y hora.
+  - `GET /api/precios?cedears=META,GOOGL&acciones=YPFD&cripto=bitcoin&fci=Balanz Performance III - Clase A`: solo lo pedido.
+  - `GET /api/precios/buscar?q=goo`: tickers de CEDEARs y acciones que empiezan con eso (para el buscador de Cargar operación).
+- Precios como texto decimal, igual que en el motor. FCI: el valor de 1 cuotaparte es `vcp / 1000`.
+- Probar en local: `npm run dev` y `GET /cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*` dispara el cron.
+
 ## Elegidos
 
 | Dato | Proveedor | Endpoint | Resultado de la prueba |
