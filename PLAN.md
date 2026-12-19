@@ -186,6 +186,10 @@ los retoques finos, si hacen falta, después.
 
 1. [x] DS en código (tokens + componentes + charts) + shell. _En `src/app/` (16/12/2026): tokens del DS como variables CSS, tema claro, oscuro o sistema (`fa-theme` en `localStorage`, sin destello al cargar), componentes base (Button, Amount, Tag, Table, Select, campos de monto, Tabs, Switch y toggle de tema de vidrio, Sheet/Modal, Toast, ScrollArea, Brand, EmptyState, Notice, Skeleton/Loading, Illustration, Panel), shell con menú por secciones reordenable, menú de tu cuenta abajo y hoja que scrollea sola; en mobile, barra arriba con cajón y paneles como hoja desde abajo. Una ruta vacía por ítem del menú y catálogo de componentes en `/ds`. Charts, DatePicker, Chip y CommandMenu se portan con la primera pantalla que los use._
 2. Finanzas personales: carga manual, gasto del mes, daily, recurrentes, cuotas → **acá ya podés dejar el sheet**.
+   - [x] Login mínimo adelantado del paso 6 (19/12/2026), porque sin sesión RLS no deja ver nada: `/login` con link mágico (PKCE) y sus
+     estados del canvas (revisá tu mail, entrando, link vencido, mail sin acceso), todo lo demás pide sesión, Cerrar sesión funciona.
+     Auth configurado: registro cerrado, link de 15 min, URLs de producción y local. Falta crear tu usuario. Quedan para el paso 6 la passkey,
+     la landing y el link «Volver a la landing».
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.
@@ -207,5 +211,5 @@ los retoques finos, si hacen falta, después.
 
 ## 6. Lo que necesito de vos
 
-1. ~~**Supabase:** switcheá el conector a la cuenta del proyecto.~~ Hecho (16/12/2026).
+1. ~~**Supabase:** switcheá el conector a la cuenta del proyecto.~~ Reemplazado por un token de la Management API en `.env.local` (19/12/2026).
 2. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).

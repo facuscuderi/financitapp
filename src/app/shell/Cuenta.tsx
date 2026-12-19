@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { supabase } from "../../data/supabase";
 import { Icon, ThemeToggle } from "../ds";
 import { useTheme } from "../theme";
 
@@ -12,6 +13,7 @@ const itemsDe = (m: HTMLElement | null) =>
 
 export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
   const { theme, setPref } = useTheme();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -98,7 +100,11 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
               type="button"
               className="fa-option fa-option--action fa-option--destructive yo-menu__item"
               role="menuitem"
-              onClick={() => setOpen(false)}
+              onClick={async () => {
+                setOpen(false);
+                await supabase.auth.signOut();
+                navigate({ to: "/login", replace: true });
+              }}
             >
               <Icon name="logout-2" size={18} />
               Cerrar sesión

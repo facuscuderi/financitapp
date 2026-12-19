@@ -1,0 +1,123 @@
+/* Login (Login.dc.html): sin menú, una hoja con radius como el contenido de la app.
+   A la izquierda el acceso, a la derecha el dibujo en una superficie hundida. */
+.lg {
+  box-sizing: border-box;
+  display: flex;
+  height: 100dvh;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow: hidden;
+}
+.lg__hoja {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow: hidden;
+}
+.lg__form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 32px 56px 32px 64px;
+}
+.lg__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lg__cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+}
+.lg__h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lg__h1--entrando {
+  margin-top: 32px;
+}
+.lg__p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.lg__campos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 32px;
+}
+.lg__campos .fa-btn {
+  box-sizing: border-box;
+  width: 100%;
+  justify-content: center;
+}
+.lg__campos .fa-btn--ghost {
+  width: auto;
+  align-self: flex-start;
+  padding: 0 12px;
+  margin-left: -12px;
+}
+.lg__campos .fa-notice {
+  margin: 0;
+}
+.lg__k {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+/* el radius del panel cierra el de la hoja: 16 − 8 = 8 */
+.lg__panel {
+  box-sizing: border-box;
+  margin: 8px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+}
+.lg__cargando > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Teléfono: una columna, sin el dibujo, el acceso centrado en la hoja. */
+@media (max-width: 767px) {
+  .lg__hoja {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lg__panel {
+    display: none;
+  }
+  .lg__form {
+    padding: 20px 20px 24px;
+  }
+  .lg__cuerpo {
+    max-width: none;
+  }
+  .lg__h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}

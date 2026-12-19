@@ -11,12 +11,23 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 
 ## Base de datos (Supabase)
 
-- Proyecto `omddarsajjgyhezclhvn` (https://omddarsajjgyhezclhvn.supabase.co). Migraciones en `supabase/migrations/`: el archivo lleva la versión que
-  devuelve `list_migrations` después de aplicarla con el MCP. Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar
-  `src/data/database.types.ts`.
+- Proyecto `omddarsajjgyhezclhvn` (https://omddarsajjgyhezclhvn.supabase.co). Sin conector MCP: todo va por la Management API
+  (`https://api.supabase.com/v1/projects/omddarsajjgyhezclhvn/...`) con `SUPABASE_ACCESS_TOKEN` de `.env.local`: `database/query` para SQL,
+  `database/migrations` para aplicar y listar migraciones, `types/typescript` para los tipos y `config/auth` para Auth.
+- Migraciones en `supabase/migrations/`: el archivo lleva la versión que devuelve el listado de migraciones después de aplicarla.
+  Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar `src/data/database.types.ts`.
+- Front: cliente en `src/data/supabase.ts` con la clave publicable (es pública; los datos los protege RLS). La secreta solo en el Worker
+  (`SUPABASE_SECRET_KEY`, en local en `.dev.vars`).
+- Auth: link mágico con PKCE, registro cerrado (`disable_signup`), el link vence a los 15 min, URLs permitidas: producción y
+  `localhost:5173`. Las plantillas de mail no se pueden cambiar en el plan gratis sin SMTP propio (el mail sale en inglés).
 - Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
 - Cada tabla del usuario tiene `owner_id` (default `auth.uid()`) y RLS por dueño. Las tablas nuevas no traen permisos: darlos explícitos (ver `permisos`).
 - "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
+
+## Cloudflare
+
+- Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de
+  correrlo (`set -a; . ./.env.local; set +a`). El deploy no lo necesita: es automático en cada push a `main`.
 
 ## Artifacts (slugs)
 
