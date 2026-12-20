@@ -6,11 +6,18 @@ import "./components.css";
 export { Amount, type AmountProps, Stat, type StatProps, type Tone } from "./Amount";
 export { Brand, type BrandProps, type BrandRef, brands, marca } from "./Brand";
 export { Button, ButtonLink, type ButtonProps, Tag } from "./Button";
-export { BarChart, type BarChartProps, type BarDatum } from "./Chart";
+export {
+  BarChart,
+  type BarChartProps,
+  type BarDatum,
+  LineChart,
+  type LineChartProps,
+  type LineDatum,
+} from "./Chart";
 export { Chip, type ChipProps } from "./Chip";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { AmountInput, type AmountInputProps, TextField, type TextFieldProps } from "./Field";
-export { formatAmount, formatCompact, parseAmount } from "./format";
+export { formatAmount, formatCompact, formatEje, parseAmount } from "./format";
 export { Icon, type IconName, iconNames } from "./Icon";
 export { Illustration, type IllustrationName, illustrationNames } from "./Illustration";
 export { installKeyboardModality } from "./kbd";

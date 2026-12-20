@@ -1,7 +1,7 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Money } from "../../domain";
 import { Amount } from "./Amount";
-import { formatCompact } from "./format";
+import { formatCompact, formatEje } from "./format";
 import { cx } from "./util";
 
 /** Ancho real del gráfico: el SVG se dibuja a ese ancho, sin escalar el texto. */
@@ -36,10 +36,23 @@ function escalaDesdeCero(vals: number[], T: number, ih: number) {
   return { min, max, y: (v: number) => T + ih - ((v - min) / (max - min)) * ih };
 }
 
-function Tip(p: { x: number; y: number; W: number; title: ReactNode; children: ReactNode }) {
-  const style = { left: `${Math.min(Math.max(p.x, 90), p.W - 90)}px`, top: `${p.y}px` };
+function Tip(p: {
+  x: number;
+  y: number;
+  W: number;
+  H?: number;
+  /** `auto`: al costado del punto, del lado que entra. */
+  side?: "top" | "auto";
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  const side = p.side === "auto" ? (p.x + 210 > p.W ? "left" : "right") : "top";
+  const style =
+    side === "top"
+      ? { left: `${Math.min(Math.max(p.x, 90), p.W - 90)}px`, top: `${p.y}px` }
+      : { left: `${p.x}px`, top: `${Math.min(Math.max(p.y, 48), (p.H ?? 9999) - 48)}px` };
   return (
-    <div className="fa-tip fa-tip--top" style={style}>
+    <div className={`fa-tip fa-tip--${side}`} style={style}>
       <div className="fa-tip__title">{p.title}</div>
       {p.children}
     </div>
@@ -156,6 +169,302 @@ export function BarChart(p: BarChartProps) {
           <Amount money={d.money} value={d.value} currency={p.currency} size="sm" />
         </Tip>
       )}
+    </div>
+  );
+}
+
+function niceStep(v: number) {
+  const p = 10 ** Math.floor(Math.log10(v));
+  const n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+/**
+ * Eje Y desde cero o ajustado a los datos (`zero: false`), con cuatro o cinco tramos redondos: las marcas son
+ * múltiplos del paso (41,20 / 41,25 / 41,30 M, nunca 41,26).
+ */
+function escala(vals: number[], T: number, ih: number, desdeCero: boolean) {
+  if (desdeCero) {
+    const sc = escalaDesdeCero(vals, T, ih);
+    return { ...sc, ticks: [0, 1, 2, 3, 4].map((k) => sc.min + ((sc.max - sc.min) * k) / 4) };
+  }
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  let step = niceStep((hi - lo || Math.abs(hi) || 1) / 4);
+  let min = Math.floor(lo / step) * step;
+  let n = Math.round((Math.ceil(hi / step) * step - min) / step);
+  // más de cinco tramos: el paso redondo que sigue
+  while (n > 5) {
+    step = niceStep(step * 1.01);
+    min = Math.floor(lo / step) * step;
+    n = Math.round((Math.ceil(hi / step) * step - min) / step);
+  }
+  n = Math.max(n, 4);
+  const max = min + step * n;
+  const ticks = Array.from({ length: n + 1 }, (_, k) => min + step * k);
+  return { min, max, ticks, y: (v: number) => T + ih - ((v - min) / (max - min)) * ih };
+}
+
+const fx = (v: number) => v.toFixed(1);
+
+/** Curva monótona (Fritsch–Carlson): suave sin inventar picos entre puntos. */
+function monotone(pts: [number, number][]) {
+  const n = pts.length;
+  const p0 = pts[0];
+  if (!p0) return "";
+  if (n === 1) return `M${fx(p0[0])} ${fx(p0[1])}`;
+  const dx: number[] = [];
+  const m: number[] = [];
+  const t: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i] as [number, number];
+    const b = pts[i + 1] as [number, number];
+    dx[i] = b[0] - a[0];
+    m[i] = (b[1] - a[1]) / (dx[i] || 1);
+  }
+  t[0] = m[0] ?? 0;
+  t[n - 1] = m[n - 2] ?? 0;
+  for (let i = 1; i < n - 1; i++) {
+    const m0 = m[i - 1] ?? 0;
+    const m1 = m[i] ?? 0;
+    const d0 = dx[i - 1] ?? 0;
+    const d1 = dx[i] ?? 0;
+    t[i] = m0 * m1 <= 0 ? 0 : (3 * (d0 + d1)) / ((2 * d1 + d0) / m0 + (d1 + 2 * d0) / m1);
+  }
+  let d = `M${fx(p0[0])} ${fx(p0[1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i] as [number, number];
+    const b = pts[i + 1] as [number, number];
+    const k = (dx[i] ?? 0) / 3;
+    d += `C${fx(a[0] + k)} ${fx(a[1] + (t[i] ?? 0) * k)} ${fx(b[0] - k)} ${fx(b[1] - (t[i + 1] ?? 0) * k)} ${fx(b[0])} ${fx(b[1])}`;
+  }
+  return d;
+}
+
+export interface LineDatum {
+  label: string;
+  value: number;
+  /** El importe exacto para el globo; sin esto, `value`. */
+  money?: Money;
+  /** Título del globo («dic 2026»). */
+  title?: string;
+}
+
+export interface LineChartProps {
+  data: LineDatum[];
+  /** Serie para comparar (tu costo promedio), alineada con `data`; null corta la línea. */
+  compare?: (number | null)[];
+  seriesLabel?: string;
+  compareLabel?: string;
+  currency?: string | null;
+  height?: number;
+  /** Punto resaltado; por defecto, el último. */
+  highlight?: number;
+  /** Eje desde cero (por defecto se ajusta a los datos). */
+  zero?: boolean;
+  /** Cómo se lee la variación en el globo («vs. nov»); sin esto, la etiqueta del punto anterior. */
+  vsLabel?: (prev: LineDatum) => string;
+  label?: string;
+  className?: string;
+}
+
+/**
+ * Evolución en el tiempo: curva suave con un área que se desvanece, el último punto en cobalto y, si hace falta,
+ * otra serie punteada para comparar. Al pasar, la línea se recorre y lo que viene después se apaga; el globo va
+ * al costado del punto. Las etiquetas del eje se ralean si no entran, siempre con la del punto resaltado.
+ */
+export function LineChart(p: LineChartProps) {
+  const data = p.data;
+  const cmp = p.compare ?? null;
+  const H = p.height ?? 220;
+  const ref = useRef<HTMLDivElement>(null);
+  const W = useWidth(ref, 560);
+  const uid = `fa${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const L = 56;
+  const R = 12;
+  const T = 14;
+  const B = 28;
+  const iw = Math.max(10, W - L - R);
+  const ih = H - T - B;
+  const base = T + ih;
+  const vals = data.map((d) => d.value);
+  for (const v of cmp ?? []) if (v != null) vals.push(v);
+  const sc = escala(vals.length ? vals : [0], T, ih, !!p.zero);
+  const step = iw / Math.max(1, data.length - 1);
+  const x = (i: number) => (data.length < 2 ? L + iw / 2 : L + i * step);
+  const hi = p.highlight ?? data.length - 1;
+  const [hov, setHov] = useState<number | null>(null);
+  const line = monotone(data.map((d, i) => [x(i), sc.y(d.value)]));
+  const area = data.length ? `${line}L${fx(x(data.length - 1))} ${base}L${fx(x(0))} ${base}Z` : "";
+  // los null del comparativo cortan la línea (no valen 0): cada tramo con datos se dibuja aparte
+  let cmpLine: string | null = null;
+  if (cmp) {
+    const runs: [number, number][][] = [[]];
+    cmp.forEach((v, i) => {
+      const run = runs[runs.length - 1] as [number, number][];
+      if (v == null) {
+        if (run.length) runs.push([]);
+      } else run.push([x(i), sc.y(v)]);
+    });
+    cmpLine =
+      runs
+        .filter((r) => r.length > 1)
+        .map(monotone)
+        .join("") || null;
+  }
+  const ticks = sc.ticks;
+  const ejeY = formatEje(ticks, p.currency);
+  const show = hov;
+  const cut = show != null ? x(show) : null;
+  const d = show != null ? data[show] : undefined;
+  const prev = show != null && show > 0 ? data[show - 1] : undefined;
+  const pct = d && prev?.value ? ((d.value - prev.value) / Math.abs(prev.value)) * 100 : null;
+  // etiquetas del eje: cada `salto` puntos, de atrás para adelante desde la resaltada, sin pisarla
+  const salto = Math.max(1, Math.ceil(44 / Math.max(1, step)));
+  const conEtiqueta = (i: number) =>
+    salto === 1 || i === hi || ((hi - i) % salto === 0 && Math.abs(i - hi) >= salto);
+  const hilo = data[hi];
+  return (
+    <div className={cx("fa-chart", "fa-linechart", p.className)}>
+      {cmp && (
+        <div className="fa-chart__legend">
+          <span className="fa-chart__key">{p.seriesLabel ?? "Este año"}</span>
+          <span className="fa-chart__key is-cmp">{p.compareLabel ?? "Año anterior"}</span>
+        </div>
+      )}
+      <div
+        className="fa-chart__plot"
+        ref={ref}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (!data.length) return;
+          setHov(
+            Math.max(0, Math.min(data.length - 1, Math.round((e.clientX - r.left - L) / step))),
+          );
+        }}
+        onPointerLeave={() => setHov(null)}
+      >
+        <svg width={W} height={H} role="img" aria-label={p.label ?? "Gráfico de línea"}>
+          <defs>
+            <linearGradient id={`${uid}g`} x1={0} y1={0} x2={0} y2={1}>
+              <stop offset="0%" className="fa-chart__stop-a" />
+              <stop offset="100%" className="fa-chart__stop-b" />
+            </linearGradient>
+            <clipPath id={`${uid}c`}>
+              <rect x={0} y={0} width={cut ?? W} height={H} />
+            </clipPath>
+          </defs>
+          {ticks.map((t, k) => (
+            <g key={t}>
+              <line
+                x1={L}
+                x2={W - R}
+                y1={sc.y(t)}
+                y2={sc.y(t)}
+                className={cx("fa-chart__grid", k === 0 && "is-base")}
+              />
+              <text x={L - 12} y={sc.y(t) + 4} textAnchor="end" className="fa-chart__ylab">
+                {ejeY[k]}
+              </text>
+            </g>
+          ))}
+          {data.map((dd, i) =>
+            conEtiqueta(i) ? (
+              <text
+                // biome-ignore lint/suspicious/noArrayIndexKey: un punto por posición, las etiquetas se repiten (días)
+                key={i}
+                x={x(i)}
+                y={H - 8}
+                textAnchor={
+                  data.length > 1 && i === 0
+                    ? "start"
+                    : i === data.length - 1 && data.length > 1
+                      ? "end"
+                      : "middle"
+                }
+                className={cx("fa-chart__xlab", i === hi && "is-hi", i === show && "is-hov")}
+              >
+                {dd.label}
+              </text>
+            ) : null,
+          )}
+          {cmpLine && <path d={cmpLine} className="fa-chart__cmp" />}
+          <path
+            d={area}
+            fill={`url(#${uid}g)`}
+            className="fa-chart__area"
+            clipPath={`url(#${uid}c)`}
+          />
+          {cut != null && <path d={line} className="fa-chart__line is-after" />}
+          <path d={line} className="fa-chart__line" clipPath={`url(#${uid}c)`} />
+          {show != null && (
+            <line x1={x(show)} x2={x(show)} y1={T} y2={base} className="fa-chart__guide" />
+          )}
+          {hilo && show !== hi && (
+            <g className={show != null ? "is-dim" : undefined}>
+              <circle cx={x(hi)} cy={sc.y(hilo.value)} r={9} className="fa-chart__halo" />
+              <circle cx={x(hi)} cy={sc.y(hilo.value)} r={4.5} className="fa-chart__dot is-hi" />
+            </g>
+          )}
+          {d && show != null && (
+            <g>
+              <circle
+                cx={x(show)}
+                cy={sc.y(d.value)}
+                r={10}
+                className={cx("fa-chart__halo", show !== hi && "is-hov")}
+              />
+              <circle
+                cx={x(show)}
+                cy={sc.y(d.value)}
+                r={4.5}
+                className={cx("fa-chart__dot", show === hi && "is-hi")}
+              />
+            </g>
+          )}
+        </svg>
+        {d && show != null && (
+          <Tip x={x(show)} y={sc.y(d.value)} W={W} H={H} side="auto" title={d.title ?? d.label}>
+            <div className="fa-tip__value">
+              <Amount money={d.money} value={d.value} currency={p.currency} size="sm" />
+            </div>
+            {(pct != null || (cmp && cmp[show] != null)) && (
+              <div className="fa-tip__rows">
+                {pct != null && prev && (
+                  <div className="fa-tip__row">
+                    <span>
+                      {p.vsLabel
+                        ? p.vsLabel(prev)
+                        : `vs. ${
+                            String(prev.title ?? prev.label)
+                              .toLowerCase()
+                              .split(" ")[0]
+                          }`}
+                    </span>
+                    <Amount
+                      value={pct}
+                      currency={null}
+                      unit="%"
+                      decimals={1}
+                      sign="always"
+                      tone="auto"
+                      size="sm"
+                    />
+                  </div>
+                )}
+                {cmp && cmp[show] != null && (
+                  <div className="fa-tip__row">
+                    <span>{p.compareLabel ?? "Año anterior"}</span>
+                    <span className="fa-tip__num">
+                      {formatCompact(cmp[show] as number, p.currency)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </Tip>
+        )}
+      </div>
     </div>
   );
 }

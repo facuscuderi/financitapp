@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import marcas from "./marcas/marcas.json";
 import { cx } from "./util";
 
@@ -42,7 +42,9 @@ export interface BrandProps {
 /** El ícono de la app del banco o la billetera; sin logo, la inicial sobre gris. */
 export function Brand({ id, name, src, size = 24, decorative, className, style }: BrandProps) {
   const b = id ? BRANDS[id] : undefined;
-  const img = src || b?.src;
+  // una imagen de afuera que no carga (un ticker sin logo) queda en la inicial, no en una imagen rota
+  const [rota, setRota] = useState<string | null>(null);
+  const img = (src && src !== rota ? src : undefined) || b?.src;
   const label = name || b?.name || "";
   return (
     <span
@@ -51,7 +53,14 @@ export function Brand({ id, name, src, size = 24, decorative, className, style }
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
       {img ? (
-        <img src={img} alt="" width={size} height={size} draggable={false} />
+        <img
+          src={img}
+          alt=""
+          width={size}
+          height={size}
+          draggable={false}
+          onError={() => src && setRota(src)}
+        />
       ) : (
         (label.trim().charAt(0) || "?").toUpperCase()
       )}

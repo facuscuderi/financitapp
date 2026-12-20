@@ -71,3 +71,15 @@ export async function borrar(consulta: string): Promise<number> {
   });
   return ((await r.json()) as unknown[]).length;
 }
+
+export async function actualizar(
+  consulta: string,
+  cambios: Record<string, unknown>,
+): Promise<number> {
+  const r = await pedir(consulta, {
+    method: "PATCH",
+    headers: headers({ prefer: "return=representation" }),
+    body: JSON.stringify(cambios),
+  });
+  return ((await r.json()) as unknown[]).length;
+}

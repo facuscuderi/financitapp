@@ -750,7 +750,7 @@ a.fa-btn { text-decoration: none; }
 .fa-notice { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-notice__icon { flex: none; color: var(--icon); }
 .fa-notice.is-error .fa-notice__icon { color: var(--down); }
-.fa-notice__action { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
+.fa-notice__action { flex: none; white-space: nowrap; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
 .fa-notice__action:hover { color: var(--ink); }
 [data-fa-kbd] .fa-notice__action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
@@ -772,6 +772,8 @@ a.fa-btn { text-decoration: none; }
   .fa-table td.is-lead { width: 100%; max-width: 0; }
   .fa-table td.is-lead .fa-cell-lead__text { overflow: hidden; }
   .fa-table td.is-lead .fa-cell-lead__name { display: block; white-space: nowrap; }
+  /* un título de grupo largo («Sábado 21 de noviembre») tampoco ensancha la columna: sigue sobre su fila */
+  .fa-table__group > th:first-child { max-width: 0; overflow: visible; }
   .fa-overlay { padding: var(--space-3); }
   .fa-overlay--right { padding: var(--space-2) 0 0; align-items: flex-end; justify-content: stretch; }
   .fa-sheet { width: 100% !important; max-height: calc(100dvh - var(--space-6)); border-bottom: 0;

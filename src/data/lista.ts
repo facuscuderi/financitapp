@@ -42,8 +42,11 @@ export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}) {
       const filas: Fila<T>[] = [];
       for (let desde = 0; ; desde += PAGINA) {
         const hasta = filtro.limite ? filtro.limite - 1 : desde + PAGINA - 1;
-        // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico
-        let q: any = supabase.from(tabla).select(selectDe(tabla)).abortSignal(signal);
+        // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico (ni tablas y vistas juntas)
+        let q: any = (supabase as unknown as { from: (t: string) => any })
+          .from(tabla)
+          .select(selectDe(tabla))
+          .abortSignal(signal);
         for (const [c, v] of Object.entries(filtro.eq ?? {}))
           q = v === null ? q.is(c, null) : q.eq(c, v);
         for (const [c, v] of Object.entries(filtro.no ?? {}))

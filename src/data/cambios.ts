@@ -67,8 +67,8 @@ function filtroDe(key: QueryKey): Filtro<Tabla> {
 
 /** El pedido a la base de un cambio. */
 async function enviar(c: Cambio): Promise<void> {
-  // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico
-  const t: any = supabase.from(c.tabla);
+  // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico (ni tablas y vistas juntas)
+  const t: any = (supabase as unknown as { from: (t: string) => unknown }).from(c.tabla);
   const dondeEs = (f: Fila<Tabla>) => {
     const r = f as Record<string, unknown>;
     return Object.fromEntries(CLAVE[c.tabla].map((k) => [k, r[k]]));

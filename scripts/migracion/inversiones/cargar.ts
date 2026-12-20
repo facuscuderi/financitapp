@@ -14,7 +14,7 @@
 import { ACTIVOS, PLATAFORMAS } from "./catalogo";
 import { DATOS_POR_DEFECTO, leerExports } from "./entrada";
 import type { PlazoNuevo } from "./plazos";
-import { borrar, insertar, OWNER_ID, seleccionar } from "./supabase";
+import { actualizar, borrar, insertar, OWNER_ID, seleccionar } from "./supabase";
 import type { OperacionNueva } from "./tipos";
 
 const ORIGENES = ["balanz", "nexo", "binance", "sheet"] as const;
@@ -96,6 +96,41 @@ function filaDePlazo(
   };
 }
 
+interface Cargada {
+  id: string;
+  plataforma_id: string;
+  activo_id: string | null;
+  tipo: string;
+  origen_ref: string | null;
+  parte_de: string | null;
+}
+
+/**
+ * En cripto, comprar BTC es también vender USDT: las dos patas salen del mismo movimiento del export
+ * (`NXT…:compra` y `NXT…:venta`, `68254734120:BTC` y `68254734120:USDT`). La pata en USDT queda como
+ * parte de la otra (`parte_de`), así la pantalla las muestra y edita juntas.
+ */
+function paresDePartes(filas: readonly Cargada[], usdt: string): [string, string][] {
+  const prefijo = (r: string | null) => (r?.includes(":") ? r.replace(/:[^:]*$/, "") : null);
+  const pares: [string, string][] = [];
+  const grupos = new Map<string, Cargada[]>();
+  for (const f of filas) {
+    const p = prefijo(f.origen_ref);
+    if (!p || (f.tipo !== "compra" && f.tipo !== "venta")) continue;
+    const k = `${f.plataforma_id} ${p}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), f]);
+  }
+  for (const g of grupos.values()) {
+    const parte = g.filter((f) => f.activo_id === usdt);
+    const principal = g.filter((f) => f.activo_id !== usdt);
+    const [a] = parte;
+    const [b] = principal;
+    if (parte.length === 1 && principal.length === 1 && a && b && a.tipo !== b.tipo && !a.parte_de)
+      pares.push([a.id, b.id]);
+  }
+  return pares;
+}
+
 function resumen(ops: readonly OperacionNueva[]): string {
   const c = new Map<string, number>();
   for (const o of ops)
@@ -127,7 +162,12 @@ async function main() {
   const activos = await idsDeActivos();
   const plataformas = await idsDePlataformas();
   const filas = ops.map((o) => fila(o, plataformas, activos));
-  const cargadas = await insertar("operaciones", filas, "owner_id,origen,origen_ref");
+  const cargadas = await insertar<Cargada>("operaciones", filas, "owner_id,origen,origen_ref");
+  const usdt = activos.get("USDT");
+  const pares = usdt ? paresDePartes(cargadas, usdt) : [];
+  for (const [parte, principal] of pares)
+    await actualizar(`operaciones?id=eq.${parte}`, { parte_de: principal });
+  if (pares.length) console.log(`Enlazadas ${pares.length} patas en USDT con su compra o venta.`);
   const filasDePlazos = plazos.map((p) => filaDePlazo(p, plataformas, activos));
   await insertar("plazos_fijos", filasDePlazos, "owner_id,origen,origen_ref");
   console.log(

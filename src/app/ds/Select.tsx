@@ -142,6 +142,11 @@ export interface SelectProps {
   search?: boolean | string;
   /** Muestra el hint de la opción elegida también en el campo (el ticker). */
   showHint?: boolean;
+  /**
+   * Búsqueda propia: la lista no se filtra sola, la arma quien usa el Select con lo que se escribe (el buscador de
+   * todo el mercado en Cargar operación).
+   */
+  onSearch?: (q: string) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -156,7 +161,7 @@ export function Select(p: SelectProps) {
   const [q, setQ] = useState("");
   const qq = plain(q).trim();
   const opts =
-    p.search && qq
+    p.search && qq && !p.onSearch
       ? all.filter((o) => plain(`${o.label} ${o.hint || ""} ${o.keywords || ""}`).includes(qq))
       : all;
   const [act, setAct] = useState(() =>
@@ -184,6 +189,7 @@ export function Select(p: SelectProps) {
   }
   function openList() {
     setQ("");
+    p.onSearch?.("");
     setAct(Math.max(0, sel ? all.indexOf(sel) : 0));
     setOpen(true);
   }
@@ -328,6 +334,7 @@ export function Select(p: SelectProps) {
                     aria-activedescendant={opts.length ? `${id}-o${act}` : undefined}
                     onChange={(e) => {
                       setQ(e.target.value);
+                      p.onSearch?.(e.target.value);
                       setAct(0);
                     }}
                     onKeyDown={onKey}

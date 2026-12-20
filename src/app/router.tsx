@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { queryClient } from "../data";
 import { sesionActual } from "../data/supabase";
+import { Activo } from "./pages/Activo";
 import { Catalogo } from "./pages/Catalogo";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
@@ -56,10 +57,18 @@ const pantallas = PANTALLAS.map((p) => {
   });
 });
 
+// El detalle de un activo (/inversiones/META): pide lo mismo que Inversiones.
+const activo = createRoute({
+  getParentRoute: () => app,
+  path: "/inversiones/$ticker",
+  component: Activo,
+  loader: ({ context }) => PAGINAS.inversiones?.precargar?.(context.queryClient),
+});
+
 const catalogo = createRoute({ getParentRoute: () => app, path: "/ds", component: Catalogo });
 
 export const router = createRouter({
-  routeTree: root.addChildren([landing, login, app.addChildren([...pantallas, catalogo])]),
+  routeTree: root.addChildren([landing, login, app.addChildren([...pantallas, activo, catalogo])]),
   context: { queryClient },
   defaultPreload: "intent",
   // el router no cachea por su cuenta: cada preload le pregunta a la cache de datos, que decide si pide

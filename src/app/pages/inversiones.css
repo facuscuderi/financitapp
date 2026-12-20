@@ -1,0 +1,107 @@
+/* Inversiones y Activo (canvas: Inversiones.dc.html, Activo.dc.html); la grilla de arriba es la de Daily */
+.inv-delta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.inv-donde {
+  align-items: center;
+  min-height: 24px;
+}
+.inv-donde .fa-notice {
+  flex: 1;
+  min-width: 0;
+}
+/* el nombre no cede: si falta lugar, se corta lo que hay en cada una */
+.daily-fila__nombre.inv-plat {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inv-que {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-pct {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+}
+.inv-centro {
+  align-items: center;
+}
+/* ganancia histórica, sin realizar, realizada y cobros: cuatro datos bajo el gráfico */
+.inv-ganancias {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.inv-dato {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.sec.inv-ultima {
+  padding-bottom: 48px;
+}
+.inv-pie {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.inv-mas {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+/* Activo: breadcrumb arriba del título */
+.inv-miga {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 767px) {
+  .inv-que {
+    display: none;
+  }
+  .inv-donde {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  /* el aviso de precios caídos baja debajo de «Dónde está», a todo el ancho */
+  .inv-donde .fa-notice {
+    flex-basis: 100%;
+  }
+  .inv-ganancias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  .inv-centro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  /* los seis períodos entran a lo ancho: cada uno toma su parte, sin pasarse del borde */
+  .inv-centro .fa-tabs--segmented {
+    display: flex;
+    width: 100%;
+  }
+  .inv-centro .fa-tabs--segmented .fa-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 6px;
+  }
+}

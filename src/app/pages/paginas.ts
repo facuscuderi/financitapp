@@ -4,6 +4,7 @@ import { consultas, precargar } from "../../data";
 import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { consultasCompartidas } from "../useCompartido";
+import { consultasDeInversiones } from "../useInversiones";
 import { AConfirmar } from "./AConfirmar";
 import { Agos } from "./Agos";
 import { Configuracion } from "./Configuracion";
@@ -13,6 +14,7 @@ import { Familia } from "./Familia";
 import { Fijos } from "./Fijos";
 import { Freelance } from "./Freelance";
 import { GastoDelMes } from "./GastoDelMes";
+import { Inversiones } from "./Inversiones";
 import { Movimientos } from "./Movimientos";
 
 export interface Pagina {
@@ -109,6 +111,11 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
   agos: {
     component: Agos,
     precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
+  },
+  inversiones: {
+    component: Inversiones,
+    precargar: (qc) =>
+      precargar(qc, ...consultasDeInversiones(), consultas.ingresosDeInversiones(), ...catalogo),
   },
   configuracion: {
     component: Configuracion,

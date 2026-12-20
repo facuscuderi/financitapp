@@ -53,6 +53,39 @@ export function formatCompact(value: number, currency?: string | null): string {
   return (value < 0 ? MINUS + NB : "") + (currency === null ? "" : (currency || "$") + NB) + s;
 }
 
+/**
+ * Las marcas de un eje: compactas cuando dicen el valor exacto y no se repiten ($ 30 M, $ 820 mil). Si no (un rango
+ * chico: «US$ 18 mil» cinco veces, o «$ 53 mil» por 52.500), van con la precisión que pide el paso: US$ 17.650,
+ * $ 52.500, $ 41,25 M.
+ */
+export function formatEje(ticks: readonly number[], currency?: string | null): string[] {
+  const comp = ticks.map((t) => formatCompact(t, currency));
+  const casi = (x: number) => Math.abs(x - Math.round(x)) < 1e-6;
+  const exacta = (t: number) => {
+    const v = Math.abs(t);
+    if (v >= 1e7) return casi(v / 1e6);
+    if (v >= 1e6) return casi(v / 1e5);
+    if (v >= 1e3) return casi(v / 1e3);
+    return casi(v);
+  };
+  if (new Set(comp).size === comp.length && ticks.every(exacta)) return comp;
+  const paso = Math.abs((ticks[1] ?? 0) - (ticks[0] ?? 0)) || 1;
+  /** Los decimales para que el paso se lea entero (0,05 → 2). */
+  const dec = (x: number) => [0, 1, 2, 3].find((d) => casi(x * 10 ** d)) ?? 3;
+  const tope = Math.max(...ticks.map(Math.abs));
+  return ticks.map((value) => {
+    const v = Math.abs(value);
+    let s: string;
+    if (v === 0) s = "0";
+    else if (tope >= 1e6) s = `${(v / 1e6).toFixed(dec(paso / 1e6)).replace(".", ",")}${NB}M`;
+    else {
+      const [int = "0", frac] = v.toFixed(dec(paso)).split(".");
+      s = groupInt(int) + (frac ? `,${frac}` : "");
+    }
+    return (value < 0 ? MINUS + NB : "") + (currency === null ? "" : (currency || "$") + NB) + s;
+  });
+}
+
 /** Lee un importe escrito en formato argentino ("1.234,5" → 1234.5). */
 export function parseAmount(text: string): number | null {
   const s = String(text).replace(/\./g, "").replace(",", ".").replace(MINUS, "-");

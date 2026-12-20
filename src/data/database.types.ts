@@ -674,12 +674,14 @@ export type Database = {
           created_at: string;
           fecha: string;
           id: string;
+          medio_id: string | null;
           moneda: string;
           monto: number;
           nota: string | null;
           origen: string;
           origen_ref: string | null;
           owner_id: string;
+          parte_de: string | null;
           plataforma_destino_id: string | null;
           plataforma_id: string;
           tipo: string;
@@ -695,12 +697,14 @@ export type Database = {
           created_at?: string;
           fecha: string;
           id?: string;
+          medio_id?: string | null;
           moneda: string;
           monto: number;
           nota?: string | null;
           origen?: string;
           origen_ref?: string | null;
           owner_id?: string;
+          parte_de?: string | null;
           plataforma_destino_id?: string | null;
           plataforma_id: string;
           tipo: string;
@@ -715,12 +719,14 @@ export type Database = {
           created_at?: string;
           fecha?: string;
           id?: string;
+          medio_id?: string | null;
           moneda?: string;
           monto?: number;
           nota?: string | null;
           origen?: string;
           origen_ref?: string | null;
           owner_id?: string;
+          parte_de?: string | null;
           plataforma_destino_id?: string | null;
           plataforma_id?: string;
           tipo?: string;
@@ -1186,7 +1192,17 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      precios_mensuales: {
+        Row: {
+          activo_id: string;
+          actualizada_at: string;
+          fecha: string;
+          fuente: string;
+          moneda: string;
+          precio: number;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       [_ in never]: never;

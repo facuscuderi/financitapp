@@ -1,0 +1,487 @@
+import { Link, useParams } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import {
+  type Currency,
+  cantidad,
+  type Fecha,
+  type Money,
+  partesDeFecha,
+  sumarDias,
+  valorar,
+} from "../../domain";
+import {
+  Amount,
+  Button,
+  EmptyState,
+  LineChart,
+  Loading,
+  Skeleton,
+  Table,
+  type TableColumn,
+  Tabs,
+} from "../ds";
+import { fechaCorta, MESES } from "../formato";
+import {
+  type ActivoF,
+  cartera,
+  conInteresesJuntos,
+  type Datos,
+  decimalesDe,
+  type FilaLista,
+  type FilaLote,
+  filasDeOps,
+  formatoCantidad,
+  lotesDe,
+  type Mercado,
+  masNuevas,
+  type Periodo,
+  porciento,
+  precios,
+  puntosDe,
+  serieDeActivo,
+  tablaDe,
+} from "../inversiones";
+import { PERIODOS, paraDibujar, pctTexto, sim, unDecimal } from "../inversionesUi";
+import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
+import { useAtajo } from "../useAtajo";
+import { type EstadoDePrecios, useInversiones } from "../useInversiones";
+import { Encabezado } from "./Encabezado";
+import { LineaDePrecios } from "./LineaDePrecios";
+import { MonedaTabs } from "./MesNav";
+import "./daily.css";
+import "./inversiones.css";
+
+/** Cómo se cuentan las unidades de cada clase («12 CEDEARs de META», «0,0649 BTC»). */
+function unidades(a: ActivoF, c: string, uno: boolean): string {
+  switch (a.clase) {
+    case "cedear":
+      return `${c} ${uno ? "CEDEAR" : "CEDEARs"} de ${a.ticker}`;
+    case "accion":
+      return `${c} ${uno ? "acción" : "acciones"} de ${a.ticker}`;
+    case "fci":
+      return `${c} ${uno ? "cuotaparte" : "cuotapartes"} de ${a.ticker}`;
+    case "bono":
+      return `${c} ${uno ? "bono" : "bonos"} ${a.ticker}`;
+    default:
+      return `${c} ${a.ticker}`;
+  }
+}
+
+const y = (xs: string[]) =>
+  xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : (xs[0] ?? "");
+
+let vez = 0;
+
+/** El detalle de un activo: lo que tenés, cómo te va, su precio contra tu costo, las compras y las operaciones. */
+export function Activo() {
+  const { ticker } = useParams({ strict: false }) as { ticker?: string };
+  const inv = useInversiones();
+  const [moneda, setMoneda] = useState<Currency>("ARS");
+  const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
+  const activo = inv.datos?.activos.find((a) => a.ticker === ticker) ?? null;
+
+  function abrir(base: AperturaOperacion["base"]) {
+    vez += 1;
+    setApertura({ base, vez });
+  }
+  // cargar desde el detalle: una compra de este activo, en la plataforma donde lo tenés
+  const plataforma = activo
+    ? inv.datos?.operaciones.find((o) => o.activo_id === activo.id)?.plataforma_id
+    : undefined;
+  const cargar = () => abrir({ kind: "nuevo", tipo: "compra", activo: activo?.id, plataforma });
+  useAtajo("n", cargar);
+
+  return (
+    <>
+      <Encabezado
+        titulo={activo?.nombre ?? ticker ?? "Activo"}
+        arriba={
+          <Link to="/inversiones" className="lnk">
+            Inversiones
+          </Link>
+        }
+        acciones={
+          <>
+            <MonedaTabs value={moneda} onChange={setMoneda} />
+            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
+              Cargar operación
+            </Button>
+          </>
+        }
+      />
+      {inv.error ? (
+        <div className="pagina">
+          <EmptyState
+            size="page"
+            illustration="error"
+            title="No se pudieron traer tus inversiones"
+            actions={[{ label: "Probar de nuevo", icon: "refresh", onClick: inv.reintentar }]}
+          >
+            Revisá la conexión y probá de nuevo. Lo que ya cargaste no se perdió.
+          </EmptyState>
+        </div>
+      ) : inv.cargando || !inv.datos ? (
+        <Loading label="Cargando el activo">
+          <div className="pagina daily-cargando">
+            <section className="daily-arriba">
+              <div className="daily-total">
+                <span className="k">Tenés hoy</span>
+                <Skeleton kind="amount-xl" />
+                <Skeleton kind="text" width={240} />
+              </div>
+              <div className="daily-medios">
+                <div className="sec__head daily-medios__head">
+                  <span className="k">Cómo te va</span>
+                </div>
+                <Skeleton kind="table" head={false} rows={5} columns={["1fr", 200, 150]} />
+              </div>
+            </section>
+            <section className="sec">
+              <div className="sec__head">
+                <h2 className="h2">Precio</h2>
+              </div>
+              <Skeleton kind="chart" height={240} />
+            </section>
+          </div>
+        </Loading>
+      ) : !activo ? (
+        <div className="pagina">
+          <EmptyState
+            size="page"
+            illustration="busqueda"
+            title={`No tenés ${ticker ?? "ese activo"}`}
+            actions={[{ label: "Ver inversiones", to: "/inversiones" }]}
+          >
+            No hay operaciones de ese activo en tus inversiones.
+          </EmptyState>
+        </div>
+      ) : (
+        <Detalle
+          activo={activo}
+          datos={inv.datos}
+          mercado={inv.mercado}
+          estado={inv.estado}
+          reintentarPrecios={inv.reintentarPrecios}
+          hoyF={inv.hoyF}
+          moneda={moneda}
+          editar={(op) => abrir({ kind: "op", op })}
+        />
+      )}
+      <PanelOperacion apertura={apertura} onCerrar={() => setApertura(null)} />
+    </>
+  );
+}
+
+interface FilaO extends FilaLista {
+  dia: string;
+  precio: Money | null;
+}
+
+function Detalle(p: {
+  activo: ActivoF;
+  datos: Datos;
+  mercado: Mercado;
+  estado: EstadoDePrecios;
+  reintentarPrecios: () => void;
+  hoyF: Fecha;
+  moneda: Currency;
+  editar: (op: NonNullable<FilaLista["op"]>) => void;
+}) {
+  const { activo, datos, mercado, hoyF, moneda } = p;
+  const [periodo, setPeriodo] = useState<Periodo>("1a");
+  const s = sim(moneda);
+  const dec = decimalesDe(activo.clase);
+
+  const c = useMemo(
+    () => cartera(datos, mercado, "total", moneda, hoyF),
+    [datos, mercado, moneda, hoyF],
+  );
+  const filas = c.filas.filter((f) => f.activoId === activo.id);
+  const cant = filas.reduce((t, f) => t + f.cantidad, 0n);
+  const valor: Money = { amount: filas.reduce((t, f) => t + f.valor.amount, 0n), currency: moneda };
+  const libro = c.libros.get(activo.id);
+  const costo = libro?.costo ?? { amount: 0n, currency: moneda };
+  const peso = porciento(valor.amount, c.total.amount);
+
+  const tabla = useMemo(() => tablaDe(mercado, hoyF), [mercado, hoyF]);
+  const precioDe = useMemo(() => precios(mercado, hoyF), [mercado, hoyF]);
+  const uno = 10n ** 12n;
+  const pHoy = precioDe(activo.id, hoyF);
+  const precioHoy = pHoy ? tabla.convertir(valorar(uno, pHoy), moneda, hoyF) : null;
+  const pAyer = precioDe(activo.id, sumarDias(hoyF, -1));
+  const precioAyer = pAyer ? tabla.convertir(valorar(uno, pAyer), moneda, hoyF) : null;
+  const variacion =
+    mercado.vivos.get(activo.id)?.variacion ??
+    (precioHoy && precioAyer
+      ? porciento(precioHoy.amount - precioAyer.amount, precioAyer.amount)
+      : null);
+
+  const costoProm: Money | null =
+    libro && libro.cantidad > 0n
+      ? { amount: (libro.costo.amount * uno) / libro.cantidad, currency: moneda }
+      : null;
+  const sinRealizar: Money = { amount: valor.amount - costo.amount, currency: moneda };
+  const ventas = libro?.ventas ?? [];
+  const realizado: Money = {
+    amount: ventas.reduce((t, v) => t + v.resultado.amount, 0n),
+    currency: moneda,
+  };
+  const ultimaVenta = ventas.at(-1);
+  const cobros = (libro?.cobros ?? []).filter((x) => x.tipo !== "comision");
+  const cobrado: Money = {
+    amount: cobros.reduce((t, x) => t + x.monto.amount, 0n),
+    currency: moneda,
+  };
+  const anio = partesDeFecha(hoyF).anio;
+  const cobrosDelAnio = cobros.filter((x) => partesDeFecha(x.fecha).anio === anio).length;
+  const esInteres = cobros.length > 0 && cobros.every((x) => x.tipo === "interes");
+
+  const fechaLarga = (f: Fecha) => {
+    const { mes, dia } = partesDeFecha(f);
+    return `${dia} de ${MESES[mes - 1]}`;
+  };
+  const datosFila: { nombre: string; hint: string; valor: Money | null; signo?: boolean }[] = [
+    {
+      nombre: "Precio de hoy",
+      hint:
+        variacion === null
+          ? "Del último cierre"
+          : variacion === 0
+            ? "Igual que ayer"
+            : `Un ${unDecimal(variacion)} % ${variacion > 0 ? "más" : "menos"} que ayer`,
+      valor: precioHoy,
+    },
+    { nombre: "Tu costo promedio", hint: "Lo que pagaste por cada uno", valor: costoProm },
+    {
+      nombre: "Resultado sin realizar",
+      hint: (() => {
+        const pct = porciento(sinRealizar.amount, costo.amount);
+        return pct === null
+          ? "Contra lo que pagaste"
+          : `Un ${Math.abs(Math.round(pct))} % ${pct >= 0 ? "sobre" : "menos de"} lo que pagaste`;
+      })(),
+      valor: sinRealizar,
+      signo: true,
+    },
+    {
+      nombre: "Realizado en ventas",
+      hint: ultimaVenta
+        ? `Vendiste ${formatoCantidad(ultimaVenta.cantidad, dec)} el ${fechaLarga(ultimaVenta.fecha)}`
+        : "Todavía no vendiste",
+      valor: realizado,
+      signo: true,
+    },
+  ];
+  if (cobros.length)
+    datosFila.push({
+      nombre: esInteres ? "Intereses" : "Dividendos",
+      hint: `${cobrosDelAnio} ${cobrosDelAnio === 1 ? "pago" : "pagos"} en ${anio}${esInteres ? "" : ", ya sin retenciones"}`,
+      valor: cobrado,
+      signo: true,
+    });
+
+  const puntos = useMemo(
+    () =>
+      puntosDe(
+        periodo,
+        hoyF,
+        datos.operaciones
+          .filter((o) => o.activo_id === activo.id)
+          .reduce<Fecha | null>((d, o) => (d === null || o.fecha < d ? o.fecha : d), null),
+      ),
+    [periodo, hoyF, datos.operaciones, activo.id],
+  );
+  const serie = useMemo(
+    () => serieDeActivo(datos, mercado, activo.id, puntos, moneda, hoyF),
+    [datos, mercado, activo.id, puntos, moneda, hoyF],
+  );
+  // el gráfico arranca donde hay precio (un activo nuevo no tiene cierres de antes)
+  const desde = Math.max(
+    0,
+    serie.findIndex((x) => x.precio),
+  );
+  const conPrecio = serie.filter((x) => x.precio).length > 1;
+
+  const lotes = libro ? lotesDe(libro, precioHoy, dec) : [];
+  interface FilaL extends FilaLote {
+    pctTxt: string;
+  }
+  const filasLotes: FilaL[] = lotes.map((l) => ({ ...l, pctTxt: pctTexto(l.pct) }));
+  const colsLotes: TableColumn<FilaL>[] = [
+    { key: "desc", label: "Compra", lead: {} },
+    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 120 },
+    {
+      key: "precio",
+      label: "Pagaste cada uno",
+      amount: true,
+      width: 160,
+      currency: s,
+      mobile: false,
+    },
+    { key: "costo", label: "Costo", amount: true, width: 150, currency: s, mobile: false },
+    { key: "valor", label: "Valor hoy", amount: true, width: 150, currency: s, mobile: false },
+    {
+      key: "resultado",
+      label: "Resultado",
+      amount: true,
+      tone: "auto",
+      sign: "always",
+      width: 150,
+      currency: s,
+    },
+    { key: "pctTxt", label: "%", muted: true, align: "right", width: 72, mobile: false },
+  ];
+
+  const ops = useMemo(
+    () =>
+      conInteresesJuntos(
+        filasDeOps(
+          masNuevas(datos.operaciones.filter((o) => o.activo_id === activo.id)),
+          datos,
+          mercado,
+          moneda,
+          hoyF,
+        ),
+      ),
+    [datos, mercado, moneda, hoyF, activo.id],
+  );
+  const filasOps: FilaO[] = ops.map((o) => {
+    const q = o.op?.cantidad ? cantidad(o.op.cantidad) : 0n;
+    const precio =
+      o.op && q > 0n && o.monto && (o.op.tipo === "compra" || o.op.tipo === "venta")
+        ? {
+            amount: ((o.monto.amount < 0n ? -o.monto.amount : o.monto.amount) * uno) / q,
+            currency: o.monto.currency,
+          }
+        : null;
+    return { ...o, dia: o.pagos > 1 ? o.desc : fechaCorta(o.fecha), precio };
+  });
+  const colsOps: TableColumn<FilaO>[] = [
+    { key: "dia", label: "Fecha", lead: {} },
+    { key: "tipo", label: "Operación", tag: true, width: 130 },
+    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 120, mobile: false },
+    { key: "precio", label: "Precio", amount: true, width: 160, currency: s, mobile: false },
+    {
+      key: "monto",
+      label: "Monto",
+      amount: true,
+      tone: "auto",
+      sign: "always",
+      width: 180,
+      currency: s,
+    },
+  ];
+
+  const plats = [...new Set(filas.map((f) => f.plataforma))];
+  const cantTxt = formatoCantidad(cant, dec);
+
+  return (
+    <div className="pagina">
+      {/* 1. Lo que tenés de este activo: un solo número grande, y cómo te va */}
+      <section className="daily-arriba">
+        <div className="daily-total">
+          <span className="k">Tenés hoy</span>
+          <Amount money={valor} currency={s} size="xl" />
+          <span className="k">
+            {cant > 0n
+              ? `${unidades(activo, cantTxt, cant === uno)} en ${y(plats)}${peso !== null ? `, el ${unDecimal(peso)} % de lo invertido` : ""}`
+              : "Ya no tenés: lo vendiste todo"}
+          </span>
+        </div>
+        <div className="daily-medios">
+          <div className="sec__head daily-medios__head inv-donde">
+            <span className="k">Cómo te va</span>
+            <LineaDePrecios estado={p.estado} reintentar={p.reintentarPrecios} />
+          </div>
+          {datosFila.map((d) => (
+            <div key={d.nombre} className="daily-fila">
+              <span className="daily-fila__nombre inv-plat">{d.nombre}</span>
+              <span className="k inv-que">{d.hint}</span>
+              <span className="daily-fila__monto">
+                {d.valor ? (
+                  <Amount
+                    money={d.valor}
+                    currency={s}
+                    size="sm"
+                    tone={d.signo && d.valor.amount !== 0n ? "auto" : "neutral"}
+                    sign={d.signo && d.valor.amount !== 0n ? "always" : "auto"}
+                    tabular
+                  />
+                ) : (
+                  <span className="k">Sin precio</span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 2. Precio contra lo que pagaste */}
+      {conPrecio && (
+        <section className="sec">
+          <div className="sec__head inv-centro">
+            <h2 className="h2">Precio</h2>
+            <Tabs
+              items={[...PERIODOS]}
+              value={periodo}
+              onChange={(v) => setPeriodo(v as Periodo)}
+              variant="segmented"
+              aria-label="Período"
+            />
+          </div>
+          <LineChart
+            data={puntos.slice(desde).map((pt, j) => {
+              const m = serie[desde + j]?.precio ?? null;
+              return {
+                label: pt.label,
+                title: pt.title,
+                value: m ? paraDibujar(m) : 0,
+                money: m ?? undefined,
+              };
+            })}
+            compare={serie.slice(desde).map((x) => (x.costoProm ? paraDibujar(x.costoProm) : null))}
+            seriesLabel="Precio"
+            compareLabel="Tu costo promedio"
+            currency={s}
+            zero={false}
+            height={240}
+            label={`Precio de ${activo.ticker} y tu costo promedio`}
+          />
+        </section>
+      )}
+
+      {/* 3. Las compras que seguís teniendo */}
+      {filasLotes.length > 0 && (
+        <section className="sec">
+          <div className="sec__head">
+            <h2 className="h2">Compras que seguís teniendo</h2>
+            <span className="k daily-nota">Cuando vendés, salen primero las más viejas</span>
+          </div>
+          <Table
+            caption={`Compras de ${activo.nombre} que seguís teniendo, con su resultado`}
+            columns={colsLotes}
+            rows={filasLotes}
+          />
+        </section>
+      )}
+
+      {/* 4. Las operaciones del activo */}
+      <section className="sec inv-ultima">
+        <div className="sec__head">
+          <h2 className="h2">Operaciones</h2>
+          <Link to="/inversiones" className="lnk">
+            Ver todas las operaciones
+          </Link>
+        </div>
+        <Table
+          caption={`Compras, ventas y cobros de ${activo.nombre}`}
+          columns={colsOps}
+          rows={filasOps}
+          onRowClick={(r) => r.op && p.editar(r.op)}
+          rowClickable={(r) => !!r.op && r.op.tipo !== "comision" && r.op.tipo !== "cambio_ratio"}
+          animateRows
+        />
+      </section>
+    </div>
+  );
+}

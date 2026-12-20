@@ -11,7 +11,11 @@ import "./shell.css";
 
 function useActivo() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  return PANTALLAS.find((p) => p.to === path)?.id;
+  // el detalle de una pantalla (/inversiones/META) marca la suya en el menú
+  return (
+    PANTALLAS.find((p) => p.to === path) ??
+    PANTALLAS.find((p) => p.to !== "/" && path.startsWith(`${p.to}/`))
+  )?.id;
 }
 
 function Menu({ onNavigate }: { onNavigate?: () => void }) {

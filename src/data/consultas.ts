@@ -157,6 +157,26 @@ export const consultas = {
       no: { pagado_por: null },
       orden: [["fecha", "desc"]],
     }),
+  /** Plataformas de inversión (Balanz, Nexo, Binance), en su orden. */
+  plataformas: () => lista("plataformas", { orden: [["orden", "asc"]] }),
+  /** Catálogo de activos (CEDEARs, fondos, cripto): global, con sus ids en cada proveedor. */
+  activos: () => lista("activos", { orden: [["ticker", "asc"]] }),
+  /** Todas las operaciones de inversión: la tenencia y el resultado salen de la historia entera. */
+  operaciones: () => lista("operaciones", { orden: [["fecha", "desc"]] }),
+  /** El dólar MEP de cada día desde una fecha (cada operación en dólares se lleva a pesos con el de su día). */
+  mepDesde: (desde: Fecha) =>
+    lista("cotizaciones", {
+      eq: { tipo: "mep", de: "USD", a: "ARS" },
+      desde: { fecha: desde },
+      orden: [["fecha", "asc"]],
+    }),
+  /** Cierres diarios de todos los activos desde una fecha (la evolución de hasta 6 meses). */
+  cierresDesde: (desde: Fecha) =>
+    lista("precios", { desde: { fecha: desde }, orden: [["fecha", "asc"]] }),
+  /** El último cierre de cada mes de todos los activos (la evolución de un año o de todo el historial). */
+  cierresMensuales: () => lista("precios_mensuales", { orden: [["fecha", "asc"]] }),
+  /** Los ingresos que salieron de retirar plata de una inversión (cada uno con su `operacion_id`). */
+  ingresosDeInversiones: () => lista("movimientos", { eq: { origen: "inversiones" } }),
   /** La última operación importada de una plataforma (Balanz, Nexo, Binance): «Último import» en Integraciones. */
   ultimaImportada: (origen: string) =>
     lista("operaciones", { eq: { origen }, orden: [["created_at", "desc"]], limite: 1 }),
