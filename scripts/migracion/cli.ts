@@ -7,14 +7,16 @@
  *   npm run migracion -- borrar    saca todo lo migrado
  *
  * Opciones: --hasta AAAA-MM (último mes real; por defecto, el actual), --fecha AAAA-MM-DD (la del
- * saldo de las cuentas compartidas; por defecto, hoy), --datos carpeta (por defecto, datos/sheet).
+ * saldo de las cuentas compartidas; por defecto, hoy), --datos carpeta (por defecto, datos/sheet),
+ * --facturas carpeta (las facturas de ARCA pasadas a texto; por defecto, datos/facturas-texto). Para armarla:
+ * swift scripts/migracion/pdf-a-texto.swift datos/facturas datos/facturas-texto
  */
 import { writeFileSync } from "node:fs";
 import { type Mes, mesDe } from "../../src/domain/fechas";
 import { armar } from "./armar";
 import { conciliablesDeCarga, conciliar } from "./conciliar";
 import { filasDeCarga, type PersonaExistente, TABLAS } from "./filas";
-import { interpretar, leerSolapas } from "./leer";
+import { interpretar, leerArca, leerSolapas } from "./leer";
 import { cierres, leerConciliables, reporteMarkdown } from "./reporte";
 import { claveSecreta, Rest } from "./supabase";
 
@@ -31,9 +33,10 @@ const hoy = new Date().toISOString().slice(0, 10);
 const fecha = opcion("fecha") ?? hoy;
 const hasta = (opcion("hasta") ?? mesDe(hoy)) as Mes;
 const carpeta = opcion("datos") ?? "datos/sheet";
+const facturas = opcion("facturas") ?? "datos/facturas-texto";
 
 const cargaDeLaHoja = () =>
-  armar(interpretar(leerSolapas(carpeta)), { hasta, fechaMigracion: fecha });
+  armar(interpretar(leerSolapas(carpeta), leerArca(facturas)), { hasta, fechaMigracion: fecha });
 
 const resumen = (filas: ReturnType<typeof conciliar>, carga: ReturnType<typeof armar>) => {
   const cs = cierres(filas, carga);
@@ -66,16 +69,18 @@ async function main(): Promise<number> {
         "personas",
         "select=id,nombre,boton_rapido,origen&borrada_at=is.null",
       );
-      const manuales = await rest.leer<{ numero: number }>(
+      const manuales = await rest.leer<{ tipo: string; numero: number }>(
         "facturas",
-        "select=numero&tipo=eq.C&origen=neq.sheet",
+        "select=tipo,numero&origen=neq.sheet",
       );
       const filas = filasDeCarga(carga, { owner: OWNER, personas });
-      const choques = filas.facturas.filter((f) => manuales.some((m) => m.numero === f.numero));
+      const choques = filas.facturas.filter((f) =>
+        manuales.some((m) => m.tipo === f.tipo && m.numero === f.numero),
+      );
       if (choques.length > 0) {
         throw new Error(
-          `Hay facturas C cargadas a mano con los números ${choques.map((f) => f.numero).join(", ")}: ` +
-            "la migración numera de 1 a N. Resolvelo antes de cargar.",
+          `Hay facturas cargadas a mano con los números ${choques.map((f) => `${f.tipo} ${f.numero}`).join(", ")}, ` +
+            "que también vienen de ARCA. Resolvelo antes de cargar.",
         );
       }
       const borradas = await rest.cargar(filas);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { money } from "../../src/domain/money";
 import { armar, type Hoja } from "./armar";
 import { conciliablesDeCarga, conciliar, montoDeFijo } from "./conciliar";
+import type { FacturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_NUEVAS } from "./formatos/bloques";
 import { familia } from "./formatos/familia";
 import { facturasM } from "./formatos/freelance";
@@ -29,7 +30,7 @@ const daily = (encabezado: string): MesDePrueba => ({
 });
 
 /** Cuatro meses de una hoja inventada que pasa por todas las reglas. */
-function hojaDePrueba(): Hoja {
+function hojaDePrueba(freelanceSep: [string, number] = ["Freelance otro", 50]): Hoja {
   return {
     osceara: [],
     brandformance: ancha("Brandformance", [
@@ -53,10 +54,7 @@ function hojaDePrueba(): Hoja {
       },
       {
         encabezado: "Septiembre 2023",
-        ingresos: [
-          ["Sueldo Artear", 1000],
-          ["Freelance otro", 50],
-        ],
+        ingresos: [["Sueldo Artear", 1000], freelanceSep],
         items: [
           [bi("Spotify"), 100],
           ["Celular 2/3", 60],
@@ -70,6 +68,7 @@ function hojaDePrueba(): Hoja {
         items: [
           [bi("Spotify"), 120],
           ["Celular 3/3", 60],
+          ["Muebles 1/2", 30],
           ["Vivir solo 🏡", 200],
         ],
       },
@@ -78,6 +77,7 @@ function hojaDePrueba(): Hoja {
         ingresos: [["Sueldo MODO", 2000]],
         items: [
           [bi("Spotify"), 120],
+          ["Muebles 2/2", 70],
           ["Vivir solo 🏡", 200],
         ],
       },
@@ -110,6 +110,7 @@ function hojaDePrueba(): Hoja {
       ]),
     ).datos,
     grafico: [],
+    arca: [],
     avisos: [],
   };
 }
@@ -177,6 +178,15 @@ describe("armar", () => {
     });
   });
 
+  it("los muebles no son cuotas: cada pago es un gasto del mes con su monto", () => {
+    expect(carga.planes.some((p) => p.descripcion === "Muebles")).toBe(false);
+    const pagos = carga.movimientos.filter((m) => m.descripcion.startsWith("Muebles"));
+    expect(pagos.map((m) => [m.descripcion, m.mesImpacto, m.monto])).toEqual([
+      ["Muebles (pago 1 de 2)", "2023-10", "30.00"],
+      ["Muebles (pago 2 de 2)", "2023-11", "70.00"],
+    ]);
+  });
+
   it("un monto en negativo es un ingreso, con la diferencia anotada", () => {
     expect(carga.movimientos.find((m) => m.descripcion === "Devolución")).toMatchObject({
       tipo: "ingreso",
@@ -207,8 +217,14 @@ describe("armar", () => {
         numero: 1,
         fecha: "2023-08-26",
         fechaCobro: "2023-08-26",
+        tipo: "C",
         monto: "300.00",
+        moneda: "ARS",
         impuestos: "9.00",
+        tipoCambio: null,
+        descripcion: null,
+        razonSocial: null,
+        cuit: null,
       },
     ]);
     const sinFactura = carga.movimientos.filter((m) => m.descripcion === "Freelance sin factura");
@@ -294,5 +310,100 @@ describe("montoDeFijo", () => {
   it("fuera de su período no corre", () => {
     expect(montoDeFijo(base, "2023-12")).toBeNull();
     expect(montoDeFijo(base, "2024-07")).toBeNull();
+  });
+});
+
+describe("armar con las facturas de ARCA", () => {
+  const arca = (
+    f: Partial<FacturaDeArca> & Pick<FacturaDeArca, "tipo" | "numero" | "fecha" | "monto">,
+  ) =>
+    ({
+      puntoDeVenta: f.tipo === "E" ? 100 : 1,
+      cuitReceptor: null,
+      receptor: null,
+      descripcion: "Diseño",
+      moneda: f.tipo === "E" ? "USD" : "ARS",
+      tipoDeCambioArca: null,
+      fechaDePago: null,
+      origen: `${f.tipo}${f.numero}.txt`,
+      ...f,
+    }) as FacturaDeArca;
+  const hoja: Hoja = {
+    ...hojaDePrueba(["Freelance Tienda", 973]),
+    facturasM: facturasM(
+      grilla([
+        ["Fecha", "Cliente", "Importe", "IIBB", "Pago total", "Cobro neto"],
+        ["26/08/2023", "Brand", 300, 9, null, 291],
+        ["05/09/2023", "Tienda", 973, 0, null, 973],
+      ]),
+    ).datos,
+    arca: [
+      arca({
+        tipo: "C",
+        numero: 7,
+        fecha: "2023-08-26",
+        monto: 30000n,
+        receptor: "BRAND SA",
+        cuitReceptor: "30711111119",
+      }),
+      arca({
+        tipo: "E",
+        numero: 3,
+        fecha: "2023-09-04",
+        monto: 100n,
+        receptor: "ACME LLC",
+        tipoDeCambioArca: "950.5",
+        fechaDePago: "2023-09-05",
+      }),
+      arca({ tipo: "C", numero: 8, fecha: "2023-10-10", monto: 10000n }),
+    ],
+  };
+  const carga = armar(hoja, opciones);
+  const factura = (tipo: string, numero: number) =>
+    carga.facturas.find((f) => f.tipo === tipo && f.numero === numero);
+
+  it("cada factura de ARCA toma de la hoja el cliente y el IIBB, con su número y razón social reales", () => {
+    expect(factura("C", 7)).toMatchObject({
+      clienteRef: "cliente:brand",
+      fecha: "2023-08-26",
+      fechaCobro: "2023-08-26",
+      monto: "300.00",
+      impuestos: "9.00",
+      razonSocial: "BRAND SA",
+      cuit: "30711111119",
+    });
+  });
+
+  it("una E va en dólares, al dólar con que la hoja la contó en pesos", () => {
+    expect(factura("E", 3)).toMatchObject({
+      clienteRef: "cliente:tienda",
+      monto: "1.00",
+      moneda: "USD",
+      tipoCambio: "973",
+      fechaCobro: "2023-09-05",
+      razonSocial: "ACME LLC",
+    });
+    expect(carga.avisos.some((a) => a.includes("ARCA informa $ 950.5"))).toBe(true);
+  });
+
+  it("una factura que la hoja no tenía va con la tasa de IIBB del mes y se avisa", () => {
+    expect(factura("C", 8)).toMatchObject({
+      fechaCobro: "2023-10-10",
+      monto: "100.00",
+      impuestos: "3.00",
+    });
+    expect(carga.avisos.some((a) => a.startsWith("Factura C 8 (C8.txt)"))).toBe(true);
+  });
+
+  it("los meses siguen cerrando contra la hoja", () => {
+    expect(carga.movimientos.filter((m) => m.descripcion === "Freelance sin factura")).toEqual([]);
+    const filas = conciliar(conciliablesDeCarga(carga), carga.totales, opciones.hasta);
+    const c = (s: string | null) => (s === null ? 0n : money(s, "ARS").amount);
+    for (const f of filas) {
+      const conocida = carga.diferencias
+        .filter((d) => d.mes === f.mes && d.tipo === "ingreso")
+        .reduce((s, d) => s + c(d.monto), 0n);
+      expect([f.mes, c(f.difIngreso) - conocida]).toEqual([f.mes, 0n]);
+    }
   });
 });

@@ -2,9 +2,10 @@
  * Lee la hoja bajada en `datos/sheet/` (un JSON por pedido a la API de Sheets con
  * `includeGridData`) y arma la `Hoja` con cada solapa ya interpretada.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hoja } from "./armar";
+import { type FacturaDeArca, facturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_BRANDFORMANCE, COLS_NUEVAS } from "./formatos/bloques";
 import { familia } from "./formatos/familia";
 import { facturasM, freelance } from "./formatos/freelance";
@@ -19,8 +20,20 @@ export function leerSolapas(carpeta: string): Solapa[] {
     .flatMap((f) => desdeGoogle(JSON.parse(readFileSync(join(carpeta, f), "utf8"))));
 }
 
+/**
+ * Las facturas de ARCA ya pasadas a texto (`swift scripts/migracion/pdf-a-texto.swift datos/facturas
+ * datos/facturas-texto`). Sin la carpeta, ninguna: las facturas salen de la hoja.
+ */
+export function leerArca(carpeta: string): FacturaDeArca[] {
+  if (!existsSync(carpeta)) return [];
+  return readdirSync(carpeta)
+    .filter((f) => f.endsWith(".txt"))
+    .sort()
+    .map((f) => facturaDeArca(readFileSync(join(carpeta, f), "utf8"), f));
+}
+
 /** La hoja interpretada. Falla si falta alguna solapa de las que se migran. */
-export function interpretar(solapas: readonly Solapa[]): Hoja {
+export function interpretar(solapas: readonly Solapa[], arca: readonly FacturaDeArca[] = []): Hoja {
   const buscar = (nombre: string): Grilla => {
     const s = solapas.find((x) => normalizar(x.titulo) === normalizar(nombre));
     if (!s) throw new Error(`Falta la solapa «${nombre}» en datos/sheet`);
@@ -47,6 +60,7 @@ export function interpretar(solapas: readonly Solapa[]): Hoja {
     freelance: con(freelance(buscar("Freelance"))),
     familia: con(familia(buscar("Gastos familia"))),
     grafico: con(graficoGlobal(buscar("Gráfico global"))),
+    arca,
     avisos,
   };
 }

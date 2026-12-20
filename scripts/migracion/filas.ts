@@ -147,13 +147,17 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
   const facturas: Fila[] = carga.facturas.map((f) => ({
     ...sheet("facturas", f.ref),
     cliente_id: uuidDe("clientes", f.clienteRef),
-    tipo: "C",
+    tipo: f.tipo,
     numero: f.numero,
+    descripcion: f.descripcion,
     fecha: f.fecha,
     fecha_cobro: f.fechaCobro,
     monto: f.monto,
-    moneda: "ARS",
+    moneda: f.moneda,
+    tipo_cambio: f.tipoCambio,
     impuestos: f.impuestos,
+    razon_social: f.razonSocial,
+    cuit: f.cuit,
   }));
 
   const pagos: Fila[] = carga.pagos.map((p) => ({

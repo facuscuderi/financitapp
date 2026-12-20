@@ -12,9 +12,9 @@ Reporte generado por `npm run migracion -- reporte` el 2026-12-19, leyendo de vu
 | Clientes | 11 |
 | Fijos (gastos y sueldos) | 39 |
 | Montos de fijos | 650 |
-| Planes de cuotas | 203 |
-| Movimientos (únicos, Daily e ingresos sueltos) | 783 |
-| Facturas C | 67 |
+| Planes de cuotas | 202 |
+| Movimientos (únicos, Daily e ingresos sueltos) | 784 |
+| Facturas (C y E, de ARCA) | 69 |
 | Pagos entre personas (saldos al migrar) | 2 |
 
 Todo va con `origen = 'sheet'` y un `origen_ref` que sale del mes y del nombre, no de la fila:
@@ -34,7 +34,8 @@ npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano
 - Los fijos llegan hasta 2026-12: los meses posteriores de la hoja son proyecciones y no se migran (el fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.
 - El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).
 - Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.
-- Freelance: facturas C en pesos, de M antes de junio 2025 y de Freelance después (las repetidas, una vez). La hoja no tiene número de factura: van numeradas 1 a N por fecha, así que pueden chocar con los números reales de AFIP si después se cargan a mano. `impuestos` (columna nueva) es el IIBB que la hoja descontaba; el ingreso del mes es el neto. El mes de cobro es el de la fila de freelance que nombra al cliente (la factura o el mes siguiente). Lo que la hoja contaba como freelance y no tiene factura entra como un ingreso «Freelance sin factura».
+- Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, entre otros) entra como un ingreso «Freelance sin factura».
+- Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.
 - Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.
 - Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda más alto que en la hoja y el ingreso, más alto en lo mismo.
 - Las cuotas que la hoja no tenía parejas van en cuotas iguales por el total de la hoja; la diferencia de cada mes está anotada (y en la nota del plan).
@@ -113,8 +114,8 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 | 2025-03 | $ 1.794.586,45 | $ 1.839.749,78 | $ 45.163,33 | 0 | $ 2.458.420,81 | $ 2.470.743,11 | $ 12.322,30 | 0 |
 | 2025-04 | $ 2.396.558,08 | $ 2.430.859,75 | $ 34.301,67 | 0 | $ 2.786.507,27 | $ 2.786.507,27 | $ 0,00 | 0 |
 | 2025-05 | $ 2.347.230,89 | $ 2.359.890,56 | $ 12.659,67 | 0 | $ 2.864.914,44 | $ 2.929.405,31 | $ 64.490,87 | 0 |
-| 2025-06 | $ 2.156.898,47 | $ 2.156.230,14 | −$ 668,33 | 0 | $ 3.763.890,12 | $ 3.763.890,12 | $ 0,00 | 0 |
-| 2025-07 | $ 1.882.208,81 | $ 1.838.036,47 | −$ 44.172,34 | 0 | $ 3.924.725,98 | $ 3.924.725,98 | $ 0,00 | 0 |
+| 2025-06 | $ 2.156.898,47 | $ 2.156.230,14 | −$ 668,33 | 0 | $ 3.763.890,12 | $ 3.763.889,16 | −$ 0,96 | 0 |
+| 2025-07 | $ 1.882.208,81 | $ 1.838.036,47 | −$ 44.172,34 | 0 | $ 3.924.725,98 | $ 3.924.729,58 | $ 3,60 | 0 |
 | 2025-08 | $ 2.042.795,10 | $ 1.998.622,76 | −$ 44.172,34 | 0 | $ 2.039.512,22 | $ 2.039.512,22 | $ 0,00 | 0 |
 | 2025-09 | $ 1.676.632,70 | $ 1.665.793,70 | −$ 10.839,00 | 0 | $ 2.106.071,13 | $ 2.106.071,13 | $ 0,00 | 0 |
 | 2025-10 | $ 2.050.635,22 | $ 2.039.796,22 | −$ 10.839,00 | 0 | $ 3.896.509,75 | $ 3.896.509,75 | $ 0,00 | 0 |
@@ -125,8 +126,8 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 | 2026-03 | $ 2.370.225,84 | $ 2.388.082,94 | $ 17.857,10 | 0 | $ 2.270.357,54 | $ 2.270.357,55 | $ 0,01 | 0 |
 | 2026-04 | $ 2.385.193,95 | $ 2.405.897,05 | $ 20.703,10 | 0 | $ 5.375.022,14 | $ 5.386.888,14 | $ 11.866,00 | 0 |
 | 2026-05 | $ 2.559.935,14 | $ 2.567.692,24 | $ 7.757,10 | 0 | $ 2.346.439,23 | $ 2.346.439,23 | $ 0,00 | 0 |
-| 2026-06 | $ 3.314.619,77 | $ 3.769.876,87 | $ 455.257,10 | 0 | $ 3.380.204,80 | $ 3.380.204,80 | $ 0,00 | 0 |
-| 2026-07 | $ 4.181.624,31 | $ 3.757.937,31 | −$ 423.687,00 | 0 | $ 4.039.547,30 | $ 4.039.547,30 | $ 0,00 | 0 |
+| 2026-06 | $ 3.314.619,77 | $ 3.324.076,87 | $ 9.457,10 | 0 | $ 3.380.204,80 | $ 3.380.204,80 | $ 0,00 | 0 |
+| 2026-07 | $ 4.181.624,31 | $ 4.203.737,31 | $ 22.113,00 | 0 | $ 4.039.547,30 | $ 4.039.547,30 | $ 0,00 | 0 |
 | 2026-08 | $ 3.905.796,97 | $ 3.944.126,97 | $ 38.330,00 | 0 | $ 4.507.842,30 | $ 4.568.022,30 | $ 60.180,00 | 0 |
 | 2026-09 | $ 2.912.595,67 | $ 2.942.359,67 | $ 29.764,00 | 0 | $ 3.102.667,00 | $ 3.102.667,00 | $ 0,00 | 0 |
 | 2026-10 | $ 3.118.780,65 | $ 3.118.780,65 | $ 0,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
@@ -179,8 +180,8 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 - **2025-03**: gasto −$ 155,00: cuotas de «Teatro Suar» (6); gasto $ 25.303,00: cuotas de «Ropa» (12); gasto −$ 3.483,34: cuotas de «Regalo Feli» (3); gasto $ 3.500,00: cuotas de «Entrada T.O.P» (6); gasto $ 19.998,67: cuotas de «Valija» (6); ingreso $ 12.322,30: las facturas dan más que el freelance de la hoja.
 - **2025-04**: gasto $ 10.803,00: cuotas de «Ropa» (12); gasto $ 3.500,00: cuotas de «Entrada T.O.P» (6); gasto $ 19.998,67: cuotas de «Valija» (6).
 - **2025-05**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto $ 3.500,00: cuotas de «Entrada T.O.P» (6); gasto $ 19.998,67: cuotas de «Valija» (6); ingreso $ 64.490,87: las facturas dan más que el freelance de la hoja.
-- **2025-06**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto $ 3.500,00: cuotas de «Entrada T.O.P» (6); gasto $ 6.670,67: cuotas de «Valija» (6).
-- **2025-07**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto −$ 33.333,34: cuotas de «Valija» (6).
+- **2025-06**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto $ 3.500,00: cuotas de «Entrada T.O.P» (6); gasto $ 6.670,67: cuotas de «Valija» (6); ingreso −$ 0,96: centavos de redondeo del IIBB.
+- **2025-07**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto −$ 33.333,34: cuotas de «Valija» (6); ingreso $ 3,60: centavos de redondeo del IIBB.
 - **2025-08**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto −$ 33.333,34: cuotas de «Valija» (6).
 - **2025-09**: gasto −$ 10.839,00: cuotas de «Ropa» (12).
 - **2025-10**: gasto −$ 10.839,00: cuotas de «Ropa» (12).
@@ -188,11 +189,11 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 - **2025-12**: gasto −$ 10.839,00: cuotas de «Ropa» (12); gasto $ 11.333,34: cuotas de «Farmacity» (3).
 - **2026-01**: gasto −$ 5.666,67: cuotas de «Farmacity» (3); gasto $ 51.212,30: cuotas de «Ropa» (6); gasto −$ 11.125,00: cuotas de «Martin Garrix» (6).
 - **2026-02**: gasto −$ 5.666,67: cuotas de «Farmacity» (3); gasto $ 17.071,30: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 9.740,00: cuotas de «Copas Agus» (3); ingreso $ 300.000,00: las facturas dan más que el freelance de la hoja.
-- **2026-03**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 9.740,00: cuotas de «Copas Agus» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6); ingreso $ 0,01: las facturas dan más que el freelance de la hoja.
+- **2026-03**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 9.740,00: cuotas de «Copas Agus» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6); ingreso $ 0,01: centavos de redondeo del IIBB.
 - **2026-04**: gasto $ 11.866,00: «Compra a Agus» en negativo va como ingreso; ingreso $ 11.866,00: «Compra a Agus» en negativo va como ingreso; gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 720,00: cuotas de «Lucas lauriente» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-05**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto −$ 360,00: cuotas de «Lucas lauriente» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
-- **2026-06**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto −$ 360,00: cuotas de «Lucas lauriente» (3); gasto $ 1.700,00: cuotas de «Entradas Francella» (3); gasto $ 445.800,00: cuotas de «Muebles» (2); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
-- **2026-07**: gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto −$ 445.800,00: cuotas de «Muebles» (2); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
+- **2026-06**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto −$ 360,00: cuotas de «Lucas lauriente» (3); gasto $ 1.700,00: cuotas de «Entradas Francella» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
+- **2026-07**: gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-08**: gasto $ 21.880,00: «Luisito» en negativo va como ingreso; ingreso $ 21.880,00: «Luisito» en negativo va como ingreso; gasto $ 38.300,00: «Almuerzo bento» en negativo va como ingreso; ingreso $ 38.300,00: «Almuerzo bento» en negativo va como ingreso; gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto −$ 21.000,00: cuotas de «Panel divisor» (2).
 - **2026-09**: gasto $ 8.764,00: cuotas de «Tostadora» (6); gasto $ 21.000,00: cuotas de «Panel divisor» (2).
 - **2026-12**: gasto $ 15.211,00: cuotas de «Regalo mamá» (3).
@@ -266,7 +267,7 @@ Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qu
 - Cuotas «Tostadora» (6, la 1 en 2026-04): en la hoja faltan las cuotas 6; el motor las cuenta igual. Hoja: 1/6 $ 8.764,00, 2/6 $ 8.764,00, 3/6 $ 8.764,00, 4/6 $ 8.764,00, 5/6 $ 8.764,00.
 - Cuotas «Lucas lauriente» (3, la 1 en 2026-04): montos distintos en la hoja (1/3 $ 10.920,00, 2/3 $ 12.000,00, 3/3 $ 12.000,00); el plan va por $ 34.920,00 en cuotas iguales.
 - Cuotas «Entradas Francella» (3, la 1 en 2026-06): montos distintos en la hoja (1/3 $ 25.783,00, 2/3 $ 28.333,00, 3/3 $ 28.333,00); el plan va por $ 82.449,00 en cuotas iguales.
-- Cuotas «Muebles» (2, la 1 en 2026-06): montos distintos en la hoja (1/2 $ 908.400,00, 2/2 $ 1.800.000,00); el plan va por $ 2.708.400,00 en cuotas iguales.
+- «Muebles 1/2» y siguientes no son cuotas sino pagos en efectivo en meses distintos; cada pago va como un gasto del mes con su monto.
 - Cuotas «Malla Agos» (6, la 1 en 2026-03): en la hoja faltan las cuotas 1, 2, 3, 4, 5; el motor las cuenta igual. Hoja: 6/6 $ 22.963,00.
 - Cuotas «Panel divisor» (2, la 1 en 2026-08): montos distintos en la hoja (1/2 $ 88.700,00, 2/2 $ 46.700,00); el plan va por $ 135.400,00 en cuotas iguales.
 - Cuotas «Regalo mamá» (3, la 1 en 2026-11): en la hoja faltan las cuotas 2, 3; el motor las cuenta igual. Hoja: 1/3 $ 15.211,00.
@@ -277,9 +278,11 @@ Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qu
 - 📃 M!C64: Kiranimport $ 900.000,00 cobrada en 2025-06, que ya está en la solapa Freelance; tomo la de Freelance.
 - 🧾 Freelance!C9: LJYC $ 50.000,00 (2025-06) ya está en 📃 M!C58 (2025-05); la cargo una sola vez, como la de M.
 - 🧾 Freelance!C10: Pañalera $ 150.000,00 (2025-06) ya está en 📃 M!C57 (2025-05); la cargo una sola vez, como la de M.
+- Factura E 2 (20422831003_019_00100_00000002.txt): la hoja la contó a $ 973 por dólar y ARCA informa $ 953.5; queda el de la hoja (lo que contaste en pesos).
+- Factura C 32 (20422831003_011_00001_00000032.txt), VICTORIA VOLTAN Y LAURA DANIELA OSTROPOLSKY S. CAP I SECC IV $ 50.000,00: no estaba en la hoja como factura. Va como cobrada el 2025-06-12, con $ 1.628,70 de IIBB (la tasa de la hoja ese mes).
+- Factura C 33 (20422831003_011_00001_00000033.txt), VIGNOLA CAROLINA MARLENE $ 150.000,00: no estaba en la hoja como factura. Va como cobrada el 2025-06-27, con $ 4.886,10 de IIBB (la tasa de la hoja ese mes).
 - Clientes «Kiranimport», «Kiran»: los tomo como uno solo.
 - Clientes «Fantasy AR», «Fantasy»: los tomo como uno solo.
 - Freelance 2025-03: la hoja cuenta $ 1.258.112,70 y las facturas dan $ 1.270.435,00 neto (−$ 12.322,30).
 - Freelance 2025-05: la hoja cuenta $ 1.585.644,33 y las facturas dan $ 1.650.135,20 neto (−$ 64.490,87).
 - Freelance 2026-02: la hoja cuenta $ 1.779.965,90 y las facturas dan $ 2.079.965,90 neto (−$ 300.000,00).
-- Freelance 2026-03: la hoja cuenta $ 652.045,12 y las facturas dan $ 652.045,13 neto (−$ 0,01).

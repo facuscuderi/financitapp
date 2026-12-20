@@ -21,6 +21,12 @@ export function alias(normalizado: string): string {
 }
 
 /**
+ * Lo que la hoja anotaba como "1/2", "2/2" pero no era una compra en cuotas: pagos en efectivo en meses
+ * distintos (los muebles, en dos pagos en el local). Cada pago va como un gasto del mes con su monto real.
+ */
+export const PAGOS_EN_PARTES: ReadonlySet<string> = new Set(["muebles"]);
+
+/**
  * Fijos de Osceara y Brandformance (2019 a 2023), donde todo está en negrita. Son los que se
  * repiten todos los meses; Rappi o "Entradas Boca" también se repiten pero no son fijos.
  */
@@ -84,6 +90,8 @@ const NOMBRES: Readonly<Record<string, string>> = {
   youtube: "YouTube",
   fantasy: "Fantasy AR",
   kiran: "Kiranimport",
+  ljyc: "LJYC",
+  p2p: "P2P",
 };
 
 /** El nombre para mostrar: el del catálogo, o el de la hoja sin emojis ni "(…)" y sin gritar. */

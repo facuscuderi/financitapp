@@ -88,11 +88,11 @@ export class Rest {
   }
 
   /**
-   * Sube todo y después borra lo migrado que ya no viene (de atrás para adelante, así nada queda
-   * apuntando a una fila borrada). Devuelve cuántas filas borró por tabla.
+   * Borra lo migrado que ya no viene (de atrás para adelante, así nada queda apuntando a una fila borrada) y
+   * después sube todo. Primero borrar: una fila vieja puede ocupar una clave única de una nueva (el número de
+   * una factura). Devuelve cuántas filas borró por tabla.
    */
   async cargar(filas: Filas): Promise<Record<TablaDeCarga, number>> {
-    for (const t of TABLAS) await this.upsert(t, filas[t]);
     const borradas = {} as Record<TablaDeCarga, number>;
     for (const t of [...TABLAS].reverse()) {
       const nuevos = new Set(filas[t].map((f) => f.id));
@@ -100,6 +100,7 @@ export class Rest {
       await this.borrarIds(t, viejos);
       borradas[t] = viejos.length;
     }
+    for (const t of TABLAS) await this.upsert(t, filas[t]);
     return borradas;
   }
 

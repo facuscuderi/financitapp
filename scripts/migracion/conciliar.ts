@@ -5,9 +5,17 @@
  */
 import { cuotaDelMes, planDeCuotas } from "../../src/domain/cuotas";
 import { type Mes, mesDe } from "../../src/domain/fechas";
-import { add, type Money, money, sub, toDecimalString, zero } from "../../src/domain/money";
+import {
+  add,
+  fromMinor,
+  type Money,
+  money,
+  sub,
+  toDecimalString,
+  zero,
+} from "../../src/domain/money";
 import { miParte, type Participante, type Reparto, repartir, YO } from "../../src/domain/reparto";
-import type { TipoDeReparto, TotalDeHoja } from "./armar";
+import { netoEnPesos, type TipoDeReparto, type TotalDeHoja } from "./armar";
 
 interface ConReparto {
   readonly reparto: TipoDeReparto;
@@ -38,6 +46,9 @@ export interface MovimientoConciliable extends ConReparto {
 export interface FacturaConciliable {
   readonly monto: string;
   readonly impuestos: string;
+  readonly moneda: string;
+  /** E: el dólar al que la cobraste; null si quedó en dólares. */
+  readonly tipoCambio: string | null;
   readonly fechaCobro: string | null;
 }
 
@@ -140,7 +151,8 @@ export function calcularMeses(
   }
   for (const f of datos.facturas) {
     if (f.fechaCobro === null) continue;
-    sumar(mesDe(f.fechaCobro), "ingreso", sub(money(f.monto, ARS), money(f.impuestos, ARS)));
+    const neto = netoEnPesos(f);
+    if (neto !== null) sumar(mesDe(f.fechaCobro), "ingreso", fromMinor(neto, ARS));
   }
   return r;
 }
@@ -189,7 +201,13 @@ export function conciliablesDeCarga(carga: {
     reparto: TipoDeReparto;
     repartoCon: readonly string[];
   }[];
-  facturas: readonly { monto: string; impuestos: string; fechaCobro: string }[];
+  facturas: readonly {
+    monto: string;
+    impuestos: string;
+    moneda: string;
+    tipoCambio: string | null;
+    fechaCobro: string;
+  }[];
 }): Conciliables {
   const mio = { reparto: "mio" as const, repartoCon: [], pagadoPor: null };
   return {

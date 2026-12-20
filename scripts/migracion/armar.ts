@@ -14,18 +14,28 @@
 
 import { cuotaDelMes, esCantidadValida, planDeCuotas } from "../../src/domain/cuotas";
 import { type Mes, mesDe, mesesEntre, sumarMeses } from "../../src/domain/fechas";
-import { fromMinor, money, toDecimalString } from "../../src/domain/money";
+import {
+  convert,
+  divRound,
+  fromMinor,
+  invertRatio,
+  money,
+  parseRatio,
+  toDecimalString,
+} from "../../src/domain/money";
 import {
   alias,
   FIJOS_VIEJOS,
   type GrupoDeFijo,
   grupoDeFijo,
   nombreParaMostrar,
+  PAGOS_EN_PARTES,
   PERSONAS,
 } from "./catalogo";
+import type { FacturaDeArca } from "./formatos/arca";
 import type { Bloque, Linea } from "./formatos/bloques";
 import type { CuentaDeHoja } from "./formatos/familia";
-import type { Facturacion, FacturaDeHoja } from "./formatos/freelance";
+import type { Facturacion } from "./formatos/freelance";
 import type { ResumenDelMes } from "./formatos/viejos";
 import { cuotaEnTexto, normalizar, slug } from "./texto";
 
@@ -39,6 +49,11 @@ export interface Hoja {
   readonly freelance: Facturacion;
   readonly familia: readonly CuentaDeHoja[];
   readonly grafico: readonly ResumenDelMes[];
+  /**
+   * Las facturas emitidas, de ARCA. Si están, son las que se cargan (con su número, tipo y moneda reales) y la
+   * hoja aporta el cliente como lo conocés, el mes de cobro, el IIBB y el dólar al que contaste las E.
+   */
+  readonly arca: readonly FacturaDeArca[];
   /** Avisos de la lectura de cada solapa. */
   readonly avisos: readonly string[];
 }
@@ -110,11 +125,33 @@ export interface ClienteACargar {
 export interface FacturaACargar {
   readonly ref: string;
   readonly clienteRef: string;
+  readonly tipo: "C" | "E";
   readonly numero: number;
   readonly fecha: string;
   readonly fechaCobro: string;
+  /** En la moneda de la factura (pesos la C, dólares la E), igual que `impuestos`. */
   readonly monto: string;
+  readonly moneda: "ARS" | "USD";
   readonly impuestos: string;
+  /** Solo E: el dólar al que la cobraste (el que usaba la hoja para contarla en pesos). */
+  readonly tipoCambio: string | null;
+  readonly descripcion: string | null;
+  /** A quién se le facturó, según ARCA. */
+  readonly razonSocial: string | null;
+  readonly cuit: string | null;
+}
+
+/** El cobro neto de una factura en pesos, como lo cuenta la app; null si es una E que quedó en dólares. */
+export function netoEnPesos(f: {
+  monto: string;
+  impuestos: string;
+  moneda: string;
+  tipoCambio: string | null;
+}): bigint | null {
+  if (f.moneda === "ARS") return money(f.monto, "ARS").amount - money(f.impuestos, "ARS").amount;
+  if (!f.tipoCambio) return null;
+  const neto = money(f.monto, "USD").amount - money(f.impuestos, "USD").amount;
+  return convert(fromMinor(neto, "USD"), "ARS", parseRatio(f.tipoCambio)).amount;
 }
 
 export interface PagoACargar {
@@ -493,17 +530,27 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
   const planes = armarPlanes(cuotas, { avisos, movimientos, refs, bloquesDeGasto, diferencia });
 
   // 6. Freelance.
-  const { clientes, facturas } = armarFacturas(hoja, avisos, freelanceDeHoja);
+  const { clientes, facturas } = armarFacturas(hoja, avisos, freelanceDeHoja, diferencia);
   const netoPorMes = new Map<Mes, bigint>();
+  // Redondeo tolerado: un peso, más diez si el mes tiene una E con IIBB (medio centavo de dólar, en pesos).
+  const tolerancia = new Map<Mes, bigint>();
   for (const f of facturas) {
     const m = mesDe(f.fechaCobro);
-    const neto = money(f.monto, "ARS").amount - money(f.impuestos, "ARS").amount;
-    netoPorMes.set(m, (netoPorMes.get(m) ?? 0n) + neto);
+    netoPorMes.set(m, (netoPorMes.get(m) ?? 0n) + (netoEnPesos(f) ?? 0n));
+    const conIibbEnUsd = f.moneda === "USD" && f.impuestos !== "0.00";
+    tolerancia.set(m, (tolerancia.get(m) ?? 100n) + (conIibbEnUsd ? 1000n : 0n));
   }
-  for (const [m, hojaFreelance] of [...freelanceDeHoja].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  // También los meses con facturas y sin freelance en la hoja (una factura que la hoja no tenía).
+  const mesesDeFreelance = [...new Set([...freelanceDeHoja.keys(), ...netoPorMes.keys()])].sort();
+  for (const m of mesesDeFreelance) {
+    const hojaFreelance = freelanceDeHoja.get(m) ?? { centavos: 0n, etiquetas: [] };
     const neto = netoPorMes.get(m) ?? 0n;
     const resto = hojaFreelance.centavos - neto;
-    if (resto > 0n) {
+    const tol = tolerancia.get(m) ?? 100n;
+    if (resto !== 0n && resto > -tol && resto < tol) {
+      // Centavos del IIBB (pasado a dólares en una E, o con la tasa del mes): no es plata sin factura.
+      diferencia(m, "ingreso", -resto, "centavos de redondeo del IIBB");
+    } else if (resto > 0n) {
       movimientos.push({
         ref: refs.siguiente(`ingreso:${m}:freelance-sin-factura`),
         tipo: "ingreso",
@@ -637,24 +684,28 @@ function armarPlanes(
     const nombre = entradas.at(-1)?.nombre ?? primera.nombre;
     const descripcion = nombreParaMostrar(alias(normalizar(nombre)), nombre);
 
-    if (!esCantidadValida(de)) {
+    const enPartes = PAGOS_EN_PARTES.has(alias(normalizar(nombre)));
+    if (enPartes || !esCantidadValida(de)) {
       avisos.push(
-        `«${primera.etiqueta}» y siguientes: ${de} cuotas no es una cantidad válida (2, 3, 6, 9, ` +
-          "12, 18 o 24); cada cuota va como un único del mes.",
+        enPartes
+          ? `«${primera.etiqueta}» y siguientes no son cuotas sino pagos en efectivo en meses distintos; ` +
+              "cada pago va como un gasto del mes con su monto."
+          : `«${primera.etiqueta}» y siguientes: ${de} cuotas no es una cantidad válida (2, 3, 6, 9, ` +
+              "12, 18 o 24); cada cuota va como un único del mes.",
       );
       for (const e of entradas) {
         if (e.centavos <= 0n) continue;
         movimientos.push({
           ref: refs.siguiente(`gasto:${e.mes}:${slug(e.etiqueta)}`),
           tipo: "gasto",
-          descripcion: e.etiqueta,
+          descripcion: enPartes ? `${descripcion} (pago ${e.numero} de ${de})` : e.etiqueta,
           fecha: primerDia(e.mes),
           monto: dec(e.centavos),
           reparto: "mio",
           repartoCon: [],
           esDaily: false,
           mesImpacto: e.mes,
-          nota: null,
+          nota: enPartes ? "En la hoja figuraba como cuotas; fue un pago en efectivo." : null,
         });
       }
       continue;
@@ -742,10 +793,32 @@ function nombradoEn(cliente: string, etiquetas: readonly string[]): boolean {
   return tokens.some((t) => palabras.has(t));
 }
 
+/** Una factura como la cuenta la hoja (M o Freelance), con su cliente y su mes de cobro ya resueltos. */
+interface FacturaDeLaHoja {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly fecha: string;
+  readonly mesCobro: Mes;
+  readonly monto: bigint;
+  readonly impuesto: bigint;
+  readonly origen: string;
+}
+
+const dias = (a: string, b: string): number => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+
+/** Una cotización como texto para `numeric(20, 6)`: 973 → "973", 1032.5 → "1032.5". */
+function cotizacion(pesos: bigint, dolares: bigint): string {
+  const x = divRound(pesos * 1_000_000n, dolares);
+  const ent = x / 1_000_000n;
+  const dec6 = (x % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+  return dec6 ? `${ent}.${dec6}` : `${ent}`;
+}
+
 function armarFacturas(
   hoja: Hoja,
   avisos: string[],
   freelanceDeHoja: ReadonlyMap<Mes, { etiquetas: readonly string[] }>,
+  diferencia: (mes: Mes, tipo: "gasto" | "ingreso", c: bigint, motivo: string) => void,
 ): { clientes: ClienteACargar[]; facturas: FacturaACargar[] } {
   const corte = hoja.freelance.facturas.map((f) => f.mesCobro).sort()[0];
   const deM = hoja.facturasM.facturas.filter((f) => {
@@ -774,43 +847,59 @@ function armarFacturas(
     return !repetida;
   });
 
-  const todas = [...deM, ...deFreelance]
+  // Cada factura de la hoja con su mes de cobro: el de la factura o el siguiente, el primero cuya fila de
+  // freelance nombra al cliente; si ninguna la nombra, el del grupo en la hoja.
+  const deLaHoja: FacturaDeLaHoja[] = [...deM, ...deFreelance]
     .map((f, i) => ({ f, i, fecha: f.fecha ?? primerDia(f.mesCobro) }))
-    .sort((a, b) => (a.fecha === b.fecha ? a.i - b.i : a.fecha < b.fecha ? -1 : 1));
+    .sort((a, b) => (a.fecha === b.fecha ? a.i - b.i : a.fecha < b.fecha ? -1 : 1))
+    .map(({ f, fecha }) => {
+      const mf = mesDe(fecha);
+      const nombrado = [mf, sumarMeses(mf, 1)].find((m) =>
+        nombradoEn(f.cliente, freelanceDeHoja.get(m)?.etiquetas ?? []),
+      );
+      return {
+        clave: alias(normalizar(f.cliente)),
+        nombre: f.cliente,
+        fecha,
+        mesCobro: f.fecha === null ? f.mesCobro : (nombrado ?? f.mesCobro),
+        monto: f.monto,
+        impuesto: f.impuesto,
+        origen: f.origen,
+      };
+    });
 
-  const clientes = new Map<string, { nombres: string[] }>();
-  const nombreCliente = (f: FacturaDeHoja) => {
-    const clave = alias(normalizar(f.cliente));
-    const c = clientes.get(clave) ?? { nombres: [] };
-    c.nombres.push(f.cliente);
-    clientes.set(clave, c);
-    return clave;
+  const nombres = new Map<string, string[]>();
+  const usarCliente = (clave: string, nombre: string): string => {
+    const lista = nombres.get(clave) ?? [];
+    lista.push(nombre);
+    nombres.set(clave, lista);
+    return `cliente:${slug(clave)}`;
   };
 
-  const refs = new Refs();
-  const facturas: FacturaACargar[] = todas.map(({ f, fecha }, i) => {
-    const clave = nombreCliente(f);
-    // El mes de cobro: el de la factura o el siguiente, el primero cuya fila de freelance la
-    // nombra; si ninguna la nombra, el del grupo en la hoja.
-    const mf = mesDe(fecha);
-    const nombrado = [mf, sumarMeses(mf, 1)].find((m) =>
-      nombradoEn(f.cliente, freelanceDeHoja.get(m)?.etiquetas ?? []),
-    );
-    const mesCobro = f.fecha === null ? f.mesCobro : (nombrado ?? f.mesCobro);
-    const fechaCobro = mesCobro === mf ? fecha : primerDia(mesCobro);
-    return {
-      ref: refs.siguiente(`factura:${f.mesCobro}:${slug(clave)}`),
-      clienteRef: `cliente:${slug(clave)}`,
+  let facturas: FacturaACargar[];
+  if (hoja.arca.length === 0) {
+    const refs = new Refs();
+    facturas = deLaHoja.map((h, i) => ({
+      ref: refs.siguiente(`factura:${h.mesCobro}:${slug(h.clave)}`),
+      clienteRef: usarCliente(h.clave, h.nombre),
+      tipo: "C",
       numero: i + 1,
-      fecha,
-      fechaCobro,
-      monto: dec(f.monto),
-      impuestos: dec(f.impuesto),
-    };
-  });
+      fecha: h.fecha,
+      fechaCobro: h.mesCobro === mesDe(h.fecha) ? h.fecha : primerDia(h.mesCobro),
+      monto: dec(h.monto),
+      moneda: "ARS",
+      impuestos: dec(h.impuesto),
+      tipoCambio: null,
+      descripcion: null,
+      razonSocial: null,
+      cuit: null,
+    }));
+  } else {
+    facturas = conArca(hoja.arca, deLaHoja, { avisos, diferencia, usarCliente });
+  }
 
-  const listaClientes: ClienteACargar[] = [...clientes].map(([clave, c]) => {
-    const distintos = [...new Set(c.nombres)];
+  const clientes: ClienteACargar[] = [...nombres].map(([clave, lista]) => {
+    const distintos = [...new Set(lista)];
     if (distintos.length > 1) {
       avisos.push(`Clientes «${distintos.join("», «")}»: los tomo como uno solo.`);
     }
@@ -819,5 +908,177 @@ function armarFacturas(
       nombre: nombreParaMostrar(clave, distintos[0] ?? clave),
     };
   });
-  return { clientes: listaClientes, facturas };
+  return { clientes, facturas };
+}
+
+/**
+ * Las facturas de ARCA, emparejadas con las de la hoja. Las C, por monto exacto y en orden de fecha (dos de
+ * $ 900.000 de un mismo cliente no se cruzan); las E, con lo que queda de la hoja, por fecha. De la hoja salen
+ * el cliente (el alias), el mes de cobro, el IIBB y, en las E, el dólar al que la contaste en pesos.
+ */
+function conArca(
+  arca: readonly FacturaDeArca[],
+  deLaHoja: readonly FacturaDeLaHoja[],
+  ctx: {
+    avisos: string[];
+    diferencia: (mes: Mes, tipo: "gasto" | "ingreso", c: bigint, motivo: string) => void;
+    usarCliente: (clave: string, nombre: string) => string;
+  },
+): FacturaACargar[] {
+  const { avisos } = ctx;
+  const ordenadas = [...arca].sort((a, b) =>
+    a.fecha === b.fecha ? a.numero - b.numero : a.fecha < b.fecha ? -1 : 1,
+  );
+  const par = new Map<FacturaDeArca, FacturaDeLaHoja>();
+  const usadas = new Set<FacturaDeLaHoja>();
+
+  const montos = new Set(ordenadas.filter((a) => a.tipo === "C").map((a) => a.monto));
+  for (const m of montos) {
+    const as = ordenadas.filter((a) => a.tipo === "C" && a.monto === m);
+    const hs = deLaHoja.filter((h) => h.monto === m);
+    let j = 0;
+    for (const a of as) {
+      while (
+        j < hs.length &&
+        (hs[j]?.fecha ?? "") < a.fecha &&
+        dias(hs[j]?.fecha ?? "", a.fecha) > 45
+      ) {
+        j++;
+      }
+      const h = hs[j];
+      if (h && dias(h.fecha, a.fecha) <= 45) {
+        par.set(a, h);
+        usadas.add(h);
+        j++;
+      }
+    }
+  }
+  for (const a of ordenadas.filter((x) => x.tipo === "E")) {
+    let mejor: FacturaDeLaHoja | undefined;
+    for (const h of deLaHoja) {
+      if (usadas.has(h) || dias(h.fecha, a.fecha) > 10) continue;
+      if (!mejor || dias(h.fecha, a.fecha) < dias(mejor.fecha, a.fecha)) mejor = h;
+    }
+    if (mejor) {
+      par.set(a, mejor);
+      usadas.add(mejor);
+    }
+  }
+
+  // El alias de un CUIT sin par sale de otra factura del mismo CUIT que sí lo tiene.
+  const aliasDeCuit = new Map<string, FacturaDeLaHoja>();
+  for (const [a, h] of par) if (a.cuitReceptor) aliasDeCuit.set(a.cuitReceptor, h);
+  // Igual con la razón social, que algún PDF no trae legible.
+  const razonDeCuit = new Map<string, string>();
+  for (const a of ordenadas)
+    if (a.cuitReceptor && a.receptor) razonDeCuit.set(a.cuitReceptor, a.receptor);
+
+  // La tasa de IIBB que usaba la hoja cada mes de cobro, para las facturas que no estaban.
+  const tasas = new Map<Mes, { imp: bigint; monto: bigint }>();
+  for (const [a, h] of par) {
+    if (a.tipo !== "C") continue;
+    const t = tasas.get(h.mesCobro) ?? { imp: 0n, monto: 0n };
+    tasas.set(h.mesCobro, { imp: t.imp + h.impuesto, monto: t.monto + h.monto });
+  }
+  const tasaDe = (m: Mes) =>
+    [...tasas].filter(([x]) => x <= m).sort(([x], [y]) => (x < y ? 1 : -1))[0]?.[1];
+
+  for (const h of deLaHoja) {
+    if (!usadas.has(h)) {
+      avisos.push(
+        `${h.origen}: ${h.nombre} ${pesos(h.monto)} (${h.fecha}) no está entre las facturas de ARCA; ` +
+          "cuenta como freelance sin factura.",
+      );
+    }
+  }
+
+  return ordenadas.map((a) => {
+    const h = par.get(a);
+    const mf = mesDe(a.fecha);
+    const conocido = h ?? (a.cuitReceptor ? aliasDeCuit.get(a.cuitReceptor) : undefined);
+    const clave = conocido?.clave ?? alias(normalizar(a.receptor ?? "Consumidor final"));
+    const clienteRef = ctx.usarCliente(clave, conocido?.nombre ?? a.receptor ?? "Consumidor final");
+    const base = {
+      ref: `factura:${a.tipo}:${a.puntoDeVenta}-${a.numero}`,
+      clienteRef,
+      tipo: a.tipo,
+      numero: a.numero,
+      fecha: a.fecha,
+      monto: dec(a.monto),
+      moneda: a.moneda,
+      descripcion: a.descripcion || null,
+      razonSocial:
+        a.receptor ?? (a.cuitReceptor ? (razonDeCuit.get(a.cuitReceptor) ?? null) : null),
+      cuit: a.cuitReceptor,
+    } as const;
+    const nro = `${a.tipo} ${a.numero} (${a.origen})`;
+
+    if (!h) {
+      const fechaCobro = a.fechaDePago && a.fechaDePago >= a.fecha ? a.fechaDePago : a.fecha;
+      let impuestos = 0n;
+      const t = tasaDe(mesDe(fechaCobro));
+      if (a.tipo === "C" && t && t.monto > 0n) impuestos = divRound(a.monto * t.imp, t.monto);
+      avisos.push(
+        `Factura ${nro}, ${a.receptor ?? "consumidor final"} ${pesos(a.monto)}: no estaba en la hoja como ` +
+          `factura. Va como cobrada el ${fechaCobro}` +
+          (impuestos > 0n
+            ? `, con ${pesos(impuestos)} de IIBB (la tasa de la hoja ese mes).`
+            : ".") +
+          (a.tipo === "E" ? ` Dólar: ${a.tipoDeCambioArca ?? "sin dato"} (el de ARCA).` : ""),
+      );
+      return {
+        ...base,
+        fechaCobro,
+        impuestos: a.tipo === "E" ? "0.00" : dec(impuestos),
+        tipoCambio: a.tipo === "E" ? a.tipoDeCambioArca : null,
+      };
+    }
+
+    // Cobro: el día de la factura (o el de pago de una E) si cae en el mes en que la hoja la cobró; si la hoja la
+    // cobró después, el primer día de ese mes.
+    let fechaCobro = [a.fechaDePago, a.fecha].find((f) => f && mesDe(f) === h.mesCobro) ?? null;
+    if (!fechaCobro) {
+      if (h.mesCobro > mf) {
+        fechaCobro = primerDia(h.mesCobro);
+      } else {
+        fechaCobro = a.fecha;
+        const neto = h.monto - h.impuesto;
+        ctx.diferencia(
+          mf,
+          "ingreso",
+          neto,
+          `la factura ${a.tipo} ${a.numero} se cobra después de lo que dice la hoja`,
+        );
+        ctx.diferencia(
+          h.mesCobro,
+          "ingreso",
+          -neto,
+          `la factura ${a.tipo} ${a.numero} se cobra después de lo que dice la hoja`,
+        );
+        avisos.push(
+          `Factura ${nro}: la hoja la cobra en ${h.mesCobro}, antes de emitirla; va cobrada el ${a.fecha}.`,
+        );
+      }
+    }
+
+    if (a.tipo === "C") {
+      return { ...base, fechaCobro, impuestos: dec(h.impuesto), tipoCambio: null };
+    }
+    // E: el dólar es el que hace que en pesos dé lo que contaba la hoja; el IIBB de la hoja, pasado a dólares.
+    const tipoCambio = cotizacion(h.monto, a.monto);
+    const impuestoUsd = convert(
+      fromMinor(h.impuesto, "ARS"),
+      "USD",
+      invertRatio(parseRatio(tipoCambio)),
+    ).amount;
+    const arcaTc = a.tipoDeCambioArca ? parseRatio(a.tipoDeCambioArca) : null;
+    const hojaTc = parseRatio(tipoCambio);
+    if (arcaTc && arcaTc.n * hojaTc.d !== hojaTc.n * arcaTc.d) {
+      avisos.push(
+        `Factura ${nro}: la hoja la contó a $ ${tipoCambio} por dólar y ARCA informa $ ` +
+          `${Number(a.tipoDeCambioArca)}; queda el de la hoja (lo que contaste en pesos).`,
+      );
+    }
+    return { ...base, fechaCobro, impuestos: dec(impuestoUsd), tipoCambio };
+  });
 }

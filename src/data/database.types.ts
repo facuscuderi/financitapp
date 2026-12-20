@@ -231,6 +231,7 @@ export type Database = {
         Row: {
           cliente_id: string;
           created_at: string;
+          cuit: string | null;
           descripcion: string | null;
           fecha: string;
           fecha_cobro: string | null;
@@ -243,6 +244,7 @@ export type Database = {
           origen: string;
           origen_ref: string | null;
           owner_id: string;
+          razon_social: string | null;
           tipo: string;
           tipo_cambio: number | null;
           updated_at: string;
@@ -251,6 +253,7 @@ export type Database = {
         Insert: {
           cliente_id: string;
           created_at?: string;
+          cuit?: string | null;
           descripcion?: string | null;
           fecha: string;
           fecha_cobro?: string | null;
@@ -263,6 +266,7 @@ export type Database = {
           origen?: string;
           origen_ref?: string | null;
           owner_id?: string;
+          razon_social?: string | null;
           tipo: string;
           tipo_cambio?: number | null;
           updated_at?: string;
@@ -270,6 +274,7 @@ export type Database = {
         Update: {
           cliente_id?: string;
           created_at?: string;
+          cuit?: string | null;
           descripcion?: string | null;
           fecha?: string;
           fecha_cobro?: string | null;
@@ -282,6 +287,7 @@ export type Database = {
           origen?: string;
           origen_ref?: string | null;
           owner_id?: string;
+          razon_social?: string | null;
           tipo?: string;
           tipo_cambio?: number | null;
           updated_at?: string;

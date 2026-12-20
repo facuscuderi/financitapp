@@ -41,9 +41,15 @@ export async function leerConciliables(rest: Rest): Promise<Conciliables> {
       "movimientos",
       "select=tipo,monto::text,mes_impacto,reparto,reparto_con,pagado_por&origen=eq.sheet",
     ),
-    rest.leer<{ monto: string; impuestos: string; fecha_cobro: string | null }>(
+    rest.leer<{
+      monto: string;
+      impuestos: string;
+      moneda: string;
+      tipo_cambio: string | null;
+      fecha_cobro: string | null;
+    }>(
       "facturas",
-      "select=monto::text,impuestos::text,fecha_cobro&origen=eq.sheet",
+      "select=monto::text,impuestos::text,moneda,tipo_cambio::text,fecha_cobro&origen=eq.sheet",
     ),
   ]);
   return {
@@ -71,6 +77,8 @@ export async function leerConciliables(rest: Rest): Promise<Conciliables> {
     facturas: facturas.map((f) => ({
       monto: limpiar(f.monto),
       impuestos: limpiar(f.impuestos),
+      moneda: f.moneda,
+      tipoCambio: f.tipo_cambio === null ? null : limpiar(f.tipo_cambio),
       fechaCobro: f.fecha_cobro,
     })),
   };
@@ -124,7 +132,7 @@ const NOMBRES: Readonly<Record<string, string>> = {
   fijo_montos: "Montos de fijos",
   planes_de_cuotas: "Planes de cuotas",
   movimientos: "Movimientos (únicos, Daily e ingresos sueltos)",
-  facturas: "Facturas C",
+  facturas: "Facturas (C y E, de ARCA)",
   pagos_entre_personas: "Pagos entre personas (saldos al migrar)",
 };
 
@@ -185,12 +193,16 @@ export function reporteMarkdown(d: DatosDelReporte): string {
     "El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).",
     "Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a " +
       "medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.",
-    "Freelance: facturas C en pesos, de M antes de junio 2025 y de Freelance después (las repetidas, una " +
-      "vez). La hoja no tiene número de factura: van numeradas 1 a N por fecha, así que pueden chocar con " +
-      "los números reales de AFIP si después se cargan a mano. `impuestos` (columna nueva) es el IIBB que la " +
-      "hoja descontaba; el ingreso del mes es el neto. El mes de cobro es el de la fila de freelance que " +
-      "nombra al cliente (la factura o el mes siguiente). Lo que la hoja contaba como freelance y no tiene " +
-      "factura entra como un ingreso «Freelance sin factura».",
+    "Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su " +
+      "número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de " +
+      "junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes " +
+      "de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las " +
+      "contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía " +
+      "como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la " +
+      "hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, " +
+      "entre otros) entra como un ingreso «Freelance sin factura».",
+    "Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo " +
+      "en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.",
     "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de " +
       "hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.",
     "Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda " +

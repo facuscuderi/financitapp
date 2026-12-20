@@ -91,6 +91,8 @@ const factura = (id: string, extra: Partial<Fila<"facturas">>): Fila<"facturas">
   tipo_cambio: null,
   medio_id: null,
   impuestos: "0",
+  razon_social: null,
+  cuit: null,
   origen: "manual",
   origen_ref: null,
   created_at: T,
