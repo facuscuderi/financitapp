@@ -1,0 +1,9 @@
+/* Recurrentes y fijos (canvas: Fijos.dc.html); comparte la grilla de arriba y la de abajo con Daily */
+.fijos-medio {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .fijos-medio {
+    display: none;
+  }
+}

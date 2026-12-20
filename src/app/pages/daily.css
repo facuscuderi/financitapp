@@ -34,8 +34,12 @@
 .daily-fila__nombre {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .daily-fila__monto {
+  flex: none;
   min-width: 120px;
   text-align: right;
 }

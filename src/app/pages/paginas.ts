@@ -5,6 +5,7 @@ import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../doma
 import { hoy } from "../formato";
 import { AConfirmar } from "./AConfirmar";
 import { Daily } from "./Daily";
+import { Fijos } from "./Fijos";
 import { GastoDelMes } from "./GastoDelMes";
 import { Movimientos } from "./Movimientos";
 
@@ -73,6 +74,10 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         ...catalogo,
       );
     },
+  },
+  fijos: {
+    component: Fijos,
+    precargar: (qc) => precargar(qc, consultas.fijos(), consultas.fijoMontos(), ...catalogo),
   },
   confirmar: {
     component: AConfirmar,

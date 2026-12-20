@@ -65,6 +65,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   entero de otra persona no entra. Con tests. Flechas de mes y ARS/USD del encabezado: `MesNav` y `MonedaTabs` (`pages/MesNav.tsx`).
   Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`). Grupos por día de una tabla: `nombreDelDia(fecha, hoy)` («Hoy»,
   «Domingo 13»); hora de la base para mostrar: `horaCorta` (`formato.ts`).
+- Fijos (`src/app/fijos.ts`): `fijosDelMes(fijos, montos, mes, moneda, hoy)` da las filas de Recurrentes y fijos (tu parte, «Pagado el 1»,
+  «Subió 14 % en septiembre»), con `sueldoDelMes`, `fijosPorMes` y `mayorSalto`; `GRUPOS`/`esCasa` dicen qué es Vivir solo.
+  Panel de fijos: `PanelFijo` (`src/app/panel/`), con su lógica en `fijo.ts` (monto «solo este mes» o «de acá en adelante»,
+  borrar que respeta lo ya pagado y «Volver a sumar»). Gasto del mes también lo abre al tocar un fijo.
+  `/gasto-del-mes#cinco` abre la vista de 5 meses.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

@@ -207,6 +207,11 @@ los retoques finos, si hacen falta, después.
    - [x] Daily (19/12/2026): tu parte del daily del mes como número grande, por medio de pago, las compras por día con hora,
      medio y reparto (filtros Todo, Solo tuyas y Con Agos), y cómo viene el mes: proyección al ritmo de hoy contra el mes
      anterior, promedio por día, día más alto y el gráfico por día. «A confirmar» aparece en el encabezado cuando hay pendientes.
+   - [x] Recurrentes y fijos + panel de fijos (19/12/2026): lo que se va por mes con el % del sueldo, lo que falta pagar,
+     Vivir solo y Recurrentes por grupo con cuándo se pagan y su último aumento (de `fijo_montos`), y cómo vienen en el año.
+     El panel carga, cambia el monto solo este mes o de acá en adelante, borra sin tocar lo ya pagado y vuelve a sumar.
+     Pendiente con Facu: el bloque del contrato del alquiler (ajuste por IPC, mes N de 24, vencimiento) no tiene datos
+     en la base; quedó afuera hasta definir de dónde salen.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

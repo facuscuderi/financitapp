@@ -40,6 +40,7 @@ import {
 } from "../gasto";
 import { useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
+import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
 import { Encabezado } from "./Encabezado";
@@ -91,11 +92,15 @@ let vez = 0;
 export function GastoDelMes() {
   const hoyF = hoy();
   const mesHoy = mesDe(hoyF);
-  const [vista, setVista] = useState<Vista>("mes");
+  // «Ver los próximos meses» (desde Recurrentes y fijos) abre la vista de 5 meses
+  const [vista, setVista] = useState<Vista>(() =>
+    window.location.hash === "#cinco" ? "cinco" : "mes",
+  );
   const [mes, setMes] = useState<Mes>(mesHoy);
   const [moneda, setMoneda] = useState<Currency>("ARS");
   const [filtro, setFiltro] = useState<Filtro>("todo");
   const [apertura, setApertura] = useState<Apertura | null>(null);
+  const [aperturaFijo, setAperturaFijo] = useState<AperturaFijo | null>(null);
   const navegar = useNavigate();
 
   // una sola lista para el mes, el gráfico de 12 meses y la vista de 5
@@ -144,6 +149,10 @@ export function GastoDelMes() {
       return;
     }
     vez += 1;
+    if (c.abre.kind === "fijo") {
+      setAperturaFijo({ base: c.abre, vez });
+      return;
+    }
     setApertura({
       base: c.abre,
       modo: "editar",
@@ -249,6 +258,7 @@ export function GastoDelMes() {
         />
       )}
       <PanelMovimiento apertura={apertura} onCerrar={() => setApertura(null)} />
+      <PanelFijo apertura={aperturaFijo} onCerrar={() => setAperturaFijo(null)} />
     </>
   );
 }

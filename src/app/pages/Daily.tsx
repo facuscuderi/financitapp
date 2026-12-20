@@ -187,7 +187,7 @@ export function Daily() {
         <div className="pagina">
           <EmptyState
             size="page"
-            illustration="movimiento"
+            illustration="daily"
             title={`Todavía no hay compras del daily en ${nombre}`}
             actions={[
               { label: "Cargar gasto", icon: "add-circle", variant: "primary", onClick: cargar },
