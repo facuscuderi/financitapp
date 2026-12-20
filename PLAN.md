@@ -204,6 +204,9 @@ los retoques finos, si hacen falta, después.
      de hoy y lo compara con el mes anterior, la barra por tipo y el gráfico de los últimos 12 meses. Vista de 5 meses con
      ingresos, gasto, resto y cada concepto mes a mes. Tocar un concepto abre el panel; el Daily lleva a su pantalla.
      Freelance sale de las facturas cobradas en el mes. BarChart portado.
+   - [x] Daily (19/12/2026): tu parte del daily del mes como número grande, por medio de pago, las compras por día con hora,
+     medio y reparto (filtros Todo, Solo tuyas y Con Agos), y cómo viene el mes: proyección al ritmo de hoy contra el mes
+     anterior, promedio por día, día más alto y el gráfico por día. «A confirmar» aparece en el encabezado cuando hay pendientes.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

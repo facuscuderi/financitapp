@@ -1,14 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { consultas } from "../../data";
-import {
-  type Currency,
-  type Fecha,
-  type Mes,
-  mesDe,
-  partesDeFecha,
-  partesDeMes,
-} from "../../domain";
+import { type Currency, type Mes, mesDe, partesDeMes } from "../../domain";
 import {
   Button,
   type EmptyAction,
@@ -22,7 +15,7 @@ import {
   TextField,
 } from "../ds";
 import { type FilaMov, filasDeMovimientos, type Grupo } from "../filas";
-import { hoy, MESES, nombreMes } from "../formato";
+import { hoy, nombreDelDia, nombreMes } from "../formato";
 import { useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
@@ -40,20 +33,11 @@ const FILTROS: [Grupo | "todo", string][] = [
   ["Ingreso", "Ingresos"],
   ["Compartido", "Compartidos"],
 ];
-const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const sinTildes = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
-
-/** «Hoy», «Domingo 13»; con el año entero, «Domingo 13 de diciembre». */
-function nombreDia(f: Fecha, hoyF: Fecha, conMes: boolean) {
-  if (f === hoyF) return "Hoy";
-  const { anio, mes, dia } = partesDeFecha(f);
-  const semana = DIAS[new Date(anio, mes - 1, dia).getDay()];
-  return conMes ? `${semana} ${dia} de ${MESES[mes - 1]}` : `${semana} ${dia}`;
-}
 
 let vez = 0;
 
@@ -250,7 +234,7 @@ export function Movimientos() {
                   caption={`Movimientos de ${nombre} por día, con tu parte de cada uno`}
                   columns={cols}
                   rows={vistas}
-                  groupBy={(r) => nombreDia(r.fecha, hoyF, anual)}
+                  groupBy={(r) => nombreDelDia(r.fecha, hoyF, anual)}
                   groupTotal="importe"
                   onRowClick={abrir}
                   rowClickable={(r) => !!r.abre}

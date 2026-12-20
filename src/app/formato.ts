@@ -34,6 +34,18 @@ export function hoy(d = new Date()): Fecha {
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
+/** Título de un grupo de filas por día: «Hoy», «Domingo 13»; con `conMes`, «Domingo 13 de diciembre». */
+export function nombreDelDia(f: Fecha, hoyF: Fecha, conMes = false): string {
+  if (f === hoyF) return "Hoy";
+  const { anio, mes, dia } = partesDeFecha(f);
+  const semana = DIAS[new Date(anio, mes - 1, dia).getDay()] ?? "";
+  const s = `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia}`;
+  return conMes ? `${s} de ${MESES[mes - 1]}` : s;
+}
+
+/** «9:05» de la hora de la base («09:05:00»). */
+export const horaCorta = (h: string | null) => (h ? h.slice(0, 5).replace(/^0/, "") : "");
+
 /** «Hoy 18:25», «Ayer 9:10», «Sábado 12», «12 dic» para algo más viejo que una semana. */
 export function cuandoLlego(iso: string, ahora = new Date()): string {
   const d = new Date(iso);

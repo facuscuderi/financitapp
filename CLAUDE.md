@@ -63,7 +63,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   el resto y el total por clase (vivir solo, daily, cuotas, únicos, recurrentes). Movimientos por `mes_impacto`
   (`consultas.movimientosDeMeses(desde, hasta)`), facturas por fecha de cobro (`consultas.facturasCobradas`). Lo compartido
   entero de otra persona no entra. Con tests. Flechas de mes y ARS/USD del encabezado: `MesNav` y `MonedaTabs` (`pages/MesNav.tsx`).
-  Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`).
+  Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`). Grupos por día de una tabla: `nombreDelDia(fecha, hoy)` («Hoy»,
+  «Domingo 13»); hora de la base para mostrar: `horaCorta` (`formato.ts`).
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

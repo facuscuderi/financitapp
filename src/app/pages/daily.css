@@ -1,0 +1,85 @@
+/* Daily (canvas: Daily.dc.html) */
+.daily-confirmar__n {
+  margin-left: 4px;
+}
+.daily-arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 8px 0 40px;
+}
+.daily-total {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.daily-medios {
+  display: flex;
+  flex-direction: column;
+}
+.daily-medios__head {
+  margin-bottom: 4px;
+}
+.daily-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.daily-fila + .daily-fila {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.daily-fila__nombre {
+  flex: 1;
+  min-width: 0;
+}
+.daily-fila__monto {
+  min-width: 120px;
+  text-align: right;
+}
+.sec.daily-abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 40px;
+  padding-bottom: 48px;
+}
+.daily-como,
+.daily-grafico {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.daily-grafico .sec__head {
+  padding-top: 4px;
+}
+.daily-prosa {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+.daily-prosa .fa-amount {
+  font-weight: 500;
+}
+.daily-filas {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+.daily-cargando {
+  gap: 24px;
+}
+@media (max-width: 767px) {
+  .daily-arriba,
+  .sec.daily-abajo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .daily-nota {
+    display: none;
+  }
+}

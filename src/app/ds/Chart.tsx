@@ -98,8 +98,16 @@ export function BarChart(p: BarChartProps) {
   const [hov, setHov] = useState<number | null>(null);
   const ticks = [0, 1, 2, 3, 4].map((k) => sc.min + ((sc.max - sc.min) * k) / 4);
   const bx = (i: number) => L + i * slot + (slot - bw) / 2;
-  // si la etiqueta no entra en su lugar (12 meses en un teléfono), va la inicial: «E F M A…»
-  const inicial = slot < 30;
+  // si la etiqueta no entra en su lugar: los meses van con la inicial («E F M A…») y los números (días) salteados,
+  // siempre con el resaltado y sin pisarlo
+  const angosto = slot < 30;
+  const numerico = data.every((x) => /^\d+$/.test(x.label));
+  const salto = angosto && numerico ? Math.ceil(30 / slot) : 1;
+  const etiqueta = (x: BarDatum, i: number) => {
+    if (!angosto) return x.label;
+    if (!numerico) return x.label.charAt(0).toUpperCase();
+    return i === hi || (i % salto === 0 && Math.abs(i - hi) >= salto) ? x.label : "";
+  };
   const d = hov != null ? data[hov] : undefined;
   return (
     <div
@@ -133,7 +141,7 @@ export function BarChart(p: BarChartProps) {
               textAnchor="middle"
               className={cx("fa-chart__xlab", i === hi && "is-hi")}
             >
-              {inicial ? x.label.charAt(0).toUpperCase() : x.label}
+              {etiqueta(x, i)}
             </text>
           </g>
         ))}

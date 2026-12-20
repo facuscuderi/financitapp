@@ -4,6 +4,7 @@ import { consultas, precargar } from "../../data";
 import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { AConfirmar } from "./AConfirmar";
+import { Daily } from "./Daily";
 import { GastoDelMes } from "./GastoDelMes";
 import { Movimientos } from "./Movimientos";
 
@@ -56,6 +57,19 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         consultas.fijos(),
         consultas.fijoMontos(),
         consultas.planes(),
+        ...catalogo,
+      );
+    },
+  },
+  daily: {
+    component: Daily,
+    precargar: (qc) => {
+      const mes = mesDe(hoy());
+      precargar(
+        qc,
+        consultas.movimientosDelMes(mes),
+        consultas.movimientosDelMes(sumarMeses(mes, -1)),
+        consultas.aConfirmar(),
         ...catalogo,
       );
     },
