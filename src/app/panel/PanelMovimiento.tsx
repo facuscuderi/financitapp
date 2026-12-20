@@ -28,6 +28,7 @@ import {
   cambiosDeBorrar,
   type Form,
   formDe,
+  guardadoDe,
   monedaDe,
   nombreDe,
   OPCIONES_CUOTAS,
@@ -68,18 +69,34 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const cat = useCatalogo();
   const guardar = useCambios();
   const moneda = monedaDe(a.base);
-  const [f, setF] = useState<Form>(() => formDe(a.base, cat));
+  const guardado = guardadoDe(a.base);
+  // una fila sin medio (vino de la planilla) sigue sin medio hasta que elijas uno
+  const [f, setF] = useState<Form>(() => ({
+    ...formDe(a.base, cat),
+    ...(guardado?.sinMedio ? { medio: null } : {}),
+  }));
   const [intentado, setIntentado] = useState(false);
-  const set = (x: Partial<Form>) => setF((s) => ({ ...s, ...x }));
+  // mientras no toques la fecha, el medio, quién pagó, el tipo ni cada cuánto, se respeta lo guardado
+  const [tocado, setTocado] = useState(false);
+  const marcar = (x: Partial<Form>) => {
+    if ("fecha" in x || "medio" in x || "quien" in x || "frec" in x || "tipo" in x) setTocado(true);
+  };
+  const set = (x: Partial<Form>) => {
+    marcar(x);
+    setF((s) => ({ ...s, ...x }));
+  };
 
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
   const cuentas = activos.filter((m) => CUENTAS.has(m.tipo) || m.id === f.medio);
   // si el catálogo llegó después de abrir, el medio sale del primero de la lista
+  const sinMedio = !!guardado?.sinMedio && !f.medio && !tocado;
   const form: Form = {
     ...f,
-    medio: f.medio ?? (f.tipo === "ingreso" ? cuentas[0]?.id : activos[0]?.id) ?? null,
+    medio: sinMedio
+      ? null
+      : (f.medio ?? (f.tipo === "ingreso" ? cuentas[0]?.id : activos[0]?.id) ?? null),
   };
-  const c = calcular(form, cat, moneda);
+  const c = calcular(form, cat, moneda, tocado ? undefined : guardado);
   const err = intentado ? c.errores : {};
   const gasto = form.tipo === "gasto";
   const nombre = form.nombre.trim() || a.titulo;
@@ -178,14 +195,15 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
                 { value: "ingreso", label: "Ingreso" },
               ]}
               value={form.tipo}
-              onChange={(v) =>
+              onChange={(v) => {
+                setTocado(true);
                 setF((s) => ({
                   ...s,
                   tipo: v as Form["tipo"],
                   medio: null,
                   frec: v === "ingreso" && s.frec === "cuotas" ? "una" : s.frec,
-                }))
-              }
+                }));
+              }}
               variant="segmented"
               aria-label="Qué cargás"
             />
@@ -218,14 +236,15 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
                   ...cat.personas.map((x) => ({ value: x.id, label: x.nombre })),
                 ]}
                 value={form.quien}
-                onChange={(v) =>
+                onChange={(v) => {
+                  setTocado(true);
                   setF((s) => ({
                     ...s,
                     quien: v,
                     rep: v !== VOS && s.rep === "otro" ? "mio" : s.rep,
                     con: s.con.filter((x) => x !== v),
-                  }))
-                }
+                  }));
+                }}
                 action={{
                   label: "Agregar persona",
                   icon: "add-circle",

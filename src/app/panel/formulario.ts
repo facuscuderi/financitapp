@@ -183,6 +183,19 @@ function montoDeFijoEn(base: Extract<Base, { kind: "fijo" }>): FijoMonto | undef
   return propios.filter((m) => !m.solo_ese_mes).sort((a, b) => (a.mes < b.mes ? 1 : -1))[0];
 }
 
+/** Lo guardado de lo que abre el panel (nada si es nuevo). Un fijo no tiene mes propio: suma desde que arranca. */
+export function guardadoDe(base: Base): Guardado | undefined {
+  if (base.kind === "mov")
+    return {
+      mes: base.fila.mes_impacto,
+      esDaily: base.fila.es_daily,
+      sinMedio: !base.fila.medio_id && !base.fila.pagado_por,
+    };
+  if (base.kind === "plan")
+    return { mes: base.fila.primer_mes, sinMedio: !base.fila.medio_id && !base.fila.pagado_por };
+  return undefined;
+}
+
 // ---------- los números ----------
 
 export interface Linea {
@@ -231,7 +244,17 @@ function aMoney(n: number | null, moneda: Currency): Money | null {
 
 const neg = (m: Money): Money => ({ ...m, amount: -m.amount });
 
-export function calcular(f: Form, cat: Catalogo, moneda: Currency): Calculo {
+/**
+ * Lo que ya está guardado y se respeta mientras no cambies la fecha, el medio, quién pagó ni cada cuánto: el mes en que
+ * suma, si es daily y si no tenía medio (filas que vinieron de la planilla), así editar el nombre o el monto no las mueve.
+ */
+export interface Guardado {
+  mes: Mes;
+  esDaily?: boolean;
+  sinMedio?: boolean;
+}
+
+export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Guardado): Calculo {
   const gasto = f.tipo === "gasto";
   const total = aMoney(f.monto, moneda);
   const pagadoPor = gasto && f.quien !== VOS ? f.quien : null;
@@ -243,9 +266,11 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency): Calculo {
   const deOtro = gasto && !pagadoPor && rep === "otro";
   const medio = pagadoPor ? undefined : cat.medios.find((m) => m.id === f.medio);
   const fecha = aFecha(f.fecha);
-  const mes = gasto ? mesDeImpactoDe(fecha, medio, cat.cierres, pagadoPor) : mesDe(fecha);
+  const mes =
+    guardado?.mes ?? (gasto ? mesDeImpactoDe(fecha, medio, cat.cierres, pagadoPor) : mesDe(fecha));
   const esDaily =
-    gasto && frec === "una" && !pagadoPor && !deOtro && !!medio && DAILY.has(medio.tipo);
+    guardado?.esDaily ??
+    (gasto && frec === "una" && !pagadoPor && !deOtro && !!medio && DAILY.has(medio.tipo));
 
   const reparto: Calculo["reparto"] =
     rep === "mio"
@@ -259,7 +284,8 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency): Calculo {
   const errores: Calculo["errores"] = {};
   if (!total) errores.monto = "Poné cuánto fue";
   if (!f.nombre.trim()) errores.nombre = "Poné qué fue";
-  if (!pagadoPor && !medio) errores.medio = gasto ? "Elegí con qué pagaste" : "Elegí dónde entró";
+  if (!pagadoPor && !medio && !guardado?.sinMedio)
+    errores.medio = gasto ? "Elegí con qué pagaste" : "Elegí dónde entró";
   if (gasto && rep !== "mio" && reparto.reparto !== "mitad" && !reparto.reparto_con.length)
     errores.con = "Elegí con quién";
   if (gasto && rep === "mitad" && !pagadoPor && !reparto.reparto_con.length)

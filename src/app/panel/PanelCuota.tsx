@@ -21,12 +21,12 @@ import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { mesLargo, resumenDeCuota } from "./cuota";
 import {
   type Base,
-  type Calculo,
   calcular,
   cambiosDe,
   cambiosDeBorrar,
   type Form,
   formDe,
+  guardadoDe,
   nombreDe,
   OPCIONES_CUOTAS,
   type Plan,
@@ -90,7 +90,8 @@ function Formulario({
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
   const tarjetas = activos.filter((m) => m.tipo === "credito" || m.id === f.medio);
   const lista = tarjetas.length ? tarjetas : activos;
-  const sinMedio = !!editando && !editando.medio_id && !f.medio;
+  const guardado = guardadoDe(base);
+  const sinMedio = !!guardado?.sinMedio && !f.medio && !tocado;
   const form: Form = {
     ...f,
     medio: sinMedio
@@ -99,13 +100,7 @@ function Formulario({
         ? f.medio
         : (lista[0]?.id ?? null),
   };
-  const calculado = calcular(form, cat, moneda);
-  const { medio: _sinMedio, ...errores } = calculado.errores;
-  const c: Calculo = {
-    ...calculado,
-    mes: editando && !tocado ? editando.primer_mes : calculado.mes,
-    errores: sinMedio ? errores : calculado.errores,
-  };
+  const c = calcular(form, cat, moneda, tocado ? undefined : guardado);
   const otros = planesDesde(
     (planes.data ?? []).filter((x) => x.id !== editando?.id),
     a.vista,

@@ -75,8 +75,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   lo que falta, la última cuota) y `comprometido(filas, mes, n, moneda)` lo que suman los meses que vienen. Panel: `PanelCuota`
   (`src/app/panel/`), con «Así queda» en `cuota.ts` (primera cuota con el cierre de la tarjeta, «Cuotas de enero, con esta»);
   guarda con `cambiosDe` del panel de movimientos. Gasto del mes lo abre al tocar una cuota.
-- Filas que vinieron de la planilla sin medio: los paneles de fijos y cuotas no les inventan uno ni piden elegirlo, y un plan
-  conserva su `primer_mes` mientras no cambies la fecha, el medio o quién pagó.
+- Filas que vinieron de la planilla sin medio: los paneles (movimiento, fijo y cuota) no les inventan uno ni piden elegirlo, y un
+  movimiento o plan conserva su mes (`mes_impacto`, `es_daily`, `primer_mes`) mientras no cambies la fecha, el medio, quién pagó,
+  el tipo o cada cuánto: `calcular(form, cat, moneda, guardadoDe(base))` en `formulario.ts`.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

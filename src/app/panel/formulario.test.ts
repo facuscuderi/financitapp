@@ -8,6 +8,7 @@ import {
   type Fijo,
   type Form,
   formDe,
+  guardadoDe,
   type Medio,
   type Mov,
   type Persona,
@@ -142,6 +143,42 @@ describe("panel de carga", () => {
       "borrar movimientos",
       "crear planes_de_cuotas",
     ]);
+  });
+
+  it("editar una fila de la planilla sin medio no le inventa medio ni la mueve de mes", () => {
+    const mov = {
+      id: "m2",
+      tipo: "gasto",
+      descripcion: "Verdulería",
+      fecha: "2026-11-30",
+      hora: null,
+      monto: "8000.00000000",
+      moneda: "ARS",
+      medio_id: null,
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [],
+      es_daily: true,
+      mes_impacto: "2026-11",
+      estado: "confirmado",
+      origen: "sheet",
+      origen_ref: null,
+      nota: null,
+      operacion_id: null,
+      created_at: "2026-11-30T19:45:00Z",
+    } as Mov;
+    const b = { kind: "mov" as const, fila: mov };
+    const f = { ...formDe(b, cat), medio: null, nombre: "Verdulería Don Tito", monto: 9000 };
+    const c = calcular(f, cat, "ARS", guardadoDe(b));
+    expect(c.errores).toEqual({});
+    expect(cambiosDe(f, c, b)[0]).toMatchObject({
+      despues: {
+        medio_id: null,
+        mes_impacto: "2026-11",
+        es_daily: true,
+        descripcion: "Verdulería Don Tito",
+      },
+    });
   });
 
   it("borrar un fijo que viene de antes le pone hasta el mes anterior", () => {
