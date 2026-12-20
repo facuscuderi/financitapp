@@ -163,6 +163,8 @@ export const consultas = {
   activos: () => lista("activos", { orden: [["ticker", "asc"]] }),
   /** Todas las operaciones de inversión: la tenencia y el resultado salen de la historia entera. */
   operaciones: () => lista("operaciones", { orden: [["fecha", "desc"]] }),
+  /** Los plazos fijos (el fixed de Nexo): lo bloqueado sigue en la tenencia, esto marca cuánto, hasta cuándo y a qué tasa. */
+  plazosFijos: () => lista("plazos_fijos", { orden: [["desde", "desc"]] }),
   /** El dólar MEP de cada día desde una fecha (cada operación en dólares se lleva a pesos con el de su día). */
   mepDesde: (desde: Fecha) =>
     lista("cotizaciones", {

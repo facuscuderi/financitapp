@@ -26,7 +26,8 @@ export type Tabla =
   | "precios"
   | "cuentas"
   | "saldos"
-  | "precios_mensuales";
+  | "precios_mensuales"
+  | "plazos_fijos";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -40,6 +41,7 @@ interface Dinero {
   precios: "precio";
   saldos: "monto";
   precios_mensuales: "precio";
+  plazos_fijos: "cantidad" | "tasa";
 }
 type DineroDe<T extends Tabla> = T extends keyof Dinero ? Dinero[T] : never;
 
@@ -235,6 +237,20 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
   cuentas: { id: 0, nombre: 0, tipo: 0, moneda: 0, orden: 0, borrada_at: 0, created_at: 0 },
   saldos: { id: 0, cuenta_id: 0, fecha: 0, monto: 1, created_at: 0 },
   precios_mensuales: { activo_id: 0, fecha: 0, precio: 1, moneda: 0, fuente: 0, actualizada_at: 0 },
+  plazos_fijos: {
+    id: 0,
+    plataforma_id: 0,
+    activo_id: 0,
+    cantidad: 1,
+    desde: 0,
+    hasta: 0,
+    tasa: 1,
+    paga_en_id: 0,
+    origen: 0,
+    origen_ref: 0,
+    nota: 0,
+    created_at: 0,
+  },
 };
 
 /** Clave primaria de cada tabla: con qué columnas se identifica una fila para editarla o borrarla. */
@@ -260,6 +276,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   cuentas: ["id"],
   saldos: ["id"],
   precios_mensuales: ["activo_id", "fecha"],
+  plazos_fijos: ["id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

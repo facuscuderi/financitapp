@@ -131,6 +131,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   los cambios. Una operación con partes va junta con `parte_de` (id de la principal): una compra cripto es la compra de X
   más la venta de USDT con que se pagó; una venta retirada es la venta, el retiro como parte y un movimiento de ingreso
   (`origen` «inversiones», `operacion_id` = el retiro), que entra en Gasto del mes. Editar o borrar toma el grupo entero.
+- Plazos fijos (el fixed de Nexo, tabla `plazos_fijos`, `consultas.plazosFijos()`): no son operaciones, marcan lo
+  bloqueado de la tenencia. `src/app/plazos.ts` da «Dónde está» (`dondeEsta`: libre, en plazo fijo y lo que lleva) y la
+  tabla (`filasDePlazos`: el vigente con su interés estimado; los terminados con lo que pagaron, que son los intereses
+  de Nexo del día que vencen con «Term Deposit» en la nota). `tablaDePlazos` pasa los dólares a NEXO al precio de cada
+  día. Un activo con plazos (USDT) muestra eso en su detalle en lugar del precio y las compras. Panel: `PanelPlazo`
+  (lógica en `panel/plazo.ts`: nuevo, editar y renovar; N meses = N × 30 días con `vencimientoDe` del motor).
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).

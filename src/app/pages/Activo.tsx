@@ -1,8 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { consultas } from "../../data";
 import {
+  type Cantidad,
   type Currency,
   cantidad,
+  DECIMALS,
   type Fecha,
   type Money,
   partesDeFecha,
@@ -43,6 +47,17 @@ import {
 } from "../inversiones";
 import { PERIODOS, paraDibujar, pctTexto, sim, unDecimal } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
+import { type AperturaPlazo, PanelPlazo } from "../panel/PanelPlazo";
+import type { BasePlazo } from "../panel/plazo";
+import {
+  dondeEsta,
+  type FilaPlazo,
+  filasDePlazos,
+  monedaDe,
+  type PlazoF,
+  tablaDePlazos,
+  tasaTexto,
+} from "../plazos";
 import { useAtajo } from "../useAtajo";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
@@ -76,9 +91,16 @@ let vez = 0;
 export function Activo() {
   const { ticker } = useParams({ strict: false }) as { ticker?: string };
   const inv = useInversiones();
-  const [moneda, setMoneda] = useState<Currency>("ARS");
+  const [elegida, setMoneda] = useState<Currency | null>(null);
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
   const activo = inv.datos?.activos.find((a) => a.ticker === ticker) ?? null;
+  // un dólar cripto (USDT) se mira en dólares
+  const moneda: Currency = elegida ?? (activo?.clase === "stable" ? "USD" : "ARS");
+  const plazosQ = useQuery(consultas.plazosFijos());
+  const plazos = useMemo(
+    () => (plazosQ.data ?? []).filter((x) => x.activo_id === activo?.id),
+    [plazosQ.data, activo?.id],
+  );
 
   function abrir(base: AperturaOperacion["base"]) {
     vez += 1;
@@ -164,6 +186,7 @@ export function Activo() {
           reintentarPrecios={inv.reintentarPrecios}
           hoyF={inv.hoyF}
           moneda={moneda}
+          plazos={plazos}
           editar={(op) => abrir({ kind: "op", op })}
         />
       )}
@@ -185,6 +208,8 @@ function Detalle(p: {
   reintentarPrecios: () => void;
   hoyF: Fecha;
   moneda: Currency;
+  /** Los plazos fijos del activo (el fixed de Nexo): con alguno, el detalle muestra dónde está y los plazos. */
+  plazos: readonly PlazoF[];
   editar: (op: NonNullable<FilaLista["op"]>) => void;
 }) {
   const { activo, datos, mercado, hoyF, moneda } = p;
@@ -375,6 +400,107 @@ function Detalle(p: {
   const plats = [...new Set(filas.map((f) => f.plataforma))];
   const cantTxt = formatoCantidad(cant, dec);
 
+  // ---- plazos fijos (el fixed de Nexo): dónde está lo que tenés y los plazos, con su panel ----
+  const conPlazos = p.plazos.length > 0;
+  const activos = useMemo(() => new Map(datos.activos.map((a) => [a.id, a])), [datos.activos]);
+  const tablaPl = useMemo(() => tablaDePlazos(datos, mercado, hoyF), [datos, mercado, hoyF]);
+  // la plataforma de los plazos: la del último (si no, donde lo tenés)
+  const platPlazo =
+    [...p.plazos].sort((a, b) => (a.desde > b.desde ? -1 : 1))[0]?.plataforma_id ??
+    filas[0]?.plataformaId ??
+    "";
+  const tenenciaEn = (id: string) =>
+    filas.filter((f) => f.plataformaId === id).reduce((t, f) => t + f.cantidad, 0n);
+  const plazosPlat = p.plazos.filter((x) => x.plataforma_id === platPlazo);
+  const unidad = monedaDe(activo.ticker) ?? "USDT";
+  const enUnidad = (c: Cantidad): Money => ({
+    amount: c / 10n ** BigInt(12 - DECIMALS[unidad]),
+    currency: unidad,
+  });
+  const filasPlazos = useMemo(
+    () =>
+      p.plazos.length ? filasDePlazos(p.plazos, datos.operaciones, activos, hoyF, tablaPl) : [],
+    [p.plazos, datos.operaciones, activos, hoyF, tablaPl],
+  );
+  const [apPlazo, setApPlazo] = useState<AperturaPlazo | null>(null);
+  function abrirPlazo(b: Omit<BasePlazo, "activoId" | "plataformaId">) {
+    vez += 1;
+    setApPlazo({ base: { ...b, activoId: activo.id, plataformaId: platPlazo }, vez });
+  }
+  const vigente = filasPlazos.find((r) => r.grupo === "Vigente");
+  const enNexo = vigente?.plazo.paga_en_id
+    ? activos.get(vigente.plazo.paga_en_id)?.ticker !== activo.ticker
+    : false;
+
+  interface FilaDonde {
+    nombre: string;
+    hint: ReactNode;
+    valor: Money;
+    signo?: boolean;
+  }
+  const filasDonde: FilaDonde[] = [];
+  if (conPlazos) {
+    const d = dondeEsta(tenenciaEn(platPlazo), plazosPlat, activos, hoyF, tablaPl);
+    const nombrePlat = datos.plataformas.find((x) => x.id === platPlazo)?.nombre ?? "";
+    const otras = filas.filter((f) => f.plataformaId !== platPlazo && f.cantidad !== 0n);
+    filasDonde.push({
+      nombre: otras.length ? `Libre en ${nombrePlat}` : "Libre",
+      hint: "Rinde todos los días y lo sacás cuando quieras",
+      valor: enUnidad(d.libre),
+    });
+    if (d.bloqueado > 0n && d.plazo)
+      filasDonde.push({
+        nombre: "En plazo fijo",
+        hint:
+          d.enCurso > 1
+            ? `En ${d.enCurso} plazos, el primero vence el ${fechaLarga(d.plazo.hasta)}`
+            : d.plazo.tasa === null
+              ? `Hasta el ${fechaLarga(d.plazo.hasta)}`
+              : `Al ${tasaTexto(d.plazo.tasa, 1)} hasta el ${fechaLarga(d.plazo.hasta)}`,
+        valor: enUnidad(d.bloqueado),
+      });
+    if (d.devengado && d.devengado.amount !== 0n)
+      filasDonde.push({
+        nombre: "Interés del plazo, hasta hoy",
+        hint:
+          d.devengadoUsd && d.devengado.currency !== unidad ? (
+            <>
+              <Amount money={d.devengadoUsd} currency="US$" size="sm" /> a precio de hoy
+            </>
+          ) : (
+            "Se cobra al vencer"
+          ),
+        valor: d.devengado,
+        signo: true,
+      });
+    for (const f of otras)
+      filasDonde.push({ nombre: f.plataforma, hint: "Libre", valor: enUnidad(f.cantidad) });
+  }
+
+  const colsPlazos: TableColumn<FilaPlazo>[] = [
+    { key: "desde", label: "Desde", lead: {} },
+    { key: "hasta", label: "Hasta", muted: true, width: 130, mobile: false },
+    {
+      key: "bloqueado",
+      label: "Bloqueado",
+      muted: true,
+      align: "right",
+      width: 150,
+      mobile: false,
+    },
+    { key: "tasa", label: "Tasa", muted: true, align: "right", width: 88, mobile: false },
+    { key: "interes", label: "Interés", align: "right", width: 230, mobile: false },
+    {
+      key: "usd",
+      label: "En dólares",
+      amount: true,
+      currency: "US$",
+      tone: "auto",
+      sign: "always",
+      width: 140,
+    },
+  ];
+
   return (
     <div className="pagina">
       {/* 1. Lo que tenés de este activo: un solo número grande, y cómo te va */}
@@ -390,34 +516,87 @@ function Detalle(p: {
         </div>
         <div className="daily-medios">
           <div className="sec__head daily-medios__head inv-donde">
-            <span className="k">Cómo te va</span>
+            <span className="k">{conPlazos ? "Dónde está" : "Cómo te va"}</span>
             <LineaDePrecios estado={p.estado} reintentar={p.reintentarPrecios} />
           </div>
-          {datosFila.map((d) => (
+          {filasDonde.map((d) => (
             <div key={d.nombre} className="daily-fila">
               <span className="daily-fila__nombre inv-plat">{d.nombre}</span>
               <span className="k inv-que">{d.hint}</span>
               <span className="daily-fila__monto">
-                {d.valor ? (
-                  <Amount
-                    money={d.valor}
-                    currency={s}
-                    size="sm"
-                    tone={d.signo && d.valor.amount !== 0n ? "auto" : "neutral"}
-                    sign={d.signo && d.valor.amount !== 0n ? "always" : "auto"}
-                    tabular
-                  />
-                ) : (
-                  <span className="k">Sin precio</span>
-                )}
+                <Amount
+                  money={d.valor}
+                  currency={null}
+                  unit={d.valor.currency}
+                  size="sm"
+                  tone={d.signo ? "up" : "neutral"}
+                  sign={d.signo ? "always" : "auto"}
+                  tabular
+                />
               </span>
             </div>
           ))}
+          {!conPlazos &&
+            datosFila.map((d) => (
+              <div key={d.nombre} className="daily-fila">
+                <span className="daily-fila__nombre inv-plat">{d.nombre}</span>
+                <span className="k inv-que">{d.hint}</span>
+                <span className="daily-fila__monto">
+                  {d.valor ? (
+                    <Amount
+                      money={d.valor}
+                      currency={s}
+                      size="sm"
+                      tone={d.signo && d.valor.amount !== 0n ? "auto" : "neutral"}
+                      sign={d.signo && d.valor.amount !== 0n ? "always" : "auto"}
+                      tabular
+                    />
+                  ) : (
+                    <span className="k">Sin precio</span>
+                  )}
+                </span>
+              </div>
+            ))}
         </div>
       </section>
 
+      {/* 2. Plazos fijos: el vigente arriba, con lo que pagaría al vencer, y los terminados con lo que pagaron */}
+      {conPlazos && (
+        <section className="sec">
+          <div className="sec__head inv-centro">
+            <h2 className="h2">Plazos fijos</h2>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="add-circle"
+              onClick={() => abrirPlazo({ modo: "nuevo", plazo: vigente?.plazo ?? null })}
+            >
+              Nuevo plazo fijo
+            </Button>
+          </div>
+          <Table
+            caption={`Plazos fijos de ${activo.ticker}: el vigente y los que ya terminaron`}
+            columns={colsPlazos}
+            rows={filasPlazos}
+            groupBy={(r) => r.grupo}
+            onRowClick={(r) =>
+              r.grupo === "Vigente" && abrirPlazo({ modo: "editar", plazo: r.plazo })
+            }
+            rowClickable={(r) => r.grupo === "Vigente"}
+            animateRows
+          />
+          {vigente && (
+            <span className="k">
+              {enNexo
+                ? "El interés del vigente es estimado, con el NEXO al precio de hoy. Tocalo para editarlo o renovarlo."
+                : "El interés del vigente es estimado. Tocalo para editarlo o renovarlo."}
+            </span>
+          )}
+        </section>
+      )}
+
       {/* 2. Precio contra lo que pagaste */}
-      {conPrecio && (
+      {conPrecio && !conPlazos && (
         <section className="sec">
           <div className="sec__head inv-centro">
             <h2 className="h2">Precio</h2>
@@ -451,7 +630,7 @@ function Detalle(p: {
       )}
 
       {/* 3. Las compras que seguís teniendo */}
-      {filasLotes.length > 0 && (
+      {filasLotes.length > 0 && !conPlazos && (
         <section className="sec">
           <div className="sec__head">
             <h2 className="h2">Compras que seguís teniendo</h2>
@@ -482,6 +661,18 @@ function Detalle(p: {
           animateRows
         />
       </section>
+      {conPlazos && (
+        <PanelPlazo
+          apertura={apPlazo}
+          onCerrar={() => setApPlazo(null)}
+          onAbrir={(b) => abrirPlazo(b)}
+          activos={activos}
+          plataforma={datos.plataformas.find((x) => x.id === platPlazo)?.nombre ?? ""}
+          tenencia={tenenciaEn(platPlazo)}
+          plazos={plazosPlat}
+          ctx={{ hoyF, activos, tabla: tablaPl }}
+        />
+      )}
     </div>
   );
 }

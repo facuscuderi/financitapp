@@ -232,7 +232,8 @@ los retoques finos, si hacen falta, después.
    costo promedio y las compras que seguís teniendo. Panel: compra con búsqueda en todo el mercado, venta que queda o se retira
    (va a los ingresos del mes), cobro y mover plata; edita y borra. Precios caídos: el último precio, su hora y «Probar de nuevo».
    El costo promedio es uno por activo para todas las plataformas (el libro FIFO no separa por plataforma).
-   - [ ] Falta el plazo fijo de Nexo: validado en el canvas (20/12/2026), va con el detalle de USDT
+   - [x] Plazo fijo de Nexo (20/12/2026), en main y probado en claro, oscuro y mobile con datos reales; el plazo de
+     prueba se borró. Lo que sigue es el diseño validado: detalle de USDT
      (`ActivoUSDT.dc.html`; la fila de USDT de Inversiones lo abre) con libre y en plazo fijo en «Dónde está», el interés
      del plazo hasta hoy, y una tabla de plazos (el vigente con su interés estimado, arriba de los terminados). Panel para
      crear, editar y renovar (`ActivoUSDTPlazoNuevo`, `…Editar`, `…Renovar`). Un plazo de N meses dura N × 30 días

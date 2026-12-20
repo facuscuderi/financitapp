@@ -141,7 +141,13 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
   inversiones: {
     component: Inversiones,
     precargar: (qc) =>
-      precargar(qc, ...consultasDeInversiones(), consultas.ingresosDeInversiones(), ...catalogo),
+      precargar(
+        qc,
+        ...consultasDeInversiones(),
+        consultas.ingresosDeInversiones(),
+        consultas.plazosFijos(),
+        ...catalogo,
+      ),
   },
   configuracion: {
     component: Configuracion,
