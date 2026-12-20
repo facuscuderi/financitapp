@@ -27,6 +27,7 @@ import { HandMoneyIcon } from "@solar-icons/react/linear/hand-money";
 import { Home2Icon } from "@solar-icons/react/linear/home-2";
 import { HomeSmileIcon } from "@solar-icons/react/linear/home-smile";
 import { LetterIcon } from "@solar-icons/react/linear/letter";
+import { LockKeyholeMinimalisticIcon } from "@solar-icons/react/linear/lock-keyhole-minimalistic";
 import { Logout2Icon } from "@solar-icons/react/linear/logout-2";
 import { MagnifierIcon } from "@solar-icons/react/linear/magnifier";
 import { MenuDotsIcon } from "@solar-icons/react/linear/menu-dots";
@@ -79,6 +80,7 @@ const ICONS = {
   "home-2": Home2Icon,
   "home-smile": HomeSmileIcon,
   letter: LetterIcon,
+  "lock-keyhole-minimalistic": LockKeyholeMinimalisticIcon,
   "logout-2": Logout2Icon,
   magnifer: MagnifierIcon,
   "menu-dots": MenuDotsIcon,

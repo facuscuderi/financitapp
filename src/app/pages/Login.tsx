@@ -202,7 +202,7 @@ export function Login() {
                       <Button
                         variant="secondary"
                         size="lg"
-                        icon="fingerprint"
+                        icon="lock-keyhole-minimalistic"
                         disabled={passkeyEnCurso}
                         onClick={entrarConPasskey}
                       >

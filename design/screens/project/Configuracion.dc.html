@@ -78,8 +78,9 @@ body{margin:0;background:var(--bg)}
 <div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
 <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Configuración</h1>
 </div>
+<!-- Tema: preferencia general, a mano en el encabezado; la perilla del menú cambia lo mismo -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
-
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ temas }}" value="{{ themePref }}" on-change="{{ setTheme }}" variant="segmented" aria-label="Tema"></x-import>
 </div>
 </header>
 
@@ -89,7 +90,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: flex; flex-direction: column; gap: 16px; padding: 8px 0 48px;">
 <div class="sec__head" style="align-items: center; min-height: 36px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ secciones }}" value="{{ seccion }}" on-change="{{ setSeccion }}" variant="line" aria-label="Secciones de Configuración"></x-import>
-<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ nuevoMedio }}">Agregar medio de pago</x-import>
 </sc-if>
 <sc-if value="{{ enPersonas }}" hint-placeholder-val="{{ false }}">
@@ -99,18 +100,12 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="AConfirmar.dc.html">Ver A confirmar</a>
 </sc-if>
 <sc-if value="{{ enAcceso }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="fingerprint" on-click="{{ crearPasskey }}">Crear passkey</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="lock-keyhole-minimalistic" on-click="{{ crearPasskey }}">Crear passkey</x-import>
 </sc-if>
 </div>
 
-<!-- Tema: claro, oscuro o el del sistema; la perilla del menú cambia el mismo valor -->
-<sc-if value="{{ enTema }}" hint-placeholder-val="{{ true }}">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ temas }}" value="{{ themePref }}" on-change="{{ setTheme }}" variant="segmented" aria-label="Tema"></x-import></div>
-<span class="k">Sistema sigue al claro u oscuro de tu compu o tu celu. La perilla del menú cambia lo mismo.</span>
-</sc-if>
-
 <!-- Medios de pago: se tocan para editarlos o borrarlos -->
-<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Table" caption="Medios de pago, con su tipo, banco y días de cierre y vencimiento" columns="{{ colsMedios }}" rows="{{ medios }}" on-row-click="{{ editarMedio }}" animate-rows="{{ true }}"></x-import>
 <span class="k">Tocá uno para editarlo o borrarlo. Lo de débito o saldo va al daily; lo de crédito, al mes en que vence el resumen.</span>
 </sc-if>
@@ -226,7 +221,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["tema","medios","cierres","personas","integ","acceso"],"default":"tema"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -395,7 +390,7 @@ class Component extends DCLogic {
     this.setState({ abierto: false, personas: lista });
     this.avisar('Borraste a ' + p.nombre + (era ? '. El botón rápido ahora es con ' + lista[0].nombre : ''), () => this.setState({ personas }));
   };
-  seccion() { return (this.state && this.state.seccion) || this.props.seccion || 'tema'; }
+  seccion() { return (this.state && this.state.seccion) || this.props.seccion || 'medios'; }
   // ---- acceso: passkeys ----
   // Supabase guarda el nombre (lo podés cambiar) y la fecha de creación; sin nombre, se muestra «Passkey del 12/12»
   passkeysDe() {
@@ -484,7 +479,7 @@ class Component extends DCLogic {
     if (kind === 'passkey') {
       const p = this.passkeysDe().filter((x) => x.id === s.selId)[0] || {};
       return { ...base,
-        eyebrow: 'Acceso', icon: 'fingerprint', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
+        eyebrow: 'Acceso', icon: 'lock-keyhole-minimalistic', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
         detalles: [{ label: 'Creada', value: p.creada ? this.fmtLargo(p.creada) : '' }],
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Guardar', this.guardarPasskey)),
         footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPasskey }, 'Borrar')
@@ -632,18 +627,17 @@ class Component extends DCLogic {
       abrirInteg: this.abrirInteg,
       // secciones en tabs: la del Tweak al abrir, después la que toques
       secciones: [
-        { value: 'tema', label: 'Tema', icon: 'palette' },
         { value: 'medios', label: 'Medios de pago', icon: 'card' },
         { value: 'cierres', label: 'Cierres de tarjetas', icon: 'calendar' },
         { value: 'personas', label: 'Personas', icon: 'users-group-rounded' },
         { value: 'integ', label: 'Integraciones', icon: 'plug-circle' },
-        { value: 'acceso', label: 'Acceso', icon: 'fingerprint' }],
+        { value: 'acceso', label: 'Acceso', icon: 'lock-keyhole-minimalistic' }],
       seccion: this.seccion(), setSeccion: (v) => this.setState({ seccion: v }),
-      enTema: this.seccion() === 'tema', enMedios: this.seccion() === 'medios', enCierres: this.seccion() === 'cierres',
+      enMedios: this.seccion() === 'medios', enCierres: this.seccion() === 'cierres',
       enPersonas: this.seccion() === 'personas', enInteg: this.seccion() === 'integ', enAcceso: this.seccion() === 'acceso',
       crearPasskey: this.crearPasskey,
       colsPasskeys: [
-        { key: 'nombre', label: 'Passkey', lead: { icon: () => 'fingerprint' } },
+        { key: 'nombre', label: 'Passkey', lead: { icon: () => 'lock-keyhole-minimalistic' } },
         { key: 'creadaTxt', label: 'Creada', muted: true, width: 240 }
       ],
       passkeys: this.passkeysDe().map((p) => ({ id: p.id, nombre: p.nombre, creadaTxt: this.fmt(p.creada) })),
