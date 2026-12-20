@@ -41,7 +41,7 @@ import type { Bloque, Linea } from "./formatos/bloques";
 import type { CuentaDeHoja } from "./formatos/familia";
 import type { Facturacion } from "./formatos/freelance";
 import type { ResumenDelMes } from "./formatos/viejos";
-import { cuotaEnTexto, normalizar, slug } from "./texto";
+import { cuotaEnTexto, normalizar, numeroDeMes, slug } from "./texto";
 
 export interface Hoja {
   readonly osceara: readonly Bloque[];
@@ -97,8 +97,10 @@ export interface FijoACargar {
   readonly desde: Mes;
   readonly hasta: Mes | null;
   readonly orden: number;
-  /** Los meses del año en que cae (el SAC: julio y diciembre); null, todos. */
+  /** Los meses del año en que cae (el SAC de julio: [7]); null, todos. */
   readonly meses: readonly number[] | null;
+  /** El día del mes en que se cobra o se paga, si se sabe. */
+  readonly diaPago: number | null;
   /** Un monto cada vez que cambia: rige desde su mes hasta el próximo. */
   readonly montos: readonly MontoDeFijo[];
 }
@@ -263,28 +265,28 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
 
   const agregarUnico = (l: Linea, nota: string | null = null) => {
     if (l.centavos === 0n) return;
-    const esReintegro = l.centavos < 0n;
-    const tipo = esReintegro ? "ingreso" : "gasto";
+    if (l.centavos < 0n) {
+      // Un monto en negativo eran ajustes de cuentas, no plata que entró: no es ingreso ni gasto. Un movimiento
+      // no puede restar, así que el gasto de ese mes queda más alto que en la hoja.
+      diferencia(l.mes, "gasto", -l.centavos, `«${l.descripcion}» en negativo no se migra`);
+      avisos.push(
+        `${l.origen}: «${l.descripcion}» está en negativo (${pesos(l.centavos)}); era un ajuste, no un ` +
+          "ingreso: no lo migro y el gasto de ese mes queda más alto que en la hoja.",
+      );
+      return;
+    }
     movimientos.push({
-      ref: refs.siguiente(`${tipo}:${l.mes}:${slug(l.descripcion)}`),
-      tipo,
+      ref: refs.siguiente(`gasto:${l.mes}:${slug(l.descripcion)}`),
+      tipo: "gasto",
       descripcion: l.descripcion,
       fecha: primerDia(l.mes),
-      monto: dec(esReintegro ? -l.centavos : l.centavos),
+      monto: dec(l.centavos),
       reparto: "mio",
       repartoCon: [],
       esDaily: false,
       mesImpacto: l.mes,
-      nota: esReintegro ? `En la hoja restaba ${pesos(-l.centavos)} del gasto del mes.` : nota,
+      nota,
     });
-    if (esReintegro) {
-      diferencia(l.mes, "gasto", -l.centavos, `«${l.descripcion}» en negativo va como ingreso`);
-      diferencia(l.mes, "ingreso", -l.centavos, `«${l.descripcion}» en negativo va como ingreso`);
-      avisos.push(
-        `${l.origen}: «${l.descripcion}» está en negativo (${pesos(l.centavos)}); lo cargo como ` +
-          "ingreso, así que el gasto de ese mes queda más alto que en la hoja.",
-      );
-    }
   };
 
   const agregarDaily = (l: Linea) => {
@@ -377,8 +379,9 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         };
         agregar(empresa, partes?.sueldo ?? sueldo.centavos);
         if (partes?.saldoApp) agregar(SALDO_APP_MODO, partes.saldoApp);
-        if (partes?.sac && MESES_DEL_SAC.includes(Number(b.mes.slice(5, 7)))) {
-          agregar(SAC_MODO, partes.sac);
+        const sacDelMes = SAC_MODO.find((s) => s.mes === Number(b.mes.slice(5, 7)));
+        if (partes?.sac && sacDelMes) {
+          agregar(sacDelMes.clave, partes.sac);
         } else if (partes?.sac) {
           // El fijo del SAC solo corre en julio y diciembre: fuera de esos meses va suelto, para no perderlo.
           movimientos.push({
@@ -545,8 +548,9 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     grupo: GrupoDeFijo | null,
     nombre: (etiqueta: string) => string,
     refBase: string,
-    mesesDelAño: readonly number[] | null = null,
+    extra: { meses?: readonly number[]; diaPago?: number | null } = {},
   ) => {
+    const mesesDelAño = extra.meses ?? null;
     const porMes = new Map<Mes, EntradaFijo>();
     for (const e of entradas) {
       if (e.mes > hasta) {
@@ -600,6 +604,7 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         hasta: ultimo === hasta || mesesDelAño !== null ? null : ultimo,
         orden: fijos.length,
         meses: mesesDelAño,
+        diaPago: extra.diaPago ?? null,
         montos,
       });
     }
@@ -625,16 +630,12 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         () => "Saldo app MODO",
         "ingreso:saldo-app-modo",
       );
-    } else if (empresa === SAC_MODO) {
-      armarFijo(
-        empresa,
-        entradas,
-        "ingreso",
-        null,
-        () => "SAC MODO",
-        "ingreso:sac-modo",
-        MESES_DEL_SAC,
-      );
+    } else if (SAC_MODO.some((s) => s.clave === empresa)) {
+      const sac = SAC_MODO.find((s) => s.clave === empresa);
+      armarFijo(empresa, entradas, "ingreso", null, () => "SAC MODO", `ingreso:${slug(empresa)}`, {
+        meses: [sac?.mes ?? 12],
+        diaPago: sac?.dia ?? null,
+      });
     } else {
       armarFijo(
         empresa,
@@ -719,16 +720,25 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     }
     if (c.saldo === 0n) continue;
     const items = [...c.deudas, ...c.aFavor].map((i) => `${i.concepto} ${pesos(i.monto)}`);
+    const teDebe = c.saldo > 0n;
+    const monto = teDebe ? c.saldo : -c.saldo;
+    const fecha = fechaDeSaldar(c.mes, opciones.fechaMigracion);
+    if (!fecha) {
+      avisos.push(
+        `${c.origen}: «${c.mes}» no es un mes; no migro lo que queda por saldar con ${p.nombre}.`,
+      );
+      continue;
+    }
+    // La hoja anota lo que queda por saldar y en qué mes: el pago que lo salda, en ese mes y en su sentido.
     pagos.push({
       ref: `saldo-inicial:${p.clave}`,
       personaRef: `persona:${p.clave}`,
-      sentido: c.saldo < 0n ? "me_paso" : "le_pase",
-      monto: dec(c.saldo < 0n ? -c.saldo : c.saldo),
-      fecha: opciones.fechaMigracion,
+      sentido: teDebe ? "me_paso" : "le_pase",
+      monto: dec(monto),
+      fecha,
       nota:
-        `Saldo al migrar de la hoja (Gastos familia, mes ${c.mes}): ` +
-        `${c.saldo < 0n ? "le debías" : "te debía"} ${pesos(c.saldo < 0n ? -c.saldo : c.saldo)}. ` +
-        `${items.join(", ")}.`,
+        `Lo que quedaba por saldar en la hoja (Gastos familia, ${c.mes}): ` +
+        `${teDebe ? `${p.nombre} te debe` : `le debés a ${p.nombre}`} ${pesos(monto)}. ${items.join(", ")}.`,
     });
   }
 
@@ -921,8 +931,11 @@ function nombradoEn(cliente: string, etiquetas: readonly string[]): boolean {
 }
 
 const SALDO_APP_MODO = "saldo app MODO";
-const SAC_MODO = "SAC MODO";
-const MESES_DEL_SAC = [7, 12];
+/** El SAC se cobra el 1 de julio y el 18 de diciembre: un fijo por cada uno, con su día. */
+const SAC_MODO = [
+  { clave: "sac modo julio", mes: 7, dia: 1 },
+  { clave: "sac modo diciembre", mes: 12, dia: 18 },
+] as const;
 
 /**
  * El sueldo de MODO que en la hoja es una suma escrita a mano (`=3027058+270000+1630552`): el primer término es
@@ -950,6 +963,16 @@ export function partesDelSueldo(l: {
     sac: sac ? ultimo : 0n,
     bono: bono ? ultimo : 0n,
   };
+}
+
+/** El primer día del próximo mes con ese nombre, desde el de la migración ("Enero" en diciembre 2026 → 2027-01-01). */
+export function fechaDeSaldar(nombreDelMes: string, fechaMigracion: string): string | null {
+  const n = numeroDeMes(nombreDelMes);
+  if (n === null) return null;
+  const desde = mesDe(fechaMigracion);
+  let m = `${desde.slice(0, 4)}-${String(n).padStart(2, "0")}` as Mes;
+  if (m < desde) m = sumarMeses(m, 12);
+  return primerDia(m);
 }
 
 /** Una factura como la cuenta la hoja (M o Freelance), con su cliente y su mes de cobro ya resueltos. */

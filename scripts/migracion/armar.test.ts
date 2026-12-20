@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { money } from "../../src/domain/money";
-import { armar, type Hoja, partesDelSueldo } from "./armar";
+import { armar, fechaDeSaldar, type Hoja, partesDelSueldo } from "./armar";
 import { conciliablesDeCarga, conciliar, montoDeFijo } from "./conciliar";
 import type { FacturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_NUEVAS } from "./formatos/bloques";
@@ -291,15 +291,13 @@ describe("armar", () => {
     ]);
   });
 
-  it("un monto en negativo es un ingreso, con la diferencia anotada", () => {
-    expect(carga.movimientos.find((m) => m.descripcion === "Devolución")).toMatchObject({
-      tipo: "ingreso",
-      monto: "20.00",
-      fecha: "2023-08-01",
-    });
+  it("un monto en negativo no es un ingreso: no se migra y queda anotada la diferencia", () => {
+    expect(carga.movimientos.find((m) => m.descripcion === "Devolución")).toBeUndefined();
+    expect(
+      carga.movimientos.filter((m) => m.tipo === "ingreso" && m.descripcion !== "Bono MODO"),
+    ).toEqual(carga.movimientos.filter((m) => m.descripcion === "Freelance sin factura"));
     expect(carga.diferencias.filter((d) => d.mes === "2023-08")).toEqual([
       expect.objectContaining({ tipo: "gasto", monto: "20.00" }),
-      expect.objectContaining({ tipo: "ingreso", monto: "20.00" }),
     ]);
   });
 
@@ -335,16 +333,20 @@ describe("armar", () => {
     expect(sinFactura.map((m) => [m.mesImpacto, m.monto])).toEqual([["2023-09", "50.00"]]);
   });
 
-  it("el saldo de cada cuenta compartida es un pago al migrar", () => {
+  it("lo que queda por saldar con cada persona es el pago que lo salda, en el mes que dice la hoja", () => {
     expect(carga.personas.map((p) => p.ref)).toEqual([
       "persona:agustina",
       "persona:yami",
       "persona:agos",
     ]);
     expect(carga.pagos.map((p) => [p.personaRef, p.sentido, p.monto, p.fecha])).toEqual([
-      ["persona:agustina", "me_paso", "100.00", "2023-12-01"],
-      ["persona:agos", "le_pase", "50.00", "2023-12-01"],
+      // Agus: le debés 100 (se lo pasás en enero). Agos: te debe 50 (te lo pasa en enero).
+      ["persona:agustina", "le_pase", "100.00", "2024-01-01"],
+      ["persona:agos", "me_paso", "50.00", "2024-01-01"],
     ]);
+    expect(fechaDeSaldar("Enero", "2026-12-20")).toBe("2027-01-01");
+    expect(fechaDeSaldar("Diciembre", "2026-12-20")).toBe("2026-12-01");
+    expect(fechaDeSaldar("Enerro", "2026-12-20")).toBeNull();
   });
 
   it("cada mes cierra contra la hoja salvo las diferencias conocidas", () => {
@@ -368,7 +370,7 @@ describe("armar", () => {
     expect(filas[1]).toMatchObject({
       gastoHoja: "370.00",
       gastoApp: "390.00",
-      ingresoApp: "1311.00",
+      ingresoApp: "1291.00",
     });
   });
 

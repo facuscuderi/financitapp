@@ -199,8 +199,8 @@ export function reporteMarkdown(d: DatosDelReporte): string {
       "fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.",
     "El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).",
     "Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el " +
-      "primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y " +
-      "diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo " +
+      "primer término es el sueldo; si la etiqueta dice «SAC», el último es el SAC (dos fijos «SAC MODO»: " +
+      "el de julio, que se cobra el 1, y el de diciembre, el 18); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo " +
       "app MODO». Julio 2026 no tiene fórmula: se separa con datos de Facu que no están en la hoja (SAC " +
       "proporcional de $ 802.777,78 sobre $ 3.400.000; el resto, $ 2.652.444,22, es el sueldo). El bono de " +
       "agosto 2026 va con su fecha real, el 18. Ninguno cambia el total del mes.",
@@ -222,10 +222,15 @@ export function reporteMarkdown(d: DatosDelReporte): string {
       "no cambia.",
     "Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo " +
       "en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.",
-    "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de " +
-      "hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.",
-    "Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda " +
-      "más alto que en la hoja y el ingreso, más alto en lo mismo.",
+    "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene lo que " +
+      "queda por saldar y en qué mes: va como el pago que lo salda, ese mes y en su sentido (Agos te pasa " +
+      "$ 261.910 en enero 2027; vos le pasás $ 47.338 a Agustina en enero 2027). Las deudas que lo originan no " +
+      "están cargadas como compartidas, así que la cuenta con cada una arranca de cero y ese pago la deja en " +
+      "el sentido contrario hasta que se carguen.",
+    "Un monto en negativo (en la hoja solo hay tres, en el Daily track: «Compra a Agus» en abril 2026, " +
+      "«Luisito» y «Almuerzo bento» en agosto 2026) eran ajustes de cuentas, no plata que entró: no se migran. " +
+      "En la hoja restaban del daily; un movimiento no puede restar, así que el daily de esos meses queda más " +
+      "alto que en la hoja en lo mismo (está anotado como diferencia).",
     "Las cuotas que la hoja no tenía parejas van en cuotas iguales por el total de la hoja; la diferencia de " +
       "cada mes está anotada (y en la nota del plan).",
     "No se migran «feb» ni «Europa» (presupuestos de viaje) ni «📊 Gráfico global» (es un resumen: se usa " +

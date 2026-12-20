@@ -10,10 +10,10 @@ Reporte generado por `npm run migracion -- reporte` el 2026-12-20, leyendo de vu
 | --- | ---: |
 | Personas | 3 |
 | Clientes | 11 |
-| Fijos (gastos y sueldos) | 41 |
+| Fijos (gastos y sueldos) | 42 |
 | Montos de fijos | 651 |
 | Planes de cuotas | 202 |
-| Movimientos (únicos, Daily e ingresos sueltos) | 786 |
+| Movimientos (únicos, Daily e ingresos sueltos) | 783 |
 | Facturas (C y E, de ARCA) | 69 |
 | Pagos entre personas (saldos al migrar) | 2 |
 
@@ -33,13 +33,13 @@ npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano
 - Recurrentes: en Gasto global y Vivir solo, los conceptos en negrita + itálica; en Osceara y Brandformance, por nombre (Spotify, OSDE, Edenor, nafta, patente…). Cada uno es un fijo con un monto cada vez que cambia; un hueco de más de 3 meses lo corta en dos períodos.
 - Los fijos llegan hasta 2026-12: los meses posteriores de la hoja son proyecciones y no se migran (el fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.
 - El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).
-- Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo app MODO». Julio 2026 no tiene fórmula: se separa con datos de Facu que no están en la hoja (SAC proporcional de $ 802.777,78 sobre $ 3.400.000; el resto, $ 2.652.444,22, es el sueldo). El bono de agosto 2026 va con su fecha real, el 18. Ninguno cambia el total del mes.
+- Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el primer término es el sueldo; si la etiqueta dice «SAC», el último es el SAC (dos fijos «SAC MODO»: el de julio, que se cobra el 1, y el de diciembre, el 18); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo app MODO». Julio 2026 no tiene fórmula: se separa con datos de Facu que no están en la hoja (SAC proporcional de $ 802.777,78 sobre $ 3.400.000; el resto, $ 2.652.444,22, es el sueldo). El bono de agosto 2026 va con su fecha real, el 18. Ninguno cambia el total del mes.
 - Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.
 - Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, entre otros) entra como un ingreso «Freelance sin factura».
 - Alquiler de agosto 2026: la hoja tiene $ 1.145.000 («Alquiler (renovación)»), que es el alquiler nuevo de $ 600.000 más $ 545.000 de la renovación. El fijo queda en $ 600.000 (así el gráfico de fijos y el próximo ajuste no ven un salto) y los $ 545.000 van como un gasto único «Renovación del alquiler» del mes. La renovación costó $ 1.320.000 (depósito $ 300.000, honorarios $ 900.000, gastos $ 120.000), pero $ 775.000 de los honorarios se pagaron con dólares y no entran en el gasto en pesos. El total del mes no cambia.
 - Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.
-- Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.
-- Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda más alto que en la hoja y el ingreso, más alto en lo mismo.
+- Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene lo que queda por saldar y en qué mes: va como el pago que lo salda, ese mes y en su sentido (Agos te pasa $ 261.910 en enero 2027; vos le pasás $ 47.338 a Agustina en enero 2027). Las deudas que lo originan no están cargadas como compartidas, así que la cuenta con cada una arranca de cero y ese pago la deja en el sentido contrario hasta que se carguen.
+- Un monto en negativo (en la hoja solo hay tres, en el Daily track: «Compra a Agus» en abril 2026, «Luisito» y «Almuerzo bento» en agosto 2026) eran ajustes de cuentas, no plata que entró: no se migran. En la hoja restaban del daily; un movimiento no puede restar, así que el daily de esos meses queda más alto que en la hoja en lo mismo (está anotado como diferencia).
 - Las cuotas que la hoja no tenía parejas van en cuotas iguales por el total de la hoja; la diferencia de cada mes está anotada (y en la nota del plan).
 - No se migran «feb» ni «Europa» (presupuestos de viaje) ni «📊 Gráfico global» (es un resumen: se usa para el total de los meses de Osceara que no lo tienen y para cruzar).
 
@@ -126,11 +126,11 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 | 2026-01 | $ 2.077.669,96 | $ 2.112.090,59 | $ 34.420,63 | 0 | $ 2.262.859,99 | $ 2.262.859,99 | $ 0,00 | 0 |
 | 2026-02 | $ 1.918.604,91 | $ 1.941.974,54 | $ 23.369,63 | 0 | $ 3.398.278,32 | $ 3.698.278,32 | $ 300.000,00 | 0 |
 | 2026-03 | $ 2.370.225,84 | $ 2.388.082,94 | $ 17.857,10 | 0 | $ 2.270.357,54 | $ 2.270.357,55 | $ 0,01 | 0 |
-| 2026-04 | $ 2.385.193,95 | $ 2.405.897,05 | $ 20.703,10 | 0 | $ 5.375.022,14 | $ 5.386.888,14 | $ 11.866,00 | 0 |
+| 2026-04 | $ 2.385.193,95 | $ 2.405.897,05 | $ 20.703,10 | 0 | $ 5.375.022,14 | $ 5.375.022,14 | $ 0,00 | 0 |
 | 2026-05 | $ 2.559.935,14 | $ 2.567.692,24 | $ 7.757,10 | 0 | $ 2.346.439,23 | $ 2.346.439,23 | $ 0,00 | 0 |
 | 2026-06 | $ 3.314.619,77 | $ 3.324.076,87 | $ 9.457,10 | 0 | $ 3.380.204,80 | $ 3.380.204,80 | $ 0,00 | 0 |
 | 2026-07 | $ 4.181.624,31 | $ 4.203.737,31 | $ 22.113,00 | 0 | $ 4.039.547,30 | $ 4.039.547,30 | $ 0,00 | 0 |
-| 2026-08 | $ 3.905.796,97 | $ 3.944.126,97 | $ 38.330,00 | 0 | $ 4.507.842,30 | $ 4.568.022,30 | $ 60.180,00 | 0 |
+| 2026-08 | $ 3.905.796,97 | $ 3.944.126,97 | $ 38.330,00 | 0 | $ 4.507.842,30 | $ 4.507.842,30 | $ 0,00 | 0 |
 | 2026-09 | $ 2.912.595,67 | $ 2.942.359,67 | $ 29.764,00 | 0 | $ 3.102.667,00 | $ 3.102.667,00 | $ 0,00 | 0 |
 | 2026-10 | $ 3.118.780,65 | $ 3.118.780,65 | $ 0,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
 | 2026-11 | $ 2.326.581,93 | $ 2.326.581,93 | $ 0,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
@@ -192,11 +192,11 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 - **2026-01**: gasto −$ 5.666,67: cuotas de «Farmacity» (3); gasto $ 51.212,30: cuotas de «Ropa» (6); gasto −$ 11.125,00: cuotas de «Martin Garrix» (6).
 - **2026-02**: gasto −$ 5.666,67: cuotas de «Farmacity» (3); gasto $ 17.071,30: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 9.740,00: cuotas de «Copas Agus» (3); ingreso $ 300.000,00: las facturas dan más que el freelance de la hoja.
 - **2026-03**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 9.740,00: cuotas de «Copas Agus» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6); ingreso $ 0,01: centavos de redondeo del IIBB.
-- **2026-04**: gasto $ 11.866,00: «Compra a Agus» en negativo va como ingreso; ingreso $ 11.866,00: «Compra a Agus» en negativo va como ingreso; gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 720,00: cuotas de «Lucas lauriente» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
+- **2026-04**: gasto $ 11.866,00: «Compra a Agus» en negativo no se migra; gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto $ 720,00: cuotas de «Lucas lauriente» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-05**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto −$ 360,00: cuotas de «Lucas lauriente» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-06**: gasto −$ 17.070,90: cuotas de «Ropa» (6); gasto $ 2.225,00: cuotas de «Martin Garrix» (6); gasto −$ 360,00: cuotas de «Lucas lauriente» (3); gasto $ 1.700,00: cuotas de «Entradas Francella» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-07**: gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
-- **2026-08**: gasto $ 21.880,00: «Luisito» en negativo va como ingreso; ingreso $ 21.880,00: «Luisito» en negativo va como ingreso; gasto $ 38.300,00: «Almuerzo bento» en negativo va como ingreso; ingreso $ 38.300,00: «Almuerzo bento» en negativo va como ingreso; gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto −$ 21.000,00: cuotas de «Panel divisor» (2).
+- **2026-08**: gasto $ 21.880,00: «Luisito» en negativo no se migra; gasto $ 38.300,00: «Almuerzo bento» en negativo no se migra; gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto −$ 21.000,00: cuotas de «Panel divisor» (2).
 - **2026-09**: gasto $ 8.764,00: cuotas de «Tostadora» (6); gasto $ 21.000,00: cuotas de «Panel divisor» (2).
 - **2026-12**: gasto $ 15.211,00: cuotas de «Regalo mamá» (3).
 
@@ -225,9 +225,9 @@ Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qu
 - Gasto global!C285: «Sueldo MODO + SAC» $ 3.455.222,00 no tiene fórmula; se separa con un dato que no está en la hoja: SAC proporcional sobre $ 3.400.000: 3.400.000 / 2 × 85 / 180 = $ 802.777,78 (dato de Facu). Sueldo $ 2.652.444,22.
 - Gasto global!F285: Bono MODO con fecha 2026-08-18: el bono se cobró el 18 de agosto (dato de Facu).
 - Vivir solo!F71: «Alquiler (renovación)» $ 1.145.000,00 trae la renovación adentro: el fijo queda en $ 600.000,00 y $ 545.000,00 van como «Renovación del alquiler».
-- Daily track!I120: «Compra a Agus» está en negativo (−$ 11.866,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
-- Daily track!F160: «Luisito» está en negativo (−$ 21.880,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
-- Daily track!F166: «Almuerzo bento» está en negativo (−$ 38.300,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
+- Daily track!I120: «Compra a Agus» está en negativo (−$ 11.866,00); era un ajuste, no un ingreso: no lo migro y el gasto de ese mes queda más alto que en la hoja.
+- Daily track!F160: «Luisito» está en negativo (−$ 21.880,00); era un ajuste, no un ingreso: no lo migro y el gasto de ese mes queda más alto que en la hoja.
+- Daily track!F166: «Almuerzo bento» está en negativo (−$ 38.300,00); era un ajuste, no un ingreso: no lo migro y el gasto de ese mes queda más alto que en la hoja.
 - 84 montos de fijos de meses posteriores a 2026-12 no se migran: son proyecciones de la hoja (los fijos siguen con su último monto).
 - Cuotas «Millas prov» (3, la 1 en 2019-12): en la hoja faltan las cuotas 2, 3; el motor las cuenta igual. Hoja: 1/3 $ 500,00.
 - Cuotas «Millas prov» (3, la 1 en 2020-01): en la hoja faltan las cuotas 2, 3; el motor las cuenta igual. Hoja: 1/3 $ 500,00.
