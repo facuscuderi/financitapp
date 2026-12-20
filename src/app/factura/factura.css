@@ -1,0 +1,509 @@
+/* Soltar el PDF de una factura (canvas: LeerFactura.dc.html). La hoja entera lo recibe; la pieza va encima. */
+.hoja-marco {
+  position: relative;
+}
+.lf {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--ink);
+}
+.lf-fondo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  animation: lf-aparecer var(--dur-slow) var(--ease-out) both;
+}
+/* arrastrando: el borde de la hoja toma el acento, así se ve que la hoja entera recibe el archivo */
+.lf--arrastrando .lf-fondo {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.lf--cerrando .lf-fondo,
+.lf--cerrando .lf-escena,
+.lf--cerrando .lf-x {
+  animation: lf-irse var(--dur-slow) var(--ease-out) both;
+}
+.lf-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  animation: lf-aparecer var(--dur-slow) var(--ease-out) both;
+}
+.lf-escena {
+  position: relative;
+  width: 656px;
+  height: 680px;
+  flex: 0 0 auto;
+}
+
+/* el papel: arrastrando flota 10 px arriba de su sombra; al soltar, apoya y se corre a la izquierda para leer */
+.lf-papel {
+  position: absolute;
+  left: 228px;
+  top: 96px;
+  width: 200px;
+  height: 264px;
+  transition: transform 560ms var(--ease-out);
+}
+.lf--leyendo .lf-papel,
+.lf--resultado .lf-papel,
+.lf--cerrando .lf-papel {
+  transform: translateX(-228px);
+}
+.lf-hoja {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.lf--arrastrando .lf-hoja {
+  transform: translateY(-10px);
+}
+.lf-sombra {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunken);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.lf--leyendo .lf-sombra,
+.lf--resultado .lf-sombra,
+.lf--cerrando .lf-sombra {
+  opacity: 0;
+}
+.lf-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lf-svg .p {
+  fill: var(--surface-raised);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.lf-svg .t {
+  fill: var(--line);
+}
+.lf-svg .t2 {
+  fill: var(--line-strong);
+}
+.lf-svg .r {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.lf-svg .l {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.lf-svg .letra {
+  fill: var(--ink-2);
+  font: 600 17px var(--font-sans);
+}
+.lf-svg .qr {
+  fill: var(--ink-3);
+}
+/* lo que va encontrando: un velo del acento sobre cada dato, cuando pasa la línea */
+.lf-svg .z {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0;
+}
+.lf--leyendo .lf-svg .z {
+  animation: lf-zona 520ms var(--ease-out) both;
+}
+.lf--resultado .lf-svg .z,
+.lf--cerrando .lf-svg .z {
+  opacity: 0.6;
+}
+.lf-svg .z--falta {
+  display: none;
+}
+.lf--sin-arca .lf-svg .arca {
+  display: none;
+}
+/* la línea que lee: baja una vez por el papel */
+.lf-scan {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 2%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0;
+}
+.lf--leyendo .lf-scan {
+  animation: lf-scan 1100ms 300ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.lf--leyendo.lf--sin-arca .lf-scan {
+  animation-name: lf-scan-corta;
+}
+
+/* arrastrando: lo que dice abajo del papel */
+.lf-pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 392px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  animation: lf-aparecer var(--dur-slow) var(--ease-out) both;
+}
+.lf-pie__t {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lf-pie__k {
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+/* al costado: lo que encontró, fila por fila, al ritmo de la línea */
+.lf-lado {
+  position: absolute;
+  left: 256px;
+  top: 40px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  animation: lf-entrar var(--dur-slow) 160ms var(--ease-out) both;
+}
+.lf-titulo {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lf-archivo {
+  margin: 2px 0 14px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.lf-fila:last-of-type {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.lf--leyendo .lf-fila {
+  animation: lf-fila var(--dur-slow) var(--ease-out) both;
+}
+.lf-fila__k {
+  flex: 0 0 108px;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.lf-fila__v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-fila__m {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lf-fila__i {
+  flex: 0 0 16px;
+  display: flex;
+  color: var(--ink-3);
+}
+.lf-fila--falta .lf-fila__v {
+  color: var(--ink-3);
+}
+.lf-fila--falta .lf-fila__i {
+  color: var(--down);
+}
+.lf-qr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lf--leyendo .lf-qr {
+  animation: lf-fila var(--dur-slow) var(--ease-out) both;
+}
+.lf-qr__i {
+  display: flex;
+}
+.lf-qr--falta .lf-qr__i {
+  color: var(--down);
+}
+
+/* el resultado: «Así queda» o lo que no cerró, con la acción que sigue */
+.lf-res {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+  animation: lf-entrar var(--dur-slow) var(--ease-out) both;
+}
+.lf-res__t {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.lf-res__btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* lo que viaja de la factura a donde impacta: el monto al número grande, el comprobante a la tabla */
+.vuelo {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    transform 560ms var(--ease-out),
+    opacity var(--dur-slow) 420ms var(--ease-out);
+}
+.vuelo--llego {
+  opacity: 0;
+}
+
+@keyframes lf-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lf-irse {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lf-entrar {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+@keyframes lf-fila {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes lf-zona {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+@keyframes lf-scan {
+  0% {
+    top: 2%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    top: 97%;
+    opacity: 0;
+  }
+}
+@keyframes lf-scan-corta {
+  0% {
+    top: 2%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    top: 39%;
+    opacity: 1;
+  }
+  100% {
+    top: 42%;
+    opacity: 0;
+  }
+}
+
+/* en el teléfono: el papel arriba, chico y sin correrse; lo que encontró, abajo a todo el ancho */
+@media (max-width: 767px) {
+  .lf {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+  .lf-escena {
+    width: 100%;
+    height: auto;
+    padding: 56px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .lf-papel {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 120px;
+    height: 158px;
+    flex: none;
+  }
+  .lf--leyendo .lf-papel,
+  .lf--resultado .lf-papel,
+  .lf--cerrando .lf-papel {
+    transform: none;
+  }
+  .lf-pie,
+  .lf-lado {
+    position: static;
+    width: 100%;
+    margin-top: 32px;
+  }
+  .lf-fila__k {
+    flex-basis: 96px;
+  }
+  .lf-fila__m {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf,
+  .lf * {
+    animation: none;
+    transition: none;
+  }
+  .lf--leyendo .lf-svg .z {
+    opacity: 0.6;
+  }
+  .vuelo {
+    transition: none;
+  }
+}
+
+/* el panel de factura: soltar el PDF o elegirlo, arriba de todo; al leerlo, los campos se completan de a uno */
+.soltar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 6px 0 14px;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.soltar__t {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+.soltar__t b {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.soltar--encima {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+.soltar--leido {
+  border-style: solid;
+  border-color: var(--line);
+}
+.soltar--error {
+  border-style: solid;
+  border-color: var(--down);
+}
+.panel-form--lee > * {
+  animation: campo var(--dur-slow) var(--ease-out) both;
+}
+.panel-form--lee > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.panel-form--lee > :nth-child(3) {
+  animation-delay: 180ms;
+}
+.panel-form--lee > :nth-child(4) {
+  animation-delay: 270ms;
+}
+.panel-form--lee > :nth-child(5) {
+  animation-delay: 360ms;
+}
+@keyframes campo {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-form--lee > * {
+    animation: none;
+  }
+}

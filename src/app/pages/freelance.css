@@ -1,0 +1,45 @@
+/* Freelance (canvas: Freelance.dc.html). El resto del armado es el de Daily. */
+.freelance .daily-medios,
+.freelance .daily-como {
+  container-type: inline-size;
+}
+.freelance-k {
+  flex: none;
+  white-space: nowrap;
+}
+/* si la columna no da para etiqueta, dato y monto, el dato gris es lo que se va */
+@container (max-width: 500px) {
+  .freelance-k {
+    display: none;
+  }
+}
+/* el tope de la categoría: cuánto usaste de lo que podés facturar en 12 meses */
+.freelance-tope {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.freelance-tope > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--data-base);
+  transition: width var(--dur-reveal) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .freelance-tope > span {
+    transition: none;
+  }
+}
+/* los conceptos de una factura son largos: la columna toma lo que sobra y corta con «…» en vez de empujar las demás */
+.freelance .fa-table td.is-lead {
+  max-width: 0;
+  width: 100%;
+}
+.freelance .fa-cell-lead__text {
+  overflow: hidden;
+}
+.freelance .fa-cell-lead__name {
+  white-space: nowrap;
+}

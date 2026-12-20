@@ -240,6 +240,7 @@ export type Database = {
           medio_id: string | null;
           moneda: string;
           monto: number;
+          nota: string | null;
           numero: number;
           origen: string;
           origen_ref: string | null;
@@ -262,6 +263,7 @@ export type Database = {
           medio_id?: string | null;
           moneda: string;
           monto: number;
+          nota?: string | null;
           numero: number;
           origen?: string;
           origen_ref?: string | null;
@@ -283,6 +285,7 @@ export type Database = {
           medio_id?: string | null;
           moneda?: string;
           monto?: number;
+          nota?: string | null;
           numero?: number;
           origen?: string;
           origen_ref?: string | null;

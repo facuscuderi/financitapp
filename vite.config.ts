@@ -30,6 +30,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // los decodificadores de pdf.js (JPEG 2000 y JBIG2) solo sirven para PDFs escaneados: se bajan si hacen falta
+        globIgnores: ["**/pdfjs-openjpeg*", "**/pdfjs-jbig2*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],

@@ -230,7 +230,14 @@ los retoques finos, si hacen falta, después.
      tarjeta con la regla del motor y el modal para cargar las fechas del banco, personas con su panel y el botón rápido.
      Integraciones muestra de dónde llega cada cosa y el último import real; conectar los mails y el atajo queda para la Fase 6.
    - [x] Tabs con ícono en todas las pantallas (20/12/2026): `TabItem.icon` es obligatorio; el ícono sale solo en la activa.
-   - [ ] Freelance.
+   - [x] Freelance (20/12/2026), como en `Freelance.dc.html`: lo facturado en el año (número grande), el monotributo
+     (cuota del fijo, últimos 12 meses y tope de la categoría; sin categoría cargada la infiere), las facturas por trimestre
+     con filtro por cliente y «Cómo viene el año». Panel de factura para cargar, editar y borrar (C en pesos o E con el dólar
+     del cobro, cliente nuevo desde el panel, el número que sigue y aviso si ya existe, «Así queda»).
+   - [x] Cargar factura soltando el PDF de ARCA (20/12/2026), como en `LeerFactura.dc.html`: se suelta en cualquier pantalla
+     (o se elige), se lee en el navegador con pdf.js y el QR de ARCA, y si todo cierra se guarda sola en una tanda que se
+     deshace (cliente nuevo por CUIT con su alias, IIBB, cobro hoy, ingresos del mes del cobro); si no, frena en «Así queda»
+     o dice qué falta. Con el panel abierto, el PDF lo completa. Columna nueva `facturas.nota`.
 6. Landing + login + PWA.
    - [x] Landing sin sesión (19/12/2026) en `/bienvenida`, como en `Landing.dc.html`: logo, qué es, el mes que se arma solo y «Entrar».
      Sin sesión, todo lo de adentro (y Cerrar sesión) cae en la landing; con sesión, la landing va directo al dashboard. En el

@@ -8,6 +8,7 @@ import { Configuracion } from "./Configuracion";
 import { Cuotas } from "./Cuotas";
 import { Daily } from "./Daily";
 import { Fijos } from "./Fijos";
+import { Freelance } from "./Freelance";
 import { GastoDelMes } from "./GastoDelMes";
 import { Movimientos } from "./Movimientos";
 
@@ -85,6 +86,18 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
   cuotas: {
     component: Cuotas,
     precargar: (qc) => precargar(qc, consultas.planes(), ...catalogo),
+  },
+  freelance: {
+    component: Freelance,
+    precargar: (qc) =>
+      precargar(
+        qc,
+        consultas.facturas(),
+        consultas.clientes(),
+        consultas.perfil(),
+        consultas.fijos(),
+        consultas.fijoMontos(),
+      ),
   },
   configuracion: {
     component: Configuracion,

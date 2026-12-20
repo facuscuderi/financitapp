@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import { useEffect, useMemo, useState } from "react";
 import { consultas } from "../../data";
 import { Button, Logo, ScrollArea, Sidebar } from "../ds";
+import { FacturaProvider } from "../factura/Lector";
 import { PieDelMenu } from "./Cuenta";
 import { guardarOrden, ordenGuardado, PANTALLAS } from "./nav";
 import "./shell.css";
@@ -58,32 +59,34 @@ export function Shell() {
   }, [path]);
 
   return (
-    <div className="app">
-      <aside className="menu" aria-label="Menú">
-        <Menu />
-      </aside>
+    <FacturaProvider>
+      <div className="app">
+        <aside className="menu" aria-label="Menú">
+          <Menu />
+        </aside>
 
-      <header className="barra">
-        <Logo size={16} />
-        <Dialog.Root open={cajon} onOpenChange={setCajon}>
-          <Dialog.Trigger asChild>
-            <Button variant="ghost" iconOnly icon="hamburger-menu" aria-label="Abrir el menú" />
-          </Dialog.Trigger>
-          <Dialog.Portal>
-            <Dialog.Overlay className="cajon__fondo" />
-            <Dialog.Content className="cajon" aria-describedby={undefined}>
-              <Dialog.Title className="fa-sr">Menú</Dialog.Title>
-              <Menu onNavigate={() => setCajon(false)} />
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
-      </header>
+        <header className="barra">
+          <Logo size={16} />
+          <Dialog.Root open={cajon} onOpenChange={setCajon}>
+            <Dialog.Trigger asChild>
+              <Button variant="ghost" iconOnly icon="hamburger-menu" aria-label="Abrir el menú" />
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="cajon__fondo" />
+              <Dialog.Content className="cajon" aria-describedby={undefined}>
+                <Dialog.Title className="fa-sr">Menú</Dialog.Title>
+                <Menu onNavigate={() => setCajon(false)} />
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        </header>
 
-      <main className="hoja-marco">
-        <ScrollArea className="hoja" fade="bottom">
-          <Outlet />
-        </ScrollArea>
-      </main>
-    </div>
+        <main className="hoja-marco">
+          <ScrollArea className="hoja" fade="bottom">
+            <Outlet />
+          </ScrollArea>
+        </main>
+      </div>
+    </FacturaProvider>
   );
 }

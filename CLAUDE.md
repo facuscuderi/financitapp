@@ -103,6 +103,13 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   estimado que cae sin bancos se adelanta al hábil anterior y un vencimiento, al siguiente (`src/domain/feriados.ts`:
   feriados 2027, Jueves Santo y 24 y 31/12; faltan los puentes turísticos de 2027, sin decreto todavía). El calendario
   del banco (`cierres_de_tarjeta`, cierre y vencimiento) pisa la regla solo en ese mes.
+- Freelance y facturas (`src/app/factura/`): `factura.ts` tiene el monotributo (`TOPES` desde el 1/8/2026, `categoriaPara`,
+  `usoDelTope`), los montos (`enPesos`, `ultimos12`), el IIBB (`tasaIibb`, la de la última C que pagó), `siguienteNumero`,
+  `clienteDe`/`aliasDe` y `cambiosDeNueva`/`cambiosDeEdicion` (una tanda: el cliente nuevo antes que la factura). La lectura
+  del PDF: `pdf.ts` (unpdf y jsQR, carga diferida) y `arca.ts` (`leerFactura`, puro, con tests de fixtures sintéticos;
+  las facturas reales nunca van al repo). `FacturaProvider` (`Lector.tsx`, envuelve el Shell) escucha el arrastre en toda
+  la ventana, monta la pieza `LeerFactura` sobre `.hoja-marco` y abre `PanelFactura`; desde una pantalla, `useLector()`
+  (`abrir`, `elegirPdf`). Lo que vuela al guardar aterriza en `[data-blanco="bruto"]` y `[data-blanco="tabla"]`.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

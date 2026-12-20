@@ -186,6 +186,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     impuestos: 1,
     razon_social: 0,
     cuit: 0,
+    nota: 0,
     origen: 0,
     origen_ref: 0,
     created_at: 0,

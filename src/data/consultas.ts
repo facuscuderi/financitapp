@@ -77,6 +77,25 @@ export const consultas = {
       hasta: { fecha_cobro: hasta },
       orden: [["fecha_cobro", "asc"]],
     }),
+  /** Todas las facturas, la más nueva arriba: Freelance mira el año y los últimos 12 meses, y el número que sigue. */
+  facturas: () =>
+    lista("facturas", {
+      orden: [
+        ["fecha", "desc"],
+        ["numero", "desc"],
+      ],
+    }),
+  /** Los clientes de las facturas, también los borrados (las facturas viejas siguen mostrando su nombre). */
+  clientes: () => lista("clientes", { orden: [["nombre", "asc"]] }),
+  /** Tu perfil: la categoría del monotributo, para el tope en Freelance. */
+  perfil: () => lista("perfiles"),
+  /** El último dólar MEP: lo que propone una factura E como dólar del cobro. */
+  mep: () =>
+    lista("cotizaciones", {
+      eq: { tipo: "mep", de: "USD", a: "ARS" },
+      orden: [["fecha", "desc"]],
+      limite: 1,
+    }),
   /** Los movimientos confirmados con fecha entre dos días (Movimientos lista por fecha, no por mes de impacto). */
   movimientosEntre: (desde: Fecha, hasta: Fecha) =>
     lista("movimientos", {
