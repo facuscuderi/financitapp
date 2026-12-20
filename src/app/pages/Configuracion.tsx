@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { consultas, editar, type Fila, supabase } from "../../data";
-import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe } from "../config";
+import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe, textoDeCierre } from "../config";
 import {
   Button,
   EmptyState,
@@ -256,7 +256,7 @@ function Medios(p: {
       clase,
       tipo: CLASES[clase],
       banco: m.banco ?? "",
-      cierre: cred && m.dia_cierre ? `Día ${m.dia_cierre}` : "",
+      cierre: cred ? textoDeCierre(m) : "",
       vence: cred && m.dia_vencimiento ? `Día ${m.dia_vencimiento}` : "",
     };
   });

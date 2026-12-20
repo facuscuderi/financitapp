@@ -96,7 +96,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
 - Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes
   (`cierreUltimo`, 4 = jueves), vencimiento a `venceA` días, y el calendario del banco (`cierres`, `vencimientos`)
-  pisa la regla solo en ese mes. La base todavía no guarda `cierreUltimo` ni `venceA`.
+  pisa la regla solo en ese mes. En la base, `medios_de_pago.cierre_ultimo` (0 a 6; manda sobre `dia_cierre`, que
+  queda como aproximado) y en Configuración se elige como «Último jueves» en el mismo select del día. `venceA` no se guarda:
+  el vencimiento sigue siendo `dia_vencimiento`.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

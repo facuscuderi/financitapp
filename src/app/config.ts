@@ -58,7 +58,9 @@ export interface Resumen {
   delBanco: boolean;
 }
 
-type Medio = Pick<Fila<"medios_de_pago">, "id" | "dia_cierre" | "dia_vencimiento">;
+type Medio = Pick<Fila<"medios_de_pago">, "id" | "dia_cierre" | "dia_vencimiento"> & {
+  cierre_ultimo?: number | null;
+};
 type Cierre = Fila<"cierres_de_tarjeta">;
 
 /** Vencimiento estimado: el día de vencimiento en el mes del cierre si cae después; si no, en el siguiente. */
@@ -67,6 +69,29 @@ function venceEstimado(medio: Medio, mes: Mes, cierre: Fecha): Fecha | null {
   if (!d) return null;
   const mismo = diaDelMes(mes, d);
   return mismo > cierre ? mismo : diaDelMes(sumarMeses(mes, 1), d);
+}
+
+const SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** «Día 24» o «Último jueves»: cómo cierra una tarjeta. */
+export function textoDeCierre(m: Pick<Medio, "dia_cierre" | "cierre_ultimo">): string {
+  if (m.cierre_ultimo != null) return `Último ${SEMANA[m.cierre_ultimo]}`;
+  return m.dia_cierre ? `Día ${m.dia_cierre}` : "";
+}
+
+/** Las opciones del día de cierre: un día del mes o el último lunes a viernes (`u4` = el último jueves). */
+export const OPCIONES_DE_CIERRE = [
+  ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `Día ${i + 1}` })),
+  ...[1, 2, 3, 4, 5].map((d) => ({ value: `u${d}`, label: `Último ${SEMANA[d]}` })),
+];
+
+/** De la opción elegida a las columnas: con «último», el día queda como aproximado (el que tenía, o 28). */
+export function cierreDeOpcion(
+  v: string,
+  antes: number | null,
+): { dia_cierre: number; cierre_ultimo: number | null } {
+  if (v.startsWith("u")) return { dia_cierre: antes ?? 28, cierre_ultimo: Number(v.slice(1)) };
+  return { dia_cierre: Number(v), cierre_ultimo: null };
 }
 
 /** El resumen abierto el día `hoy` (el primero que todavía no cerró) y los `cuantos - 1` que siguen. */
@@ -81,6 +106,7 @@ export function resumenesDe(
   const tarjeta: Tarjeta = {
     tipo: "credito",
     cierre: medio.dia_cierre,
+    ...(medio.cierre_ultimo != null ? { cierreUltimo: medio.cierre_ultimo } : {}),
     cierres: Object.fromEntries([...propios].map(([m, c]) => [m, c.cierre])),
   };
   let mes = mesDe(hoy);

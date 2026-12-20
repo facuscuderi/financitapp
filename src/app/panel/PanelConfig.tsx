@@ -6,8 +6,10 @@ import {
   CLASES,
   type Clase,
   cambiosDeRapida,
+  cierreDeOpcion,
   claseDe,
   diaCorto,
+  OPCIONES_DE_CIERRE,
   resumenesDe,
   tipoDe,
 } from "../config";
@@ -131,7 +133,10 @@ function PanelMedio(
   const [nombre, setNombre] = useState(m?.nombre ?? "");
   const [clase, setClase] = useState<Clase>(m ? claseDe(m.tipo) : "daily");
   const [banco, setBanco] = useState(m?.banco ?? "");
-  const [cierre, setCierre] = useState(m?.dia_cierre ?? 24);
+  const [cierre, setCierre] = useState(
+    m?.cierre_ultimo != null ? `u${m.cierre_ultimo}` : String(m?.dia_cierre ?? 24),
+  );
+  const regla = cierreDeOpcion(cierre, m?.dia_cierre ?? null);
   const [vence, setVence] = useState(m?.dia_vencimiento ?? 5);
   const [intentado, setIntentado] = useState(false);
   const cred = clase === "credito";
@@ -148,7 +153,7 @@ function PanelMedio(
         { label: "Fijos y cuotas", value: "Van a su grupo, como siempre" },
       ];
     const r = resumenesDe(
-      { id: m?.id ?? "", dia_cierre: cierre, dia_vencimiento: vence },
+      { id: m?.id ?? "", ...regla, dia_vencimiento: vence },
       m ? p.cierres : [],
       hoyF,
       1,
@@ -173,7 +178,8 @@ function PanelMedio(
       nombre: n,
       tipo: tipoDe(clase, b, m?.tipo),
       banco: b || null,
-      dia_cierre: cred ? cierre : null,
+      dia_cierre: cred ? regla.dia_cierre : null,
+      cierre_ultimo: cred ? regla.cierre_ultimo : null,
       dia_vencimiento: cred ? vence : null,
     };
     if (m) guardar([editar("medios_de_pago", m, campos)], { aviso: `Guardaste ${n}` });
@@ -258,9 +264,9 @@ function PanelMedio(
           <div className="panel-f2">
             <Select
               label="Día de cierre"
-              options={DIAS}
-              value={String(cierre)}
-              onChange={(v) => setCierre(Number(v))}
+              options={OPCIONES_DE_CIERRE}
+              value={cierre}
+              onChange={setCierre}
             />
             <Select
               label="Día de vencimiento"

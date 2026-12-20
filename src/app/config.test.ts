@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Fila } from "../data";
-import { claseDe, resumenesDe, tipoDe } from "./config";
+import { cierreDeOpcion, claseDe, resumenesDe, textoDeCierre, tipoDe } from "./config";
 
 const visa = { id: "visa", dia_cierre: 24, dia_vencimiento: 4 };
 const cierre = (mes: string, c: string, v: string | null): Fila<"cierres_de_tarjeta"> => ({
@@ -66,5 +66,34 @@ describe("resumenesDe", () => {
     expect(
       resumenesDe({ id: "x", dia_cierre: 10, dia_vencimiento: null }, [], "2026-12-01")[0]?.vence,
     ).toBeNull();
+  });
+});
+
+describe("tarjetas que cierran el último jueves", () => {
+  const santander = { id: "visa", dia_cierre: 28, cierre_ultimo: 4, dia_vencimiento: 8 };
+
+  it("cada resumen cierra el último jueves de su mes", () => {
+    const [dic, ene] = resumenesDe(santander, [], "2026-12-20", 2);
+    expect(dic).toMatchObject({ desde: "2026-11-27", cierre: "2026-12-31", vence: "2027-01-08" });
+    expect(ene).toMatchObject({ desde: "2027-01-01", cierre: "2027-01-28", vence: "2027-02-08" });
+  });
+
+  it("la fecha del banco pisa la regla solo en ese mes", () => {
+    const [dic, ene] = resumenesDe(
+      santander,
+      [cierre("2026-12", "2026-12-23", null)],
+      "2026-12-20",
+      2,
+    );
+    expect(dic).toMatchObject({ cierre: "2026-12-23", delBanco: true });
+    expect(ene).toMatchObject({ desde: "2026-12-24", cierre: "2027-01-28", delBanco: false });
+  });
+
+  it("se elige en el mismo select que el día, y se muestra así en la tabla", () => {
+    expect(cierreDeOpcion("u4", 28)).toEqual({ dia_cierre: 28, cierre_ultimo: 4 });
+    expect(cierreDeOpcion("u4", null)).toEqual({ dia_cierre: 28, cierre_ultimo: 4 });
+    expect(cierreDeOpcion("24", 28)).toEqual({ dia_cierre: 24, cierre_ultimo: null });
+    expect(textoDeCierre(santander)).toBe("Último jueves");
+    expect(textoDeCierre({ dia_cierre: 24, cierre_ultimo: null })).toBe("Día 24");
   });
 });

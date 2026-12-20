@@ -451,6 +451,7 @@ export type Database = {
         Row: {
           banco: string | null;
           borrado_at: string | null;
+          cierre_ultimo: number | null;
           created_at: string;
           dia_cierre: number | null;
           dia_vencimiento: number | null;
@@ -465,6 +466,7 @@ export type Database = {
         Insert: {
           banco?: string | null;
           borrado_at?: string | null;
+          cierre_ultimo?: number | null;
           created_at?: string;
           dia_cierre?: number | null;
           dia_vencimiento?: number | null;
@@ -478,6 +480,7 @@ export type Database = {
         Update: {
           banco?: string | null;
           borrado_at?: string | null;
+          cierre_ultimo?: number | null;
           created_at?: string;
           dia_cierre?: number | null;
           dia_vencimiento?: number | null;

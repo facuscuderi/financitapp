@@ -136,6 +136,7 @@ describe("motor", () => {
       tipo: "credito",
       banco: "Galicia",
       dia_cierre: 24,
+      cierre_ultimo: null,
       dia_vencimiento: 5,
       orden: 0,
       borrado_at: null,

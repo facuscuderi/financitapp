@@ -21,6 +21,7 @@ const medio = (id: string, tipo: string, extra: Partial<Medio> = {}): Medio => (
   tipo,
   banco: null,
   dia_cierre: tipo === "credito" ? 25 : null,
+  cierre_ultimo: null,
   dia_vencimiento: null,
   orden: 0,
   borrado_at: null,

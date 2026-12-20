@@ -424,6 +424,7 @@ function NuevoEnCatalogo(p: {
             tipo: credito ? "credito" : "debito",
             banco: null,
             dia_cierre: credito ? dia : null,
+            cierre_ultimo: null,
             dia_vencimiento: null,
             orden,
             borrado_at: null,

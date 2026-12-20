@@ -83,6 +83,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     tipo: 0,
     banco: 0,
     dia_cierre: 0,
+    cierre_ultimo: 0,
     dia_vencimiento: 0,
     orden: 0,
     borrado_at: 0,

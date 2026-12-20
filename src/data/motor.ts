@@ -87,6 +87,7 @@ export function medioDePagoDe(
     return {
       tipo: "credito",
       cierre: medio.dia_cierre ?? 1,
+      ...(medio.cierre_ultimo != null ? { cierreUltimo: medio.cierre_ultimo } : {}),
       cierres: Object.fromEntries(propios.map((c) => [c.mes, c.cierre])),
     };
   }
