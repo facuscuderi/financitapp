@@ -382,6 +382,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   background: color-mix(in srgb, var(--sunken) 40%, transparent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .fa-table__row:hover::after { opacity: 1; }
 .fa-table__row.is-click { cursor: pointer; }
+/* fila que abre algo, con teclado: el velo del hover y el anillo de foco */
+[data-fa-kbd] .fa-table__row.is-click:focus-visible::after { opacity: 1; box-shadow: inset 0 0 0 2px var(--focus); }
 /* fila de resumen (gasto, resto): mismo cuerpo, más peso y su propio divisor; no se resalta al pasar */
 .fa-table__row.is-strong td { height: 44px; font-weight: 600; color: var(--ink); }
 .fa-table__row.is-strong::after { display: none; }
@@ -754,12 +756,13 @@ a.fa-btn { text-decoration: none; }
 .fa-notice__action:hover { color: var(--ink); }
 [data-fa-kbd] .fa-notice__action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
+/* Movimiento reducido: toda la app, no solo el DS (el cajón y el menú de tu cuenta también entran y salen). */
 @media (prefers-reduced-motion: reduce) {
-  [class*="fa-"] { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
 /* lo que late o se dibuja en loop queda quieto (el 1 ms de arriba lo haría parpadear) */
 @media (prefers-reduced-motion: reduce) {
-  .fa-skel, .fa-ill * { animation: none !important; }
+  .fa-skel, .fa-ill *, .fa-amountinput__caret { animation: none !important; }
 }
 
 /* ---------- mobile (no pasa por el canvas: se adapta lo de escritorio) ---------- */

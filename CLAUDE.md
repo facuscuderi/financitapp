@@ -162,6 +162,43 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - `wrangler types` (`npm run cf-typegen`) suma a los tipos lo que haya en `.dev.vars`: sacarlo a mano, los
   secretos se declaran en `worker/secretos.d.ts`.
 
+## Performance
+
+- Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**
+  (el arranque más su chunk). Lo controla el plugin `presupuesto` de `vite.config.ts` en cada build: imprime cómo
+  viene y avisa si se pasa. Hoy: arranque 190 kB, la más pesada Dashboard con 243 kB (antes, un solo chunk de 382 kB).
+- Medición (20/12/2026, CPU 4× más lenta, 4G lenta de 150 ms y 1,6 Mbps, HTTP/2, sin service worker, mediana de 5):
+  FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
+  JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con
+  `sesion-dev.mjs`, necesita Chrome; opcional `[carpeta] [corridas] [rutas]`).
+- Pantalla nueva: `lazyRouteComponent(() => import("./X"), "X")` en `pages/paginas.ts` (o en `router.tsx`). El router
+  la precarga al pasar el mouse por el link y `precargarPantallaActual()` (`main.tsx`) baja la de entrada mientras se
+  restaura la cache. Lo pesado que no es una pantalla (unpdf, jsQR, el panel de facturas) va con `import()` o `lazy`.
+- CSS: va todo en un archivo (`cssCodeSplit: false`) y el de cada pantalla se importa en `src/app/estilos.ts`, en ese
+  orden: partirlo daba vuelta empates de la cascada (`.sec__head` del Shell contra `.movs-cabeza` y otros). Un CSS
+  de pantalla nuevo se suma ahí, no en la pantalla.
+- El barrel del DS (`ds/index.ts`) no arrastra todos los componentes porque el plugin `dsSinEfectos` marca los `.tsx`
+  del DS sin efectos: un componente del DS no puede tener efectos al importarse (nada fuera de funciones).
+- `react`, `@supabase` y `@tanstack` van en chunks propios (`codeSplitting.groups`) para que el navegador los reuse
+  entre deploys. No agrupar ahí librerías que solo usa una pantalla: pasarían al arranque.
+- Supabase sin `supabase-js`: `src/data/supabase.ts` arma el cliente con `auth-js` y `postgrest-js` (la misma clave
+  de sesión que antes). Si hace falta Storage, Realtime o Functions, sumar ese paquete suelto.
+- Logos (`ds/Brand.tsx`) con `?no-inline`: viajan como `.webp` y no en base64 dentro del JS.
+- `vite preview` (con workerd) se queda con los assets del build con que arrancó: después de buildear, reiniciarlo.
+
+## Accesibilidad
+
+- Los tokens de texto pasan AA en claro y oscuro (`--ink-3` da 4,6 a 6,3). No pasan, y quedan así por marca hasta que
+  Facu decida: los centavos y separadores (`.fa-cents`, `.fa-sep`, 2,5 a 4,2), el «N» del atajo sobre el botón
+  primario (4,5 en claro, 3,6 en oscuro) y `--gray-400` en placeholders, chevrons y la línea de comparación (2,1 a 2,7).
+- Filas clickeables de `Table`: se enfocan con Tab y abren con Enter o espacio; el anillo sale solo con teclado
+  (`[data-fa-kbd]`), como en todo el DS.
+- Gráficos: `role="img"` más una lista oculta (`fa-sr`) con los valores; con más de 24 puntos resume en primero,
+  mínimo, máximo y último. Pasar `label` cuando el título de la sección no alcanza.
+- `prefers-reduced-motion` corta toda animación y transición (`components.css`), también el cursor del monto.
+- Para revisar: Tab por cada pantalla y con un panel abierto (la trampa de foco cicla y Escape cierra), y nombres
+  accesibles en todo lo que se toca.
+
 ## Cloudflare
 
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de

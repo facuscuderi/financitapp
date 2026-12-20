@@ -59,6 +59,42 @@ function Tip(p: {
   );
 }
 
+interface FilaSr {
+  k: string;
+  value: number;
+  money?: Money;
+  /** El valor de la serie para comparar, si hay. */
+  cmp?: number | null;
+}
+
+/**
+ * Lo que dice el gráfico, para lectores de pantalla: el dibujo es una imagen con su nombre y esto son los datos.
+ * Una serie larga (los días de seis meses) va resumida: el primero, el más bajo, el más alto y el último.
+ */
+function DatosSr(p: { filas: FilaSr[]; currency?: string | null; cmpLabel?: string }) {
+  let filas = p.filas;
+  if (filas.length > 24) {
+    const porValor = [...filas].sort((a, b) => a.value - b.value);
+    const elegidas = new Set([filas[0], porValor[0], porValor[porValor.length - 1], filas.at(-1)]);
+    filas = filas.filter((f) => elegidas.has(f));
+  }
+  return (
+    <ul className="fa-sr">
+      {filas.map((f, i) => (
+        <li key={`${f.k}${String(i)}`}>
+          {f.k}: <Amount money={f.money} value={f.value} currency={p.currency} size="sm" />
+          {f.cmp != null && (
+            <>
+              {" "}
+              ({p.cmpLabel}: <Amount value={f.cmp} currency={p.currency} size="sm" />)
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function barPath(x: number, y: number, w: number, base: number, radio: number) {
   const alto = base - y;
   if (alto <= 0) return "";
@@ -159,6 +195,10 @@ export function BarChart(p: BarChartProps) {
           </g>
         ))}
       </svg>
+      <DatosSr
+        filas={data.map((x) => ({ k: x.title ?? x.label, value: x.value, money: x.money }))}
+        currency={p.currency}
+      />
       {d && hov != null && (
         <Tip
           x={bx(hov) + bw / 2}
@@ -423,6 +463,16 @@ export function LineChart(p: LineChartProps) {
             </g>
           )}
         </svg>
+        <DatosSr
+          filas={data.map((pt, i) => ({
+            k: pt.title ?? pt.label,
+            value: pt.value,
+            money: pt.money,
+            cmp: cmp?.[i],
+          }))}
+          currency={p.currency}
+          cmpLabel={p.compareLabel ?? "Año anterior"}
+        />
         {d && show != null && (
           <Tip x={x(show)} y={sc.y(d.value)} W={W} H={H} side="auto" title={d.title ?? d.label}>
             <div className="fa-tip__value">

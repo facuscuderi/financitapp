@@ -339,6 +339,18 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
                     data-key={p.animateRows && r.id != null ? String(r.id) : undefined}
                     className={cx("fa-table__row", r.strong && "is-strong", clic && "is-click")}
                     onClick={clic ? () => p.onRowClick?.(r) : undefined}
+                    // con teclado también: se llega con Tab y se abre con Enter o espacio
+                    tabIndex={clic ? 0 : undefined}
+                    onKeyDown={
+                      clic
+                        ? (e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key !== "Enter" && e.key !== " ") return;
+                            e.preventDefault();
+                            p.onRowClick?.(r);
+                          }
+                        : undefined
+                    }
                   >
                     {cols.map((c) => (
                       <td

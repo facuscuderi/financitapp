@@ -2,10 +2,11 @@ import { type CSSProperties, useState } from "react";
 import marcas from "./marcas/marcas.json";
 import { cx } from "./util";
 
-// Logos de bancos, billeteras, tarjetas e inversiones (webp de 96 px, fuentes en marcas.json).
+// Logos de bancos, billeteras, tarjetas e inversiones (webp de 96 px, fuentes en marcas.json). Como archivos y
+// no en base64 dentro del JS (`?no-inline`): no pesan en el arranque y el service worker los guarda.
 const files = import.meta.glob<string>("./marcas/*.webp", {
   eager: true,
-  query: "?url",
+  query: "?no-inline",
   import: "default",
 });
 

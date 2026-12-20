@@ -1,25 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { lazyRouteComponent, type RouteComponent } from "@tanstack/react-router";
 import { consultas, precargar } from "../../data";
 import { diasDelMes, type Mes, mesDe, partesDeMes, sumarDias, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { consultasCompartidas } from "../useCompartido";
 import { consultasDeInversiones } from "../useInversiones";
-import { AConfirmar } from "./AConfirmar";
-import { Agos } from "./Agos";
-import { Configuracion } from "./Configuracion";
-import { Cuotas } from "./Cuotas";
-import { Daily } from "./Daily";
-import { Dashboard } from "./Dashboard";
-import { Familia } from "./Familia";
-import { Fijos } from "./Fijos";
-import { Freelance } from "./Freelance";
-import { GastoDelMes } from "./GastoDelMes";
-import { Inversiones } from "./Inversiones";
-import { Movimientos } from "./Movimientos";
 
 export interface Pagina {
-  component: () => ReactNode;
+  /** Con carga diferida: cada pantalla es su propio archivo de JS. El preload por intención lo baja junto con los datos. */
+  component: RouteComponent;
   /** Pide sus datos a la cache sin esperarlos. Corre al pasar por el link (preload por intención) y al entrar. */
   precargar?: (qc: QueryClient) => void;
 }
@@ -40,7 +29,7 @@ const catalogo = [consultas.personas(), consultas.medios(), consultas.cierres()]
 
 export const PAGINAS: Partial<Record<string, Pagina>> = {
   dashboard: {
-    component: Dashboard,
+    component: lazyRouteComponent(() => import("./Dashboard"), "Dashboard"),
     precargar: (qc) => {
       const hoyF = hoy();
       const mes = mesDe(hoyF);
@@ -65,7 +54,7 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
     },
   },
   movimientos: {
-    component: Movimientos,
+    component: lazyRouteComponent(() => import("./Movimientos"), "Movimientos"),
     precargar: (qc) => {
       const mes = mesDe(hoy());
       precargar(
@@ -80,7 +69,7 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
     },
   },
   mes: {
-    component: GastoDelMes,
+    component: lazyRouteComponent(() => import("./GastoDelMes"), "GastoDelMes"),
     precargar: (qc) => {
       const mes = mesDe(hoy());
       const desde = sumarMeses(mes, -11);
@@ -97,7 +86,7 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
     },
   },
   daily: {
-    component: Daily,
+    component: lazyRouteComponent(() => import("./Daily"), "Daily"),
     precargar: (qc) => {
       const mes = mesDe(hoy());
       precargar(
@@ -110,16 +99,16 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
     },
   },
   fijos: {
-    component: Fijos,
+    component: lazyRouteComponent(() => import("./Fijos"), "Fijos"),
     precargar: (qc) =>
       precargar(qc, consultas.fijos(), consultas.fijoMontos(), consultas.contratos(), ...catalogo),
   },
   cuotas: {
-    component: Cuotas,
+    component: lazyRouteComponent(() => import("./Cuotas"), "Cuotas"),
     precargar: (qc) => precargar(qc, consultas.planes(), ...catalogo),
   },
   freelance: {
-    component: Freelance,
+    component: lazyRouteComponent(() => import("./Freelance"), "Freelance"),
     precargar: (qc) =>
       precargar(
         qc,
@@ -131,15 +120,15 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
       ),
   },
   familia: {
-    component: Familia,
+    component: lazyRouteComponent(() => import("./Familia"), "Familia"),
     precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
   },
   agos: {
-    component: Agos,
+    component: lazyRouteComponent(() => import("./Agos"), "Agos"),
     precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
   },
   inversiones: {
-    component: Inversiones,
+    component: lazyRouteComponent(() => import("./Inversiones"), "Inversiones"),
     precargar: (qc) =>
       precargar(
         qc,
@@ -150,11 +139,11 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
       ),
   },
   configuracion: {
-    component: Configuracion,
+    component: lazyRouteComponent(() => import("./Configuracion"), "Configuracion"),
     precargar: (qc) => precargar(qc, ...catalogo),
   },
   confirmar: {
-    component: AConfirmar,
+    component: lazyRouteComponent(() => import("./AConfirmar"), "AConfirmar"),
     precargar: (qc) =>
       precargar(
         qc,

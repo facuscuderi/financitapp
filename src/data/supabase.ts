@@ -1,4 +1,5 @@
-import { createClient, isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
+import { AuthClient, isAuthRetryableFetchError, type Session } from "@supabase/auth-js";
+import { PostgrestClient } from "@supabase/postgrest-js";
 import type { Database } from "./database.types";
 
 // Clave publicable: es pública por diseño (los datos los protege RLS), por eso va en el código y el build
@@ -17,17 +18,39 @@ export const pidioLinkAca = (() => {
   }
 })();
 
-export const supabase = createClient<Database>(URL, PUBLISHABLE_KEY, {
-  auth: {
-    // Link mágico con PKCE: el `code` del link solo se canjea en el navegador que lo pidió.
-    flowType: "pkce",
-    detectSessionInUrl: true,
-    persistSession: true,
-    autoRefreshToken: true,
-  },
+// Cliente armado a mano con las dos piezas que usa la app (auth y la API de tablas) y no con `createClient` de
+// supabase-js, que trae también realtime, storage y functions (unos 40 kB comprimidos de arranque que no se usan).
+// Hace lo mismo que `createClient` con estas opciones: la misma clave de la sesión guardada y los mismos headers.
+const CLAVE_SESION = "sb-omddarsajjgyhezclhvn-auth-token";
+
+const auth = new AuthClient({
+  url: `${URL}/auth/v1`,
+  headers: { Authorization: `Bearer ${PUBLISHABLE_KEY}`, apikey: PUBLISHABLE_KEY },
+  storageKey: CLAVE_SESION,
+  // Link mágico con PKCE: el `code` del link solo se canjea en el navegador que lo pidió.
+  flowType: "pkce",
+  detectSessionInUrl: true,
+  persistSession: true,
+  autoRefreshToken: true,
 });
 
-const CLAVE_SESION = "sb-omddarsajjgyhezclhvn-auth-token";
+/** Cada pedido a las tablas va con el token de la sesión (o la clave publicable, sin sesión). RLS hace el resto. */
+const conSesion: typeof fetch = async (input, init) => {
+  const headers = new Headers(init?.headers);
+  if (!headers.has("apikey")) headers.set("apikey", PUBLISHABLE_KEY);
+  if (!headers.has("Authorization")) {
+    const token = (await auth.getSession()).data.session?.access_token;
+    headers.set("Authorization", `Bearer ${token ?? PUBLISHABLE_KEY}`);
+  }
+  return fetch(input, { ...init, headers });
+};
+
+const rest = new PostgrestClient<Database>(`${URL}/rest/v1`, {
+  schema: "public",
+  fetch: conSesion,
+});
+
+export const supabase = { auth, from: rest.from.bind(rest) };
 
 /**
  * La sesión guardada, o null. Espera a que el cliente termine de canjear un link si lo hay en la URL.

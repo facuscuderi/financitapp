@@ -1,4 +1,4 @@
-import { AuthApiError, AuthRetryableFetchError, type Session } from "@supabase/supabase-js";
+import { AuthApiError, AuthRetryableFetchError, type Session } from "@supabase/auth-js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const guardado = new Map<string, string>();

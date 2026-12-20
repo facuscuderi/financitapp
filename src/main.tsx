@@ -1,12 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
+import { precargarPantallaActual } from "./app/router";
 import { restaurarCache } from "./data";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("No se encontró #root");
 
-// Con la cache guardada ya cargada, la primera pantalla abre con lo último que se vio.
+// Con la cache guardada ya cargada, la primera pantalla abre con lo último que se vio. Mientras tanto, baja su JS.
+precargarPantallaActual();
 restaurarCache().then(() =>
   createRoot(root).render(
     <StrictMode>

@@ -1,21 +1,22 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
+  type AnyRoute,
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
 } from "@tanstack/react-router";
 import { queryClient } from "../data";
 import { sesionActual } from "../data/supabase";
-import { Activo } from "./pages/Activo";
-import { Catalogo } from "./pages/Catalogo";
-import { Landing } from "./pages/Landing";
-import { Login } from "./pages/Login";
+import "./estilos";
 import { PAGINAS } from "./pages/paginas";
-import { Vacia } from "./pages/Vacia";
 import { PANTALLAS } from "./shell/nav";
 import { Shell } from "./shell/Shell";
+
+// La pantalla de lo que todavía no existe (o no se encontró): rara vez se ve, baja aparte.
+const Vacia = lazyRouteComponent(() => import("./pages/Vacia"), "Vacia");
 
 const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
@@ -26,13 +27,17 @@ const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 const landing = createRoute({
   getParentRoute: () => root,
   path: "/bienvenida",
-  component: Landing,
+  component: lazyRouteComponent(() => import("./pages/Landing"), "Landing"),
   beforeLoad: async () => {
     if (await sesionActual()) throw redirect({ to: "/" });
   },
 });
 
-const login = createRoute({ getParentRoute: () => root, path: "/login", component: Login });
+const login = createRoute({
+  getParentRoute: () => root,
+  path: "/login",
+  component: lazyRouteComponent(() => import("./pages/Login"), "Login"),
+});
 
 // Todo lo de adentro pide sesión: sin ella, a la landing (y de ahí, «Entrar» lleva al login).
 const app = createRoute({
@@ -61,11 +66,15 @@ const pantallas = PANTALLAS.map((p) => {
 const activo = createRoute({
   getParentRoute: () => app,
   path: "/inversiones/$ticker",
-  component: Activo,
+  component: lazyRouteComponent(() => import("./pages/Activo"), "Activo"),
   loader: ({ context }) => PAGINAS.inversiones?.precargar?.(context.queryClient),
 });
 
-const catalogo = createRoute({ getParentRoute: () => app, path: "/ds", component: Catalogo });
+const catalogo = createRoute({
+  getParentRoute: () => app,
+  path: "/ds",
+  component: lazyRouteComponent(() => import("./pages/Catalogo"), "Catalogo"),
+});
 
 export const router = createRouter({
   routeTree: root.addChildren([landing, login, app.addChildren([...pantallas, activo, catalogo])]),
@@ -74,3 +83,15 @@ export const router = createRouter({
   // el router no cachea por su cuenta: cada preload le pregunta a la cache de datos, que decide si pide
   defaultPreloadStaleTime: 0,
 });
+
+/**
+ * Empieza a bajar el JS de la pantalla de la URL mientras se restaura la cache, en lugar de esperar a que monte
+ * el router: la primera pantalla no paga dos viajes seguidos (el JS de la app y después el suyo).
+ */
+export function precargarPantallaActual() {
+  const rutas: Record<string, AnyRoute> = router.routesById;
+  for (const m of router.matchRoutes(window.location.pathname)) {
+    const ruta = rutas[m.routeId];
+    if (ruta) router.loadRouteChunk(ruta);
+  }
+}

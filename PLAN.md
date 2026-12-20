@@ -299,7 +299,9 @@ los retoques finos, si hacen falta, después.
 
 ### Fase 7 — Pulido y futuro
 
-- [ ] Performance (budget de carga, prefetch), accesibilidad, QA visual contra Claude Design.
+- [x] Performance: carga diferida por pantalla, presupuesto en el build (arranque 190 de 210 kB gzip) y precarga por intención (20/12/2026, ver «Performance» en `CLAUDE.md`).
+- [x] Accesibilidad: teclado en filas de tablas, datos de los gráficos para lectores, movimiento reducido en todo el DS; quedan 3 contrastes de marca para decidir (ver «Accesibilidad» en `CLAUDE.md`).
+- [ ] QA visual contra Claude Design (lo valida Facu).
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 
 ---

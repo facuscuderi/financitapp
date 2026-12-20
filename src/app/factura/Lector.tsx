@@ -1,12 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { consultas, dinero, type Fila } from "../../data";
 import { type Fecha, mesDe, money, partesDeFecha } from "../../domain";
 import { Amount, formatAmount } from "../ds";
 import { hoy as hoyDe, MESES, nombreMes } from "../formato";
-import { PanelFactura } from "../panel/PanelFactura";
 import { useCambios } from "../useCambios";
 import { type Lectura, leerFactura } from "./arca";
 import {
@@ -28,9 +36,21 @@ import {
   tasaIibb,
   yaCargada,
 } from "./factura";
-import { type Boton, type FilaLeida, LeerFactura, type Resultado, ValorAsi } from "./LeerFactura";
+import type { Boton, FilaLeida, Resultado } from "./LeerFactura";
 import { contenidoDePdf, esPdf } from "./pdf";
 import "./factura.css";
+
+// La pieza que lee y el panel de factura bajan aparte: no pesan en el arranque de la app. Se piden cuando la app
+// queda quieta, y si no llegaron, al empezar a arrastrar o al abrir el panel.
+const piezas = () => import("./LeerFactura");
+const panel = () => import("../panel/PanelFactura");
+const LeerFactura = lazy(() => piezas().then((m) => ({ default: m.LeerFactura })));
+const ValorAsi = lazy(() => piezas().then((m) => ({ default: m.ValorAsi })));
+const PanelFactura = lazy(() => panel().then((m) => ({ default: m.PanelFactura })));
+const cargarPiezas = () => {
+  void piezas();
+  void panel();
+};
 
 /** Lo que tarda la línea en recorrer el papel, más un respiro para ver lo último que encontró. */
 const T_LEER = 1750;
@@ -131,11 +151,15 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
   const timers = useRef<number[]>([]);
   // los listeners de la ventana leen siempre lo último
   const ahora = useRef({ apertura, lec });
+  const panelUsado = useRef(false);
+  if (apertura) panelUsado.current = true;
   ahora.current = { apertura, lec };
 
   useEffect(() => {
     setMarco(document.querySelector(".hoja-marco"));
+    const quieto = window.setTimeout(cargarPiezas, 2000);
     return () => {
+      clearTimeout(quieto);
       for (const t of timers.current) clearTimeout(t);
     };
   }, []);
@@ -144,6 +168,7 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const abrir = useCallback((base: AperturaFactura["base"]) => {
+    cargarPiezas();
     vez.current += 1;
     setSoltar({ encima: false, leyendo: false, error: null });
     setApertura({ base, vez: vez.current, sesion: vez.current });
@@ -369,6 +394,7 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
     const enter = (e: DragEvent) => {
       if (!conArchivo(e)) return;
       e.preventDefault();
+      cargarPiezas();
       arrastres++;
       const { apertura: ap, lec: l } = ahora.current;
       if (ap?.base.kind === "nueva") setSoltar((s) => ({ ...s, encima: true }));
@@ -714,7 +740,14 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
   return (
     <LectorContext.Provider value={valor}>
       {children}
-      {vista && marco && createPortal(<LeerFactura key={lec?.montaje} {...vista} />, marco)}
+      {vista &&
+        marco &&
+        createPortal(
+          <Suspense fallback={null}>
+            <LeerFactura key={lec?.montaje} {...vista} />
+          </Suspense>,
+          marco,
+        )}
       {vuelos.map((v) => (
         <div
           key={v.id}
@@ -729,7 +762,12 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
           {v.contenido}
         </div>
       ))}
-      <PanelFactura apertura={apertura} soltar={soltar} onCerrar={() => setApertura(null)} />
+      {/* se monta la primera vez que se abre y queda, para que cierre con su animación */}
+      {panelUsado.current && (
+        <Suspense fallback={null}>
+          <PanelFactura apertura={apertura} soltar={soltar} onCerrar={() => setApertura(null)} />
+        </Suspense>
+      )}
       <input
         ref={input}
         type="file"
