@@ -29,6 +29,23 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de
   correrlo (`set -a; . ./.env.local; set +a`). El deploy no lo necesita: es automático en cada push a `main`.
 
+## Entrar en desarrollo (sin mail)
+
+- `node scripts/sesion-dev.mjs` imprime un link de un solo uso (`/login?token_hash=…`) que entra como Facu sin mandar mail
+  ni gastar el tope de 2 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.facundoscuderi00.workers.dev`.
+- El dev server tiene que estar en `localhost:5173` solo para el link mágico real; el de `token_hash` anda en cualquier puerto.
+
+## Varias sesiones en paralelo
+
+- Cada sesión trabaja en su worktree. Al arrancar copia del checkout principal (`/Users/facundo.scuderi/Documents/Proyectos/financitapp`)
+  lo que no está en git: `.env.local`, `.dev.vars`, `CLAUDE.local.md` y `.claude/settings.local.json`; después `npm ci`.
+- Proyecto personal: nada de MDD ni de skills/agentes de modo (ver `CLAUDE.local.md`).
+- Cerrar cada tramo: `npm test`, `npm run build`, `npm run lint`, commit en español, `git fetch origin && git rebase origin/main`,
+  y `git push origin HEAD:main`. Sin PRs. Tildar lo hecho en `PLAN.md`.
+- Cambios de esquema: migración nueva y tipos regenerados; si otra sesión ya agregó una, rebasear y regenerar los tipos.
+- Datos de Facu: usuario `facundoscuderi00@gmail.com`, id `3520fc22-63a2-4fdf-9904-2d5d783479fa`. Los datos crudos que se bajan
+  (sheet, exports) van a `datos/` (ignorado por git), nunca al repo.
+
 ## Artifacts (slugs)
 
 | Qué | Slug | Link |

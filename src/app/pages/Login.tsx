@@ -28,8 +28,23 @@ function leerVuelta() {
   const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   return {
     code: q.get("code"),
+    // Token de un solo uso sin PKCE: lo genera `scripts/sesion-dev.mjs` para entrar en desarrollo sin mail.
+    tokenHash: q.get("token_hash"),
     error: q.get("error_code") || h.get("error_code") || q.get("error") || h.get("error"),
   };
+}
+
+// El token se gasta al verificarlo: una sola verificación por token aunque el efecto corra dos veces (StrictMode).
+const verificaciones = new Map<string, ReturnType<typeof sesionActual>>();
+function verificar(tokenHash: string) {
+  let p = verificaciones.get(tokenHash);
+  if (!p) {
+    p = supabase.auth
+      .verifyOtp({ token_hash: tokenHash, type: "email" })
+      .then(({ data }) => data.session);
+    verificaciones.set(tokenHash, p);
+  }
+  return p;
 }
 
 export function Login() {
@@ -40,7 +55,9 @@ export function Login() {
   // Un link abierto en otro dispositivo (el celu) no se canjea acá: con PKCE el `code` solo sirve en el navegador
   // que lo pidió. Esta pantalla lo pasa a la compu; mandarlo por WhatsApp es seguro porque solo no sirve.
   const ajeno = !!vuelta.code && !pidioLinkAca;
-  const [paso, setPaso] = useState<Paso>(ajeno ? "pasar" : vuelta.code ? "entrando" : "inicio");
+  const [paso, setPaso] = useState<Paso>(
+    ajeno ? "pasar" : vuelta.code || vuelta.tokenHash ? "entrando" : "inicio",
+  );
   const [falla, setFalla] = useState<Falla | null>(vuelta.error ? "vencido" : null);
   const [espera, setEspera] = useState<number | null>(null);
   const linkParaPasar = vuelta.code
@@ -53,15 +70,17 @@ export function Login() {
   // Con sesión (o al canjear el link) va directo al dashboard; si el link no se pudo canjear, venció o se usó.
   useEffect(() => {
     let vivo = true;
-    sesionActual().then((s) => {
+    const listo = vuelta.tokenHash ? verificar(vuelta.tokenHash) : sesionActual();
+    listo.then((s) => {
       if (!vivo) return;
       if (s) navigate({ to: "/", replace: true });
-      else if (vuelta.code && pidioLinkAca) {
+      else if ((vuelta.code && pidioLinkAca) || vuelta.tokenHash) {
         setPaso("inicio");
         setFalla("vencido");
       }
     });
-    if (vuelta.code || vuelta.error) window.history.replaceState(null, "", "/login");
+    if (vuelta.code || vuelta.tokenHash || vuelta.error)
+      window.history.replaceState(null, "", "/login");
     return () => {
       vivo = false;
     };

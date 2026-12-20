@@ -12,3 +12,6 @@ dist
 design/system/qa/
 design/system/__pycache__/
 design/system/assets/
+
+# Datos personales crudos (sheet, exports) para migrar
+datos/
