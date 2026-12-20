@@ -194,6 +194,11 @@ los retoques finos, si hacen falta, después.
      filas con la plata como texto hasta el motor, listas por filtro que comparten cache, cambios optimistas con Deshacer
      y el puente al motor (`src/data/`, cómo se usa en «Capa de datos» de `CLAUDE.md`). Primera pantalla con datos reales:
      A confirmar (confirmar todo mío o mitad, descartar, contador en el menú); «Personalizar» y «Cargar movimiento» llegan con el panel.
+   - [x] Movimientos + panel de carga y edición (19/12/2026): lista por día con subtotales, filtros con contadores, búsqueda en el mes
+     o en todo el año, ARS/USD y flechas de mes; fijos, planes de cuotas y pagos entre personas entran en su fecha. Un mismo panel
+     carga, edita, borra y confirma (gasto o ingreso, una vez, todos los meses o en cuotas, quién pagó, reparto y «Así queda»), y suma
+     medios de pago y personas al vuelo (a un crédito le pide el día de cierre, que la base necesita). Tecla N para cargar.
+     A confirmar suma «Personalizar», «Cargar movimiento» y el número grande que cuenta al confirmar o descartar. DatePicker y Chip portados.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

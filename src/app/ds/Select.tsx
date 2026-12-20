@@ -71,8 +71,20 @@ export function Floating({ anchor, popRef, match, align, children }: FloatingPro
       let left = align === "right" ? r.right - w : r.left;
       left = Math.max(8, Math.min(left, vw - w - 8));
       const up = hh > vh - r.bottom - gap - 8 && r.top > vh - r.bottom;
+      const top = up
+        ? Math.max(8, r.top - gap - hh)
+        : Math.max(8, Math.min(r.bottom + gap, vh - hh - 8));
       node.style.left = `${Math.round(left)}px`;
-      node.style.top = `${Math.round(up ? Math.max(8, r.top - gap - hh) : Math.max(8, Math.min(r.bottom + gap, vh - hh - 8)))}px`;
+      node.style.top = `${Math.round(top)}px`;
+      // Dentro de un panel con transform (su animación de entrada), fixed se mide desde el panel y no desde
+      // la ventana: se compensa lo que se corrió.
+      const real = node.getBoundingClientRect();
+      const dx = real.left - left;
+      const dy = real.top - top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        node.style.left = `${Math.round(left - dx)}px`;
+        node.style.top = `${Math.round(top - dy)}px`;
+      }
       node.classList.toggle("is-up", up);
     }
     place();

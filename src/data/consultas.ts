@@ -1,5 +1,5 @@
 import type { FetchQueryOptions, QueryClient } from "@tanstack/react-query";
-import type { Mes } from "../domain";
+import type { Fecha, Mes } from "../domain";
 import { lista } from "./lista";
 
 /**
@@ -55,6 +55,36 @@ export const consultas = {
         ["fecha", "desc"],
         ["hora", "desc"],
       ],
+    }),
+  /** Los movimientos confirmados con fecha entre dos días (Movimientos lista por fecha, no por mes de impacto). */
+  movimientosEntre: (desde: Fecha, hasta: Fecha) =>
+    lista("movimientos", {
+      eq: { estado: "confirmado" },
+      desde: { fecha: desde },
+      hasta: { fecha: hasta },
+      orden: [
+        ["fecha", "desc"],
+        ["hora", "desc"],
+      ],
+    }),
+  /** Todos los fijos y recurrentes, también los que terminaron (`hasta`): cada pantalla mira su mes. */
+  fijos: () =>
+    lista("fijos", {
+      orden: [
+        ["orden", "asc"],
+        ["descripcion", "asc"],
+      ],
+    }),
+  /** El historial de montos de todos los fijos (ver `montoDelFijo`). */
+  fijoMontos: () => lista("fijo_montos", { orden: [["mes", "asc"]] }),
+  /** Todas las compras en cuotas. */
+  planes: () => lista("planes_de_cuotas", { orden: [["fecha_compra", "desc"]] }),
+  /** Pagos entre personas con fecha entre dos días. */
+  pagosEntre: (desde: Fecha, hasta: Fecha) =>
+    lista("pagos_entre_personas", {
+      desde: { fecha: desde },
+      hasta: { fecha: hasta },
+      orden: [["fecha", "desc"]],
     }),
   /** De dónde llegaron los últimos movimientos automáticos (mails y Apple Pay). */
   ultimosAutomaticos: () =>

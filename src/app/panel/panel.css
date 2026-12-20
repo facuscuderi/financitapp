@@ -1,0 +1,36 @@
+/* Panel de carga y edición (Movimientos, A confirmar) y el modal para sumar personas y medios */
+.panel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel-f2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.panel-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.panel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.panel-chips .k {
+  margin-right: 4px;
+}
+.panel-error {
+  flex-basis: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--down);
+}
+@media (max-width: 520px) {
+  .panel-f2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

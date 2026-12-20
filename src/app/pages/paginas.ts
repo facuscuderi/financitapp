@@ -1,7 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { consultas, precargar } from "../../data";
+import { diasDelMes, type Mes, mesDe, partesDeMes } from "../../domain";
+import { hoy } from "../formato";
 import { AConfirmar } from "./AConfirmar";
+import { Movimientos } from "./Movimientos";
 
 export interface Pagina {
   component: () => ReactNode;
@@ -14,7 +17,31 @@ export interface Pagina {
  * va acá y no en el archivo de la pantalla, que solo exporta componentes (si no, se rompe el Fast Refresh).
  * Pide las mismas consultas que usa la pantalla, así comparten la cache.
  */
+/** Último día de un mes. Acá y no en el panel: un cambio en este archivo recarga el router entero. */
+function finDe(m: Mes) {
+  const { anio, mes } = partesDeMes(m);
+  return `${m}-${String(diasDelMes(anio, mes)).padStart(2, "0")}`;
+}
+
+/** Lo que usa el panel de carga: personas, medios y cierres de las tarjetas. */
+const catalogo = [consultas.personas(), consultas.medios(), consultas.cierres()];
+
 export const PAGINAS: Partial<Record<string, Pagina>> = {
+  movimientos: {
+    component: Movimientos,
+    precargar: (qc) => {
+      const mes = mesDe(hoy());
+      precargar(
+        qc,
+        consultas.movimientosEntre(`${mes}-01`, finDe(mes)),
+        consultas.pagosEntre(`${mes}-01`, finDe(mes)),
+        consultas.fijos(),
+        consultas.fijoMontos(),
+        consultas.planes(),
+        ...catalogo,
+      );
+    },
+  },
   confirmar: {
     component: AConfirmar,
     precargar: (qc) =>
@@ -22,10 +49,8 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         qc,
         consultas.aConfirmar(),
         consultas.ultimosConfirmados(),
-        consultas.personas(),
-        consultas.medios(),
-        consultas.cierres(),
         consultas.ultimosAutomaticos(),
+        ...catalogo,
       ),
   },
 };

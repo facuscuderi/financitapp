@@ -50,6 +50,15 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   sin esperar. La pantalla usa `useQuery` con las mismas consultas: sin datos todavía, `Loading` con `Skeleton`;
   error sin datos, `EmptyState` con «Probar de nuevo».
 - En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
+- Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,
+  `planes()` y `pagosEntre(desde, hasta)`, más el catálogo (`personas()`, `medios()`, `cierres()`). Los fijos del mes salen del motor:
+  `fijoVigente(f, mes)` y `montoDelFijo(f, montos, mes)` (el «solo ese mes» si hay, si no el último aumento).
+- Panel de movimiento (`src/app/panel/`): `PanelMovimiento` carga, edita, borra y confirma (gasto o ingreso, una vez, todos los
+  meses o en cuotas, quién pagó y reparto) y arma solo los cambios (un movimiento, un fijo con su monto o un plan de cuotas).
+  Se abre con una `Apertura` (`base`: `{kind: "nuevo"}` o la fila de `movimientos`, `fijos` o `planes_de_cuotas`). La lógica pura
+  está en `formulario.ts` (`calcular` da «Así queda», `cambiosDe` los cambios), con tests. `useCatalogo()` y `opcionDeMedio()`
+  (`catalogo.ts`) dan personas y medios listos para un `Select`. Atajo de una tecla: `useAtajo("n", fn)` (`src/app/useAtajo.ts`).
+- `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare
 

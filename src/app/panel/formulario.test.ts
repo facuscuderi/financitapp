@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { toDecimalString } from "../../domain";
+import {
+  type Catalogo,
+  calcular,
+  cambiosDe,
+  cambiosDeBorrar,
+  type Fijo,
+  type Form,
+  formDe,
+  type Medio,
+  type Mov,
+  type Persona,
+  VOS,
+} from "./formulario";
+
+const medio = (id: string, tipo: string, extra: Partial<Medio> = {}): Medio => ({
+  id,
+  nombre: id,
+  tipo,
+  banco: null,
+  dia_cierre: tipo === "credito" ? 25 : null,
+  dia_vencimiento: null,
+  orden: 0,
+  borrado_at: null,
+  created_at: "2026-01-01T00:00:00Z",
+  ...extra,
+});
+const persona = (id: string, extra: Partial<Persona> = {}): Persona => ({
+  id,
+  nombre: id,
+  cuenta: "familia",
+  daily_suma_a_cuenta: true,
+  boton_rapido: false,
+  orden: 0,
+  borrada_at: null,
+  created_at: "2026-01-01T00:00:00Z",
+  ...extra,
+});
+
+const cat: Catalogo = {
+  personas: [persona("agos", { daily_suma_a_cuenta: false, boton_rapido: true }), persona("yami")],
+  medios: [medio("mp", "saldo"), medio("visa", "credito")],
+  cierres: [],
+};
+
+const base: Form = {
+  tipo: "gasto",
+  monto: 9800,
+  nombre: "Fiambrería",
+  fecha: new Date(2026, 11, 14, 13, 10),
+  medio: "mp",
+  quien: VOS,
+  frec: "una",
+  cuotas: 3,
+  rep: "mio",
+  con: [],
+  nota: "",
+};
+const valor = (c: ReturnType<typeof calcular>, label: string) => {
+  const v = c.resumen.find((l) => l.label === label)?.value;
+  return typeof v === "string" || !v ? v : toDecimalString(v);
+};
+
+describe("panel de carga", () => {
+  it("débito va al daily del mes; mitad con Agos no suma a su cuenta", () => {
+    const c = calcular({ ...base, rep: "mitad" }, cat, "ARS");
+    expect(c.va).toBe("Daily de diciembre");
+    expect(c.esDaily).toBe(true);
+    expect(c.reparto).toEqual({ reparto: "mitad", reparto_con: ["agos"] });
+    expect(valor(c, "Tu parte")).toBe("-4900.00");
+    expect(valor(c, "agos")).toBe("Es daily, no suma a su cuenta");
+  });
+
+  it("crédito va a los únicos del mes que viene y en cuotas da el rango", () => {
+    expect(calcular({ ...base, medio: "visa" }, cat, "ARS").va).toBe("Únicos de enero");
+    // después del cierre del 25, entra en el resumen de enero, que se paga en febrero
+    expect(calcular({ ...base, medio: "visa", fecha: new Date(2026, 11, 26) }, cat, "ARS").va).toBe(
+      "Únicos de febrero",
+    );
+    const c = calcular(
+      { ...base, medio: "visa", frec: "cuotas", cuotas: 3, monto: 90000 },
+      cat,
+      "ARS",
+    );
+    expect(c.va).toBe("Cuotas, de enero a marzo de 2027");
+    expect(valor(c, "Cada cuota")).toBe("-30000.00");
+  });
+
+  it("si pagó otra persona, le debés tu parte", () => {
+    const c = calcular({ ...base, quien: "yami", rep: "mitad" }, cat, "ARS");
+    expect(c.pagadoPor).toBe("yami");
+    expect(c.reparto).toEqual({ reparto: "mitad", reparto_con: [] });
+    expect(valor(c, "Le debés a yami")).toBe("-4900.00");
+  });
+
+  it("valida lo que falta", () => {
+    const c = calcular({ ...base, monto: null, nombre: " ", rep: "varios" }, cat, "ARS");
+    expect(Object.keys(c.errores).sort()).toEqual(["con", "monto", "nombre"]);
+  });
+
+  it("todos los meses crea el fijo con su primer monto", () => {
+    const f = { ...base, frec: "mensual" as const };
+    const cambios = cambiosDe(f, calcular(f, cat, "ARS"), { kind: "nuevo", moneda: "ARS" });
+    expect(cambios.map((x) => `${x.tipo} ${x.tabla}`)).toEqual([
+      "crear fijos",
+      "crear fijo_montos",
+    ]);
+    const fijo = cambios[0]?.tipo === "crear" ? (cambios[0].fila as Fijo) : null;
+    expect(fijo).toMatchObject({ grupo: "servicios_casa", desde: "2026-12", dia_pago: 14 });
+  });
+
+  it("editar un movimiento a cuotas lo cambia de forma en la misma tanda", () => {
+    const mov = {
+      id: "m1",
+      tipo: "gasto",
+      descripcion: "Silla",
+      fecha: "2026-12-04",
+      hora: "16:45:00",
+      monto: "252000.00000000",
+      moneda: "ARS",
+      medio_id: "visa",
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [],
+      es_daily: false,
+      mes_impacto: "2027-01",
+      estado: "confirmado",
+      origen: "manual",
+      origen_ref: null,
+      nota: null,
+      operacion_id: null,
+      created_at: "2026-12-04T19:45:00Z",
+    } as Mov;
+    const b = { kind: "mov" as const, fila: mov };
+    const f = { ...formDe(b, cat), frec: "cuotas" as const, cuotas: 6 };
+    expect(f.monto).toBe(252000);
+    const cambios = cambiosDe(f, calcular(f, cat, "ARS"), b);
+    expect(cambios.map((x) => `${x.tipo} ${x.tabla}`)).toEqual([
+      "borrar movimientos",
+      "crear planes_de_cuotas",
+    ]);
+  });
+
+  it("borrar un fijo que viene de antes le pone hasta el mes anterior", () => {
+    const fijo = {
+      id: "f1",
+      tipo: "gasto",
+      descripcion: "Spotify",
+      grupo: "suscripciones",
+      moneda: "ARS",
+      dia_pago: 9,
+      medio_id: "visa",
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [],
+      desde: "2026-01",
+      hasta: null,
+      orden: 0,
+      created_at: "2026-01-01T00:00:00Z",
+    } as Fijo;
+    const [c] = cambiosDeBorrar({ kind: "fijo", fila: fijo, mes: "2026-12", montos: [] });
+    expect(c?.tipo === "editar" && c.despues).toMatchObject({ hasta: "2026-11" });
+    const nuevo = { ...fijo, desde: "2026-12" };
+    expect(
+      cambiosDeBorrar({ kind: "fijo", fila: nuevo, mes: "2026-12", montos: [] }).map((x) => x.tipo),
+    ).toEqual(["borrar"]);
+  });
+});

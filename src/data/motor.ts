@@ -112,5 +112,42 @@ export function planDe(p: Fila<"planes_de_cuotas">): PlanDeCuotas {
   });
 }
 
+/** Si un fijo suma en `mes`: desde su primer mes y hasta el último (sin `hasta`, sigue). */
+export function fijoVigente(f: Pick<Fila<"fijos">, "desde" | "hasta">, mes: Mes): boolean {
+  return f.desde <= mes && (f.hasta === null || f.hasta >= mes);
+}
+
+/**
+ * La fila de `fijo_montos` que rige en `mes`: la de «solo ese mes» si hay una; si no, el último aumento
+ * de ese mes para atrás. `undefined` si todavía no tiene monto.
+ */
+export function montoVigenteDe(
+  fijoId: string,
+  montos: readonly Fila<"fijo_montos">[],
+  mes: Mes,
+): Fila<"fijo_montos"> | undefined {
+  let rige: Fila<"fijo_montos"> | undefined;
+  for (const m of montos) {
+    if (m.fijo_id !== fijoId || m.mes > mes) continue;
+    if (m.solo_ese_mes) {
+      if (m.mes === mes) return m;
+      continue;
+    }
+    if (!rige || m.mes > rige.mes) rige = m;
+  }
+  return rige;
+}
+
+/** El monto de un fijo en un mes, o `null` si ese mes no suma (fuera de rango o sin monto). */
+export function montoDelFijo(
+  f: Fila<"fijos">,
+  montos: readonly Fila<"fijo_montos">[],
+  mes: Mes,
+): Money | null {
+  if (!fijoVigente(f, mes)) return null;
+  const m = montoVigenteDe(f.id, montos, mes);
+  return m ? dinero(m.monto, f.moneda) : null;
+}
+
 /** Un `Money` como texto para guardar ("11600.00"). */
 export { toDecimalString as aTexto } from "../domain";

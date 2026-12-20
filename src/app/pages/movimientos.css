@@ -1,0 +1,55 @@
+/* Movimientos (canvas: Movimientos.dc.html) */
+.mes-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 8px;
+}
+.mes-nav__label {
+  min-width: 124px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.movs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0 40px;
+}
+.movs-cabeza {
+  align-items: center;
+}
+.movs-buscar {
+  width: 280px;
+}
+.movs-cargando {
+  gap: 16px;
+  padding-top: 8px;
+  padding-bottom: 40px;
+}
+.movs-cargando .movs-cabeza {
+  min-height: 36px;
+}
+@media (max-width: 767px) {
+  .mes-nav {
+    margin: 0;
+  }
+  .movs-cabeza {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .movs-buscar {
+    width: 100%;
+  }
+  /* sin teclado, el atajo no se muestra */
+  .encabezado .fa-kbd {
+    display: none;
+  }
+  .movs-filtros {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

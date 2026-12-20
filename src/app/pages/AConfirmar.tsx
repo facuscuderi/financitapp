@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import type { Cambio } from "../../data";
 import {
   borrar,
   consultas,
@@ -10,7 +11,7 @@ import {
   mesDeImpactoDe,
   miParteDe,
 } from "../../data";
-import { type Money, neg, sum } from "../../domain";
+import { DECIMALS, type Money, neg, sum } from "../../domain";
 import {
   Amount,
   Button,
@@ -24,6 +25,9 @@ import {
   type TableColumn,
 } from "../ds";
 import { cuandoLlego, fechaCorta, nombreMes } from "../formato";
+import type { Calculo } from "../panel/formulario";
+import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { useAtajo } from "../useAtajo";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
 import "./aconfirmar.css";
@@ -78,9 +82,76 @@ function vaA(m: Mov, cat: Catalogo): string {
   return c.es_daily ? `Daily de ${mes}` : `Únicos de ${mes}`;
 }
 
-/** «al daily de diciembre», para el aviso. */
-const adonde = (va: string) =>
-  `${va.startsWith("Daily") ? "al" : "a los"} ${va.charAt(0).toLowerCase()}${va.slice(1)}`;
+/** «al daily de diciembre», «en cuotas, de enero a marzo de 2027», para el aviso. */
+function adonde(va: string) {
+  const v = `${va.charAt(0).toLowerCase()}${va.slice(1)}`;
+  if (va.startsWith("Daily")) return `al ${v}`;
+  if (va.startsWith("Únicos") || va.startsWith("Ingresos") || va.startsWith("Fijos"))
+    return `a los ${v}`;
+  if (va.startsWith("Cuotas")) return `en ${v}`;
+  if (va.startsWith("Cuenta")) return `a la ${v}`;
+  return `a ${v}`;
+}
+
+/** De quién quedó, con lo que eligió el panel: «Todo tuyo», «Mitad con Agos», «Con Agos y Yami». */
+function etiquetaDelPanel(c: Calculo, cat: Catalogo): string {
+  if (!c.gasto) return "Ingreso";
+  if (c.deOtro) return `Todo de ${nombreDe(cat, c.con[0] ?? "")}`;
+  if (!c.con.length) return "Todo tuyo";
+  if (c.reparto.reparto === "mitad") return `Mitad con ${nombreDe(cat, c.con[0] ?? "")}`;
+  return `Con ${c.con.map((id) => nombreDe(cat, id)).join(" y ")}`;
+}
+
+/** «Llegó del mail de Mercado Pago, hoy a las 18:25». */
+function llegoDe(m: Mov): string {
+  const f = FUENTES.find((x) => x.origen === m.origen);
+  const de = f
+    ? m.origen === "apple_pay"
+      ? "Llegó de Apple Pay"
+      : `Llegó del mail de ${f.nombre}`
+    : "Llegó solo";
+  const cuando = cuandoLlego(m.created_at);
+  const hora = cuando.match(/\d{1,2}:\d{2}/)?.[0];
+  return hora && cuando.startsWith("Hoy")
+    ? `${de}, hoy a las ${hora}`
+    : `${de}, ${cuando.toLowerCase()}`;
+}
+
+/** El número grande baja contando, a la par de la fila que se va: no salta. */
+function useContar(m: Money): Money {
+  const [vis, setVis] = useState(m);
+  const visRef = useRef(m);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cuenta cuando cambia el importe
+  useEffect(() => {
+    const desde = visRef.current;
+    const mostrar = (x: Money) => {
+      visRef.current = x;
+      setVis(x);
+    };
+    if (desde.currency !== m.currency || desde.amount === m.amount || quieto()) {
+      mostrar(m);
+      return;
+    }
+    const unidad = 10 ** DECIMALS[m.currency];
+    const a = Number(desde.amount) / unidad;
+    const b = Number(m.amount) / unidad;
+    const t0 = performance.now();
+    let raf = 0;
+    const paso = (t: number) => {
+      const k = Math.min(1, (t - t0) / 640);
+      const e = 1 - (1 - k) ** 4;
+      if (k < 1) {
+        mostrar({ ...m, amount: BigInt(Math.round(a + (b - a) * e)) * BigInt(unidad) });
+        raf = requestAnimationFrame(paso);
+      } else mostrar(m);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [m.amount, m.currency]);
+  return vis;
+}
+
+let vez = 0;
 
 function etiquetaReparto(m: Mov, cat: Catalogo): string {
   if (m.tipo === "ingreso") return "Ingreso";
@@ -150,6 +221,35 @@ export function AConfirmar() {
     vivos.filter((m) => m.moneda === "ARS").map((m) => dinero(m.monto, m.moneda)),
     "ARS",
   );
+  const totalVis = useContar(total);
+
+  // el panel: cargar algo nuevo o personalizar uno que llegó
+  const [apertura, setApertura] = useState<Apertura | null>(null);
+  function cargar() {
+    vez += 1;
+    setApertura({
+      base: { kind: "nuevo", moneda: "ARS" },
+      modo: "nuevo",
+      eyebrow: "Movimientos",
+      titulo: "Nuevo movimiento",
+      icon: "add-circle",
+      vez,
+    });
+  }
+  useAtajo("n", cargar);
+  function personalizar(m: Mov) {
+    vez += 1;
+    setApertura({
+      base: { kind: "mov", fila: m },
+      modo: "confirmar",
+      eyebrow: "A confirmar",
+      titulo: m.descripcion,
+      icon: "check-circle",
+      desc: llegoDe(m),
+      vez,
+    });
+  }
+  const [personalizando, setPersonalizando] = useState<HTMLElement | null>(null);
 
   function empezar(m: Mov, kind: Saliendo["kind"], el: HTMLElement | null, label?: string) {
     const pos = filas.findIndex((x) => x.id === m.id);
@@ -175,6 +275,12 @@ export function AConfirmar() {
     );
   }
 
+  // Confirmar desde el panel: el mismo gesto, con lo que se eligió ahí (puede volverse cuotas o un fijo)
+  function confirmarDelPanel(m: Mov, cambios: Cambio[], c: Calculo, nombre: string) {
+    empezar(m, "ok", personalizando, etiquetaDelPanel(c, cat));
+    despues(700, () => guardar(cambios, { aviso: `${nombre}, ${adonde(c.va)}` }));
+  }
+
   function descartar(m: Mov, el: HTMLElement | null) {
     empezar(m, "out", el);
     despues(DURA.out, () =>
@@ -185,7 +291,7 @@ export function AConfirmar() {
   const cargando = !pend.data && pend.isPending;
   const error = !pend.data && pend.isError;
 
-  const cols: TableColumn<Mov & { tuParte: Money }>[] = [
+  const cols: TableColumn<Mov & { tuParte: Money; medio: string }>[] = [
     { key: "descripcion", label: "Movimiento", lead: { pre: (r) => fechaCorta(r.fecha) } },
     {
       key: "medio",
@@ -193,8 +299,7 @@ export function AConfirmar() {
       muted: true,
       width: 180,
       mobile: false,
-      render: (_, r) => medioTexto(r, cat),
-      brand: (r) => (r.pagado_por ? null : marca(medioTexto(r, cat))),
+      brand: (r) => (r.pagado_por ? null : marca(r.medio)),
     },
     {
       key: "reparto",
@@ -219,7 +324,14 @@ export function AConfirmar() {
 
   return (
     <>
-      <Encabezado titulo="A confirmar" />
+      <Encabezado
+        titulo="A confirmar"
+        acciones={
+          <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
+            Cargar movimiento
+          </Button>
+        }
+      />
       {error ? (
         <div className="pagina">
           <EmptyState
@@ -249,7 +361,7 @@ export function AConfirmar() {
           <section className="conf-resumen">
             <div className="conf-total">
               <span className="k">Por confirmar</span>
-              <Amount money={total} size="xl" />
+              <Amount money={totalVis} size="xl" />
               <span className="k">
                 {!vivos.length
                   ? "Nada pendiente"
@@ -295,6 +407,10 @@ export function AConfirmar() {
                       rapida && confirmar(m, { reparto: "mitad", reparto_con: [rapida.id] }, el)
                     }
                     onDescartar={(el) => descartar(m, el)}
+                    onPersonalizar={(el) => {
+                      setPersonalizando(el);
+                      personalizar(m);
+                    }}
                   />
                 ))}
               </div>
@@ -318,7 +434,11 @@ export function AConfirmar() {
               <Table
                 caption="Últimos movimientos confirmados, con tu parte de cada uno"
                 columns={cols}
-                rows={hechos.data.map((m) => ({ ...m, tuParte: tuParte(m) }))}
+                rows={hechos.data.map((m) => ({
+                  ...m,
+                  tuParte: tuParte(m),
+                  medio: medioTexto(m, cat),
+                }))}
                 animateRows
               />
             ) : hechos.data ? (
@@ -329,6 +449,14 @@ export function AConfirmar() {
           </section>
         </div>
       )}
+      <PanelMovimiento
+        apertura={apertura}
+        onCerrar={() => setApertura(null)}
+        onConfirmar={(cambios, c, f) => {
+          const base = apertura?.base;
+          if (base?.kind === "mov") confirmarDelPanel(base.fila, cambios, c, f.nombre.trim());
+        }}
+      />
     </>
   );
 }
@@ -341,6 +469,7 @@ function Pendiente(p: {
   onMio: (el: HTMLElement | null) => void;
   onMitad: (el: HTMLElement | null) => void;
   onDescartar: (el: HTMLElement | null) => void;
+  onPersonalizar: (el: HTMLElement | null) => void;
 }) {
   const { m, cat, saliendo } = p;
   const ref = useRef<HTMLDivElement>(null);
@@ -381,6 +510,14 @@ function Pendiente(p: {
               Mitad con {p.rapida.nombre}
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => p.onPersonalizar(ref.current)}
+            disabled={!!saliendo}
+          >
+            Personalizar
+          </Button>
           <Button
             variant="ghost"
             size="sm"
