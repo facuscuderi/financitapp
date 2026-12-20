@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Carga } from "./armar";
 import { filasDeCarga, uuidDe } from "./filas";
+import { esDeLaMigracion } from "./supabase";
 
 const OWNER = "00000000-0000-4000-8000-000000000001";
 
@@ -130,5 +131,12 @@ describe("filasDeCarga", () => {
       { owner: OWNER, personas: [otra] },
     );
     expect(sinBoton.personas[0]?.boton_rapido).toBe(false);
+  });
+});
+
+describe("esDeLaMigracion", () => {
+  it("reconoce los ids de la migración y no los de la app", () => {
+    expect(esDeLaMigracion(uuidDe("fijo_montos", "fijo:spotify:2024-01:2024-01"))).toBe(true);
+    expect(esDeLaMigracion(crypto.randomUUID())).toBe(false);
   });
 });

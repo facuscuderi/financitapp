@@ -16,6 +16,11 @@ export function claveSecreta(archivo = ".dev.vars"): string {
   return clave;
 }
 
+/** Un id armado por `uuidDe` (versión 5); los de la app y los de la base son aleatorios (versión 4). */
+export function esDeLaMigracion(id: string): boolean {
+  return id.charAt(14) === "5";
+}
+
 export class Rest {
   private readonly clave: string;
   private readonly owner: string;
@@ -77,11 +82,13 @@ export class Rest {
   /** Los ids de lo migrado que hay hoy en cada tabla. */
   async idsMigrados(tabla: TablaDeCarga): Promise<string[]> {
     if (tabla === "fijo_montos") {
+      // Sin columna origen: son de la migración los de un fijo de la hoja con id determinístico (UUID v5). Un
+      // monto cargado a mano en la app sobre ese fijo (un aumento) tiene id aleatorio (v4) y no se toca.
       const filas = await this.leer<{ id: string }>(
         "fijo_montos",
         "select=id,fijos!inner(origen)&fijos.origen=eq.sheet",
       );
-      return filas.map((f) => f.id);
+      return filas.map((f) => f.id).filter(esDeLaMigracion);
     }
     const filas = await this.leer<{ id: string }>(tabla, "select=id&origen=eq.sheet");
     return filas.map((f) => f.id);
