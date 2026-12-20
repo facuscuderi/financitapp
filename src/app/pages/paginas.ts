@@ -78,7 +78,8 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
   },
   fijos: {
     component: Fijos,
-    precargar: (qc) => precargar(qc, consultas.fijos(), consultas.fijoMontos(), ...catalogo),
+    precargar: (qc) =>
+      precargar(qc, consultas.fijos(), consultas.fijoMontos(), consultas.contratos(), ...catalogo),
   },
   cuotas: {
     component: Cuotas,

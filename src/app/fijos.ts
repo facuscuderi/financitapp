@@ -2,13 +2,15 @@
  * Recurrentes y fijos sin la UI: los fijos de gasto de un mes con tu parte, cuándo se pagan y su último aumento,
  * lo que falta pagar y cómo vienen mes a mes. Los montos salen de `fijo_montos` con el motor (`montoDelFijo`).
  */
-import { dinero, miParteDe, montoDelFijo, montoVigenteDe } from "../data";
+import { dinero, type Fila, miParteDe, montoDelFijo, montoVigenteDe } from "../data";
 import {
   type Currency,
   type Fecha,
   type Mes,
   type Money,
   mesDe,
+  mesesEntre,
+  mulRatio,
   neg,
   partesDeFecha,
   partesDeMes,
@@ -203,6 +205,99 @@ export function mayorSalto(
 }
 
 /** Para un `Select` de Grupo. */
+export type Contrato = Fila<"contratos">;
+
+/** El contrato del alquiler visto desde un mes: en qué mes va, cuándo vence y el próximo ajuste estimado. */
+export interface ContratoDelMes {
+  contrato: Contrato;
+  fijo: Fijo;
+  /** Mes del contrato (1 el primero) y cuántos dura. */
+  numero: number;
+  meses: number;
+  /** El último mes del contrato. */
+  vence: Mes;
+  /** Tu parte del alquiler en el mes, en negativo (es gasto). */
+  alquiler: Money;
+  /** El próximo mes de ajuste dentro del contrato; `null` si no ajusta o ya no le quedan ajustes. */
+  proximo: Mes | null;
+  /** El ajuste estimado (el último que hubo, llevado a los meses de este contrato), si hay con qué estimarlo. */
+  estimado: { pct: number; alquiler: Money } | null;
+}
+
+/** Los meses en que ajusta un contrato: cada `ajuste_cada` desde que arranca, sin contar el primero. */
+export function ajustesDe(c: Contrato): Mes[] {
+  if (!c.ajuste_cada) return [];
+  const out: Mes[] = [];
+  for (let k = c.ajuste_cada; k < c.meses; k += c.ajuste_cada) out.push(sumarMeses(c.desde, k));
+  return out;
+}
+
+/**
+ * Cuánto subió el alquiler en el último ajuste hasta `mes` (de este contrato o del anterior) y cada cuántos meses
+ * ajustaba ese contrato. Lo da el historial de montos del fijo: el monto del mes del ajuste contra el del mes anterior.
+ */
+function ultimoAjuste(
+  contratos: readonly Contrato[],
+  f: Fijo,
+  montos: readonly FijoMonto[],
+  mes: Mes,
+): { suba: number; cada: number } | null {
+  const delFijo = contratos
+    .filter((c) => c.fijo_id === f.id && c.desde <= mes && c.ajuste_cada)
+    .sort((a, b) => (a.desde < b.desde ? 1 : -1));
+  for (const c of delFijo) {
+    for (const a of ajustesDe(c)
+      .filter((x) => x <= mes)
+      .reverse()) {
+      const antes = montoDelFijo(f, montos, sumarMeses(a, -1));
+      const despues = montoDelFijo(f, montos, a);
+      if (antes && despues && despues.amount > antes.amount && antes.amount > 0n)
+        return {
+          suba: Number(despues.amount) / Number(antes.amount) - 1,
+          cada: c.ajuste_cada ?? 1,
+        };
+    }
+  }
+  return null;
+}
+
+/** El contrato que rige en `mes` para algún fijo de gasto, o `null` si no hay ninguno (o el fijo no suma ese mes). */
+export function contratoDelMes(
+  contratos: readonly Contrato[],
+  fijos: readonly Fijo[],
+  montos: readonly FijoMonto[],
+  mes: Mes,
+  moneda: Currency,
+): ContratoDelMes | null {
+  for (const c of contratos) {
+    const numero = mesesEntre(c.desde, mes) + 1;
+    if (numero < 1 || numero > c.meses) continue;
+    const f = fijos.find((x) => x.id === c.fijo_id);
+    if (!f || f.tipo !== "gasto" || f.moneda !== moneda) continue;
+    const total = montoDelFijo(f, montos, mes);
+    if (!total) continue;
+    const alquiler = neg(miParteDe(f, total));
+    const proximo = ajustesDe(c).find((a) => a > mes) ?? null;
+    const ultimo = proximo && c.ajuste_cada ? ultimoAjuste(contratos, f, montos, mes) : null;
+    // la suba del último ajuste, llevada a los meses que ajusta este contrato (IPC de 4 meses → de 3)
+    const pct = ultimo
+      ? Math.round(((1 + ultimo.suba) ** ((c.ajuste_cada ?? 1) / ultimo.cada) - 1) * 100)
+      : 0;
+    return {
+      contrato: c,
+      fijo: f,
+      numero,
+      meses: c.meses,
+      vence: sumarMeses(c.desde, c.meses - 1),
+      alquiler,
+      proximo,
+      estimado:
+        pct > 0 ? { pct, alquiler: mulRatio(alquiler, { n: BigInt(100 + pct), d: 100n }) } : null,
+    };
+  }
+  return null;
+}
+
 export const OPCIONES_GRUPO = GRUPOS.map((g) => ({
   value: g.value,
   label: g.label,

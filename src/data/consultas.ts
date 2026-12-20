@@ -98,6 +98,8 @@ export const consultas = {
     }),
   /** El historial de montos de todos los fijos (ver `montoDelFijo`). */
   fijoMontos: () => lista("fijo_montos", { orden: [["mes", "asc"]] }),
+  /** Contratos de alquiler (duración, desde qué mes y cada cuánto ajusta), colgados de su fijo. */
+  contratos: () => lista("contratos", { orden: [["desde", "asc"]] }),
   /** Todas las compras en cuotas. */
   planes: () => lista("planes_de_cuotas", { orden: [["fecha_compra", "desc"]] }),
   /** Pagos entre personas con fecha entre dos días. */

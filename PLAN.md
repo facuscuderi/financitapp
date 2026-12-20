@@ -211,8 +211,8 @@ los retoques finos, si hacen falta, después.
    - [x] Recurrentes y fijos + panel de fijos (19/12/2026): lo que se va por mes con el % del sueldo, lo que falta pagar,
      Vivir solo y Recurrentes por grupo con cuándo se pagan y su último aumento (de `fijo_montos`), y cómo vienen en el año.
      El panel carga, cambia el monto solo este mes o de acá en adelante, borra sin tocar lo ya pagado y vuelve a sumar.
-     Pendiente con Facu: el bloque del contrato del alquiler (ajuste por IPC, mes N de 24, vencimiento) no tiene datos
-     en la base; quedó afuera hasta definir de dónde salen.
+     El contrato del alquiler (ajuste por IPC, próximo ajuste estimado, mes N de 24 y vencimiento) sale de la tabla
+     `contratos`, con los dos de Facu cargados (20/12/2026). Falta dónde cargarlos o editarlos desde la app.
    - [x] Cuotas + panel de cuotas (19/12/2026): lo del mes, las que se terminan y lo que liberan, los planes por tarjeta con
      primera y última cuota, reparto y lo que falta, y cómo bajan los próximos 12 meses. El panel carga, edita y borra, con la
      primera cuota según el cierre de la tarjeta.

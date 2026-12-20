@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { consultas } from "../../data";
 import {
+  add,
   type Currency,
   DECIMALS,
   type Mes,
@@ -25,6 +26,8 @@ import {
   type TableColumn,
 } from "../ds";
 import {
+  type ContratoDelMes,
+  contratoDelMes,
   esCasa,
   type FilaFijo,
   fijosDelMes,
@@ -62,6 +65,8 @@ export function Fijos() {
   const [apertura, setApertura] = useState<AperturaFijo | null>(null);
   const fijos = useQuery(consultas.fijos());
   const montos = useQuery(consultas.fijoMontos());
+  // el contrato del alquiler no frena la pantalla: aparece cuando llega
+  const contratos = useQuery(consultas.contratos());
   const cat = useCatalogo();
 
   const filas = useMemo<Fila[]>(
@@ -71,6 +76,10 @@ export function Fijos() {
         medio: textoMedio(r.fijo, cat),
       })),
     [fijos.data, montos.data, mes, moneda, hoyF, cat],
+  );
+  const contrato = useMemo(
+    () => contratoDelMes(contratos.data ?? [], fijos.data ?? [], montos.data ?? [], mes, moneda),
+    [contratos.data, fijos.data, montos.data, mes, moneda],
   );
 
   function cargar() {
@@ -169,6 +178,7 @@ export function Fijos() {
           hoyF={hoyF}
           fijos={fijos.data ?? []}
           montos={montos.data ?? []}
+          contrato={contrato}
           editar={editar}
         />
       )}
@@ -184,6 +194,7 @@ function DelMes(p: {
   hoyF: string;
   fijos: Parameters<typeof fijosDelMes>[0];
   montos: Parameters<typeof fijosDelMes>[1];
+  contrato: ContratoDelMes | null;
   editar: (r: Fila) => void;
 }) {
   const { filas, mes, moneda } = p;
@@ -227,6 +238,7 @@ function DelMes(p: {
       ? porcentaje(sub(ultimo.m, primero.m), primero.m)
       : null;
   const salto = mayorSalto(p.fijos, p.montos, meses, moneda);
+  const ajuste = p.contrato?.proximo && p.contrato.estimado ? p.contrato : null;
 
   const cols: TableColumn<Fila>[] = [
     { key: "desc", label: "Concepto", lead: { icon: (r) => r.icon } },
@@ -299,6 +311,7 @@ function DelMes(p: {
               Ver los próximos meses
             </Link>
           </div>
+          {p.contrato && <Contrato c={p.contrato} mes={mes} sim={sim} />}
           {tabla(
             vivir,
             `Gastos de vivir solo en ${nombre}, con cuándo se pagan y su último aumento`,
@@ -343,6 +356,20 @@ function DelMes(p: {
                 <span className="daily-fila__nombre">{cap(MESES[primero.i] ?? "")} arrancó en</span>
                 <Amount money={neg(primero.m)} currency={sim} size="sm" tone="down" tabular />
               </div>
+              {ajuste?.proximo && ajuste.estimado && (
+                <div className="daily-fila">
+                  <span className="daily-fila__nombre">
+                    Desde {nombreMes(ajuste.proximo)}, con el ajuste
+                  </span>
+                  <Amount
+                    money={add(total, sub(ajuste.estimado.alquiler, ajuste.alquiler))}
+                    currency={sim}
+                    size="sm"
+                    tone="down"
+                    tabular
+                  />
+                </div>
+              )}
             </div>
           </div>
           <div className="daily-grafico">
@@ -365,6 +392,69 @@ function DelMes(p: {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** El contrato del alquiler a la vista: cuánto es, el próximo ajuste estimado y en qué mes del contrato vas. */
+function Contrato({ c, mes, sim }: { c: ContratoDelMes; mes: Mes; sim: string }) {
+  const { contrato } = c;
+  const cada = contrato.ajuste_cada;
+  const vence = partesDeMes(c.vence);
+  return (
+    <div className="contrato">
+      <div className="dato">
+        <span className="k">{c.fijo.descripcion}</span>
+        <Amount money={c.alquiler} currency={sim} size="md" />
+        <span className="k">
+          {cada ? `Ajusta por ${contrato.indice} cada ${cada} meses` : "Sin ajustes"}
+        </span>
+      </div>
+      {c.proximo && (
+        <div className="dato">
+          <span className="k">Próximo ajuste, en {nombreMes(c.proximo)}</span>
+          {c.estimado ? (
+            <>
+              <Amount money={c.estimado.alquiler} currency={sim} size="md" />
+              <span className="k">Estimado, un {c.estimado.pct} % más</span>
+            </>
+          ) : (
+            <>
+              <span className="dato__v">
+                {cap(nombreMes(c.proximo))} {partesDeMes(c.proximo).anio}
+              </span>
+              <span className="k">
+                Por {contrato.indice}, sin un ajuste anterior para estimarlo
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      <div className="dato">
+        <span className="k">Contrato</span>
+        <span className="dato__v">
+          Mes {c.numero} de {c.meses}
+        </span>
+        <div
+          className="tramos"
+          role="img"
+          aria-label={`Contrato de alquiler: mes ${c.numero} de ${c.meses}`}
+          style={{ gridTemplateColumns: `repeat(${c.meses}, minmax(0, 1fr))` }}
+        >
+          {Array.from({ length: c.meses }, (_, i) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: los tramos son fijos, uno por mes del contrato
+              key={i}
+              className={
+                i < c.numero - 1 ? "es-pasado" : i === c.numero - 1 ? "es-actual" : undefined
+              }
+            />
+          ))}
+        </div>
+        <span className="k">
+          {c.vence === mes ? "Vence este mes" : `Vence en ${nombreMes(c.vence)} ${vence.anio}`}
+        </span>
+      </div>
     </div>
   );
 }

@@ -71,6 +71,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Panel de fijos: `PanelFijo` (`src/app/panel/`), con su lógica en `fijo.ts` (monto «solo este mes» o «de acá en adelante»,
   borrar que respeta lo ya pagado y «Volver a sumar»). Gasto del mes también lo abre al tocar un fijo.
   `/gasto-del-mes#cinco` abre la vista de 5 meses.
+- Contratos de alquiler (tabla `contratos`, `consultas.contratos()`): cuelgan de su fijo, con `desde` (mes), `meses` y
+  `ajuste_cada` (+ `indice`, «IPC»); los montos siguen en `fijo_montos`. `contratoDelMes(contratos, fijos, montos, mes, moneda)`
+  (`fijos.ts`) da el mes del contrato, cuándo vence, el próximo ajuste y su estimado (la suba del último ajuste, de este
+  contrato o del anterior, llevada a los meses de este). Todavía no hay pantalla para cargarlos: van por SQL.
 - Cuotas (`src/app/cuotas.ts`): `planesDesde(planes, mes, moneda, cat)` da los planes que no terminaron (cuota `2/12`, tu parte,
   lo que falta, la última cuota) y `comprometido(filas, mes, n, moneda)` lo que suman los meses que vienen. Panel: `PanelCuota`
   (`src/app/panel/`), con «Así queda» en `cuota.ts` (primera cuota con el cierre de la tarjeta, «Cuotas de enero, con esta»);

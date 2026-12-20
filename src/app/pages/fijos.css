@@ -2,8 +2,47 @@
 .fijos-medio {
   white-space: nowrap;
 }
+/* Vivir solo: el contrato del alquiler, lo que lo separa de un recurrente común */
+.contrato {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  padding-bottom: 8px;
+}
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dato__v {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.tramos {
+  display: grid;
+  gap: 3px;
+  height: 6px;
+  margin: 2px 0;
+}
+.tramos > span {
+  border-radius: 2px;
+  background: var(--line);
+}
+.tramos > .es-pasado {
+  background: var(--gray-700);
+}
+.tramos > .es-actual {
+  background: var(--data-highlight);
+}
 @media (max-width: 767px) {
   .fijos-medio {
     display: none;
+  }
+  .contrato {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 }

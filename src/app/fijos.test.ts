@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { type Money, money, toDecimalString } from "../domain";
-import { fijosDelMes, mayorSalto, sueldoDelMes, ultimoAumento, yaSePago } from "./fijos";
+import {
+  type Contrato,
+  contratoDelMes,
+  fijosDelMes,
+  mayorSalto,
+  sueldoDelMes,
+  ultimoAumento,
+  yaSePago,
+} from "./fijos";
 import { borrarFijo, calcularFijo, cambiosDeFijo, formFijoDe } from "./panel/fijo";
 import type { Catalogo, Fijo, FijoMonto } from "./panel/formulario";
 
@@ -59,7 +67,7 @@ const cat: Catalogo = {
   cierres: [],
 };
 const ars = (s: string) => money(s, "ARS");
-const texto = (m: Money) => toDecimalString(m);
+const texto = (m: Money | undefined) => (m ? toDecimalString(m) : "");
 
 const alquiler = fijo("Alquiler", { grupo: "alquiler_expensas", dia_pago: 1, medio_id: null });
 const netflix = fijo("Netflix", { reparto: "mitad", reparto_con: ["agos"], dia_pago: 20 });
@@ -161,5 +169,56 @@ describe("panel de fijos", () => {
     expect(cambiosDeFijo({ ...f, monto: 75000 }, x, b)[0]).toMatchObject({
       despues: { medio_id: null },
     });
+  });
+});
+
+describe("contrato del alquiler", () => {
+  const alq = fijo("alq", { grupo: "alquiler_expensas", desde: "2024-09", medio_id: null });
+  // lo que pasó: IPC cada 4 meses desde agosto 2024, y el contrato nuevo de agosto 2026 ajusta cada 3
+  const montos = [
+    monto("alq", "2024-09", "300000"),
+    monto("alq", "2024-12", "340000"),
+    monto("alq", "2025-04", "374400"),
+    monto("alq", "2025-08", "409000"),
+    monto("alq", "2025-12", "447000"),
+    monto("alq", "2026-04", "503000"),
+    monto("alq", "2026-09", "600000"),
+    monto("alq", "2026-11", "634000"),
+  ];
+  const contrato = (desde: string, cada: number): Contrato => ({
+    id: desde,
+    fijo_id: "alq",
+    desde,
+    meses: 24,
+    ajuste_cada: cada,
+    indice: "IPC",
+    created_at: T,
+  });
+  const contratos = [contrato("2024-08", 4), contrato("2026-08", 3)];
+
+  it("en diciembre va por el mes 5 de 24, ajusta en febrero y estima con el ajuste de noviembre", () => {
+    const c = contratoDelMes(contratos, [alq], montos, "2026-12", "ARS");
+    expect(c).toMatchObject({ numero: 5, meses: 24, vence: "2028-07", proximo: "2027-02" });
+    expect(texto(c?.alquiler)).toBe("-634000.00");
+    // 600.000 → 634.000 es un 5,7 %: se redondea a 6
+    expect(c?.estimado?.pct).toBe(6);
+    expect(texto(c?.estimado?.alquiler)).toBe("-672040.00");
+  });
+
+  it("al arrancar el contrato nuevo estima con el último ajuste del anterior, llevado a 3 meses", () => {
+    // abril 2026: 447.000 → 503.000 en 4 meses (12,5 %); en 3 meses da un 9 %
+    const c = contratoDelMes(contratos, [alq], montos, "2026-09", "ARS");
+    expect(c).toMatchObject({ numero: 2, proximo: "2026-11" });
+    expect(c?.estimado?.pct).toBe(9);
+  });
+
+  it("el último mes no tiene próximo ajuste, y fuera de contrato no hay bloque", () => {
+    expect(contratoDelMes(contratos, [alq], montos, "2028-07", "ARS")).toMatchObject({
+      numero: 24,
+      proximo: null,
+      estimado: null,
+    });
+    expect(contratoDelMes(contratos, [alq], montos, "2028-08", "ARS")).toBeNull();
+    expect(contratoDelMes(contratos, [alq], montos, "2026-12", "USD")).toBeNull();
   });
 });

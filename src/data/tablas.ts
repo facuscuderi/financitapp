@@ -14,6 +14,7 @@ export type Tabla =
   | "movimientos"
   | "fijos"
   | "fijo_montos"
+  | "contratos"
   | "planes_de_cuotas"
   | "pagos_entre_personas"
   | "clientes"
@@ -128,6 +129,15 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     created_at: 0,
   },
   fijo_montos: { id: 0, fijo_id: 0, mes: 0, monto: 1, solo_ese_mes: 0, created_at: 0 },
+  contratos: {
+    id: 0,
+    fijo_id: 0,
+    desde: 0,
+    meses: 0,
+    ajuste_cada: 0,
+    indice: 0,
+    created_at: 0,
+  },
   planes_de_cuotas: {
     id: 0,
     descripcion: 0,
@@ -219,6 +229,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   movimientos: ["id"],
   fijos: ["id"],
   fijo_montos: ["id"],
+  contratos: ["id"],
   planes_de_cuotas: ["id"],
   pagos_entre_personas: ["id"],
   clientes: ["id"],
