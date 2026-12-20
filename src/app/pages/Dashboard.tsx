@@ -286,7 +286,7 @@ export function Dashboard() {
       ) : (
         <div className="pagina">
           <section className="dash-arriba">
-            <Patrimonio p={patrimonio} />
+            <Patrimonio p={patrimonio} mes={n} />
             <div className="dash-mes">
               <div className="sec__head dash-mes__head">
                 <span className="k">{alDia}</span>

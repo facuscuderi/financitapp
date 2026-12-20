@@ -51,10 +51,39 @@
   font-weight: 500;
   cursor: pointer;
 }
+/* lo del mes, debajo del patrimonio: «+ $ 1.718.420 en diciembre, un 3,9 % más» */
+.dash-delta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+/* dónde está la plata, como leyenda del gráfico */
+.dash-partes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.dash-parte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dash-parte__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
 @media (max-width: 767px) {
   .dash-arriba {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     padding-bottom: 32px;
+  }
+  .dash-partes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
   }
 }

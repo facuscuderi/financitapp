@@ -237,6 +237,17 @@ los retoques finos, si hacen falta, después.
      del plazo hasta hoy, y una tabla de plazos (el vigente con su interés estimado, arriba de los terminados). Panel para
      crear, editar y renovar (`ActivoUSDTPlazoNuevo`, `…Editar`, `…Renovar`). Un plazo de N meses dura N × 30 días
      (`vencimientoDe` y `diasDelPlazo` en `src/domain/plazosFijos.ts`, decisión de Facu).
+   - [x] Dashboard (20/12/2026), como en `Main.dc.html`: el patrimonio total (lo invertido más bancos y billeteras, en pesos o
+     dólares al MEP de cada día) con lo que cambió en el mes, el mes en tres filas (Ingresos, Gasto, Resto) con «Ver gasto del mes»,
+     la evolución con el cierre de cada mes contra el año pasado y dónde está la plata como leyenda, lo que se viene en 30 días
+     (fijos con día de pago y el vencimiento de cada tarjeta con lo que suma su resumen) y los últimos movimientos. Estados de
+     primer uso y carga; precios caídos con «Probar de nuevo». Probado en claro, oscuro y mobile. _Lo que se viene muestra poco
+     hasta que los fijos tengan su día de pago (hoy solo los SAC)._
+   - [ ] Cuentas, bancos y billeteras. _Base en main (20/12/2026): `cuentas` y `saldos` con su historial (`src/app/bancos.ts`), los
+     medios de débito y saldo enlazados a su cuenta y MODO como canal del pago (`canal`), no como medio. Cargadas las cuentas de Facu
+     (Santander en pesos y en dólares, Mercado Pago) y sus medios, sin saldos todavía. En el canvas para validar: `Cuentas` con su
+     panel, estados y dibujo propio, y la propuesta de MODO en Movimientos (`MovimientosModo`). Falta: que Facu valide, codear la
+     pantalla y cargar sus saldos; si aprueba MODO como canal, pasarlo a las pantallas y al panel de movimientos._
 5. Freelance + Configuración.
    - [x] Configuración (20/12/2026), como en `Configuracion.dc.html`: una tab por sección (Medios de pago, Cierres de tarjetas,
      Personas, Integraciones, Acceso) con la acción de la abierta a la derecha, y el tema en el encabezado. Medios con su panel

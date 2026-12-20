@@ -57,6 +57,9 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         consultas.fijos(),
         consultas.fijoMontos(),
         consultas.planes(),
+        consultas.cuentas(),
+        consultas.saldos(),
+        ...consultasDeInversiones(hoyF),
         ...catalogo,
       );
     },
