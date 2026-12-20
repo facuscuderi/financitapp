@@ -24,6 +24,8 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Sesión para siempre: sin `sessions_timebox` ni `sessions_inactivity_timeout`; solo se sale con «Cerrar sesión», que cierra
   únicamente ese navegador (`signOut({ scope: "local" })`). Nunca `signOut()` a secas: el default es global y desloguea
   a Facu en todos sus dispositivos (también cuando una sesión de Claude prueba salir con el link de desarrollo).
+  Para saber si hay sesión, `sesionActual()` (`src/data/supabase.ts`), nunca `getSession()` suelto: sin red y con el token
+  vencido da null aunque la sesión siga guardada, y eso sacaba a Facu al despertar la compu.
 - Passkey (`signInWithPasskey` / `registerPasskey`): rp id `financitapp.facundoscuderi00.workers.dev`, solo el origen de
   producción. En local no anda (Supabase no acepta localhost con ese rp id): se prueba en producción.
 - Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
