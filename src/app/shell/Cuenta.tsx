@@ -102,7 +102,8 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
               role="menuitem"
               onClick={async () => {
                 setOpen(false);
-                await supabase.auth.signOut();
+                // solo este navegador: por defecto Supabase cierra todas tus sesiones (la compu, el celu)
+                await supabase.auth.signOut({ scope: "local" });
                 navigate({ to: "/bienvenida", replace: true });
               }}
             >

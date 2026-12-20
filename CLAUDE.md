@@ -21,6 +21,9 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   (`SUPABASE_SECRET_KEY`, en local en `.dev.vars`).
 - Auth: link mágico con PKCE, registro cerrado (`disable_signup`), el link vence a los 15 min, URLs permitidas: producción y
   `localhost:5173`. Las plantillas de mail no se pueden cambiar en el plan gratis sin SMTP propio (el mail sale en inglés).
+- Sesión para siempre: sin `sessions_timebox` ni `sessions_inactivity_timeout`; solo se sale con «Cerrar sesión», que cierra
+  únicamente ese navegador (`signOut({ scope: "local" })`). Nunca `signOut()` a secas: el default es global y desloguea
+  a Facu en todos sus dispositivos (también cuando una sesión de Claude prueba salir con el link de desarrollo).
 - Passkey (`signInWithPasskey` / `registerPasskey`): rp id `financitapp.facundoscuderi00.workers.dev`, solo el origen de
   producción. En local no anda (Supabase no acepta localhost con ese rp id): se prueba en producción.
 - Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
