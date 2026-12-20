@@ -6,4 +6,5 @@ export * from "./fechas";
 export * from "./impacto";
 export * from "./inversiones";
 export * from "./money";
+export * from "./plazosFijos";
 export * from "./reparto";

@@ -9,6 +9,7 @@ import { leerCsv } from "./csv";
 import { aCantidad, aDecimal, dividir, multiplicar, restar } from "./decimal";
 import { aMotor, tenencias } from "./libro";
 import { fechaArgentina, importarNexo } from "./nexo";
+import { datosDePlazos, plazosDeNexo } from "./plazos";
 import { importarSheetBinance } from "./sheet";
 import type { OperacionNueva } from "./tipos";
 import { conEncabezado, leerXlsx } from "./xlsx";
@@ -321,14 +322,15 @@ describe("importador de Binance y lo que falta del sheet", () => {
     "2026-11-09 10:00:00 1001 BTCUSDT Limit BUY 49000.00 0.01BTC 2026-11-09 10:00:05 0BTC 0 0USDT CANCELED",
   ].join("\n");
 
-  it("cada orden ejecutada es compra del base y venta de la cotización", () => {
+  it("cada orden ejecutada es compra del base (neta del 0,1 %) y venta de la cotización", () => {
     const ops = importarBinance(texto);
     expect(ops).toHaveLength(2);
     expect(ops[0]).toMatchObject({
       tipo: "compra",
       activo: "BTC",
-      cantidad: "0.01",
-      monto: "500.000000",
+      cantidad: "0.00999",
+      monto: "499.500000",
+      comision: "0.500000",
       moneda: "USDT",
       origenRef: "1002:BTC",
     });
@@ -356,5 +358,56 @@ describe("catálogo", () => {
     expect(tickerDelCatalogo("GOOG")).toBe("GOOGL");
     expect(tickerDelCatalogo("YPF")).toBe("YPFD");
     expect(() => tickerDelCatalogo("XYZ")).toThrow(RangeError);
+  });
+});
+
+describe("plazos fijos de Nexo", () => {
+  const fila = (
+    id: string,
+    tipo: string,
+    moneda: string,
+    monto: string,
+    hora: string,
+    details = "",
+  ) => ({
+    Transaction: id,
+    Type: tipo,
+    "Input Currency": moneda,
+    "Input Amount": monto,
+    Details: details,
+    "Date / Time (UTC)": hora,
+  });
+  // Como viene el CSV: del más nuevo al más viejo; la renovación cae en el mismo segundo.
+  const filas = [
+    fila("L2", "Locking Term Deposit", "USDT", "-1000.00000000", "2026-04-01 05:00:00"),
+    fila("U1", "Unlocking Term Deposit", "USDT", "1000.00000000", "2026-04-01 05:00:00"),
+    fila("I1", "Fixed Term Interest", "NEXO", "40.0", "2026-04-01 05:00:00", "in NEXO"),
+    fila("L1", "Locking Term Deposit", "USDT", "-1000.00000000", "2026-01-01 12:00:00"),
+  ];
+
+  it("cierra cada bloqueo con su desbloqueo y deja abierto el último", () => {
+    const plazos = plazosDeNexo(filas);
+    expect(plazos).toHaveLength(2);
+    expect(plazos[0]).toMatchObject({
+      origenRef: "L1",
+      activo: "USDT",
+      cantidad: "1000",
+      desde: "2026-01-01",
+      hasta: "2026-04-01",
+      pagaEn: "NEXO",
+      tasa: null,
+    });
+    expect(plazos[1]).toMatchObject({ origenRef: "L2", desde: "2026-04-01", hasta: "2026-06-30" });
+  });
+
+  it("lo que el CSV no dice sale de nexo-plazos.csv", () => {
+    const datos = datosDePlazos([
+      { Desde: "01/04/2026", Hasta: "29/06/2026", Tasa: "11,5%", "Paga en": "NEXO" },
+    ]);
+    expect(plazosDeNexo(filas, datos)[1]).toMatchObject({
+      hasta: "2026-06-29",
+      tasa: "0.115000",
+      pagaEn: "NEXO",
+    });
   });
 });

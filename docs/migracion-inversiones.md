@@ -1,7 +1,8 @@
 # Migración de inversiones (Fase T2)
 
-Corrida el 19/12/2026. Estado: **cargada en Supabase y conciliada**. Balanz cierra al centavo; Nexo y Binance
-quedan a menos del 0,3 % y se listan abajo para que los revises.
+Corrida el 19/12/2026. Estado: **cargada en Supabase y conciliada**. Balanz cierra al centavo contra el resumen.
+Nexo y Binance cierran contra los saldos que pasó Facu el 19/12: USDT exacto, NEXO a 0,58 (el interés diario de 6
+días es estimado) y BTC a 0,0000052.
 
 ## Qué se cargó
 
@@ -11,6 +12,8 @@ quedan a menos del 0,3 % y se listan abajo para que los revises.
 | Nexo | CSV de transacciones, 13/12/2026 | 1.523 |
 | Binance | PDF de órdenes spot (5 órdenes) + la compra del 03/11/2026 que solo está en el sheet | 12 |
 | **Total** | | **1.668** |
+
+Y 5 **plazos fijos** de Nexo (tabla `plazos_fijos`): los 4 cerrados que hay en el CSV y el vigente.
 
 Además: las 3 plataformas (Balanz tradicional, Nexo y Binance cripto) y 20 activos en el catálogo, con sus alias en
 `ids_proveedor` (Data912, logo del subyacente en Parqet: `BRKB → BRK-B`, `YPFD → YPF`; FCI por su nombre en
@@ -29,24 +32,46 @@ para cripto). Los workers de precios ya los toman en su próxima corrida.
 - **Nexo.** Todo es cripto en especie: USDT, NEXO y BTC son activos. Top up = depósito; Interest, Fixed Term Interest y
   Exchange Cashback = interés en especie (abre un lote a su valor en dólares); Exchange = venta de lo entregado y compra de lo
   recibido al mismo valor en dólares. Los 5 retiros de USDT de noviembre 2026 (6.000 USDT) son **pases a Binance**; los retiros
-  de BTC de 2025 y de NEXO de enero 2026 **salieron de inversiones** (confirmado por Facu). Locking/Unlocking Term Deposit no se
-  cargan (pasan del flexible al plazo fijo, no cambian la tenencia; el interés trimestral sí está). Nexo redondea los intereses:
+  de BTC de 2025 y de NEXO de enero 2026 **salieron de inversiones** (confirmado por Facu). Locking/Unlocking Term Deposit no son
+  operaciones (pasan del flexible al plazo fijo, no cambian la tenencia): arman los plazos fijos (abajo); el interés de cada
+  plazo entra como interés el día que paga. Nexo redondea los intereses:
   dos ventas pedían hasta 0,0000028 NEXO más de lo que sumaba el CSV y se cubrieron con un «Ajuste de redondeo» de 0 dólares.
-- **Binance.** Cada orden es compra de BTC y venta del USDT que la pagó. La del 03/11/2026 (0,01279761 BTC a 78.138) no es
+- **Binance.** Cada orden es compra de BTC y venta del USDT que la pagó. El PDF da la cantidad bruta y no trae la
+  comisión: Binance cobra el 0,1 % en el BTC que llega, así que la compra entra neta y ese 0,1 % va como comisión
+  (el costo del lote es todo lo pagado). Con eso cierra contra el saldo real. La del 03/11/2026 (0,01279761 BTC a 78.138) no es
   orden spot: sale del sheet (origen `sheet`), pagada con el USDT que llegó de Nexo ese día.
 - **No se cargó:** la solapa oculta «💫 Crypto» (aportes 2020–2024, decisión de Facu), «📈 Inversiones» (evolución mensual,
   no son operaciones) y «💸 Payoneer» (es cobro de freelance, va con la migración de finanzas personales).
 
+### El fixed de Nexo
+
+Un plazo fijo no es una operación: los USDT bloqueados siguen siendo tuyos y siguen en la tenencia. Es una marca sobre
+esa tenencia (tabla `plazos_fijos`): cuánto, desde y hasta cuándo, a qué tasa y en qué paga. Con eso el motor
+(`estadoDelPlazo` en `src/domain/plazosFijos.ts`) da los días que van y faltan, lo devengado y el pago estimado al
+vencimiento, sin esperar al CSV.
+
+Cómo calcula Nexo, comprobado contra lo que muestra la app: el interés es simple, `cantidad × tasa / 365` por día. Si el
+plazo paga en NEXO, cada día esos dólares se pasan a NEXO **al precio de ese día**, y el devengado que ves es esa cantidad
+de NEXO al precio de hoy. Por eso, con NEXO en baja, 45 días al 11,5 % no dan los USD 70,89 del cálculo liso sino unos 60.
+
+- Los plazos se arman con el CSV: cada «Locking Term Deposit» abre uno y el «Unlocking» de la misma cantidad lo cierra
+  (la renovación automática los trae en el mismo segundo). En qué pagó sale de los «Fixed Term Interest» de ese día.
+- Lo que el CSV no dice (la tasa, y el vencimiento y en qué paga el vigente) va en `datos/inversiones/nexo-plazos.csv`
+  (`Desde,Hasta,Tasa,Paga en`). Sin eso, el vigente vence a los 90 días y queda sin tasa.
+- El vigente: 5.000 USDT del 04/11/2026 al 02/02/2027, al 11,5 %, paga en NEXO. Que paga en NEXO no lo dijo Facu: es lo
+  único que da los 59,92 que muestra la app (en especie daría 70,89), y el plazo anterior también pagó en NEXO.
+- Pantalla: no hay ninguna en el canvas que muestre el fixed. Antes de codearla hay que diseñarla (ver «Para que revises»).
+
 ### Esquema
 
-Migración `20261220021449_inversiones_migracion`: operación `cambio_ratio`, clase de activo `caucion`, origen `sheet` y
-`cantidad_destino` (lo que llega en un pase cuando la red cobra en especie). El motor (`src/domain/inversiones.ts`) suma el
-cambio de ratio. Un exchange sigue siendo venta + compra, como ya decía el motor.
+- `20261220021449_inversiones_migracion`: operación `cambio_ratio`, clase de activo `caucion`, origen `sheet` y
+  `cantidad_destino` (lo que llega en un pase cuando la red cobra en especie). El motor suma el cambio de ratio.
+- `20261220024036_plazos_fijos`: la tabla `plazos_fijos` (RLS por dueño, origen `manual` o `nexo`, única por id externo).
 
 ## Cómo correrlo
 
 Los exports van en `datos/inversiones/` del checkout principal (ignorado por git): `movimientos.xlsx`, `boletos.xlsx`,
-`nexo_transactions_*.csv`, `binance-ordenes.pdf`, `sheet-binance.csv` y, para conciliar, `ResumenDeCuenta_20261213.pdf`.
+`nexo_transactions_*.csv`, `nexo-plazos.csv`, `binance-ordenes.pdf`, `sheet-binance.csv` y, para conciliar, `ResumenDeCuenta_20261213.pdf`.
 
 ```bash
 npx tsx scripts/migracion/inversiones/cargar.ts --seco
@@ -65,7 +90,7 @@ npx tsx scripts/migracion/inversiones/cargar.ts borrar
 ```
 
 La carga es idempotente: cada operación es única por (dueño, origen, id externo), así que un export nuevo que se pisa con el
-anterior solo suma lo que falta. `borrar` saca todo lo de origen balanz, nexo, binance y sheet; lo manual no se toca.
+anterior solo suma lo que falta. `borrar` saca todo lo de origen balanz, nexo, binance y sheet, y los plazos fijos de Nexo; lo manual no se toca.
 
 ## Conciliación
 
@@ -115,46 +140,66 @@ P&L con el motor, en pesos (lo de dólares al MEP de cada fecha; precios del res
 | YPFD | $ 0,00 | $ 0,00 | $ 0,00 | $ 85.257,88 | $ −329,95 |
 | **Total** | $ 8.663.822,36 | $ 11.327.317,02 | $ 2.663.494,66 | $ 235.747,85 | $ 9.409,21 |
 
-### Nexo al 13/12/2026
+### Nexo: el CSV al 13/12/2026 contra tu saldo del 19/12/2026
 
-| Activo | Cantidad | Precio (CoinGecko) | Valor |
+| Activo | CSV | Interés de 6 días (al ritmo de la última semana) | Estimado | Tu saldo | Diferencia |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| USDT | 11.790,11834864 | 0 | 11.790,11834864 | 11.790,11 | −0,00834864 |
+| NEXO | 2.846,12904239 | 21,28448008 | 2.867,41352247 | 2.867,99 | 0,57647753 |
+
+### Fixed vigente de Nexo al 19/12/2026
+
+5.000,00 USDT del 04/11/2026 al 02/02/2027, al 11,50 % anual, paga en NEXO. Van 45 de 90 días; faltan 45.
+
+| | NEXO | En USD a precio de hoy | Liso (sin pasar a NEXO) |
 | --- | ---: | ---: | ---: |
-| USDT | 11.790,11834864 | USD 0,9997 | USD 11.786,81 |
-| NEXO | 2.846,12904239 | USD 0,5349 | USD 1.522,29 |
+| Devengado | 116,5266 | USD 61,83 | USD 70,89 |
+| Al vencimiento (estimado) | 250,1260 | USD 132,72 | USD 141,78 |
 
-**Total: USD 13.309,10** contra USD 13.345,00 de la solapa Tenencias del sheet (diferencia USD −35,90).
+Nexo muestra USD 59,92 de devengado.
 
-### Binance hoy
+Plazos cerrados: lo que pagó cada uno y la tasa anual que da (NEXO al precio de cada día):
 
-| Activo | Cantidad (bruta, del PDF y el sheet) | Precio ahora | Valor |
+| Desde | Hasta | Bloqueado | Pagó | Tasa |
+| --- | --- | ---: | --- | ---: |
+| 24/10/2025 | 24/01/2026 | 5.000,00 USDT | 108,85 NEXO y 50,29 USDT | sin precios de NEXO |
+| 31/01/2026 | 30/04/2026 | 5.000,00 USDT | 101,06 USDT | 8,29 % |
+| 04/05/2026 | 04/08/2026 | 8.000,00 USDT | 138,96 NEXO y 44,51 USDT | 7,68 % |
+| 04/08/2026 | 04/11/2026 | 5.000,00 USDT | 129,23 NEXO | 8,28 % |
+
+### Binance al 19/12/2026
+
+| Activo | Calculado (neto de la comisión) | Tu saldo | Diferencia |
 | --- | ---: | ---: | ---: |
-| BTC | 0,09556761 | USD 46.718,0000 | USD 4.464,73 |
-| USDT | 0,7092133 | USD 0,9994 | USD 0,71 |
+| BTC | 0,09548484 | 0,09549006 | 0,00000522 |
+| USDT | 0,7092133 | no lo pasaste |  |
 
-**Total: USD 4.465,44** contra USD 4.473,09 que viste en Binance el 19/12 a las 23:12. A este precio de BTC, tu saldo equivale a 0.09573143 BTC.
 
 P&L cripto con el motor, en dólares, a precio de hoy (Nexo con lo importado hasta el 13/12):
 
 | Activo | Cantidad | Costo | Valor | No realizado | Realizado | Intereses |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| USDT | 11.790,82756194 | USD 11.793,04 | USD 11.783,85 | USD −9,19 | USD −150,04 | USD 973,78 |
-| NEXO | 2.846,12904239 | USD 2.152,43 | USD 1.457,50 | USD −694,93 | USD −494,47 | USD 1.084,92 |
-| BTC | 0,09556761 | USD 5.999,28 | USD 4.464,73 | USD −1.534,55 | USD 292,45 | USD 38,38 |
+| USDT | 11.790,82756194 | USD 11.793,04 | USD 11.783,78 | USD −9,26 | USD −150,04 | USD 973,78 |
+| NEXO | 2.846,12904239 | USD 2.152,43 | USD 1.454,64 | USD −697,79 | USD −494,47 | USD 1.084,92 |
+| BTC | 0,09548484 | USD 5.999,28 | USD 4.453,03 | USD −1.546,25 | USD 292,45 | USD 38,38 |
 
 ## Para que revises
 
-1. **Nexo: USD 35,90 menos que el sheet** (13.309,10 contra 13.345). La solapa «💰 Tenencias» es un número a mano sin fecha y
-   la valuación usa el cierre de CoinGecko del 13/12. Las cantidades salen del CSV completo. Para cerrarlo exacto me falta el
-   saldo de Nexo por activo (USDT y NEXO) a una fecha.
-2. **Binance: USD 7,65 menos que lo que viste** (4.465,44 contra 4.473,09). El precio de BTC se movió entre las 23:12 y la
-   consulta. Si Binance te cobró la comisión en BTC (0,1 %) la tenencia sería un poco menor, no mayor, así que parece que la
-   pagaste en BNB o no hubo. Para cerrarlo pasame los BTC exactos que figuran en Binance.
-3. **Tenencias del sheet para Balanz: USD 7.184.** El resumen da $ 11.353.028, que al MEP del resumen (1.677,09) son
-   USD 6.769. El sheet valúa a un dólar de 1.560: no es un error de la migración.
-4. **Retiros que no generan ingreso.** Los 4 retiros de Balanz (Comprobantes de Pago) y los 3 de Nexo (BTC en 2025, NEXO en
+1. **NEXO: 0,58 más de lo estimado.** El interés diario de los 6 días posteriores al CSV es una estimación al ritmo de la
+   última semana. Con un CSV nuevo (la carga es idempotente) queda exacto. USDT da exacto: el flexible paga en NEXO, así que
+   los USDT no crecen.
+2. **BTC: 0,0000052 más que lo calculado** (unos USD 0,25). Puede ser un rendimiento de Simple Earn o un redondeo de
+   Binance. No se cargó nada para cubrirlo.
+3. **Devengado del fixed: USD 61,83 calculado contra 59,92 en la app** (3 %). La diferencia está en el precio de NEXO de
+   cada día (CoinGecko a las 00 UTC; Nexo paga a las 06 UTC) y en el de hoy. El primer plazo (oct 2025) no tiene tasa
+   porque CoinGecko gratis da solo un año de precios.
+4. **Retiros que no generan ingreso** (Facu: ok así). Los 4 retiros de Balanz (Comprobantes de Pago) y los 3 de Nexo (BTC en 2025, NEXO en
    enero 2026) están como retiros, pero no crean el ingreso del mes en finanzas personales: así no se duplica con lo
-   que ya migra el sheet de gastos. Decime si alguno tiene que aparecer como ingreso.
+   que ya migra el sheet de gastos.
 5. **Gastos en pesos de boletos en dólares y de dividendos.** Van como comisión suelta del activo (columna «Dividendos y
    gastos»), no dentro del costo del lote. El total es el mismo; cambia en qué columna se ve.
 6. **AL30 da −$ 3.324,60 realizado.** Es lo que costó comprar y vender dólares MEP (spread y gastos), medido al MEP de cierre
    de cada día.
+7. **Falta la pantalla del fixed.** Los datos y el cálculo ya están; el canvas no tiene dónde mostrarlo (bloqueado y
+   libre en Nexo, días que faltan, devengado, pago estimado y los plazos anteriores con lo que rindieron). Se diseña antes
+   de codearlo, junto con Inversiones (paso 4 de la Fase 5).

@@ -4,12 +4,13 @@
  * cotización (USDT), por el "Trading total". Las fechas del PDF ya vienen en hora argentina
  * (UTC−3). Se deduplica por número de orden.
  *
- * El PDF da la cantidad bruta: si Binance cobró la comisión en BTC, la tenencia real es un poco
- * menor (se ve en la conciliación).
+ * El PDF da la cantidad bruta y no trae la comisión. Binance cobra el 0,1 % (sin BNB) en el activo
+ * que recibís: en una compra llega 0,1 % menos de BTC. Esa parte va como comisión de la compra, en
+ * USDT, así el costo del lote sigue siendo todo lo que pagaste (el saldo real de Facu lo confirma).
  */
 import { DECIMALS } from "../../../src/domain/money";
 import { tickerDelCatalogo } from "./catalogo";
-import { aCantidad, aDecimal } from "./decimal";
+import { aCantidad, aDecimal, multiplicar, restar } from "./decimal";
 import { type Moneda, type OperacionNueva, op } from "./tipos";
 
 // 2026-11-21 01:18:54 68871532059 BTCUSDT Limit BUY 55905.85 0.05366BTC 2026-11-21 01:18:57 0.05366BTC 55904.01 2999.8096038USDT FILLED
@@ -17,6 +18,9 @@ const ORDEN =
   /^(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2} (\d+) ([A-Z0-9]+) \S+ (BUY|SELL) \S+ \S+ \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ([\d.]+)([A-Z0-9]+) [\d.]+ ([\d.]+)([A-Z0-9]+) (\w+)$/;
 
 const MONEDAS = new Set<Moneda>(["ARS", "USD", "USDT", "BTC", "NEXO"]);
+
+/** Comisión spot de Binance sin descuento por BNB. */
+export const COMISION = "0.001";
 
 export function importarBinance(texto: string): OperacionNueva[] {
   const ops: OperacionNueva[] = [];
@@ -46,13 +50,20 @@ export function importarBinance(texto: string): OperacionNueva[] {
     const moneda = cotizacion as Moneda;
     const monto = aDecimal(total, DECIMALS[moneda]);
     const compra = lado === "BUY";
-    const comun = { plataforma: "Binance", origen: "binance", fecha, moneda, monto } as const;
+    const comun = { plataforma: "Binance", origen: "binance", fecha, moneda } as const;
+    // La comisión sale de lo que recibís: BTC en una compra, USDT en una venta.
+    const comision = multiplicar(monto, COMISION, DECIMALS[moneda]);
+    const recibido = compra
+      ? restar(ejecutado, multiplicar(ejecutado, COMISION, 12), 12)
+      : ejecutado;
     ops.push(
       op({
         ...comun,
         tipo: compra ? "compra" : "venta",
         activo: base,
-        cantidad: aCantidad(ejecutado),
+        cantidad: aCantidad(compra ? recibido : ejecutado),
+        monto: compra ? restar(monto, comision, DECIMALS[moneda]) : monto,
+        comision,
         origenRef: `${orden}:${base}`,
         nota: `Orden ${orden} (${par})`,
       }),
@@ -60,7 +71,8 @@ export function importarBinance(texto: string): OperacionNueva[] {
         ...comun,
         tipo: compra ? "venta" : "compra",
         activo: cotizacion,
-        cantidad: aCantidad(total),
+        monto,
+        cantidad: aCantidad(compra ? total : restar(total, multiplicar(total, COMISION, 12), 12)),
         origenRef: `${orden}:${cotizacion}`,
         nota: `Orden ${orden} (${par})`,
       }),

@@ -87,3 +87,21 @@ export function diaDelMes(m: Mes, dia: number): Fecha {
 export function rangoDeMeses(desde: Mes, cantidad: number): Mes[] {
   return Array.from({ length: cantidad }, (_, k) => sumarMeses(desde, k));
 }
+
+const UN_DIA = 86_400_000;
+const enDias = (f: Fecha) => {
+  const { anio, mes, dia } = partesDeFecha(f);
+  return Date.UTC(anio, mes - 1, dia) / UN_DIA;
+};
+
+/** Días de `a` a `b` (negativo si `b` es anterior). */
+export function diasEntre(a: Fecha, b: Fecha): number {
+  return enDias(b) - enDias(a);
+}
+
+/** `f` más `n` días (`n` puede ser negativo). */
+export function sumarDias(f: Fecha, n: number): Fecha {
+  if (!Number.isInteger(n)) throw new RangeError("Los días tienen que ser enteros");
+  const d = new Date((enDias(f) + n) * UN_DIA);
+  return fecha(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+}

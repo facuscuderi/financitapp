@@ -238,7 +238,7 @@ los retoques finos, si hacen falta, después.
 - [ ] Email Worker (MP / MODO / Santander) → bandeja "A confirmar".
 - [ ] Atajo de iOS para Apple Pay.
 - [ ] Sync Binance con API key de solo lectura.
-- [ ] Devengo diario de Nexo + conciliación por CSV.
+- [ ] Devengo diario de Nexo + conciliación por CSV. _Ya está la base (19/12/2026): tabla `plazos_fijos` cargada desde el CSV y `estadoDelPlazo` en el motor, que estima el devengado del fixed como Nexo (interés del día pasado a NEXO al precio del día). Falta el flexible y el cron._
 
 ### Fase 7 — Pulido y futuro
 

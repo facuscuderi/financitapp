@@ -6,16 +6,24 @@
  *
  *   - Balanz: tenencia y efectivo al 11/12/2026 contra el resumen de cuenta (PDF), y el P&L de cada
  *     activo con el motor, en pesos (lo de dólares al MEP de cada fecha, de `cotizaciones`).
- *   - Nexo: tenencia al 13/12/2026 (fecha del CSV) valuada con CoinGecko, contra el saldo del sheet.
- *   - Binance: tenencia valuada al precio de ahora, contra el saldo que pasó Facu.
+ *   - Nexo: tenencia al 13/12/2026 (fecha del CSV) contra el saldo que pasó Facu el 19/12, con el
+ *     interés diario de esos días; y el fixed: devengado estimado con el motor contra lo que
+ *     muestra Nexo, y lo que rindió cada plazo cerrado.
+ *   - Binance: tenencia contra el saldo que pasó Facu.
  */
 import { join } from "node:path";
 import {
   type Cantidad,
+  type Cotizacion,
+  type Currency,
+  cantidad,
+  diasEntre,
+  estadoDelPlazo,
   formatCantidad,
   libroDeInversiones,
   type Money,
   money,
+  type PlazoFijo,
   resultadoDeActivo,
   tablaDeCambio,
   toDecimalString,
@@ -30,10 +38,12 @@ import type { Moneda, OperacionNueva, Plataforma } from "./tipos";
 const REALES = {
   balanzFecha: "2026-12-11",
   nexoFecha: "2026-12-13",
-  /** Solapa "💰 Tenencias" del sheet, en USD. */
-  sheet: { Balanz: "7184", Nexo: "13345", Binance: "5065" },
-  /** Lo que Facu vio en Binance el 19/12/2026 a las 23:12. */
-  binanceUsd: "4473.09",
+  /** Lo que Facu vio en las apps el 19/12/2026 a la noche. */
+  saldosFecha: "2026-12-19",
+  nexo: { USDT: "11790.11", NEXO: "2867.99" } as Record<string, string>,
+  binance: { BTC: "0.09549006" } as Record<string, string>,
+  /** "Accrued interest" del fixed vigente que muestra Nexo, en USD. */
+  fixedDevengadoUsd: "59.92",
 };
 
 interface FilaDb {
@@ -160,10 +170,140 @@ async function traerPrecio(id: string, fecha?: string): Promise<string> {
 
 const CG: Record<string, string> = { BTC: "bitcoin", USDT: "tether", NEXO: "nexo" };
 
+const salida: string[] = [];
+const p = (s = "") => salida.push(s);
+const dia = (f: string) => f.split("-").reverse().join("/");
+/** Una cantidad a 8 decimales (lo que muestran las apps de cripto). */
+const q8 = (c: Cantidad) => {
+  const paso = 10_000n;
+  const r = c < 0n ? -((-c + paso / 2n) / paso) : (c + paso / 2n) / paso;
+  return q(r * paso);
+};
+
+const sumarDiasIso = (f: string, n: number) => {
+  const d = new Date(`${f}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Cierre diario en USD de CoinGecko desde `desde` (hasta 365 días para atrás). */
+async function serieCoinGecko(activo: Currency, desde: string): Promise<Cotizacion[]> {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const dias = Math.min(365, diasEntre(desde, hoy) + 2);
+  const url = `https://api.coingecko.com/api/v3/coins/${CG[activo]}/market_chart?vs_currency=usd&days=${dias}&interval=daily`;
+  for (let intento = 0; ; intento++) {
+    const r = await fetch(url);
+    if (r.status === 429 && intento < 3) {
+      await new Promise((ok) => setTimeout(ok, 20_000));
+      continue;
+    }
+    if (!r.ok) throw new Error(`CoinGecko ${activo}: ${r.status}`);
+    const { prices } = (await r.json()) as { prices: [number, number][] };
+    return prices.map(([t, precio]) => ({
+      fecha: new Date(t).toISOString().slice(0, 10),
+      de: activo,
+      a: "USD" as const,
+      tasa: precio.toFixed(8),
+    }));
+  }
+}
+
+interface FilaPlazo {
+  desde: string;
+  hasta: string;
+  cantidad: string;
+  tasa: string | null;
+  nota: string | null;
+  activo: { ticker: Currency };
+  paga_en: { ticker: Currency } | null;
+}
+
+/** El fixed de Nexo: el vigente contra lo que muestra Nexo, y lo que rindió cada uno cerrado. */
+async function fixed(ops: readonly OperacionNueva[]) {
+  const plazos = await seleccionar<FilaPlazo>(
+    "plazos_fijos?select=desde,hasta,cantidad::text,tasa::text,nota," +
+      "activo:activos!plazos_fijos_activo_id_fkey(ticker)," +
+      `paga_en:activos!plazos_fijos_paga_en_id_fkey(ticker)&owner_id=eq.${OWNER_ID}&order=desde`,
+  );
+  const desde = plazos[0]?.desde ?? REALES.saldosFecha;
+  const tabla = tablaDeCambio([
+    { fecha: "2020-01-01", de: "USDT", a: "USD", tasa: "1" },
+    ...(await serieCoinGecko("NEXO", desde)),
+  ]);
+  const enUsd = (m: Money, fecha: string) => usd(toDecimalString(tabla.convertir(m, "USD", fecha)));
+  const plazo = (f: FilaPlazo, tasa: string, pagaEn: Currency): PlazoFijo => ({
+    desde: f.desde,
+    hasta: f.hasta,
+    activo: f.activo.ticker,
+    cantidad: f.cantidad,
+    tasa,
+    pagaEn,
+  });
+
+  const hoy = REALES.saldosFecha;
+  for (const f of plazos.filter((x) => x.hasta > hoy)) {
+    if (!f.tasa || !f.paga_en) continue;
+    const e = estadoDelPlazo(plazo(f, f.tasa, f.paga_en.ticker), hoy, tabla);
+    const liso = estadoDelPlazo(plazo(f, f.tasa, f.activo.ticker), hoy);
+    p(`### Fixed vigente de Nexo al ${hoy.split("-").reverse().join("/")}`);
+    p();
+    p(
+      `${ar(formatCantidad(cantidad(f.cantidad)))} ${f.activo.ticker} del ${dia(f.desde)} al ${dia(f.hasta)}, al ${ar(String(Number(f.tasa) * 100))} % anual, paga en ${f.paga_en.ticker}. Van ${e.corridos} de ${e.dias} días; faltan ${e.restantes}.`,
+    );
+    p();
+    p("| | NEXO | En USD a precio de hoy | Liso (sin pasar a NEXO) |");
+    p("| --- | ---: | ---: | ---: |");
+    p(
+      `| Devengado | ${ar(toDecimalString(e.devengado), 4)} | ${enUsd(e.devengado, hoy)} | ${usd(toDecimalString(liso.devengado))} |`,
+    );
+    p(
+      `| Al vencimiento (estimado) | ${ar(toDecimalString(e.alVencimiento), 4)} | ${enUsd(e.alVencimiento, hoy)} | ${usd(toDecimalString(liso.alVencimiento))} |`,
+    );
+    p();
+    p(`Nexo muestra ${usd(REALES.fixedDevengadoUsd)} de devengado.`);
+    p();
+  }
+
+  p("Plazos cerrados: lo que pagó cada uno y la tasa anual que da (NEXO al precio de cada día):");
+  p();
+  p("| Desde | Hasta | Bloqueado | Pagó | Tasa |");
+  p("| --- | --- | ---: | --- | ---: |");
+  for (const f of plazos.filter((x) => x.hasta <= hoy)) {
+    const pagos = ops.filter(
+      (o) =>
+        o.plataforma === "Nexo" &&
+        o.tipo === "interes" &&
+        o.fecha === f.hasta &&
+        (o.nota ?? "").includes("Term Deposit"),
+    );
+    let tasa = 0;
+    let sinPrecio = false;
+    const pago: string[] = [];
+    for (const o of pagos) {
+      const moneda = o.activo as Currency;
+      pago.push(`${ar(o.cantidad ?? "0", 2)} ${moneda}`);
+      if (moneda !== f.activo.ticker && tabla.buscar(moneda, "USD", f.desde) === null) {
+        sinPrecio = true;
+        continue;
+      }
+      // Lo que habría pagado al 100 % anual en esa moneda: la tasa es lo cobrado sobre eso.
+      const base = estadoDelPlazo(plazo(f, "1", moneda), f.hasta, tabla).devengado;
+      tasa += Number(o.cantidad) / Number(toDecimalString(base));
+    }
+    const fila = [
+      dia(f.desde),
+      dia(f.hasta),
+      `${ar(formatCantidad(cantidad(f.cantidad)))} ${f.activo.ticker}`,
+      pago.join(" y ") || "sin pago en el CSV",
+      sinPrecio ? "sin precios de NEXO" : `${(tasa * 100).toFixed(2).replace(".", ",")} %`,
+    ];
+    p(`| ${fila.join(" | ")} |`);
+  }
+  p();
+}
+
 async function main() {
   const ops = await cargadas();
-  const salida: string[] = [];
-  const p = (s = "") => salida.push(s);
 
   // ---------- Balanz ----------
   const r = await resumenBalanz();
@@ -275,50 +415,52 @@ async function main() {
   p();
 
   // ---------- Cripto ----------
-  const cripto = tenencias(ops, { hasta: REALES.nexoFecha, conEfectivo: new Set() });
-  const nexo = cripto.get("Nexo");
-  p(`### Nexo al ${REALES.nexoFecha.split("-").reverse().join("/")}`);
-  p();
-  p("| Activo | Cantidad | Precio (CoinGecko) | Valor |");
-  p("| --- | ---: | ---: | ---: |");
-  let totalNexo = 0n;
-  for (const [activo, c] of nexo?.activos ?? []) {
-    if (c === 0n) continue;
-    const precio = await precioCoinGecko(CG[activo] ?? activo, REALES.nexoFecha);
-    const v = valorar(c, { moneda: "USD", porUnidad: Number(precio).toFixed(8) });
-    totalNexo += v.amount;
-    p(`| ${activo} | ${q(c)} | USD ${ar(precio, 4)} | ${usd(toDecimalString(v))} |`);
-  }
-  const vNexo = toDecimalString({ amount: totalNexo, currency: "USD" });
+  const nexo = tenencias(ops, { hasta: REALES.nexoFecha, conEfectivo: new Set() }).get("Nexo");
+  const diasDesdeCsv = diasEntre(REALES.nexoFecha, REALES.saldosFecha);
+  p(`### Nexo: el CSV al ${dia(REALES.nexoFecha)} contra tu saldo del ${dia(REALES.saldosFecha)}`);
   p();
   p(
-    `**Total: ${usd(vNexo)}** contra ${usd(REALES.sheet.Nexo)} de la solapa Tenencias del sheet (diferencia ${usd((Number(vNexo) - Number(REALES.sheet.Nexo)).toFixed(2))}).`,
+    `| Activo | CSV | Interés de ${diasDesdeCsv} días (al ritmo de la última semana) | Estimado | Tu saldo | Diferencia |`,
   );
+  p("| --- | ---: | ---: | ---: | ---: | ---: |");
+  const semana = ops.filter(
+    (o) =>
+      o.plataforma === "Nexo" &&
+      o.tipo === "interes" &&
+      o.fecha > sumarDiasIso(REALES.nexoFecha, -7) &&
+      o.fecha <= REALES.nexoFecha &&
+      !(o.nota ?? "").includes("Term Deposit"),
+  );
+  for (const [activo, c] of nexo?.activos ?? []) {
+    const real = REALES.nexo[activo];
+    if (c === 0n || real === undefined) continue;
+    const porDia =
+      semana
+        .filter((o) => o.activo === activo)
+        .reduce((t, o) => t + cantidad(o.cantidad ?? "0"), 0n) / 7n;
+    const estimado = c + porDia * BigInt(diasDesdeCsv);
+    const r = cantidad(real);
+    p(
+      `| ${activo} | ${q8(c)} | ${q8(porDia * BigInt(diasDesdeCsv))} | ${q8(estimado)} | ${q(r)} | ${q8(r - estimado)} |`,
+    );
+  }
   p();
 
+  await fixed(ops);
+
   const ahora = tenencias(ops, { conEfectivo: new Set() }).get("Binance");
-  p("### Binance hoy");
+  p(`### Binance al ${dia(REALES.saldosFecha)}`);
   p();
-  p("| Activo | Cantidad (bruta, del PDF y el sheet) | Precio ahora | Valor |");
+  p("| Activo | Calculado (neto de la comisión) | Tu saldo | Diferencia |");
   p("| --- | ---: | ---: | ---: |");
-  let totalBinance = 0n;
-  let btc = "0";
   for (const [activo, c] of ahora?.activos ?? []) {
+    const real = REALES.binance[activo];
     if (c === 0n) continue;
-    const precio = await precioCoinGecko(CG[activo] ?? activo);
-    if (activo === "BTC") btc = precio;
-    const v = valorar(c, { moneda: "USD", porUnidad: Number(precio).toFixed(8) });
-    totalBinance += v.amount;
-    p(`| ${activo} | ${q(c)} | USD ${ar(precio, 4)} | ${usd(toDecimalString(v))} |`);
+    p(
+      `| ${activo} | ${q(c)} | ${real ? q(cantidad(real)) : "no lo pasaste"} | ${real ? q(cantidad(real) - c) : ""} |`,
+    );
   }
-  const vBinance = toDecimalString({ amount: totalBinance, currency: "USD" });
-  const btcReal =
-    (Number(REALES.binanceUsd) - Number(formatCantidad(ahora?.activos.get("USDT") ?? 0n))) /
-    Number(btc);
   p();
-  p(
-    `**Total: ${usd(vBinance)}** contra ${usd(REALES.binanceUsd)} que viste en Binance el 19/12 a las 23:12. A este precio de BTC, tu saldo equivale a ${btcReal.toFixed(8)} BTC.`,
-  );
 
   // P&L cripto con el motor, en dólares (USDT a la par: Binance opera en USDT)
   const precios = new Map<string, string>();

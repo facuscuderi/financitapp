@@ -923,6 +923,80 @@ export type Database = {
         };
         Relationships: [];
       };
+      plazos_fijos: {
+        Row: {
+          activo_id: string;
+          cantidad: number;
+          created_at: string;
+          desde: string;
+          hasta: string;
+          id: string;
+          nota: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          paga_en_id: string | null;
+          plataforma_id: string;
+          tasa: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          activo_id: string;
+          cantidad: number;
+          created_at?: string;
+          desde: string;
+          hasta: string;
+          id?: string;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          paga_en_id?: string | null;
+          plataforma_id: string;
+          tasa?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          activo_id?: string;
+          cantidad?: number;
+          created_at?: string;
+          desde?: string;
+          hasta?: string;
+          id?: string;
+          nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
+          owner_id?: string;
+          paga_en_id?: string | null;
+          plataforma_id?: string;
+          tasa?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plazos_fijos_activo_id_fkey";
+            columns: ["activo_id"];
+            isOneToOne: false;
+            referencedRelation: "activos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plazos_fijos_paga_en_id_fkey";
+            columns: ["paga_en_id"];
+            isOneToOne: false;
+            referencedRelation: "activos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plazos_fijos_plataforma_id_fkey";
+            columns: ["plataforma_id"];
+            isOneToOne: false;
+            referencedRelation: "plataformas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       precios: {
         Row: {
           activo_id: string;

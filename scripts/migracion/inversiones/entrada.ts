@@ -6,6 +6,7 @@
  *   nexo_transactions_*.csv             Nexo
  *   binance-ordenes.pdf                 Binance (Spot Order History)
  *   sheet-binance.csv                   la solapa "💫Binance" del sheet (Fecha, Activo, Cantidad, Precio)
+ *   nexo-plazos.csv                     lo que el CSV de Nexo no dice del fixed (Desde, Hasta, Tasa, Paga en)
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +15,7 @@ import { importarBalanz } from "./balanz";
 import { importarBinance } from "./binance";
 import { leerCsv } from "./csv";
 import { importarNexo } from "./nexo";
+import { datosDePlazos, type PlazoNuevo, plazosDeNexo } from "./plazos";
 import { importarSheetBinance } from "./sheet";
 import type { OperacionNueva } from "./tipos";
 import { conEncabezado, leerXlsx } from "./xlsx";
@@ -43,6 +45,7 @@ export interface Exports {
   readonly ops: OperacionNueva[];
   readonly avisos: string[];
   readonly omitidasNexo: Record<string, number>;
+  readonly plazos: PlazoNuevo[];
 }
 
 export async function leerExports(dir: string): Promise<Exports> {
@@ -63,6 +66,10 @@ export async function leerExports(dir: string): Promise<Exports> {
   }
 
   let omitidasNexo: Record<string, number> = {};
+  const datosDePlazo = existsSync(ruta("nexo-plazos.csv"))
+    ? datosDePlazos(leerCsv(readFileSync(ruta("nexo-plazos.csv"), "utf8")))
+    : [];
+  const plazos = new Map<string, PlazoNuevo>();
   const csvNexo = existsSync(dir)
     ? readdirSync(dir)
         .filter((f) => /^nexo_transactions.*\.csv$/.test(f))
@@ -70,7 +77,9 @@ export async function leerExports(dir: string): Promise<Exports> {
     : [];
   if (csvNexo.length === 0) avisos.push("Falta el CSV de Nexo (nexo_transactions_*.csv)");
   for (const archivo of csvNexo) {
-    const r = importarNexo(leerCsv(readFileSync(ruta(archivo), "utf8")), {
+    const filas = leerCsv(readFileSync(ruta(archivo), "utf8"));
+    for (const p of plazosDeNexo(filas, datosDePlazo)) plazos.set(p.origenRef, p);
+    const r = importarNexo(filas, {
       paseA: (f, fecha) =>
         f["Input Currency"] === PASES_NEXO_A_BINANCE.activo && fecha >= PASES_NEXO_A_BINANCE.desde
           ? "Binance"
@@ -101,5 +110,5 @@ export async function leerExports(dir: string): Promise<Exports> {
   const lista = [...unicas.values()];
   // Orden estable por fecha: dentro del día queda el orden de cada importador.
   lista.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
-  return { ops: lista, avisos, omitidasNexo };
+  return { ops: lista, avisos, omitidasNexo, plazos: [...plazos.values()] };
 }

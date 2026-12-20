@@ -9,10 +9,11 @@
  * Idempotente: cada operación es única por (dueño, origen, id externo) y una segunda corrida
  * actualiza en vez de duplicar. El catálogo de activos es global (lo comparten los workers de
  * precios) y se actualiza por (ticker, clase). `borrar` saca las operaciones con origen balanz,
- * nexo, binance o sheet; lo que cargues a mano (origen manual) no se toca.
+ * nexo, binance o sheet y los plazos fijos de Nexo; lo que cargues a mano (origen manual) no se toca.
  */
 import { ACTIVOS, PLATAFORMAS } from "./catalogo";
 import { DATOS_POR_DEFECTO, leerExports } from "./entrada";
+import type { PlazoNuevo } from "./plazos";
 import { borrar, insertar, OWNER_ID, seleccionar } from "./supabase";
 import type { OperacionNueva } from "./tipos";
 
@@ -70,6 +71,31 @@ function fila(o: OperacionNueva, plataformas: Map<string, string>, activos: Map<
   };
 }
 
+function filaDePlazo(
+  p: PlazoNuevo,
+  plataformas: Map<string, string>,
+  activos: Map<string, string>,
+) {
+  const id = (mapa: Map<string, string>, clave: string) => {
+    const v = mapa.get(clave);
+    if (!v) throw new Error(`Sin id para ${clave}`);
+    return v;
+  };
+  return {
+    owner_id: OWNER_ID,
+    plataforma_id: id(plataformas, p.plataforma),
+    activo_id: id(activos, p.activo),
+    cantidad: p.cantidad,
+    desde: p.desde,
+    hasta: p.hasta,
+    tasa: p.tasa,
+    paga_en_id: p.pagaEn ? id(activos, p.pagaEn) : null,
+    origen: p.origen,
+    origen_ref: p.origenRef,
+    nota: p.nota,
+  };
+}
+
 function resumen(ops: readonly OperacionNueva[]): string {
   const c = new Map<string, number>();
   for (const o of ops)
@@ -80,23 +106,32 @@ function resumen(ops: readonly OperacionNueva[]): string {
 async function main() {
   if (args[0] === "borrar") {
     const n = await borrar(`operaciones?owner_id=eq.${OWNER_ID}&origen=in.(${ORIGENES.join(",")})`);
-    console.log(`Borradas ${n} operaciones migradas (las manuales quedan).`);
+    const m = await borrar(`plazos_fijos?owner_id=eq.${OWNER_ID}&origen=eq.nexo`);
+    console.log(`Borradas ${n} operaciones y ${m} plazos fijos migrados (lo manual queda).`);
     return;
   }
 
   console.log(`Exports de ${datos}`);
-  const { ops, avisos, omitidasNexo } = await leerExports(datos);
+  const { ops, avisos, omitidasNexo, plazos } = await leerExports(datos);
   for (const a of avisos) console.log(`  aviso: ${a}`);
   console.log(`${ops.length} operaciones:\n${resumen(ops)}`);
   console.log(`  Nexo sin cargar (no cambian la tenencia): ${JSON.stringify(omitidasNexo)}`);
+  for (const p of plazos) {
+    const tasa = p.tasa ? ` al ${Number(p.tasa) * 100} %` : "";
+    console.log(
+      `  plazo fijo: ${p.cantidad} ${p.activo} del ${p.desde} al ${p.hasta}${tasa}, paga en ${p.pagaEn ?? "?"}`,
+    );
+  }
   if (args.includes("--seco")) return;
 
   const activos = await idsDeActivos();
   const plataformas = await idsDePlataformas();
   const filas = ops.map((o) => fila(o, plataformas, activos));
   const cargadas = await insertar("operaciones", filas, "owner_id,origen,origen_ref");
+  const filasDePlazos = plazos.map((p) => filaDePlazo(p, plataformas, activos));
+  await insertar("plazos_fijos", filasDePlazos, "owner_id,origen,origen_ref");
   console.log(
-    `Cargadas ${cargadas.length} operaciones (${activos.size} activos, ${plataformas.size} plataformas).`,
+    `Cargadas ${cargadas.length} operaciones y ${filasDePlazos.length} plazos fijos (${activos.size} activos, ${plataformas.size} plataformas).`,
   );
 }
 
