@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
-import { sesionActual, supabase } from "../../data/supabase";
+import { pidioLinkAca, sesionActual, supabase } from "../../data/supabase";
 import {
   Button,
   Illustration,
@@ -17,7 +17,7 @@ import "./login.css";
 
 // Login validado en el canvas (Login.dc.html y sus láminas de estado). La passkey llega en el paso 6.
 type Paso = "inicio" | "enviado" | "entrando";
-type Falla = "vencido" | "sinAcceso" | "muchos" | "otra";
+type Falla = "vencido" | "otroNavegador" | "sinAcceso" | "muchos" | "otra";
 
 const SIN_ACCESO = new Set(["otp_disabled", "signup_disabled", "user_not_found"]);
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,8 +37,12 @@ export function Login() {
   const toast = useToast();
   const { theme, setPref } = useTheme();
   const [vuelta] = useState(leerVuelta);
-  const [paso, setPaso] = useState<Paso>(vuelta.code ? "entrando" : "inicio");
-  const [falla, setFalla] = useState<Falla | null>(vuelta.error ? "vencido" : null);
+  // Un link abierto en otro navegador no se puede canjear acá: se avisa enseguida, sin pasar por «Entrando».
+  const ajeno = !!vuelta.code && !pidioLinkAca;
+  const [paso, setPaso] = useState<Paso>(vuelta.code && !ajeno ? "entrando" : "inicio");
+  const [falla, setFalla] = useState<Falla | null>(
+    vuelta.error ? "vencido" : ajeno ? "otroNavegador" : null,
+  );
   const [mail, setMail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [mailInvalido, setMailInvalido] = useState(false);
@@ -51,7 +55,7 @@ export function Login() {
       if (s) navigate({ to: "/", replace: true });
       else if (vuelta.code) {
         setPaso("inicio");
-        setFalla("vencido");
+        setFalla(pidioLinkAca ? "vencido" : "otroNavegador");
       }
     });
     if (vuelta.code || vuelta.error) window.history.replaceState(null, "", "/login");
@@ -131,6 +135,12 @@ export function Login() {
                   />
                   {falla === "vencido" && (
                     <Notice tone="error">El link venció o ya lo usaste. Pedí uno nuevo.</Notice>
+                  )}
+                  {falla === "otroNavegador" && (
+                    <Notice tone="error">
+                      Este link era para el navegador donde lo pediste. Abrilo allá o pedí uno nuevo
+                      desde acá.
+                    </Notice>
                   )}
                   {falla === "muchos" && (
                     <Notice tone="error">

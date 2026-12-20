@@ -6,6 +6,17 @@ import type { Database } from "./database.types";
 const URL = "https://omddarsajjgyhezclhvn.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_x3_0-Ua8QmYHnP2c6lXSqA_njkc3phN";
 
+// Si este navegador pidió un link, PKCE dejó guardado su verificador. Se lee antes de crear el cliente, que lo
+// borra al canjear: sin él, el link se abrió en otro navegador o dispositivo y no hay forma de canjearlo acá.
+const VERIFICADOR = "sb-omddarsajjgyhezclhvn-auth-token-code-verifier";
+export const pidioLinkAca = (() => {
+  try {
+    return !!localStorage.getItem(VERIFICADOR);
+  } catch {
+    return false;
+  }
+})();
+
 export const supabase = createClient<Database>(URL, PUBLISHABLE_KEY, {
   auth: {
     // Link mágico con PKCE: el `code` del link solo se canjea en el navegador que lo pidió.
