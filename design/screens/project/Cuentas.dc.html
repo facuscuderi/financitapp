@@ -83,7 +83,7 @@ body{margin:0;background:var(--bg)}
 
 <!-- Sin cuentas: lo principal de la pantalla vacío, con su dibujo y la acción -->
 <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="bienvenida" title="Sumá tus bancos y billeteras" actions="{{ accionesVacio }}">Cargá el saldo de cada cuenta y entra en tu patrimonio. Lo actualizás cuando quieras.</x-import>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cuentas" title="Sumá tus bancos y billeteras" actions="{{ accionesVacio }}">Cargá el saldo de cada cuenta y entra en tu patrimonio. Lo actualizás cuando quieras.</x-import>
 </sc-if>
 
 <!-- Cargando: el encabezado y los títulos son reales; cargan los datos, con la misma grilla -->
@@ -264,10 +264,8 @@ class Component extends DCLogic {
     if (s.cuentas) return s.cuentas;
     const f = (m, d) => new Date(2026, m - 1, d);
     return [
-      { id: 'c1', nombre: 'Santander', tipo: 'banco', mon: 'ARS', saldos: [[f(12, 14), 942310.55], [f(12, 7), 1128400], [f(11, 30), 1384920.8]] },
+      { id: 'c1', nombre: 'Santander', tipo: 'banco', mon: 'ARS', saldos: [[f(12, 14), 1139809.79], [f(12, 7), 1128400], [f(11, 30), 1384920.8]] },
       { id: 'c2', nombre: 'Mercado Pago', tipo: 'billetera', mon: 'ARS', saldos: [[f(12, 12), 611870.21], [f(12, 5), 702140], [f(11, 28), 655300.5], [f(11, 21), 590800]] },
-      { id: 'c3', nombre: 'Ualá', tipo: 'billetera', mon: 'ARS', saldos: [[f(12, 9), 148300], [f(11, 25), 96500]] },
-      { id: 'c4', nombre: 'Brubank', tipo: 'banco', mon: 'ARS', saldos: [[f(12, 1), 49199.24], [f(11, 2), 52040]] },
       { id: 'c5', nombre: 'Santander', tipo: 'banco', mon: 'USD', saldos: [[f(12, 14), 1240], [f(11, 30), 1240], [f(10, 31), 940]] }
     ];
   }

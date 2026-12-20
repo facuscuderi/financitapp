@@ -51,6 +51,23 @@ function illRow(key: string, y: number, label: string, value: number, delay: num
   );
 }
 
+/** Una cuenta de Bancos y billeteras: su logo, el nombre y el saldo de hoy. */
+function illCuenta(key: string, y: number, label: string, value: number | null, delay: number) {
+  return (
+    <g key={key} className="fa-ill__in" style={dl(delay)}>
+      <circle className="fa-ill__s" cx={34.5} cy={y} r={6} />
+      <text className="fa-ill__t" x={48} y={y + 4}>
+        {label}
+      </text>
+      {value != null && (
+        <text className="fa-ill__t" x={212} y={y + 4} textAnchor="end">
+          {plata(value)}
+        </text>
+      )}
+    </g>
+  );
+}
+
 function illBars(key: string, ys: number[], left: number[], right: number[]) {
   return ys.map((y, i) => (
     <g key={key + y}>
@@ -511,6 +528,40 @@ const ILL = {
       pathLength={100}
       d="M183.5 44.5l3.5 3.5 6-6.5"
     />,
+  ],
+  // sin cuentas: los bancos y billeteras entran a la lista y el saldo de la última se está cargando
+  cuentas: () => [
+    <text key="l" className="fa-ill__tm fa-ill__in" x={28} y={30}>
+      En bancos y billeteras
+    </text>,
+    <text key="v" className="fa-ill__big fa-ill__in" style={dl(150)} x={28} y={51}>
+      {plata(1702480)}
+    </text>,
+    <path key="g" className="fa-ill__soft" d="M28.5 66.5h184M28.5 94.5h184M28.5 122.5h184" />,
+    illCuenta("c1", 80.5, "Santander", 942310, 400),
+    illCuenta("c2", 108.5, "Mercado Pago", 611870, 700),
+    illCuenta("c3", 136.5, "Ualá", null, 1000),
+    <rect
+      key="f"
+      className="fa-ill__field fa-ill__a fa-ill__pop"
+      style={dl(1300)}
+      x={128.5}
+      y={126.5}
+      width={84}
+      height={20}
+      rx={5}
+    />,
+    <text
+      key="m"
+      className="fa-ill__t fa-ill__in"
+      style={dl(1500)}
+      x={202}
+      y={140.5}
+      textAnchor="end"
+    >
+      {plata(148300)}
+    </text>,
+    <path key="k" className="fa-ill__a fa-ill__caret" d="M205.5 131v11" />,
   ],
   // passkey: la llave entra en el marco de Face ID y el link viaja hasta la app, que se arma en el anillo de la marca
   passkey: () => [

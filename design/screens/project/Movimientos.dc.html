@@ -150,6 +150,9 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.medios }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" action="{{ f.agregarMedio }}"></x-import>
 </sc-if>
+<sc-if value="{{ f.conCanal }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Toggle" label="Con MODO" hint="{{ f.modoHint }}" checked="{{ f.conModo }}" on-change="{{ f.setConModo }}"></x-import>
+</sc-if>
 <div class="campo">
 <span class="fa-field__label">Cada cuánto</span>
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.frecuencias }}" value="{{ f.frec }}" on-change="{{ f.setFrec }}" variant="segmented" aria-label="Cada cuánto"></x-import></div>
@@ -197,7 +200,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","cargando","error"],"default":"datos"},"canal":{"editor":"enum","options":["medio","modo"],"default":"medio"},"panel":{"editor":"enum","options":["no","modo"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -228,7 +231,11 @@ class Component extends DCLogic {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
     this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
     document.addEventListener('keydown', this.onKey);
+    // Tweak panel: abre el de una cena pagada con la Visa a través de MODO
+    if (this.props.panel === 'modo') this.abrir(this.selDe(this.filas().filter((r) => r.desc === 'Cena en Don Julio')[0]));
   }
+  // propuesta (Tweak canal): MODO no es un medio sino el canal; el medio es de dónde sale la plata
+  conCanal() { return this.props.canal === 'modo' || this.props.panel === 'modo'; }
   componentWillUnmount() {
     window.removeEventListener('storage', this.onStorage);
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
@@ -257,7 +264,7 @@ class Component extends DCLogic {
         { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito' },
         { value: 'transf', label: 'Transferencia', hint: 'Santander', clase: 'otro' },
         { value: 'debauto', label: 'Débito automático', hint: 'Santander', clase: 'otro' },
-        { value: 'efectivo', label: 'Efectivo', clase: 'daily' }]
+        { value: 'efectivo', label: 'Efectivo', clase: 'daily' }].filter((m) => !this.conCanal() || m.value !== 'modo')
     };
   }
   nombreDe(id) { const p = this.cat().personas.filter((x) => x.id === id)[0]; return p ? p.nombre : id; }
@@ -269,7 +276,7 @@ class Component extends DCLogic {
   estadoDe(sel) {
     return { abierto: true, modal: null, sel, tipo: sel.tipo || 'gasto', monto: sel.monto == null ? null : sel.monto, nombre: sel.nombre || '',
       fecha: sel.fecha, medio: sel.medio || 'mp', quien: sel.quien || 'vos', frec: sel.frec || 'una', cuotas: sel.cuotas || 3,
-      rep: sel.rep || 'mio', con: sel.con || [] };
+      rep: sel.rep || 'mio', con: sel.con || [], conModo: !!sel.conModo };
   }
   abrir = (sel) => { this.setState(this.estadoDe(sel)); };
   cerrar = () => { this.setState({ abierto: false }); };
@@ -390,6 +397,13 @@ class Component extends DCLogic {
       agregarMedio: { label: 'Agregar medio de pago', onClick: () => this.setState({ modal: 'medio', nuevoNombre: '', nuevoTipo: 'daily' }) },
       cuentas: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }, { value: 'efectivo', label: 'Efectivo', icon: 'hand-money' }],
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
+      conCanal: this.conCanal() && gasto && st.quien === 'vos',
+      conModo: !!st.conModo, setConModo: (v) => this.setState({ conModo: v }),
+      modoHint: (() => {
+        const md = this.medioDe(st.medio);
+        return md.clase === 'credito' ? 'Pagaste desde MODO con la ' + md.label + ': va a su resumen.'
+          : 'Pagaste desde MODO: sale de ' + (md.label || 'tu cuenta') + '.';
+      })(),
       frecuencias: gasto
         ? [{ value: 'una', label: 'Una vez', icon: 'calendar-mark' }, { value: 'mensual', label: 'Todos los meses', icon: 'refresh' }, { value: 'cuotas', label: 'En cuotas', icon: 'calendar' }]
         : [{ value: 'una', label: 'Una vez', icon: 'calendar-mark' }, { value: 'mensual', label: 'Todos los meses', icon: 'refresh' }],
@@ -461,14 +475,19 @@ class Component extends DCLogic {
     const fila = (d, hora, desc, tipo, medio, total, reparto, extra) => {
       const [hh, mm] = hora.split(':').map(Number);
       const parte = reparto ? total / 2 : total;
-      return { id: 'm' + (n++), d, hora, min: hh * 60 + mm, desc, tipo, medio, medioId: ID[medio] || 'transf', reparto: reparto || '', total, importe: parte, ...(extra || {}) };
+      const r = { id: 'm' + (n++), d, hora, min: hh * 60 + mm, desc, tipo, medio, medioId: ID[medio] || 'transf', reparto: reparto || '', total, importe: parte, ...(extra || {}) };
+      // con el canal, lo que se pagaba "con MODO" sale de Santander (débito) o de una tarjeta
+      if (canal && medio === MO) return { ...r, medio: SA, medioId: 'santander', modo: true };
+      return r;
     };
+    const canal = this.conCanal();
+    const conModo = () => (canal ? { modo: true } : {});
     const dl = (d, hora, desc, medio, parte, reparto) => fila(d, hora, desc, 'Daily', medio, -(reparto ? parte * 2 : parte), reparto);
     const fj = (d, desc, medio, parte, extra) => fila(d, '8:00', desc, 'Fijo', medio, -parte, '', { fijo: true, ...(extra || {}) });
     return [
       dl(14, '13:10', 'Fiambrería La Nonna', MP, 9800, A), dl(14, '9:05', 'Café Tostado', MO, 4600),
       dl(13, '21:40', 'Helado Cadore', MP, 6250, A), dl(13, '10:30', 'Panadería La Espiga', MP, 7400),
-      fila(13, '22:10', 'Cena en Don Julio', 'Único', 'Visa Galicia', -86400),
+      fila(13, '22:10', 'Cena en Don Julio', 'Único', 'Visa Galicia', -86400, '', conModo()),
       fila(12, '14:30', 'Agos te pasó', 'Compartido', 'Transferencia', 59200, '', { ingreso: true, medioId: 'santander' }),
       dl(12, '21:15', 'Pizzería Güerrín', MO, 18900, A), dl(12, '12:05', 'Verdulería Don Tito', MP, 9300), dl(12, '11:20', 'Coto', SA, 48210),
       fj(12, 'YouTube Premium', 'Visa Galicia', 4300),
@@ -501,10 +520,10 @@ class Component extends DCLogic {
     return {
       modo: 'editar', id: r.id, eyebrow: 'Editar movimiento', titulo: r.desc,
       icon: r.ingreso ? 'wallet-2' : r.fijo ? 'refresh' : r.cuotas ? 'calendar' : r.tipo === 'Daily' ? 'cart-large-minimalistic' : 'bill-list',
-      desc: auto ? 'Llegó del mail de ' + r.medio + ' y lo confirmaste' : r.fijo ? 'Se repite todos los meses' : 'Cargado a mano',
+      desc: auto || r.modo ? 'Llegó del mail de ' + (r.modo ? 'MODO' : r.medio) + ' y lo confirmaste' : r.fijo ? 'Se repite todos los meses' : 'Cargado a mano',
       tipo: r.ingreso ? 'ingreso' : 'gasto', monto: Math.abs(r.total), nombre: r.desc, fecha: new Date(2026, 11, r.d, hh, mm),
       medio: r.medioId, quien: r.quien || 'vos', frec: r.fijo ? 'mensual' : r.cuotas ? 'cuotas' : 'una', cuotas: r.cuotas || 3,
-      rep: r.rep || (r.reparto ? 'mitad' : 'mio'), con: r.con || (r.reparto ? ['agos'] : []),
+      rep: r.rep || (r.reparto ? 'mitad' : 'mio'), con: r.con || (r.reparto ? ['agos'] : []), conModo: !!r.modo,
       fila: r
     };
   }
@@ -519,7 +538,7 @@ class Component extends DCLogic {
     const d = x.fecha.getDate(), hora = x.fecha.getHours() + ':' + String(x.fecha.getMinutes()).padStart(2, '0');
     return { ...(base || {}), id: (base && base.id) || 'n' + Date.now(), d, hora, min: x.fecha.getHours() * 60 + x.fecha.getMinutes(),
       desc: s.nombre || (base && base.desc) || 'Sin nombre', tipo, medio: x.quien !== 'vos' ? 'Paga ' + nom(x.quien) : this.medioDe(x.medio).label,
-      medioId: x.medio, quien: x.quien, reparto, rep: s.rep, con: s.con, total: ing ? c.monto : -c.monto, importe: ing ? c.monto : (c.parte ? -c.parte : 0),
+      medioId: x.medio, modo: x.quien === 'vos' && !!s.conModo && this.conCanal(), quien: x.quien, reparto, rep: s.rep, con: s.con, total: ing ? c.monto : -c.monto, importe: ing ? c.monto : (c.parte ? -c.parte : 0),
       cuotas: c.cuotas > 1 ? c.cuotas : undefined, fijo: x.frec === 'mensual', ingreso: ing };
   }
   guardar = (c) => {
@@ -548,7 +567,7 @@ class Component extends DCLogic {
     const filas = this.filas();
     const borradas = s.borradas || {}, editadas = s.editadas || {};
     const todas = (s.nuevas || []).concat(filas).filter((r) => !borradas[r.id]).map((r) => editadas[r.id] || r)
-      .map((r) => ({ ...r, dia: nombreDia(r.d) }))
+      .map((r) => ({ ...r, dia: nombreDia(r.d), medioVisto: r.modo ? r.medio + ' con MODO' : r.medio }))
       .sort((a, b) => b.d - a.d || (b.min - a.min));
     const FILTROS = [['todo', 'Todos'], ['Daily', 'Daily'], ['Fijo', 'Fijos'], ['Cuotas', 'Cuotas'], ['Único', 'Únicos'], ['Ingreso', 'Ingresos'], ['Compartido', 'Compartidos']];
     const grupo = (r) => (r.tipo.indexOf('cuotas') > 0 ? 'Cuotas' : r.tipo);
@@ -604,7 +623,7 @@ class Component extends DCLogic {
       cols: [
         { key: 'desc', label: 'Movimiento', lead: {} },
         { key: 'tipo', label: 'Tipo', tag: true, width: 140 },
-        { key: 'medio', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 200 },
+        { key: 'medioVisto', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 220 },
         { key: 'reparto', label: 'Reparto', muted: true, width: 180 },
         { key: 'importe', label: 'Tu parte', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],

@@ -184,7 +184,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Scroll de la hoja: siempre `Financitapp.ScrollArea` (barra flotante, sin fondo ni flechas), nunca el scroll nativo.
   `<main>` con `display: flex; overflow: hidden` y adentro el `x-import` con `class="hoja"`, más `.hoja{height:100%}` en el helmet.
 - Estados (vacío, cargando, error): con los componentes del DS `EmptyState`, `Notice`, `Skeleton`/`Loading` e `Illustration`.
-  Dibujo (`Illustration`, una por caso; todas en el DS, grupo Estados) cuando lo principal de la pantalla queda vacío (primer uso,
+  Dibujo (`Illustration`, una por caso; todas en el DS, grupo Estados; todo estado nuevo que lleve dibujo tiene su ilustración propia, nunca se reusa la de otra pantalla) cuando lo principal de la pantalla queda vacío (primer uso,
   búsqueda sin resultados, mes sin cuotas, nada para confirmar), cuando no cargó y en éxitos que lo valen; nada en el dibujo puede
   parecer un botón. Lo de una sección secundaria es una línea con su acción. La carga va con `Loading` y adentro un `div` con el
   padding de la hoja (el `style` del `x-import` no llega). Las previews del DS se ven en claro y en oscuro. Las pantallas con estados

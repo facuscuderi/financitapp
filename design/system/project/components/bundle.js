@@ -1598,6 +1598,13 @@
         h('path', { className: 'fa-ill__bar', d: 'M' + (208.5 - right[i]) + ' ' + y + 'h' + right[i] }));
     });
   }
+  // una cuenta de Bancos y billeteras: su logo, el nombre y el saldo de hoy
+  function illCuenta(key, y, label, value, delay) {
+    return h('g', { key: key, className: 'fa-ill__in', style: dl(delay) },
+      h('circle', { className: 'fa-ill__s', cx: 34.5, cy: y, r: 6 }),
+      h('text', { className: 'fa-ill__t', x: 48, y: y + 4 }, label),
+      value != null && h('text', { className: 'fa-ill__t', x: 212, y: y + 4, textAnchor: 'end' }, formatAmount(value, { decimals: 0 })));
+  }
   var ILL = {
     // primer uso del Dashboard: el patrimonio, el mes y los movimientos que van entrando
     bienvenida: function () {
@@ -1765,6 +1772,19 @@
         h('path', { key: 'v', className: 'fa-ill__s fa-ill__draw', style: dl(250), pathLength: 100, d: 'M64.5 50.5L124.5 100L184.5 50.5' }),
         h('circle', { key: 'o', className: 'fa-ill__panel fa-ill__pop', style: dl(900), cx: 188.5, cy: 44.5, r: 11 }),
         h('path', { key: 'k', className: 'fa-ill__a fa-ill__draw', style: dl(1100), pathLength: 100, d: 'M183.5 44.5l3.5 3.5 6-6.5' })];
+    },
+    // sin cuentas: los bancos y billeteras entran a la lista y el saldo de la última se está cargando
+    cuentas: function () {
+      return [
+        h('text', { key: 'l', className: 'fa-ill__tm fa-ill__in', x: 28, y: 30 }, 'En bancos y billeteras'),
+        h('text', { key: 'v', className: 'fa-ill__big fa-ill__in', style: dl(150), x: 28, y: 51 }, formatAmount(1702480, { decimals: 0 })),
+        h('path', { key: 'g', className: 'fa-ill__soft', d: 'M28.5 66.5h184M28.5 94.5h184M28.5 122.5h184' }),
+        illCuenta('c1', 80.5, 'Santander', 942310, 400),
+        illCuenta('c2', 108.5, 'Mercado Pago', 611870, 700),
+        illCuenta('c3', 136.5, 'Ualá', null, 1000),
+        h('rect', { key: 'f', className: 'fa-ill__field fa-ill__a fa-ill__pop', style: dl(1300), x: 128.5, y: 126.5, width: 84, height: 20, rx: 5 }),
+        h('text', { key: 'm', className: 'fa-ill__t fa-ill__in', style: dl(1500), x: 202, y: 140.5, textAnchor: 'end' }, formatAmount(148300, { decimals: 0 })),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__caret', d: 'M205.5 131v11' })];
     },
     // passkey: la llave entra en el marco de Face ID y el link viaja hasta la app, que se arma en el anillo de la marca
     passkey: function () {
