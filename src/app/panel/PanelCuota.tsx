@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { consultas } from "../../data";
 import { type Currency, type Mes, sumarMeses } from "../../domain";
-import { filaDePlan, planesDesde } from "../cuotas";
+import { esDeLaPlanilla, filaDePlan, planesDesde } from "../cuotas";
 import {
   AmountInput,
   Button,
@@ -19,8 +19,9 @@ import {
 import { nombreMes } from "../formato";
 import { useCambios } from "../useCambios";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
-import { mesLargo, resumenDeCuota } from "./cuota";
+import { cuandoEntra, mesLargo, resumenDeCuota } from "./cuota";
 import {
+  aFecha,
   type Base,
   calcular,
   cambiosDe,
@@ -108,7 +109,10 @@ function Formulario({
     moneda,
     cat,
   );
-  const resumen = resumenDeCuota(c, form.fecha, a.vista, cat, otros);
+  const resumen = resumenDeCuota(c, a.vista, otros);
+  // lo de la planilla tiene solo el mes de compra mientras no cambies la fecha, el medio ni quién pagó
+  const planilla = !tocado && !!editando && (sinMedio || esDeLaPlanilla(editando));
+  const entra = cuandoEntra(c, aFecha(form.fecha), cat, planilla);
   const err = intentado ? c.errores : {};
   const sim = simbolo(moneda).trim();
   const vista = nombreMes(a.vista);
@@ -284,6 +288,21 @@ function Formulario({
             {err.con && <span className="panel-error">{err.con}</span>}
           </div>
         )}
+      </Section>
+      <Section title="Cuándo entra">
+        <ol
+          className="panel-pasos"
+          style={{ "--n": entra.pasos.length } as CSSProperties}
+          aria-label="De la compra al mes en que suma"
+        >
+          {entra.pasos.map((x) => (
+            <li key={x.label} className={x.fin ? "panel-paso es-fin" : "panel-paso"}>
+              <span className="panel-paso__k">{x.label}</span>
+              <span className="panel-paso__v">{x.value}</span>
+            </li>
+          ))}
+        </ol>
+        {entra.nota && <p className="panel-pasos__nota">{entra.nota}</p>}
       </Section>
       <Section title="Así queda">
         <Details

@@ -72,15 +72,19 @@ export function cierreDelMes(tarjeta: Tarjeta, m: Mes): Fecha {
     partesDeFecha(real);
     return real;
   }
-  if (tarjeta.cierreUltimo !== undefined)
-    return habilAntes(ultimoDiaDeSemana(m, tarjeta.cierreUltimo));
-  return habilAntes(diaDelMes(m, tarjeta.cierre));
+  return habilAntes(cierreDeLaRegla(tarjeta, m));
+}
+
+/** El cierre que da la regla en `m` (el último jueves, el día 24), antes de correrlo a un día hábil. */
+export function cierreDeLaRegla(tarjeta: Tarjeta, m: Mes): Fecha {
+  validarTarjeta(tarjeta);
+  if (tarjeta.cierreUltimo !== undefined) return ultimoDiaDeSemana(m, tarjeta.cierreUltimo);
+  return diaDelMes(m, tarjeta.cierre);
 }
 
 /**
- * El vencimiento del resumen que cierra en `m`: el del calendario si está; si no, el cierre más `venceA` días,
- * corrido al hábil siguiente.
- * `null` si la tarjeta no dice cuándo vence.
+ * El vencimiento del resumen que cierra en `m`: el del calendario si está; si no, el de la regla corrido al hábil
+ * siguiente. `null` si la tarjeta no dice cuándo vence.
  */
 export function vencimientoDelMes(tarjeta: Tarjeta, m: Mes): Fecha | null {
   const real = tarjeta.vencimientos?.[m];
@@ -88,11 +92,20 @@ export function vencimientoDelMes(tarjeta: Tarjeta, m: Mes): Fecha | null {
     partesDeFecha(real);
     return real;
   }
+  const regla = vencimientoDeLaRegla(tarjeta, m);
+  return regla === null ? null : habilDespues(regla);
+}
+
+/**
+ * El vencimiento que da la regla para el resumen que cierra en `m` (a `venceA` días del cierre, o el `diaVence`
+ * que sigue), antes de correrlo a un día hábil. `null` si la tarjeta no dice cuándo vence.
+ */
+export function vencimientoDeLaRegla(tarjeta: Tarjeta, m: Mes): Fecha | null {
   const cierre = cierreDelMes(tarjeta, m);
-  if (tarjeta.venceA !== undefined) return habilDespues(sumarDias(cierre, tarjeta.venceA));
+  if (tarjeta.venceA !== undefined) return sumarDias(cierre, tarjeta.venceA);
   if (tarjeta.diaVence === undefined) return null;
   const mismo = diaDelMes(m, tarjeta.diaVence);
-  return habilDespues(mismo > cierre ? mismo : diaDelMes(sumarMeses(m, 1), tarjeta.diaVence));
+  return mismo > cierre ? mismo : diaDelMes(sumarMeses(m, 1), tarjeta.diaVence);
 }
 
 /** El resumen que toma una compra, por el mes en que cierra: el que cierra ese día o después. */

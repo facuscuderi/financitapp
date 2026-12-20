@@ -83,7 +83,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   contrato o del anterior, llevada a los meses de este). Todavía no hay pantalla para cargarlos: van por SQL.
 - Cuotas (`src/app/cuotas.ts`): `planesDesde(planes, mes, moneda, cat)` da los planes que no terminaron (cuota `2/12`, tu parte,
   lo que falta, la última cuota) y `comprometido(filas, mes, n, moneda)` lo que suman los meses que vienen. Panel: `PanelCuota`
-  (`src/app/panel/`), con «Así queda» en `cuota.ts` (primera cuota con el cierre de la tarjeta, «Cuotas de enero, con esta»);
+  (`src/app/panel/`), con «Cuándo entra» en `cuota.ts` (`cuandoEntra`: compra, cierre, vencimiento y primera cuota, con una nota
+  si una fecha estimada se corrió por un día sin bancos; lo de la planilla, `esDeLaPlanilla`, solo con el mes) y «Así queda»
+  («Cuotas de enero, con esta»);
   guarda con `cambiosDe` del panel de movimientos. Gasto del mes lo abre al tocar una cuota.
 - Filas que vinieron de la planilla sin medio: los paneles (movimiento, fijo y cuota) no les inventan uno ni piden elegirlo, y un
   movimiento o plan conserva su mes (`mes_impacto`, `es_daily`, `primer_mes`) mientras no cambies la fecha, el medio, quién pagó,

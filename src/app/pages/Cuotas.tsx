@@ -169,8 +169,8 @@ function DelMes(p: {
 
   const cols: TableColumn<FilaPlan>[] = [
     { key: "desc", label: "Concepto", lead: { pre: (r) => r.pre } },
-    { key: "primera", label: "Primera cuota", muted: true, width: 140, mobile: false },
-    { key: "ultima", label: "Última cuota", muted: true, width: 140, mobile: false },
+    { key: "compra", label: "Compra", muted: true, width: 110, mobile: false },
+    { key: "cuotas", label: "Cuotas", muted: true, width: 190, mobile: false },
     { key: "reparto", label: "Reparto", tag: true, width: 180, mobile: false },
     { key: "falta", label: "Falta pagar", amount: true, width: 170, currency: sim, mobile: false },
     { key: "parte", label: "Cuota, tu parte", amount: true, width: 170, currency: sim },
