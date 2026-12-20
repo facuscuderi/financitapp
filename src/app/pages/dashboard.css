@@ -1,0 +1,60 @@
+/* Dashboard: patrimonio y el mes arriba, en dos columnas; un solo número grande (el patrimonio) */
+.dash-arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 8px 0 40px;
+}
+.dash-patrimonio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-mes {
+  display: flex;
+  flex-direction: column;
+}
+.dash-mes__head {
+  margin-bottom: 4px;
+}
+/* filas con la misma medida y divisores que la tabla */
+.dash-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.dash-fila + .dash-fila {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.dash-fila.dash-fila--total {
+  min-height: 48px;
+  font-weight: 600;
+  border-top: 1px solid var(--line-strong);
+}
+.dash-fila__nombre {
+  flex: 1;
+}
+.dash-fila__nota {
+  font-weight: 400;
+}
+.dash-confirmar__n {
+  margin-left: 4px;
+}
+.dash-lnk-boton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .dash-arriba {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-bottom: 32px;
+  }
+}

@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { consultas, precargar } from "../../data";
-import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
+import { diasDelMes, type Mes, mesDe, partesDeMes, sumarDias, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { consultasCompartidas } from "../useCompartido";
 import { consultasDeInversiones } from "../useInversiones";
@@ -10,6 +10,7 @@ import { Agos } from "./Agos";
 import { Configuracion } from "./Configuracion";
 import { Cuotas } from "./Cuotas";
 import { Daily } from "./Daily";
+import { Dashboard } from "./Dashboard";
 import { Familia } from "./Familia";
 import { Fijos } from "./Fijos";
 import { Freelance } from "./Freelance";
@@ -38,6 +39,28 @@ function finDe(m: Mes) {
 const catalogo = [consultas.personas(), consultas.medios(), consultas.cierres()];
 
 export const PAGINAS: Partial<Record<string, Pagina>> = {
+  dashboard: {
+    component: Dashboard,
+    precargar: (qc) => {
+      const hoyF = hoy();
+      const mes = mesDe(hoyF);
+      const desde = sumarMeses(mes, -11);
+      const hasta = sumarMeses(mes, 4);
+      const hace30 = sumarDias(hoyF, -30);
+      precargar(
+        qc,
+        consultas.movimientosDeMeses(desde, hasta),
+        consultas.facturasCobradas(`${desde}-01`, finDe(hasta)),
+        consultas.movimientosEntre(hace30, hoyF),
+        consultas.pagosEntre(hace30, hoyF),
+        consultas.aConfirmar(),
+        consultas.fijos(),
+        consultas.fijoMontos(),
+        consultas.planes(),
+        ...catalogo,
+      );
+    },
+  },
   movimientos: {
     component: Movimientos,
     precargar: (qc) => {
