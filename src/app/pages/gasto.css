@@ -4,41 +4,107 @@
 }
 .gasto-resumen {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 24px 36px;
+  flex-direction: column;
   padding: 8px 0 32px;
   border-bottom: 1px solid var(--line);
 }
-.gasto-cifra {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 240px;
+/* Ingresos: el total y, si hay más de uno, de qué (cada nombre arriba de su monto) */
+.gasto-ing {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  justify-content: start;
+  align-items: baseline;
+  column-gap: 32px;
+  row-gap: 4px;
 }
-.gasto-op {
-  margin-top: 22px;
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: 400;
+.gasto-ing__sep {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  width: 1px;
+  background: var(--line);
+}
+.gasto-ing__parte {
+  display: contents;
+}
+.gasto-ing__parte > .fa-amount {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.gasto-ing__uno {
+  grid-row: 2;
+}
+.gasto-nota {
+  font-size: 13px;
+  line-height: 18px;
   color: var(--ink-3);
 }
-.gasto-dets {
+.gasto-nota--2 {
+  color: var(--ink-2);
+}
+/* La barra mide lo que entró; al cambiar el gasto, los tramos y las cifras de abajo se corren */
+.gasto-barra-mes {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 24px 0 16px;
+  border-radius: 2px;
+  background: var(--sunken);
+}
+.gasto-barra-mes > span {
+  min-width: 0;
+  border-radius: 2px;
+}
+.is-animada .gasto-barra-mes > span {
+  transition: flex-grow var(--dur-reveal) var(--ease-out);
+}
+.gasto-barra-mes > .is-gasto {
+  background: var(--down);
+}
+.gasto-barra-mes > .is-resto {
+  background: var(--up);
+}
+.gasto-barra-mes__tope {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.gasto-pie {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto auto;
+  column-gap: 2px;
+  row-gap: 4px;
+  align-items: start;
+  grid-template-columns: var(--gasto-pie-cols, 1fr 1fr);
+}
+.is-animada .gasto-pie {
+  transition: grid-template-columns var(--dur-reveal) var(--ease-out);
+}
+.gasto-pie.is-al-final .gasto-pie__resto {
+  justify-self: end;
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-animada .gasto-barra-mes > span,
+  .is-animada .gasto-pie {
+    transition: none;
+  }
+}
+.gasto-cargando__fila {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-top: 6px;
 }
-.gasto-det {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-2);
-}
-.gasto-det.is-nada {
-  color: var(--ink-3);
+.gasto-cargando__barra {
+  margin: 24px 0 16px;
 }
 .gasto-conceptos {
   display: flex;
@@ -150,16 +216,36 @@
   padding-top: 8px;
 }
 @media (max-width: 767px) {
-  .gasto-resumen {
-    flex-direction: column;
-    gap: 24px;
+  /* en mobile los ingresos van en filas (nombre y monto) y gasto y resto, mitad y mitad */
+  .gasto-ing {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
   }
-  .gasto-cifra {
-    min-width: 0;
-    width: 100%;
+  .gasto-ing > .fa-amount,
+  .gasto-ing__parte > .fa-amount,
+  .gasto-ing__uno {
+    justify-self: end;
   }
-  .gasto-op {
+  .gasto-ing__uno {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .gasto-ing__sep {
     display: none;
+  }
+  .gasto-ing__parte > .k {
+    color: var(--ink-2);
+  }
+  .gasto-pie {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .gasto-pie .gasto-pie__resto {
+    justify-self: end;
+    text-align: right;
   }
   .gasto-filtros {
     max-width: 100%;

@@ -178,6 +178,9 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   nada de segunda línea gris debajo del nombre; el dato extra va en una columna (Medio, en gris).
 - Gastos siempre en negativo, con "−", salvo el número grande de una pantalla de gasto (Daily): va sin signo y en tinta, porque se entiende solo.
   El número grande es `Amount size="xl"` (48 px), igual en todas las pantallas.
+  Excepción: Gasto del mes no tiene número grande. Ingresos, Gasto y Resto van iguales (`md`) sobre una barra que mide
+  lo que entró, partida en gasto y resto; cada cifra arranca donde arranca su tramo y se corre en vivo al cargar un gasto
+  (decisión de Facu, 20/12/2026).
 - Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
   En tablas de gastos agrupadas (Gasto del mes, Daily), los montos de las filas van en tinta y el rojo queda solo en los subtotales (`groupTone`).
 - Tabs (line y segmented) siempre con ícono en cada ítem: el ícono aparece solo en la activa. Pantallas con muchas

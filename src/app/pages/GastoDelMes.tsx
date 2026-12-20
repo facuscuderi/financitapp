@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { consultas } from "../../data";
 import {
   add,
@@ -230,13 +230,16 @@ export function GastoDelMes() {
         <Loading label="Cargando el gasto del mes">
           <div className="pagina gasto-cargando">
             <div className="gasto-resumen">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="gasto-cifra">
-                  <Skeleton width={90} height={14} />
-                  <Skeleton width={200} height={32} />
-                  <Skeleton width={180} height={14} />
-                </div>
-              ))}
+              <div className="gasto-cargando__fila">
+                <Skeleton width={70} height={14} />
+                <Skeleton width={180} height={28} />
+              </div>
+              <Skeleton height={8} radius={2} className="gasto-cargando__barra" />
+              <div className="gasto-cargando__fila">
+                <Skeleton width={110} height={14} />
+                <Skeleton width={180} height={28} />
+                <Skeleton width={260} height={14} />
+              </div>
             </div>
             <Skeleton kind="table" rows={8} columns={["1fr", 240, 180]} />
           </div>
@@ -279,10 +282,22 @@ interface VistaProps {
   abrir: (c: Concepto) => void;
 }
 
+/** true un rato después de entrar con esta clave: hasta ahí, lo que cambia (datos que llegan) no se anima. */
+function useQuietaAlEntrar(clave: string) {
+  const [lista, setLista] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setLista(clave), 1200);
+    return () => clearTimeout(t);
+  }, [clave]);
+  return lista === clave;
+}
+
 function VistaMes(
   p: VistaProps & { filtro: Filtro; setFiltro: (f: Filtro) => void; cargar: () => void },
 ) {
   const d = p.meses.get(p.mes) as MesDeGasto;
+  // la barra se corre en vivo cuando cambia el gasto, pero no mientras la pantalla carga o cambia de mes
+  const animar = useQuietaAlEntrar(`${p.mes} ${p.sim}`);
   const nombre = nombreMes(p.mes);
   const { anio, mes: n } = partesDeMes(p.mes);
   const dias = diasDelMes(anio, n);
@@ -357,6 +372,23 @@ function VistaMes(
     );
 
   const ahorro = d.totalIngresos.amount > 0n ? porcentaje(d.resto, d.totalIngresos) : null;
+  // la barra mide lo que entró (o el gasto, si fue más): gasto en rojo, resto en verde
+  const barra = (() => {
+    const ing = Number(d.totalIngresos.amount);
+    const gas = Number(gastado.amount);
+    const escala = Math.max(ing, gas, 1);
+    const resto = Math.max(ing - gas, 0) / escala;
+    return {
+      gasto: Math.round((gas / escala) * 1000),
+      resto: Math.round(resto * 1000),
+      // si gastaste más de lo que entró, una marca donde termina lo que entró
+      tope: gas > ing && ing > 0 ? ing / escala : null,
+      // con poco resto (menos de un quinto) la cifra no entra en su tramo: va contra el final de la barra
+      alFinal: resto < 0.2,
+      columnas:
+        resto < 0.2 ? "minmax(0, 1fr) auto" : `${(1 - resto).toFixed(4)}fr ${resto.toFixed(4)}fr`,
+    };
+  })();
   const filas = d.conceptos.filter((c) => p.filtro === "todo" || c.tipo === p.filtro);
   const cuantos = (t: Tipo) => d.conceptos.filter((c) => c.tipo === t).length;
   const cols: TableColumn<Concepto>[] = [
@@ -390,54 +422,61 @@ function VistaMes(
 
   return (
     <div className="pagina gasto">
-      <section className="gasto-resumen">
-        <div className="gasto-cifra">
+      {/* Ingresos arriba; la barra mide lo que entró y se parte en gasto y resto, y cada cifra arranca
+          donde arranca su tramo. Al cargar o borrar un gasto, tramos y cifras se corren (gasto.css). */}
+      <section
+        className={animar ? "gasto-resumen is-animada" : "gasto-resumen"}
+        aria-label={`Resumen de ${nombre}`}
+      >
+        <div className="gasto-ing">
           <span className="k">Ingresos</span>
-          <Amount money={d.totalIngresos} currency={p.sim} size="lg" />
-          <div className="gasto-dets">
-            {d.ingresos.map((i) => (
-              <div key={i.id} className={i.monto.amount === 0n ? "gasto-det is-nada" : "gasto-det"}>
-                <span>{i.desc}</span>
-                <Amount money={i.monto} currency={p.sim} size="sm" />
-              </div>
-            ))}
-          </div>
+          <Amount money={d.totalIngresos} currency={p.sim} size="md" />
+          {d.ingresos.length > 1 ? (
+            <>
+              <span className="gasto-ing__sep" aria-hidden="true" />
+              {d.ingresos.map((i) => (
+                <div key={i.id} className="gasto-ing__parte">
+                  <span className="k">{i.desc}</span>
+                  <Amount money={i.monto} currency={p.sim} size="sm" />
+                </div>
+              ))}
+            </>
+          ) : d.ingresos.length === 1 ? (
+            <span className="gasto-nota gasto-ing__uno">{d.ingresos[0]?.desc}</span>
+          ) : null}
         </div>
-        <div className="gasto-cifra">
-          <span className="k">Gasto, tu parte</span>
-          <Amount money={d.gasto} currency={p.sim} size="lg" tone="down" />
-          <div className="gasto-dets">
-            <div className="gasto-det">
-              <span>
-                {enCurso
-                  ? `Al día ${p.diaHoy} de ${dias}`
-                  : futuro
-                    ? "Lo comprometido hasta hoy"
-                    : "Mes cerrado"}
-              </span>
-            </div>
-            <div className="gasto-det is-nada">
-              <span>De lo compartido, solo lo tuyo</span>
-            </div>
-          </div>
-        </div>
-        <span className="gasto-op" aria-hidden="true">
-          =
-        </span>
-        <div className="gasto-cifra">
-          <span className="k">Resto</span>
-          <Amount money={d.resto} currency={p.sim} size="lg" tone="auto" />
-          {ahorro !== null && (
-            <div className="gasto-dets">
-              <div className="gasto-det">
-                <span>
-                  {ahorro >= 0
-                    ? `Ahorrás el ${ahorro} % de lo que entró`
-                    : `Gastás un ${-ahorro} % más de lo que entró`}
-                </span>
-              </div>
-            </div>
+        <div className="gasto-barra-mes" aria-hidden="true">
+          <span className="is-gasto" style={{ flexGrow: barra.gasto }} />
+          <span className="is-resto" style={{ flexGrow: barra.resto }} />
+          {barra.tope !== null && (
+            <span className="gasto-barra-mes__tope" style={{ left: `${barra.tope * 100}%` }} />
           )}
+        </div>
+        <div
+          className={barra.alFinal ? "gasto-pie is-al-final" : "gasto-pie"}
+          style={{ "--gasto-pie-cols": barra.columnas } as CSSProperties}
+        >
+          <span className="k">Gasto, tu parte</span>
+          <Amount money={d.gasto} currency={p.sim} size="md" tone="down" />
+          <span className="gasto-nota">
+            {enCurso
+              ? `Al día ${p.diaHoy} de ${dias}`
+              : futuro
+                ? "Lo comprometido hasta hoy"
+                : "Mes cerrado"}
+            . De lo compartido, solo lo tuyo.
+          </span>
+          <span className="k gasto-pie__resto">Resto</span>
+          <span className="gasto-pie__resto">
+            <Amount money={d.resto} currency={p.sim} size="md" tone="auto" />
+          </span>
+          <span className="gasto-nota gasto-nota--2 gasto-pie__resto">
+            {ahorro === null
+              ? "Este mes no entró nada"
+              : ahorro >= 0
+                ? `Ahorrás el ${ahorro} % de lo que entró`
+                : `Gastás un ${-ahorro} % más de lo que entró`}
+          </span>
         </div>
       </section>
 
