@@ -12,6 +12,7 @@ import {
   Section,
   Select,
   Sheet,
+  type TabItem,
   Tabs,
   TextField,
 } from "../ds";
@@ -150,18 +151,22 @@ function Formulario({
   const otras = cat.personas.filter((x) => x.id !== form.quien);
   const elegida = form.con[0] ?? otras[0]?.id;
   const conChips = (form.quien === VOS && form.rep !== "mio") || form.rep === "varios";
-  const repartos =
+  const repartos: TabItem[] =
     form.quien === VOS
       ? [
-          { value: "mio", label: "Todo mío" },
-          { value: "mitad", label: "Mitad" },
-          { value: "otro", label: "Todo de otro" },
-          { value: "varios", label: "Entre varios" },
+          { value: "mio", icon: "user-circle", label: "Todo mío" },
+          { value: "mitad", icon: "users-group-two-rounded", label: "Mitad" },
+          { value: "otro", icon: "user-hand-up", label: "Todo de otro" },
+          { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
         ]
       : [
-          { value: "mio", label: "Todo mío" },
-          { value: "mitad", label: `Mitad con ${nombreDe(cat, form.quien)}` },
-          { value: "varios", label: "Entre varios" },
+          { value: "mio", icon: "user-circle", label: "Todo mío" },
+          {
+            value: "mitad",
+            icon: "users-group-two-rounded",
+            label: `Mitad con ${nombreDe(cat, form.quien)}`,
+          },
+          { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
         ];
 
   return (

@@ -182,8 +182,8 @@ export function GastoDelMes() {
           <>
             <Tabs
               items={[
-                { value: "mes", label: "Mes" },
-                { value: "cinco", label: "5 meses" },
+                { value: "mes", icon: "calendar-minimalistic", label: "Mes" },
+                { value: "cinco", icon: "calendar-range", label: "5 meses" },
               ]}
               value={vista}
               onChange={(v) => setVista(v as Vista)}
@@ -449,10 +449,15 @@ function VistaMes(
         <h2 className="h2">Gastos de {nombre}</h2>
         <Tabs
           items={[
-            { value: "todo", label: "Todo" },
-            { value: "Fijos", label: "Fijos", count: cuantos("Fijos") },
-            { value: "Cuotas", label: "Cuotas", count: cuantos("Cuotas") },
-            { value: "Únicos del mes", label: "Únicos del mes", count: cuantos("Únicos del mes") },
+            { value: "todo", icon: "list", label: "Todo" },
+            { value: "Fijos", icon: "refresh", label: "Fijos", count: cuantos("Fijos") },
+            { value: "Cuotas", icon: "calendar", label: "Cuotas", count: cuantos("Cuotas") },
+            {
+              value: "Únicos del mes",
+              icon: "bill-list",
+              label: "Únicos del mes",
+              count: cuantos("Únicos del mes"),
+            },
           ]}
           value={p.filtro}
           onChange={(v) => p.setFiltro(v as Filtro)}

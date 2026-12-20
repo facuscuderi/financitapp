@@ -6,6 +6,7 @@ import {
   Button,
   type EmptyAction,
   EmptyState,
+  type IconName,
   Loading,
   marca,
   Skeleton,
@@ -24,14 +25,14 @@ import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./movimientos.css";
 
-const FILTROS: [Grupo | "todo", string][] = [
-  ["todo", "Todos"],
-  ["Daily", "Daily"],
-  ["Fijo", "Fijos"],
-  ["Cuotas", "Cuotas"],
-  ["Único", "Únicos"],
-  ["Ingreso", "Ingresos"],
-  ["Compartido", "Compartidos"],
+const FILTROS: [Grupo | "todo", string, IconName][] = [
+  ["todo", "Todos", "list"],
+  ["Daily", "Daily", "cart-large-minimalistic"],
+  ["Fijo", "Fijos", "refresh"],
+  ["Cuotas", "Cuotas", "calendar"],
+  ["Único", "Únicos", "bill-list"],
+  ["Ingreso", "Ingresos", "arrow-left-down"],
+  ["Compartido", "Compartidos", "users-group-rounded"],
 ];
 const sinTildes = (s: string) =>
   s
@@ -204,9 +205,10 @@ export function Movimientos() {
           <section className="movs">
             <div className="sec__head movs-cabeza">
               <Tabs
-                items={FILTROS.map(([value, label]) => ({
+                items={FILTROS.map(([value, label, icon]) => ({
                   value,
                   label,
+                  icon,
                   count:
                     value === "todo" ? todas.length : todas.filter((r) => r.grupo === value).length,
                 }))}

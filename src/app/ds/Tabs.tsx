@@ -14,7 +14,8 @@ export interface TabItem {
   value: string;
   label: string;
   count?: ReactNode;
-  icon?: IconName;
+  /** Siempre: aparece solo en la tab activa. */
+  icon: IconName;
   /** Con `to`, la tab es un link a otra pantalla (Mes / 5 meses). */
   to?: string;
 }

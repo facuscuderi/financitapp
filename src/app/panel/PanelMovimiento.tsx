@@ -13,6 +13,7 @@ import {
   Section,
   Select,
   Sheet,
+  type TabItem,
   Tabs,
   TextField,
 } from "../ds";
@@ -131,18 +132,22 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const elegida = form.con[0] ?? otras[0]?.id;
   const conChips = gasto && ((form.quien === VOS && form.rep !== "mio") || form.rep === "varios");
 
-  const repartos =
+  const repartos: TabItem[] =
     form.quien === VOS
       ? [
-          { value: "mio", label: "Todo mío" },
-          { value: "mitad", label: "Mitad" },
-          { value: "otro", label: "Todo de otro" },
-          { value: "varios", label: "Entre varios" },
+          { value: "mio", icon: "user-circle", label: "Todo mío" },
+          { value: "mitad", icon: "users-group-two-rounded", label: "Mitad" },
+          { value: "otro", icon: "user-hand-up", label: "Todo de otro" },
+          { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
         ]
       : [
-          { value: "mio", label: "Todo mío" },
-          { value: "mitad", label: `Mitad con ${nombreDe(cat, form.quien)}` },
-          { value: "varios", label: "Entre varios" },
+          { value: "mio", icon: "user-circle", label: "Todo mío" },
+          {
+            value: "mitad",
+            icon: "users-group-two-rounded",
+            label: `Mitad con ${nombreDe(cat, form.quien)}`,
+          },
+          { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
         ];
 
   const valor = (v: Money | string) => {
@@ -191,8 +196,8 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           <div>
             <Tabs
               items={[
-                { value: "gasto", label: "Gasto" },
-                { value: "ingreso", label: "Ingreso" },
+                { value: "gasto", icon: "arrow-right-up", label: "Gasto" },
+                { value: "ingreso", icon: "arrow-left-down", label: "Ingreso" },
               ]}
               value={form.tipo}
               onChange={(v) => {
@@ -280,9 +285,11 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
             <div>
               <Tabs
                 items={[
-                  { value: "una", label: "Una vez" },
-                  { value: "mensual", label: "Todos los meses" },
-                  ...(gasto ? [{ value: "cuotas", label: "En cuotas" }] : []),
+                  { value: "una", icon: "calendar-mark", label: "Una vez" },
+                  { value: "mensual", icon: "refresh", label: "Todos los meses" },
+                  ...(gasto
+                    ? [{ value: "cuotas", icon: "calendar" as const, label: "En cuotas" }]
+                    : []),
                 ]}
                 value={form.frec}
                 onChange={(v) => set({ frec: v as Form["frec"] })}
@@ -489,8 +496,8 @@ function NuevoEnCatalogo(p: {
             <div>
               <Tabs
                 items={[
-                  { value: "debito", label: "Débito o saldo" },
-                  { value: "credito", label: "Crédito" },
+                  { value: "debito", icon: "wallet-2", label: "Débito o saldo" },
+                  { value: "credito", icon: "card", label: "Crédito" },
                 ]}
                 value={credito ? "credito" : "debito"}
                 onChange={(v) => setCredito(v === "credito")}

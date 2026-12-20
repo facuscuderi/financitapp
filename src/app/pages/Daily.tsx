@@ -350,14 +350,22 @@ function DelMes(p: {
         </div>
         <Tabs
           items={[
-            { value: "todo", label: "Todo", count: compras.length },
+            { value: "todo", icon: "list", label: "Todo", count: compras.length },
             {
               value: "tuyas",
+              icon: "user-circle",
               label: "Solo tuyas",
               count: compras.filter((c) => !c.reparto).length,
             },
             ...(p.rapido && conRapido
-              ? [{ value: "con", label: `Con ${p.rapido}`, count: conRapido }]
+              ? [
+                  {
+                    value: "con",
+                    icon: "users-group-rounded" as const,
+                    label: `Con ${p.rapido}`,
+                    count: conRapido,
+                  },
+                ]
               : []),
           ]}
           value={p.filtro}

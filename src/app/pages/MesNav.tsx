@@ -55,8 +55,8 @@ export function MonedaTabs({
   return (
     <Tabs
       items={[
-        { value: "ARS", label: "ARS" },
-        { value: "USD", label: "USD" },
+        { value: "ARS", icon: "banknote-2", label: "ARS" },
+        { value: "USD", icon: "dollar-minimalistic", label: "USD" },
       ]}
       value={value}
       onChange={(v) => onChange(v as Currency)}

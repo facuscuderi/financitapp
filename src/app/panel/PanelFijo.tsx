@@ -11,6 +11,7 @@ import {
   Section,
   Select,
   Sheet,
+  type TabItem,
   Tabs,
   TextField,
 } from "../ds";
@@ -145,13 +146,14 @@ function Formulario({
   const otras = cat.personas.filter((y) => y.id !== form.quien);
   const elegida = form.con[0] ?? otras[0]?.id;
   const conChips = (form.quien === VOS && form.rep !== "mio") || form.rep === "varios";
-  const repartos = [
-    { value: "mio", label: "Todo mío" },
+  const repartos: TabItem[] = [
+    { value: "mio", icon: "user-circle", label: "Todo mío" },
     {
       value: "mitad",
+      icon: "users-group-two-rounded",
       label: form.quien === VOS ? "Mitad" : `Mitad con ${nombreDe(cat, form.quien)}`,
     },
-    { value: "varios", label: "Entre varios" },
+    { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
   ];
 
   return (
@@ -214,8 +216,8 @@ function Formulario({
           <Select
             label="Se cobra en"
             options={[
-              { value: "ARS", label: "Pesos" },
-              { value: "USD", label: "Dólares" },
+              { value: "ARS", icon: "banknote-2", label: "Pesos" },
+              { value: "USD", icon: "dollar-minimalistic", label: "Dólares" },
             ]}
             value={form.moneda}
             onChange={(v) => set({ moneda: v as FormFijo["moneda"] })}
@@ -227,8 +229,12 @@ function Formulario({
             <div>
               <Tabs
                 items={[
-                  { value: "mes", label: `Solo ${mes}` },
-                  { value: "desde", label: `De ${mes} en adelante` },
+                  { value: "mes", icon: "calendar-mark", label: `Solo ${mes}` },
+                  {
+                    value: "desde",
+                    icon: "double-alt-arrow-right",
+                    label: `De ${mes} en adelante`,
+                  },
                 ]}
                 value={form.rige}
                 onChange={(v) => set({ rige: v as FormFijo["rige"] })}

@@ -105,8 +105,8 @@ export function Catalogo() {
               variant="segmented"
               aria-label="Moneda"
               items={[
-                { value: "ars", label: "ARS" },
-                { value: "usd", label: "USD" },
+                { value: "ars", icon: "banknote-2", label: "ARS" },
+                { value: "usd", icon: "dollar-minimalistic", label: "USD" },
               ]}
             />
             <Button variant="primary" icon="add-circle" kbd="N" onClick={() => setSheet(true)}>
@@ -235,7 +235,7 @@ export function Catalogo() {
             items={[
               { value: "mes", label: "Mes", icon: "calendar" },
               { value: "cinco", label: "5 meses", icon: "chart-2" },
-              { value: "anio", label: "Año", count: 12 },
+              { value: "anio", icon: "calendar", label: "Año", count: 12 },
             ]}
           />
         </section>
