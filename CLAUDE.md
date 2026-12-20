@@ -196,6 +196,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Agrupar gastos en **Fijos** (Daily siempre primero y llamado solo "Daily"; casa con `home-smile`; servicios y suscripciones con `refresh`),
   **Cuotas** (la cuota como etiqueta antes del nombre: `2/12 Vuelo a Bariloche`) y **Únicos del mes**.
 - Orden de lectura de arriba hacia abajo: mes, ingresos, gasto, resto, conceptos. Vistas de varios meses: el actual y 4 para adelante, el actual resaltado suave.
+- El Dashboard resume: el mes va en filas (Ingresos, Gasto, Resto) sin desglose ni barra; el detalle está en cada sección.
 - Lo compartido vive en su pestaña; en las demás pantallas va solo tu parte. Nada de tarjetas sueltas al costado de una tabla
   (la tabla crece y queda aire). Lo que ya tiene pantalla propia no se repite: se linkea ("Ver gasto del mes").
 - Las listas de "lo que se viene" llevan monto en todas las filas. No mostrar algo que no se entiende solo (ej. una sección de saldos se llama "Bancos y billeteras"). El ítem del menú sí queda "Cuentas", como en el canvas (decisión de Facu, 16/12/2026).
