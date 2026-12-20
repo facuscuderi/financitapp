@@ -23,6 +23,12 @@
 .cfg-aviso {
   max-width: 460px;
 }
+.cfg-aviso-vacio {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: center;
+  margin-top: var(--space-2);
+}
 @media (max-width: 767px) {
   .cfg-cabeza {
     flex-direction: column;

@@ -72,6 +72,7 @@ export function Configuracion() {
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
   const [resumen, setResumen] = useState<FilaCierre | null>(null);
   const [pkFallo, setPkFallo] = useState(false);
+  const conPasskeys = (usePasskeys().data ?? []).length > 0;
   const personas = useQuery(consultas.personas());
   const medios = useQuery(consultas.medios());
   const cierres = useQuery(consultas.cierres());
@@ -127,7 +128,8 @@ export function Configuracion() {
         Ver A confirmar
       </Link>
     ),
-    acceso: <CrearPasskey onFallo={setPkFallo} />,
+    // sin passkeys, el botón va abajo, en el vacío
+    acceso: conPasskeys ? <CrearPasskey onFallo={setPkFallo} /> : null,
   };
 
   return (
@@ -158,7 +160,11 @@ export function Configuracion() {
             {accion[seccion]}
           </div>
           {seccion === "acceso" ? (
-            <Acceso fallo={pkFallo} abrir={(passkey) => abrir({ kind: "passkey", passkey })} />
+            <Acceso
+              fallo={pkFallo}
+              onFallo={setPkFallo}
+              abrir={(passkey) => abrir({ kind: "passkey", passkey })}
+            />
           ) : seccion === "integ" ? (
             <Integraciones abrir={(integ) => abrir({ kind: "integ", integ })} />
           ) : error ? (
@@ -549,7 +555,11 @@ function usePasskeys() {
 }
 
 /** «Crear passkey»: el navegador pide Face ID o la huella; al volver, la nueva se suma a la lista. */
-function CrearPasskey(p: { onFallo: (v: boolean) => void }) {
+function CrearPasskey(p: {
+  onFallo: (v: boolean) => void;
+  variant?: "primary" | "secondary";
+  size?: "sm" | "md";
+}) {
   const qc = useQueryClient();
   const { show } = useToast();
   const [enCurso, setEnCurso] = useState(false);
@@ -567,8 +577,8 @@ function CrearPasskey(p: { onFallo: (v: boolean) => void }) {
   }
   return (
     <Button
-      variant="secondary"
-      size="sm"
+      variant={p.variant ?? "secondary"}
+      size={p.size ?? "sm"}
       icon="passkey"
       onClick={crear}
       disabled={enCurso || !("PublicKeyCredential" in window)}
@@ -578,7 +588,7 @@ function CrearPasskey(p: { onFallo: (v: boolean) => void }) {
   );
 }
 
-function Acceso(p: { fallo: boolean; abrir: (k: Passkey) => void }) {
+function Acceso(p: { fallo: boolean; onFallo: (v: boolean) => void; abrir: (k: Passkey) => void }) {
   const passkeys = usePasskeys();
   const lista = passkeys.data ?? [];
   return (
@@ -614,11 +624,24 @@ function Acceso(p: { fallo: boolean; abrir: (k: Passkey) => void }) {
           </span>
         </>
       ) : (
-        <p className="cfg-prosa">
-          No tenés passkeys. Creá una para entrar con Face ID o la huella, sin esperar el mail.
-        </p>
+        <EmptyState
+          size="page"
+          illustration="passkey"
+          title="Entrá sin esperar el mail"
+          actions={[
+            <CrearPasskey key="crear" onFallo={p.onFallo} variant="primary" size="md" />,
+            // el error va pegado al botón, en su propia línea
+            p.fallo && (
+              <div key="aviso" className="cfg-aviso-vacio">
+                <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>
+              </div>
+            ),
+          ]}
+        >
+          Creá una passkey y la próxima vez entrás con Face ID o la huella.
+        </EmptyState>
       )}
-      {p.fallo && (
+      {p.fallo && lista.length > 0 && (
         <div className="cfg-aviso">
           <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>
         </div>
