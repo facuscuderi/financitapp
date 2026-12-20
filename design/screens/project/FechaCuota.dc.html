@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fecha de compra</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* tu cuenta: el nombre abre un menú con Configuración y Cerrar sesión */
+.yo{box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 5px;border:0;border-radius:var(--radius-full);background:color-mix(in srgb, var(--nav-hover) 50%, transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}
+.yo:hover,.yo[aria-expanded="true"]{background:var(--nav-active)}
+.yo__av{flex:0 0 28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.yo__nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-fondo{position:fixed;inset:0;z-index:40}
+.yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
+.yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
+.yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
+[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila--total{font-weight:500}
+.prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.prosa .fa-amount{font-weight:500}
+.monto{min-width:120px;text-align:right}
+/* panel de cuotas */
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* de la compra al resumen: los pasos en una línea, el último (el mes en que suma) en tinta */
+.pasos{position:relative;display:grid;grid-template-columns:repeat(var(--n), minmax(0, 1fr));gap:8px;margin:0;padding:0;list-style:none}
+.pasos::before{content:"";position:absolute;top:3px;left:4px;right:calc((100% - (var(--n) - 1) * 8px) / var(--n) - 4px);height:1px;background:var(--line-strong)}
+.paso{position:relative;display:flex;flex-direction:column;gap:2px;padding-top:18px;min-width:0}
+.paso::before{content:"";position:absolute;top:0;left:0;width:7px;height:7px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.paso__k{font-size:12px;line-height:16px;color:var(--ink-3)}
+.paso__v{font-size:14px;line-height:20px;color:var(--ink-2);white-space:nowrap}
+.paso.es-fin::before{background:var(--ink);box-shadow:none}
+.paso.es-fin .paso__v{color:var(--ink);font-weight:500}
+.pasos__nota{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="cuotas" style="height: 100%;"></x-import>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
+<button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
+<span class="yo__av">F</span>
+<span class="yo__nombre">Facu</span>
+</button>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+<sc-if value="{{ menuAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
+<div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
+<a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Cuotas</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="{{ mesAntes }}" on-click="{{ irAntes }}"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">{{ mesVista }}</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="{{ mesDespues }}" on-click="{{ irDespues }}"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar cuota</x-import>
+</div>
+</header>
+
+<!-- Mes sin cuotas (las flechas llevan a uno): lo principal de la pantalla queda vacío, va con dibujo -->
+<sc-if value="{{ sinPlanes }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 40px 40px;">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cuotas" title="{{ textoVacio }}" actions="{{ accionesVacio }}">Lo que compres en cuotas aparece en el mes de la primera, según el cierre de la tarjeta.</x-import>
+</div>
+</sc-if>
+
+<sc-if value="{{ hayPlanes }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Lo de este mes: un solo número grande, y lo que se libera en los próximos meses -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">{{ cuotasDe }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ totalGrande }}" size="xl"></x-import>
+<span class="k">{{ planes }} planes en curso, el último termina en {{ ultimoMes }}</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Cuotas que se terminan, y lo que se libera</span>
+<a class="lnk" href="GastoDelMes5.dc.html">Ver los próximos meses</a>
+</div>
+<sc-for list="{{ terminan }}" as="t" hint-placeholder-count="5">
+<div class="fila"><span class="fa-tag is-fixed">{{ t.mes }}</span><span style="flex: 1;">{{ t.desc }}</span><span class="k">Última, {{ t.de }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ t.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</section>
+
+<!-- 2. Cada plan, por tarjeta: cuándo empezó, cuándo termina y cuánto falta -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">Planes en curso</h2>
+<span class="k">De lo compartido, solo tu parte</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Cuotas en curso por tarjeta, con lo que falta pagar de cada plan" columns="{{ cols }}" rows="{{ planesRows }}" group-by="{{ porMedio }}" group-total="{{ totalesGrupo }}" group-tone="{{ tonoGrupo }}" group-brand="{{ marcaGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá una cuota para cambiarla o borrarla.</span>
+</section>
+
+<!-- 3. Cómo bajan si no entra ninguna nueva, abajo -->
+<section class="sec" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; padding-bottom: 48px;">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<h2 class="h2">Cómo bajan</h2>
+<p class="prosa">Sin cuotas nuevas, en {{ mesFeb }} pagás <x-import component-from-global-scope="Financitapp.Amount" value="{{ febrero }}" size="sm" tone="down"></x-import> y en {{ sinCuotas }} ya no queda ninguna.</p>
+<div style="display: flex; flex-direction: column; margin-top: 4px;">
+<div class="fila"><span style="flex: 1;">Te queda por pagar</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ falta }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<div class="fila"><span style="flex: 1;">La que más pesa, {{ mayor.desc }}</span><span class="k">{{ mayor.pct }} % del mes</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ mayor.parte }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+<div class="sec__head" style="padding-top: 4px;">
+<span class="k">Cuotas ya comprometidas, tu parte</span>
+<span class="k">{{ rango }}</span>
+</div>
+<x-import component-from-global-scope="Financitapp.BarChart" data="{{ meses }}" height="{{ 220 }}" label="{{ rangoLabel }}"></x-import>
+</div>
+</section>
+
+</div>
+</sc-if>
+</x-import>
+</main>
+<!-- Panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y borrarla -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="calendar" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<div class="form">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Monto total" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Cuántas cuotas" options="{{ f.opcionesCuotas }}" value="{{ f.cuotas }}" on-change="{{ f.setCuotas }}"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.TextField" label="Qué compraste" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Heladera" error="{{ f.nombreError }}"></x-import>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha de compra" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.personasPago }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
+</div>
+<sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.tarjetas }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" placeholder="Elegí la tarjeta"></x-import>
+</sc-if>
+</div>
+<x-import component-from-global-scope="Financitapp.Section" title="De quién es">
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="De quién es"></x-import></div>
+<sc-if value="{{ f.conChips }}" hint-placeholder-val="{{ false }}">
+<div class="chips">
+<span class="k">{{ f.chipsLabel }}</span>
+<sc-for list="{{ f.personas }}" as="p" hint-placeholder-count="3">
+<x-import component-from-global-scope="Financitapp.Chip" label="{{ p.label }}" selected="{{ p.on }}" on-toggle="{{ p.toggle }}"></x-import>
+</sc-for>
+</div>
+</sc-if>
+</x-import>
+<!-- de la compra al mes en que suma: la fecha de compra, el cierre y el vencimiento del resumen que la toma -->
+<x-import component-from-global-scope="Financitapp.Section" title="Cuándo entra">
+<ol class="pasos" style="--n: {{ f.nPasos }};" aria-label="De la compra al mes en que suma">
+<sc-for list="{{ f.pasos }}" as="p" hint-placeholder-count="4">
+<li class="paso {{ p.cls }}"><span class="paso__k">{{ p.k }}</span><span class="paso__v">{{ p.v }}</span></li>
+</sc-for>
+</ol>
+<sc-if value="{{ f.nota }}" hint-placeholder-val="{{ false }}">
+<p class="pasos__nota">{{ f.nota }}</p>
+</sc-if>
+</x-import>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
+</x-import>
+
+<!-- Avisos: cargada, guardada, borrada, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"caso":{"editor":"enum","options":["tarjeta","planilla"],"default":"tarjeta"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    this.setState(this.estadoDe(this.selDe(this.inicial())));
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    document.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('keydown', this.onKey);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
+  abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
+  cerrarMenu = () => this.setState({ yoMenu: false });
+  // logo del medio: lo reconoce por el nombre; una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
+  // ---- panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y borrarla ----
+  // meses contados desde enero 2026 (0); hoy es el lunes 14 de diciembre de 2026 (11). Las flechas cambian el mes que ves
+  DIC = 11;
+  HOY = new Date(2026, 11, 14);
+  CUOTAS = [2, 3, 6, 9, 12, 18, 24];
+  MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  NOMBRE = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  vista() { const m = this.state && this.state.mes; return m == null ? this.DIC : m; }
+  nom(i) { return this.NOMBRE[((i % 12) + 12) % 12]; }
+  mes(i) { return this.MC[((i % 12) + 12) % 12] + ' ' + (2026 + Math.floor(i / 12)); }
+  mesLargo(i) { return this.nom(i) + ' ' + (2026 + Math.floor(i / 12)); }
+  may(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  r2(x) { return Math.round(x * 100) / 100; }
+  // personas y tarjetas de muestra: en la app salen de Configuración (mismos días de cierre que ahí)
+  cat() {
+    return {
+      personas: [
+        { id: 'agos', nombre: 'Agos' },
+        { id: 'agustina', nombre: 'Agustina' },
+        { id: 'yami', nombre: 'Yami' }],
+      // cada tarjeta con su regla: el motor estima todos los cierres; si un resumen trae otra fecha, se corrige ese mes
+      tarjetas: [
+        { value: 'santander', label: 'Visa Santander', hint: 'Cierra el último jueves', ultimo: 4, vence: 12 },
+        { value: 'mp', label: 'Mercado Pago', hint: 'Cierra el 23', cierre: 23, vence: 10 }]
+    };
+  }
+  nombreDe(id) { const p = this.cat().personas.filter((x) => x.id === id)[0]; return p ? p.nombre : id; }
+  tarjetaDe(id) { return this.cat().tarjetas.filter((x) => x.value === id)[0] || this.cat().tarjetas[0]; }
+  // la primera cuota va al mes en que vence el resumen que toma la compra: si compraste hasta el cierre, el mes que viene;
+  // después del cierre, el otro. Si la pagó otra persona, el mes que viene (como en Movimientos)
+  primera(x) {
+    const m = (x.fecha.getFullYear() - 2026) * 12 + x.fecha.getMonth();
+    // lo de la planilla trae el mes y no la tarjeta: entra el mes siguiente, como venía
+    if (x.quien !== 'vos' || !x.medio) return { desde: m + 1 };
+    const t = this.tarjetaDe(x.medio), dia = new Date(x.fecha.getFullYear(), x.fecha.getMonth(), x.fecha.getDate());
+    const este = this.cierreDe(t, m), despues = dia > este;
+    const cierre = despues ? this.cierreDe(t, m + 1) : este;
+    const vence = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + t.vence);
+    return { desde: m + (despues ? 2 : 1), cierre: cierre.getDate(), mesCierre: m + (despues ? 1 : 0), cierreF: cierre, venceF: vence };
+  }
+  // el cierre de la tarjeta en el mes m (desde enero de 2026): el último jueves del mes o un día fijo
+  cierreDe(t, m) {
+    const y = 2026 + Math.floor(m / 12), mo = ((m % 12) + 12) % 12, ult = new Date(y, mo + 1, 0);
+    if (t.ultimo == null) return new Date(y, mo, Math.min(t.cierre, ult.getDate()));
+    return new Date(y, mo, ult.getDate() - ((ult.getDay() - t.ultimo + 7) % 7));
+  }
+  // «Sáb 3/10», como los días de Configuración
+  diaCorto(d) { return ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
+  // con quién se divide, sin contarte a vos (igual que en Movimientos). "Todo de otro": lo pagás con tu tarjeta y es entero de esa persona
+  conQuien(s) {
+    const personas = this.cat().personas;
+    const primera = (s.con && s.con[0]) || (personas[0] && personas[0].id);
+    if (s.rep === 'mio') return [];
+    if (s.rep === 'mitad') return [s.quien === 'vos' ? primera : s.quien];
+    if (s.rep === 'otro') return [primera];
+    const xs = (s.con || []).filter((p) => p !== s.quien);
+    return s.quien === 'vos' ? xs : [s.quien].concat(xs);
+  }
+  deOtro(s) { return s.quien === 'vos' && s.rep === 'otro'; }
+  // mismas cuotas que Gasto del mes: suman 412.780 en diciembre. monto es el total de la compra; tu parte sale del reparto
+  base() {
+    if (this._base) return this._base;
+    let n = 0;
+    const p = (medio, desc, fecha, de, monto, x) => ({ id: 'p' + (n++), medio, quien: 'vos', desc, fecha, de, monto, rep: 'mio', con: [], ...(x || {}) });
+    return (this._base = [
+      p('santander', 'Aire acondicionado BGH', new Date(2026, 7, 15), 12, 1755000),
+      // el vuelo con tarjeta (compró el sábado 3 de octubre) o como vino de la planilla: octubre, sin día ni tarjeta (Tweak caso)
+      this.props.caso === 'planilla'
+        ? p(null, 'Vuelo a Bariloche', new Date(2026, 9, 1), 6, 710400, { rep: 'mitad', con: ['agos'], planilla: true })
+        : p('santander', 'Vuelo a Bariloche', new Date(2026, 9, 3), 6, 710400, { rep: 'mitad', con: ['agos'] }),
+      p('santander', 'Zapatillas Nike', new Date(2026, 8, 20), 6, 171000),
+      p('mp', 'Notebook', new Date(2026, 0, 10), 12, 1129200),
+      p('mp', 'Smart TV Samsung', new Date(2026, 8, 6), 9, 662570.01),
+      // lo pagó Agustina en 3 y se divide entre los tres hermanos: 11.111,11 por mes
+      p(null, 'Regalo de mamá', new Date(2026, 9, 28), 3, 100000, { quien: 'agustina', rep: 'varios', con: ['yami'] })
+    ]);
+  }
+  // un plan visto desde el mes V: qué cuota va, cuándo termina y cuánto falta
+  plan(r, V) {
+    const { desde } = this.primera(r);
+    const hasta = desde + r.de - 1, n = V - desde + 1;
+    const con = this.conQuien(r), otro = this.deOtro(r);
+    // tu parte de cada cuota; lo que es entero de otra persona no suma a tu gasto
+    const cada = otro ? 0 : this.r2(r.monto / (con.length + 1) / r.de);
+    const tarjeta = this.r2(r.monto / r.de);
+    const quedan = Math.max(0, hasta - Math.max(V, desde - 1));
+    const reparto = !con.length ? null : otro ? 'Todo de ' + this.nombreDe(con[0])
+      : r.rep === 'mitad' ? 'Mitad con ' + this.nombreDe(con[0]) : 'Con ' + con.map((id) => this.nombreDe(id)).join(' y ');
+    return { id: r.id, raw: r, desc: r.desc, de: r.de, n, desde, hasta, cada, tarjeta, otro, con,
+      medio: r.quien !== 'vos' ? 'Paga ' + this.nombreDe(r.quien) : r.medio ? this.tarjetaDe(r.medio).label : 'Sin tarjeta',
+      pre: n + '/' + r.de, primera: this.mes(desde), ultima: this.mes(hasta), reparto,
+      // la compra con su día; lo de la planilla, solo el mes
+      compra: r.planilla ? this.may(this.MC[r.fecha.getMonth()]) : r.fecha.getDate() + ' ' + this.MC[r.fecha.getMonth()],
+      cuotasTxt: this.may(this.mes(desde)) + ' a ' + this.mes(hasta),
+      parte: cada ? -cada : 0, falta: quedan && cada ? -this.r2(cada * quedan) : 0 };
+  }
+  // todos los planes con lo que cargaste, cambiaste o borraste, vistos desde el mes V
+  todos(V, s) {
+    s = s || this.state || {};
+    const borrados = s.borrados || {}, editados = s.editados || {};
+    return this.base().concat(s.nuevos || []).map((r) => editados[r.id] || r)
+      .filter((r) => !borrados[r.id]).map((r) => this.plan(r, V));
+  }
+  // los de la tabla: solo los que tienen cuota ese mes; una compra nueva aparece en el mes de su primera cuota, como 1/N
+  enCurso(V) { return this.todos(V).filter((r) => r.desde <= V && V <= r.hasta); }
+  // lo comprometido de los 12 meses desde V, tu parte
+  comprometido(rows, V) {
+    return Array.from({ length: 12 }, (_, k) => this.r2(rows.filter((r) => r.desde <= V + k && V + k <= r.hasta).reduce((s, r) => s + r.cada, 0)));
+  }
+  selVacio() {
+    return { modo: 'nuevo', nombre: '', monto: null, cuotas: 6, fecha: this.HOY, quien: 'vos', medio: 'santander', rep: 'mio', con: [] };
+  }
+  selDe(r) {
+    return { modo: 'editar', fila: r, nombre: r.desc, monto: r.monto, cuotas: r.de, fecha: r.fecha, quien: r.quien, medio: r.medio === undefined ? 'santander' : r.medio, rep: r.rep, con: r.con };
+  }
+  // cambios: lo que ya escribiste en el panel (la lámina arranca con una compra cargada a medias)
+  estadoDe(sel, cambios) {
+    const x = { ...sel, ...(cambios || {}) };
+    return { abierto: true, intento: false, sel, nombreIni: x.nombre, montoIni: x.monto, fechaIni: x.fecha,
+      nombre: x.nombre, monto: x.monto, cuotas: x.cuotas, fecha: x.fecha, quien: x.quien, medio: x.medio, rep: x.rep, con: x.con };
+  }
+  abrir = (sel) => { this.setState(this.estadoDe(sel)); };
+  cerrar = () => { this.setState({ abierto: false }); };
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  // panel → plan
+  datos(st) {
+    const uno = st.rep === 'mitad' || st.rep === 'otro';
+    return { desc: (st.nombre || '').trim(), quien: st.quien, medio: st.quien === 'vos' ? st.medio : null, fecha: st.fecha, de: st.cuotas,
+      monto: st.monto || 0, rep: st.rep, con: uno ? this.conQuien(st).filter((p) => p !== st.quien) : st.rep === 'mio' ? [] : (st.con || []) };
+  }
+  // los números del panel, para guardar y para "Así queda", vistos desde el mes que estás mirando
+  calculo(st, sel) {
+    const V = this.vista();
+    const orig = sel.modo === 'editar' ? sel.fila : null;
+    const pl = this.plan({ id: orig ? orig.id : 'panel', ...this.datos(st) }, V);
+    const otros = this.todos(V).filter((r) => !orig || r.id !== orig.id);
+    // el mes que mostrás: el que ves si ya empezó, si no el de la primera cuota
+    const k = Math.max(0, Math.min(11, pl.desde - V));
+    const conEsta = this.comprometido(otros.concat([pl]), V)[k];
+    return { V, pl, p1: this.primera(pl.raw), k, conEsta };
+  }
+  formVals() {
+    const s = this.state || {};
+    const sel = s.sel || this.selVacio();
+    const st = s.sel ? s : this.estadoDe(sel);
+    const R = window.React, h = R.createElement, F = window.Financitapp;
+    const $ = (v) => h(F.Amount, { value: v || 0, size: 'sm', sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
+    const y = (v, txt) => h(R.Fragment, null, $(v), txt);
+    const { personas, tarjetas } = this.cat();
+    const c = this.calculo(st, sel), pl = c.pl, V = c.V;
+    const editar = sel.modo === 'editar';
+    const resumen = [];
+    if (pl.otro) {
+      resumen.push({ label: 'Tu gasto', value: 'No suma a tu gasto' });
+      resumen.push({ label: 'En tu tarjeta', value: y(-pl.tarjeta, ' por mes') });
+    } else {
+      resumen.push({ label: pl.con.length ? 'Tu parte' : 'Cada cuota', value: y(-pl.cada, ' por mes') });
+      if (pl.con.length) resumen.push({ label: 'Tu parte en total', value: $(-this.r2((st.monto || 0) / (pl.con.length + 1))) });
+    }
+    resumen.push({ label: 'Última cuota', value: this.may(this.mesLargo(pl.hasta)) });
+    if (pl.hasta < V) resumen.push({ label: 'En ' + this.nom(V), value: 'Ya terminó, no suma' });
+    else if (pl.n >= 1) resumen.push({ label: 'En ' + this.nom(V), value: 'Va la ' + pl.n + ' de ' + st.cuotas });
+    if (st.quien === 'vos') pl.con.forEach((id) => resumen.push({ label: this.nombreDe(id) + ' te debe por mes', value: $(pl.otro ? pl.tarjeta : pl.cada) }));
+    else resumen.push({ label: 'Le debés a ' + this.nombreDe(st.quien) + ' por mes', value: $(-pl.cada) });
+    if (pl.hasta >= V && !pl.otro) resumen.push({ label: 'Cuotas de ' + this.nom(V + c.k) + ', con esta', value: $(-c.conEsta) });
+    const footer = h(R.Fragment, null,
+      h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
+      h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
+    const footerStart = editar ? h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
+    const fila = editar ? this.plan(sel.fila, V) : null;
+    const single = st.rep === 'mitad' || st.rep === 'otro';
+    const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
+    // de la compra al mes en que suma
+    const p1 = c.p1, fin = { k: 'Primera cuota', v: this.may(this.nom(pl.desde)), cls: 'es-fin' };
+    let pasos, nota = null;
+    if (st.quien !== 'vos') {
+      pasos = [{ k: 'Compró ' + this.nombreDe(st.quien), v: this.diaCorto(st.fecha), cls: '' }, fin];
+      nota = 'Lo pagó ' + this.nombreDe(st.quien) + ' con su tarjeta: entra el mes siguiente.';
+    } else if (!st.medio) {
+      pasos = [{ k: 'Compraste', v: this.may(this.nom(pl.desde - 1)), cls: '' }, fin];
+      nota = 'Vino de la planilla con el mes y sin tarjeta. Poné el día y la tarjeta y se calcula con su cierre.';
+    } else {
+      pasos = [
+        { k: 'Compraste', v: this.diaCorto(st.fecha), cls: '' },
+        { k: 'Cierra', v: this.diaCorto(p1.cierreF), cls: '' },
+        { k: 'Vence', v: this.diaCorto(p1.venceF), cls: '' },
+        fin];
+    }
+    return {
+      pasos, nPasos: pasos.length, nota,
+      abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
+      eyebrow: editar ? 'Editar cuota' : 'Cuotas',
+      titulo: editar ? sel.fila.desc : 'Nueva compra en cuotas',
+      desc: !editar ? null : fila.n < 1 ? 'Empieza en ' + this.mesLargo(fila.desde)
+        : 'En ' + this.nom(V) + ' va la ' + fila.n + ' de ' + fila.de + ', termina en ' + this.mesLargo(fila.hasta),
+      monto: s.montoIni == null ? undefined : s.montoIni, setMonto: (v) => this.setState({ monto: v }),
+      montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
+      opcionesCuotas: this.CUOTAS.map((n) => ({ value: String(n), label: n + ' cuotas' })),
+      cuotas: String(st.cuotas), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
+      nombre: s.nombreIni || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
+      nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta qué compraste' : null,
+      fecha: s.fechaIni || this.HOY, setFecha: (d) => this.setState({ fecha: d }),
+      personasPago: [{ value: 'vos', label: 'Vos' }].concat(personas.map((p) => ({ value: p.id, label: p.nombre }))),
+      quien: st.quien, setQuien: (v) => this.setState((x) => ({ quien: v, rep: v !== 'vos' && x.rep === 'otro' ? 'mio' : x.rep })),
+      conMedio: st.quien === 'vos',
+      tarjetas: tarjetas.map((t) => ({ value: t.value, label: t.label, hint: t.hint, brand: this.marca(t.label), icon: this.marca(t.label) ? null : 'wallet-2' })),
+      medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
+      // mismo vocabulario que Movimientos: "Todo de otro" es lo que pagás vos y es entero de otra persona
+      repartos: st.quien === 'vos'
+        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'otro', label: 'Todo de otro', icon: 'user-hand-up' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
+        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
+      rep: st.rep, setRep: (v) => this.setState({ rep: v }),
+      conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
+      chipsLabel: st.rep === 'otro' ? 'De' : 'Con',
+      personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
+        label: p.nombre,
+        on: single ? elegida === p.id : (st.con || []).indexOf(p.id) >= 0,
+        toggle: (on) => this.setState((x) => ({
+          con: single ? [p.id] : on ? (x.con || []).concat([p.id]) : (x.con || []).filter((q) => q !== p.id)
+        }))
+      })),
+      resumen
+    };
+  }
+  guardar = () => {
+    const s = this.state, sel = s.sel, V = this.vista();
+    const d = this.datos(s);
+    if (!d.desc || !(s.monto > 0)) { this.setState({ intento: true }); return; }
+    const pl = this.plan({ id: 'x', ...d }, V);
+    const cuando = pl.hasta < V ? ': ya terminó, no suma en ' + this.nom(V) : pl.desde > V ? ': la primera cuota es en ' + this.nom(pl.desde) : '';
+    if (sel.modo === 'editar') {
+      const antes = sel.fila, fila = { ...antes, ...d };
+      this.setState((x) => ({ abierto: false, editados: { ...(x.editados || {}), [antes.id]: fila } }));
+      this.avisar('Guardaste ' + d.desc + cuando, () => this.setState((x) => ({ editados: { ...(x.editados || {}), [antes.id]: antes } })));
+    } else {
+      const fila = { id: 'n' + Date.now(), ...d };
+      this.setState((x) => ({ abierto: false, nuevos: (x.nuevos || []).concat([fila]) }));
+      this.avisar('Cargaste ' + d.desc + ' en ' + d.de + ' cuotas' + cuando, () => this.setState((x) => ({ nuevos: (x.nuevos || []).filter((r) => r.id !== fila.id) })));
+    }
+  };
+  borrar = (sel) => {
+    const r = sel.fila;
+    this.setState((s) => ({ abierto: false, borrados: { ...(s.borrados || {}), [r.id]: true } }));
+    this.avisar('Borraste ' + r.desc, () => this.setState((s) => ({ borrados: { ...(s.borrados || {}), [r.id]: false } })));
+  };
+  // la lámina arranca con el vuelo abierto: con tarjeta (compra, cierre, vencimiento) o como vino de la planilla (Tweak caso)
+  inicial() {
+    const vuelo = this.base().filter((r) => r.desc === 'Vuelo a Bariloche')[0];
+    return vuelo;
+  }
+  state = {};
+  renderVals() {
+    const st = this.state || {};
+    const V = this.vista(), MC = this.MC;
+    const r2 = (x) => this.r2(x);
+    const todos = this.todos(V).filter((r) => r.hasta >= V);
+    const planes = todos.filter((r) => r.desde <= V);
+    const total = r2(planes.reduce((s, r) => s + r.parte, 0));
+    const falta = r2(todos.reduce((s, r) => s + r.falta, 0));
+    const comp = this.comprometido(todos, V);
+    const mias = planes.filter((r) => r.cada > 0);
+    const mayor = mias.length ? mias.reduce((a, b) => (b.parte < a.parte ? b : a)) : { desc: '', parte: 0 };
+    const ultimo = todos.filter((r) => r.cada > 0).reduce((m, r) => Math.max(m, r.hasta), V);
+    const anio = (i) => 2026 + Math.floor(i / 12);
+    const rango = this.may(this.mesLargo(V)) + ' a ' + this.mesLargo(V + 11);
+    return {
+      sinPlanes: planes.length === 0, hayPlanes: planes.length > 0,
+      textoVacio: 'No tenés cuotas en ' + this.nom(V) + ' de ' + (2026 + Math.floor(V / 12)),
+      accionesVacio: [{ label: 'Cargar cuota', icon: 'add-circle', variant: 'primary', onClick: () => this.abrir(this.selVacio()) }],
+      theme: this.tema(), themePref: this.pref(),
+      setTheme: this.setTheme,
+      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+      // el mes que ves: las flechas van para atrás y para adelante
+      mesVista: this.may(this.mesLargo(V)),
+      mesAntes: this.may(this.mesLargo(V - 1)), mesDespues: this.may(this.mesLargo(V + 1)),
+      irAntes: () => this.setState({ mes: Math.max(0, V - 1) }), irDespues: () => this.setState({ mes: V + 1 }),
+      cuotasDe: 'Cuotas de ' + this.nom(V) + ', tu parte',
+      // el número grande va sin − y en tinta: se entiende solo que es gasto
+      totalGrande: Math.abs(total),
+      planes: planes.length,
+      ultimoMes: this.mesLargo(ultimo),
+      terminan: planes.filter((r) => r.hasta > V && r.cada > 0).sort((a, b) => a.hasta - b.hasta)
+        .map((r) => ({ desc: r.desc, mes: MC[r.hasta % 12], de: r.de + ' de ' + r.de, parte: -r.cada })).slice(0, 5),
+      cols: [
+        { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } },
+        { key: 'compra', label: 'Compra', muted: true, width: 110 },
+        { key: 'cuotasTxt', label: 'Cuotas', muted: true, width: 190 },
+        { key: 'reparto', label: 'Reparto', tag: true, width: 180 },
+        { key: 'falta', label: 'Falta pagar', amount: true, width: 170 },
+        { key: 'parte', label: 'Cuota, tu parte', amount: true, width: 170 }
+      ],
+      planesRows: planes,
+      porMedio: (r) => r.medio,
+      marcaGrupo: (k) => this.marca(k),
+      totalesGrupo: ['falta', 'parte'],
+      tonoGrupo: () => 'down',
+      mesFeb: this.nom(V + 2),
+      febrero: -comp[2],
+      sinCuotas: this.nom(ultimo + 1) + (ultimo + 1 <= V + 11 ? '' : ' de ' + anio(ultimo + 1)),
+      falta,
+      mayor: { desc: mayor.desc, parte: mayor.parte, pct: total ? Math.round(mayor.parte / total * 100) : 0 },
+      rango,
+      rangoLabel: 'Cuotas comprometidas por mes, de ' + this.mesLargo(V) + ' a ' + this.mesLargo(V + 11),
+      meses: comp.map((v, k) => ({ label: MC[(V + k) % 12], value: v, title: this.mesLargo(V + k) })),
+      cargar: () => this.abrir(this.selVacio()),
+      editar: (r) => this.abrir(this.selDe(r.raw)),
+      f: this.formVals(),
+      avisos: st.avisos || []
+    };
+  }
+}
+</script>
+</body>
+</html>
