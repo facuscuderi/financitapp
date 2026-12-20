@@ -1,0 +1,177 @@
+/* Gasto del mes (canvas: GastoDelMes.dc.html y GastoDelMes5.dc.html) */
+.gasto {
+  padding-bottom: 48px;
+}
+.gasto-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 36px;
+  padding: 8px 0 32px;
+  border-bottom: 1px solid var(--line);
+}
+.gasto-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 240px;
+}
+.gasto-op {
+  margin-top: 22px;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.gasto-dets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.gasto-det {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+.gasto-det.is-nada {
+  color: var(--ink-3);
+}
+.gasto-conceptos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 32px;
+}
+.gasto-nada {
+  margin: 4px 0 0;
+}
+.gasto-nada .lnk {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.gasto-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.gasto-como {
+  flex: 2 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gasto-como .h2 {
+  margin-bottom: 6px;
+}
+.gasto-texto {
+  margin: 0;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.gasto-fuerte {
+  color: var(--ink);
+  font-weight: 500;
+}
+.gasto-barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 18px;
+}
+.gasto-barra > span {
+  border-radius: 2px;
+}
+.gasto-leyenda {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin-top: 4px;
+}
+.gasto-leyenda__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.gasto-leyenda__nombre,
+.gasto-leyenda__pct {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.gasto-leyenda__nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gasto-leyenda__sw {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.gasto-anio {
+  flex: 3 1 440px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gasto-anio__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 6px;
+}
+.gasto-cinco {
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 48px;
+}
+.gasto-cargando {
+  gap: 32px;
+  padding-top: 8px;
+}
+@media (max-width: 767px) {
+  .gasto-resumen {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .gasto-cifra {
+    min-width: 0;
+    width: 100%;
+  }
+  .gasto-op {
+    display: none;
+  }
+  .gasto-filtros {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .gasto-anio,
+  .gasto-como {
+    flex-basis: 100%;
+  }
+  .gasto-anio__head {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

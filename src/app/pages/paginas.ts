@@ -1,9 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { consultas, precargar } from "../../data";
-import { diasDelMes, type Mes, mesDe, partesDeMes } from "../../domain";
+import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { AConfirmar } from "./AConfirmar";
+import { GastoDelMes } from "./GastoDelMes";
 import { Movimientos } from "./Movimientos";
 
 export interface Pagina {
@@ -35,6 +36,23 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         qc,
         consultas.movimientosEntre(`${mes}-01`, finDe(mes)),
         consultas.pagosEntre(`${mes}-01`, finDe(mes)),
+        consultas.fijos(),
+        consultas.fijoMontos(),
+        consultas.planes(),
+        ...catalogo,
+      );
+    },
+  },
+  mes: {
+    component: GastoDelMes,
+    precargar: (qc) => {
+      const mes = mesDe(hoy());
+      const desde = sumarMeses(mes, -11);
+      const hasta = sumarMeses(mes, 4);
+      precargar(
+        qc,
+        consultas.movimientosDeMeses(desde, hasta),
+        consultas.facturasCobradas(`${desde}-01`, finDe(hasta)),
         consultas.fijos(),
         consultas.fijoMontos(),
         consultas.planes(),

@@ -308,7 +308,8 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
                       );
                     }
                     const tot = totalKeys.includes(c.key);
-                    const vals = tot ? g.rows.map((r) => r[c.key]) : [];
+                    // los vacíos (un mes sin ese concepto) no cuentan
+                    const vals = tot ? g.rows.map((r) => r[c.key]).filter((v) => v != null) : [];
                     const sum: number | Money =
                       vals.length && vals.every(esMoney)
                         ? (vals as Money[]).reduce((a, b) => add(a, b))

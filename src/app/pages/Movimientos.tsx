@@ -8,7 +8,6 @@ import {
   mesDe,
   partesDeFecha,
   partesDeMes,
-  sumarMeses,
 } from "../../domain";
 import {
   Button,
@@ -29,6 +28,7 @@ import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
 import { Encabezado } from "./Encabezado";
+import { MesNav, MonedaTabs } from "./MesNav";
 import "./movimientos.css";
 
 const FILTROS: [Grupo | "todo", string][] = [
@@ -41,13 +41,11 @@ const FILTROS: [Grupo | "todo", string][] = [
   ["Compartido", "Compartidos"],
 ];
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const sinTildes = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
-const etiquetaMes = (m: Mes) => `${cap(nombreMes(m))} ${partesDeMes(m).anio}`;
 
 /** «Hoy», «Domingo 13»; con el año entero, «Domingo 13 de diciembre». */
 function nombreDia(f: Fecha, hoyF: Fecha, conMes: boolean) {
@@ -188,35 +186,8 @@ export function Movimientos() {
         titulo="Movimientos"
         acciones={
           <>
-            <div className="mes-nav">
-              <Button
-                variant="ghost"
-                icon="alt-arrow-left"
-                iconOnly
-                aria-label={etiquetaMes(sumarMeses(mes, -1))}
-                onClick={() => setMes((m) => sumarMeses(m, -1))}
-              />
-              <span className="mes-nav__label" aria-live="polite">
-                {etiquetaMes(mes)}
-              </span>
-              <Button
-                variant="ghost"
-                icon="alt-arrow-right"
-                iconOnly
-                aria-label={etiquetaMes(sumarMeses(mes, 1))}
-                onClick={() => setMes((m) => sumarMeses(m, 1))}
-              />
-            </div>
-            <Tabs
-              items={[
-                { value: "ARS", label: "ARS" },
-                { value: "USD", label: "USD" },
-              ]}
-              value={moneda}
-              onChange={(v) => setMoneda(v as Currency)}
-              variant="segmented"
-              aria-label="Moneda"
-            />
+            <MesNav mes={mes} onChange={setMes} />
+            <MonedaTabs value={moneda} onChange={setMoneda} />
             <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
               Cargar movimiento
             </Button>

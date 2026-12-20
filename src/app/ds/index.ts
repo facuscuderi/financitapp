@@ -6,6 +6,7 @@ import "./components.css";
 export { Amount, type AmountProps, Stat, type StatProps, type Tone } from "./Amount";
 export { Brand, type BrandProps, type BrandRef, brands, marca } from "./Brand";
 export { Button, ButtonLink, type ButtonProps, Tag } from "./Button";
+export { BarChart, type BarChartProps, type BarDatum } from "./Chart";
 export { Chip, type ChipProps } from "./Chip";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { AmountInput, type AmountInputProps, TextField, type TextFieldProps } from "./Field";

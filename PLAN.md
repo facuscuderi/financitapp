@@ -199,6 +199,11 @@ los retoques finos, si hacen falta, después.
      carga, edita, borra y confirma (gasto o ingreso, una vez, todos los meses o en cuotas, quién pagó, reparto y «Así queda»), y suma
      medios de pago y personas al vuelo (a un crédito le pide el día de cierre, que la base necesita). Tecla N para cargar.
      A confirmar suma «Personalizar», «Cargar movimiento» y el número grande que cuenta al confirmar o descartar. DatePicker y Chip portados.
+   - [x] Gasto del mes (19/12/2026): ingresos menos tu gasto da el resto (con cuánto ahorrás), los gastos del mes en Fijos
+     (Daily primero, la casa y los recurrentes), Cuotas y Únicos, con filtros; «Cómo viene el mes» proyecta el daily al ritmo
+     de hoy y lo compara con el mes anterior, la barra por tipo y el gráfico de los últimos 12 meses. Vista de 5 meses con
+     ingresos, gasto, resto y cada concepto mes a mes. Tocar un concepto abre el panel; el Daily lleva a su pantalla.
+     Freelance sale de las facturas cobradas en el mes. BarChart portado.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

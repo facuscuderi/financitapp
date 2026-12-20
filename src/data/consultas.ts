@@ -56,6 +56,27 @@ export const consultas = {
         ["hora", "desc"],
       ],
     }),
+  /**
+   * Los movimientos confirmados que suman entre dos meses (por `mes_impacto`). Gasto del mes pide de 11 meses atrás
+   * a 4 adelante, así la vista del mes (con el gráfico del año) y la de 5 meses comparten la misma lista.
+   */
+  movimientosDeMeses: (desde: Mes, hasta: Mes) =>
+    lista("movimientos", {
+      eq: { estado: "confirmado" },
+      desde: { mes_impacto: desde },
+      hasta: { mes_impacto: hasta },
+      orden: [
+        ["fecha", "desc"],
+        ["hora", "desc"],
+      ],
+    }),
+  /** Facturas cobradas entre dos días: el ingreso freelance del mes sale de la fecha de cobro. */
+  facturasCobradas: (desde: Fecha, hasta: Fecha) =>
+    lista("facturas", {
+      desde: { fecha_cobro: desde },
+      hasta: { fecha_cobro: hasta },
+      orden: [["fecha_cobro", "asc"]],
+    }),
   /** Los movimientos confirmados con fecha entre dos días (Movimientos lista por fecha, no por mes de impacto). */
   movimientosEntre: (desde: Fecha, hasta: Fecha) =>
     lista("movimientos", {

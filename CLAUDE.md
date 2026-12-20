@@ -58,6 +58,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Se abre con una `Apertura` (`base`: `{kind: "nuevo"}` o la fila de `movimientos`, `fijos` o `planes_de_cuotas`). La lógica pura
   está en `formulario.ts` (`calcular` da «Así queda», `cambiosDe` los cambios), con tests. `useCatalogo()` y `opcionDeMedio()`
   (`catalogo.ts`) dan personas y medios listos para un `Select`. Atajo de una tecla: `useAtajo("n", fn)` (`src/app/useAtajo.ts`).
+- Lo que suma cada mes (`src/app/gasto.ts`): `gastoDelMes(datos, mes, moneda)` da los conceptos de gasto en tu parte
+  (Fijos con el Daily primero, Cuotas, Únicos), los ingresos (fijos de ingreso, facturas cobradas ese mes y otros), el gasto,
+  el resto y el total por clase (vivir solo, daily, cuotas, únicos, recurrentes). Movimientos por `mes_impacto`
+  (`consultas.movimientosDeMeses(desde, hasta)`), facturas por fecha de cobro (`consultas.facturasCobradas`). Lo compartido
+  entero de otra persona no entra. Con tests. Flechas de mes y ARS/USD del encabezado: `MesNav` y `MonedaTabs` (`pages/MesNav.tsx`).
+  Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`).
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare
