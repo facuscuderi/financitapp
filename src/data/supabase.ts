@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
 // Clave publicable: es pública por diseño (los datos los protege RLS), por eso va en el código y el build
@@ -27,8 +27,22 @@ export const supabase = createClient<Database>(URL, PUBLISHABLE_KEY, {
   },
 });
 
-/** La sesión guardada, o null. Espera a que el cliente termine de canjear un link si lo hay en la URL. */
-export async function sesionActual() {
-  const { data } = await supabase.auth.getSession();
-  return data.session;
+const CLAVE_SESION = "sb-omddarsajjgyhezclhvn-auth-token";
+
+/**
+ * La sesión guardada, o null. Espera a que el cliente termine de canjear un link si lo hay en la URL.
+ *
+ * El token dura una hora. Si la compu se despierta sin red, renovarlo falla y `getSession` da null aunque la
+ * sesión siga guardada (el cliente solo la borra si el servidor la rechaza). Sin red eso no es «no estás
+ * logueado»: seguís adentro con la cache y el cliente la renueva solo cuando vuelve la conexión.
+ */
+export async function sesionActual(): Promise<Session | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (data.session || !isAuthRetryableFetchError(error)) return data.session;
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_SESION) ?? "null") as Session | null;
+    return guardada?.refresh_token ? guardada : null;
+  } catch {
+    return null;
+  }
 }
