@@ -72,6 +72,140 @@ export const EXTRAS_DE_FIJO: readonly ExtraDeFijo[] = [
   },
 ];
 
+/** Quién pagó (clave de persona; null, vos) y de quién es cada parte, como en `src/domain/reparto.ts`. */
+export interface RepartoDeLaHoja {
+  readonly pagadoPor: string | null;
+  readonly reparto: "mio" | "mitad" | "otro";
+  /** Claves de personas: con quién es la mitad, o de quién es todo. */
+  readonly con: readonly string[];
+}
+
+/**
+ * Lo compartido que arma lo que queda por saldar en "Gastos familia". La hoja solo tiene la foto del mes a
+ * saldar (enero 2027); lo de antes ya se saldó. Facu lo confirmó el 20/12/2026: el Vuelo BRC es a medias con
+ * Agos y lo paga él; Regalo Enzo es todo de Agos en su tarjeta; Mi gusto, Coto, Cena Olivos y el sillón son a
+ * medias (la hoja anota la mitad); Netflix lo paga Agustina y le cuesta $ 13.627 desde diciembre; Regalo
+ * mamá y Regalo Juan los pagó Agustina y la hoja anota su parte.
+ */
+export interface CompartidoDeLaHoja {
+  /** Planes que la hoja ya tiene como tuyos: pasan a compartidos. `cuota`: el total de cada cuota, si cambia. */
+  readonly planes: readonly (RepartoDeLaHoja & {
+    readonly descripcion: string;
+    readonly primerMes: string;
+    readonly cuota?: bigint;
+  })[];
+  /** Planes que la hoja no tiene (no son gasto tuyo, o tu parte no estaba). */
+  readonly planesNuevos: readonly (RepartoDeLaHoja & {
+    readonly descripcion: string;
+    readonly primerMes: string;
+    readonly cantidad: number;
+    readonly cuota: bigint;
+  })[];
+  /** Fijos que desde `desde` paga otra persona o se reparten: el de la hoja termina el mes anterior. */
+  readonly fijos: readonly (RepartoDeLaHoja & {
+    readonly descripcion: string;
+    readonly desde: string;
+    readonly monto: bigint;
+  })[];
+  readonly movimientos: readonly (RepartoDeLaHoja & {
+    readonly descripcion: string;
+    readonly mes: string;
+    readonly monto: bigint;
+  })[];
+}
+
+const VOS = null;
+export const COMPARTIDO: CompartidoDeLaHoja = {
+  planes: [
+    {
+      descripcion: "vuelo brc",
+      primerMes: "2026-12",
+      cuota: 23_583_600n,
+      pagadoPor: VOS,
+      reparto: "mitad",
+      con: ["agos"],
+    },
+    {
+      descripcion: "regalo mama",
+      primerMes: "2026-11",
+      pagadoPor: "agustina",
+      reparto: "mio",
+      con: [],
+    },
+  ],
+  planesNuevos: [
+    {
+      descripcion: "Regalo Enzo",
+      primerMes: "2026-11",
+      cantidad: 6,
+      cuota: 1_066_600n,
+      pagadoPor: VOS,
+      reparto: "otro",
+      con: ["agos"],
+    },
+    {
+      descripcion: "Cosito sillón",
+      primerMes: "2026-11",
+      cantidad: 6,
+      cuota: 1_000_000n,
+      pagadoPor: "agos",
+      reparto: "mitad",
+      con: ["agos"],
+    },
+  ],
+  fijos: [
+    {
+      descripcion: "netflix",
+      desde: "2026-12",
+      monto: 1_362_700n,
+      pagadoPor: "agustina",
+      reparto: "mio",
+      con: [],
+    },
+  ],
+  movimientos: [
+    {
+      descripcion: "Mi gusto",
+      mes: "2027-01",
+      monto: 5_200_000n,
+      pagadoPor: VOS,
+      reparto: "mitad",
+      con: ["agos"],
+    },
+    {
+      descripcion: "Coto",
+      mes: "2027-01",
+      monto: 9_815_200n,
+      pagadoPor: VOS,
+      reparto: "mitad",
+      con: ["agos"],
+    },
+    {
+      descripcion: "Cena Olivos",
+      mes: "2027-01",
+      monto: 12_650_000n,
+      pagadoPor: VOS,
+      reparto: "mitad",
+      con: ["agos"],
+    },
+    {
+      descripcion: "Regalo Juan",
+      mes: "2027-01",
+      monto: 1_850_000n,
+      pagadoPor: "agustina",
+      reparto: "mio",
+      con: [],
+    },
+  ],
+};
+
+export const SIN_COMPARTIDO: CompartidoDeLaHoja = {
+  planes: [],
+  planesNuevos: [],
+  fijos: [],
+  movimientos: [],
+};
+
 /**
  * Fijos de Osceara y Brandformance (2019 a 2023), donde todo está en negrita. Son los que se
  * repiten todos los meses; Rappi o "Entradas Boca" también se repiten pero no son fijos.

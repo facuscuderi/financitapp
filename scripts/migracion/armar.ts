@@ -23,9 +23,12 @@ import {
   parseRatio,
   toDecimalString,
 } from "../../src/domain/money";
+import { type Reparto, repartir, YO } from "../../src/domain/reparto";
 import {
   alias,
+  COMPARTIDO,
   CORRECCIONES_SUELDO_MODO,
+  type CompartidoDeLaHoja,
   type CorreccionDeSueldo,
   EXTRAS_DE_FIJO,
   type ExtraDeFijo,
@@ -35,6 +38,7 @@ import {
   nombreParaMostrar,
   PAGOS_EN_PARTES,
   PERSONAS,
+  type RepartoDeLaHoja,
 } from "./catalogo";
 import type { FacturaDeArca } from "./formatos/arca";
 import type { Bloque, Linea } from "./formatos/bloques";
@@ -71,6 +75,16 @@ export interface OpcionesDeArmado {
   readonly extrasDeFijo?: readonly ExtraDeFijo[];
   /** Datos del sueldo de MODO que no están en la hoja; por defecto, los del catálogo. */
   readonly correccionesDeSueldo?: Readonly<Record<string, CorreccionDeSueldo>>;
+  /** Lo compartido que arma lo que queda por saldar en Gastos familia; por defecto, el del catálogo. */
+  readonly compartido?: CompartidoDeLaHoja;
+}
+
+/** Quién pagó (ref de persona; null o ausente, vos) y de quién es cada parte. Ausente: todo tuyo. */
+export interface ConRepartoACargar {
+  readonly pagadoPor?: string | null;
+  readonly reparto?: TipoDeReparto;
+  /** Refs de personas. */
+  readonly repartoCon?: readonly string[];
 }
 
 export type TipoDeReparto = "mio" | "mitad" | "otro" | "varios";
@@ -89,7 +103,7 @@ export interface MontoDeFijo {
   readonly monto: string;
 }
 
-export interface FijoACargar {
+export interface FijoACargar extends ConRepartoACargar {
   readonly ref: string;
   readonly tipo: "gasto" | "ingreso";
   readonly descripcion: string;
@@ -105,7 +119,7 @@ export interface FijoACargar {
   readonly montos: readonly MontoDeFijo[];
 }
 
-export interface PlanACargar {
+export interface PlanACargar extends ConRepartoACargar {
   readonly ref: string;
   readonly descripcion: string;
   readonly fechaCompra: string;
@@ -121,6 +135,8 @@ export interface MovimientoACargar {
   readonly descripcion: string;
   readonly fecha: string;
   readonly monto: string;
+  /** Ref de la persona que lo pagó; null o ausente, vos. */
+  readonly pagadoPor?: string | null;
   readonly reparto: TipoDeReparto;
   /** Refs de personas. */
   readonly repartoCon: readonly string[];
@@ -702,6 +718,15 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     }
   }
 
+  // 6b. Lo compartido que arma lo que queda por saldar en Gastos familia.
+  const saldosCompartidos = armarCompartido(opciones.compartido ?? COMPARTIDO, {
+    fijos,
+    planes,
+    movimientos,
+    avisos,
+    diferencia,
+  });
+
   // 7. Personas y saldos de las cuentas compartidas.
   const personas: PersonaACargar[] = PERSONAS.map((p, i) => ({
     ref: `persona:${p.clave}`,
@@ -740,6 +765,29 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         `Lo que quedaba por saldar en la hoja (Gastos familia, ${c.mes}): ` +
         `${teDebe ? `${p.nombre} te debe` : `le debés a ${p.nombre}`} ${pesos(monto)}. ${items.join(", ")}.`,
     });
+    // Lo compartido cargado tiene que dar, en el mes a saldar, lo mismo que la hoja; lo de antes ya se saldó.
+    const aSaldar = mesDe(fecha);
+    const porMes = saldosCompartidos.get(p.clave) ?? new Map<Mes, bigint>();
+    const enElMes = porMes.get(aSaldar) ?? 0n;
+    if (enElMes !== c.saldo) {
+      avisos.push(
+        `${c.origen}: lo compartido con ${p.nombre} en ${aSaldar} da ${pesos(enElMes)} y la hoja dice ` +
+          `${pesos(c.saldo)}; el pago que lo salda va por lo de la hoja y la cuenta no queda en cero.`,
+      );
+    }
+    const antes = [...porMes].filter(([m]) => m < aSaldar).reduce((s, [, v]) => s + v, 0n);
+    if (antes !== 0n) {
+      pagos.push({
+        ref: `saldado-antes:${p.clave}`,
+        personaRef: `persona:${p.clave}`,
+        sentido: antes > 0n ? "me_paso" : "le_pase",
+        monto: dec(antes > 0n ? antes : -antes),
+        fecha: opciones.fechaMigracion,
+        nota:
+          `Lo compartido con ${p.nombre} hasta ${sumarMeses(aSaldar, -1)} (las cuotas y fijos que ya ` +
+          `corrían), que ya estaba saldado al migrar: la cuenta queda debiendo solo lo de ${c.mes}.`,
+      });
+    }
   }
 
   // 8. Totales de la hoja por mes.
@@ -769,6 +817,144 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     diferencias,
     avisos,
   };
+}
+
+/**
+ * Aplica lo compartido del catálogo: marca los planes de la hoja que eran compartidos, suma los que la hoja no
+ * tenía, pasa los fijos que paga otra persona a uno nuevo desde su mes y agrega los gastos sueltos. Devuelve, por
+ * persona y mes, lo que te debe (+) o le debés (−) por todo eso, con el motor de repartos.
+ */
+function armarCompartido(
+  compartido: CompartidoDeLaHoja,
+  ctx: {
+    fijos: FijoACargar[];
+    planes: PlanACargar[];
+    movimientos: MovimientoACargar[];
+    avisos: string[];
+    diferencia: (mes: Mes, tipo: "gasto" | "ingreso", c: bigint, motivo: string) => void;
+  },
+): Map<string, Map<Mes, bigint>> {
+  const saldos = new Map<string, Map<Mes, bigint>>();
+  const sumar = (clave: string, mes: Mes, c: bigint) => {
+    const m = saldos.get(clave) ?? new Map<Mes, bigint>();
+    m.set(mes, (m.get(mes) ?? 0n) + c);
+    saldos.set(clave, m);
+  };
+  const motor = (r: RepartoDeLaHoja): Reparto =>
+    r.reparto === "mio"
+      ? { tipo: "mio" }
+      : r.reparto === "otro"
+        ? { tipo: "otro", de: r.con[0] ?? "" }
+        : r.con[0] === undefined
+          ? { tipo: "mitad" }
+          : { tipo: "mitad", con: r.con[0] };
+  /** Cuenta un gasto de `total` en `mes` y devuelve tu parte. */
+  const contar = (total: bigint, mes: Mes, r: RepartoDeLaHoja): bigint => {
+    const pagador = r.pagadoPor ?? YO;
+    const partes = repartir(fromMinor(total, "ARS"), pagador, motor(r));
+    const tuya = partes.find((p) => p.persona === YO)?.monto.amount ?? 0n;
+    if (pagador === YO) {
+      for (const p of partes) if (p.persona !== YO) sumar(p.persona, mes, p.monto.amount);
+    } else {
+      sumar(pagador, mes, -tuya);
+    }
+    return tuya;
+  };
+  const conReparto = (r: RepartoDeLaHoja): Required<ConRepartoACargar> => ({
+    pagadoPor: r.pagadoPor === null ? null : `persona:${r.pagadoPor}`,
+    reparto: r.reparto,
+    repartoCon: r.con.map((c) => `persona:${c}`),
+  });
+  const cuotas = (total: bigint, cantidad: number, primerMes: Mes) =>
+    planDeCuotas({ total: fromMinor(total, "ARS"), cantidad, primera: primerMes }).cuotas;
+
+  for (const c of compartido.planes) {
+    const i = ctx.planes.findIndex(
+      (p) => normalizar(p.descripcion) === c.descripcion && p.primerMes === c.primerMes,
+    );
+    const plan = ctx.planes[i];
+    if (!plan) {
+      ctx.avisos.push(`Lo compartido: no encontré el plan «${c.descripcion}» de ${c.primerMes}.`);
+      continue;
+    }
+    const total =
+      c.cuota === undefined ? money(plan.total, "ARS").amount : c.cuota * BigInt(plan.cantidad);
+    ctx.planes[i] = { ...plan, ...conReparto(c), total: dec(total) };
+    for (const q of cuotas(total, plan.cantidad, plan.primerMes)) contar(q.monto.amount, q.mes, c);
+  }
+
+  for (const c of compartido.planesNuevos) {
+    const total = c.cuota * BigInt(c.cantidad);
+    ctx.planes.push({
+      ref: `compartido:${slug(c.descripcion)}:${c.primerMes}`,
+      descripcion: c.descripcion,
+      fechaCompra: primerDia(sumarMeses(c.primerMes, -1)),
+      total: dec(total),
+      cantidad: c.cantidad,
+      primerMes: c.primerMes,
+      nota: "De Gastos familia: la hoja tenía la cuota del mes a saldar.",
+      ...conReparto(c),
+    });
+    for (const q of cuotas(total, c.cantidad, c.primerMes)) {
+      const tuya = contar(q.monto.amount, q.mes, c);
+      ctx.diferencia(q.mes, "gasto", tuya, `tu parte de «${c.descripcion}» no estaba en la hoja`);
+    }
+  }
+
+  for (const c of compartido.fijos) {
+    const i = ctx.fijos.findIndex(
+      (f) => f.tipo === "gasto" && normalizar(f.descripcion) === c.descripcion && f.hasta === null,
+    );
+    const fijo = ctx.fijos[i];
+    if (!fijo) {
+      ctx.avisos.push(`Lo compartido: no encontré el fijo «${c.descripcion}» vigente.`);
+      continue;
+    }
+    const antes = fijo.montos.filter((m) => m.mes < c.desde).at(-1);
+    ctx.fijos[i] = {
+      ...fijo,
+      hasta: sumarMeses(c.desde, -1),
+      montos: fijo.montos.filter((m) => m.mes < c.desde),
+    };
+    ctx.fijos.push({
+      ...fijo,
+      ...conReparto(c),
+      ref: `compartido:${slug(c.descripcion)}:${c.desde}`,
+      desde: c.desde,
+      hasta: null,
+      montos: [{ mes: c.desde, monto: dec(c.monto) }],
+    });
+    // Un año de cuenta alcanza para el mes a saldar y los anteriores; lo que sigue lo proyecta la app.
+    const enHoja = antes === undefined ? 0n : money(antes.monto, "ARS").amount;
+    for (let m = c.desde; m < sumarMeses(c.desde, 12); m = sumarMeses(m, 1)) {
+      const tuya = contar(c.monto, m, c);
+      ctx.diferencia(
+        m,
+        "gasto",
+        tuya - enHoja,
+        `«${fijo.descripcion}» desde ${c.desde} es ${pesos(c.monto)}`,
+      );
+    }
+  }
+
+  for (const c of compartido.movimientos) {
+    ctx.movimientos.push({
+      ref: `compartido:${c.mes}:${slug(c.descripcion)}`,
+      tipo: "gasto",
+      descripcion: c.descripcion,
+      fecha: primerDia(c.mes),
+      monto: dec(c.monto),
+      ...conReparto(c),
+      reparto: c.reparto,
+      repartoCon: c.con.map((x) => `persona:${x}`),
+      esDaily: false,
+      mesImpacto: c.mes,
+      nota: "De Gastos familia: lo que quedaba por saldar.",
+    });
+    const tuya = contar(c.monto, c.mes, c);
+    ctx.diferencia(c.mes, "gasto", tuya, `tu parte de «${c.descripcion}» no estaba en la hoja`);
+  }
+  return saldos;
 }
 
 function moda(valores: readonly bigint[]): bigint | null {

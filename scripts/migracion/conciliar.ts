@@ -188,23 +188,27 @@ export function conciliar(
   });
 }
 
-/** Lo armado, en la forma que concilia (todo lo de la hoja lo pagaste vos). */
+type RepartoDeCarga = {
+  pagadoPor?: string | null;
+  reparto?: TipoDeReparto;
+  repartoCon?: readonly string[];
+};
+
+/** Lo armado, en la forma que concilia (sin reparto, todo tuyo). */
 export function conciliablesDeCarga(carga: {
-  fijos: readonly {
+  fijos: readonly (RepartoDeCarga & {
     tipo: "gasto" | "ingreso";
     desde: Mes;
     hasta: Mes | null;
     meses: readonly number[] | null;
     montos: readonly { mes: Mes; monto: string }[];
-  }[];
-  planes: readonly { total: string; cantidad: number; primerMes: Mes }[];
-  movimientos: readonly {
+  })[];
+  planes: readonly (RepartoDeCarga & { total: string; cantidad: number; primerMes: Mes })[];
+  movimientos: readonly (RepartoDeCarga & {
     tipo: "gasto" | "ingreso";
     monto: string;
     mesImpacto: Mes;
-    reparto: TipoDeReparto;
-    repartoCon: readonly string[];
-  }[];
+  })[];
   facturas: readonly {
     monto: string;
     impuestos: string;
@@ -213,18 +217,22 @@ export function conciliablesDeCarga(carga: {
     fechaCobro: string;
   }[];
 }): Conciliables {
-  const mio = { reparto: "mio" as const, repartoCon: [], pagadoPor: null };
+  const con = (x: RepartoDeCarga) => ({
+    pagadoPor: x.pagadoPor ?? null,
+    reparto: x.reparto ?? "mio",
+    repartoCon: x.repartoCon ?? [],
+  });
   return {
     fijos: carga.fijos.map((f) => ({
-      ...mio,
+      ...con(f),
       tipo: f.tipo,
       desde: f.desde,
       hasta: f.hasta,
       meses: f.meses,
       montos: f.montos.map((m) => ({ ...m, soloEseMes: false })),
     })),
-    planes: carga.planes.map((p) => ({ ...mio, ...p })),
-    movimientos: carga.movimientos.map((m) => ({ ...m, pagadoPor: null })),
+    planes: carga.planes.map((p) => ({ ...p, ...con(p) })),
+    movimientos: carga.movimientos.map((m) => ({ ...m, ...con(m) })),
     facturas: carga.facturas,
   };
 }

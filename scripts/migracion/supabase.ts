@@ -64,11 +64,20 @@ export class Rest {
   }
 
   async upsert(tabla: TablaDeCarga, filas: readonly Fila[]): Promise<void> {
-    for (let i = 0; i < filas.length; i += LOTE) {
-      await this.pedir("POST", `${tabla}?on_conflict=id`, {
-        cuerpo: filas.slice(i, i + LOTE),
-        prefer: "resolution=merge-duplicates,return=minimal",
-      });
+    // PostgREST pide las mismas columnas en todo el lote: se sube por juego de columnas. Una columna que la
+    // fila no trae (el medio que se eligió en la app) queda como está.
+    const porColumnas = new Map<string, Fila[]>();
+    for (const f of filas) {
+      const clave = Object.keys(f).sort().join(",");
+      porColumnas.set(clave, [...(porColumnas.get(clave) ?? []), f]);
+    }
+    for (const grupo of porColumnas.values()) {
+      for (let i = 0; i < grupo.length; i += LOTE) {
+        await this.pedir("POST", `${tabla}?on_conflict=id`, {
+          cuerpo: grupo.slice(i, i + LOTE),
+          prefer: "resolution=merge-duplicates,return=minimal",
+        });
+      }
     }
   }
 

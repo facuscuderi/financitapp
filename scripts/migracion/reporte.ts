@@ -222,11 +222,16 @@ export function reporteMarkdown(d: DatosDelReporte): string {
       "no cambia.",
     "Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo " +
       "en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.",
-    "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene lo que " +
-      "queda por saldar y en qué mes: va como el pago que lo salda, ese mes y en su sentido (Agos te pasa " +
-      "$ 261.910 en enero 2027; vos le pasás $ 47.338 a Agustina en enero 2027). Las deudas que lo originan no " +
-      "están cargadas como compartidas, así que la cuenta con cada una arranca de cero y ese pago la deja en " +
-      "el sentido contrario hasta que se carguen.",
+    "Gastos compartidos: lo de las solapas de gasto va como tuyo con el monto de la hoja, salvo lo que arma " +
+      "Gastos familia, que va con quién pagó y su reparto (lo confirmó Facu): el Vuelo BRC a medias con Agos " +
+      "(cuota de $ 235.836 que pagás vos), Regalo Enzo todo de Agos, el Cosito sillón a medias que pagó Agos, " +
+      "Mi gusto, Coto y Cena Olivos a medias en enero 2027, Regalo mamá y Regalo Juan que pagó Agustina y " +
+      "Netflix, que desde diciembre 2026 paga Agustina ($ 13.627; el fijo de la hoja termina en noviembre). Lo " +
+      "de antes de enero ya estaba saldado: va un pago «ya saldado» por persona al migrar. Lo de enero da " +
+      "exacto lo de la hoja y lo salda el pago del 1/1/2027 (Agos te pasa $ 261.910; vos le pasás $ 47.338 a " +
+      "Agustina), así las dos cuentas quedan en cero y de febrero en adelante se proyectan las cuotas y Netflix. " +
+      "Tu mitad del sillón (noviembre y diciembre) y los $ 277 de más de Netflix en diciembre no estaban en la " +
+      "hoja: quedan como diferencia.",
     "Un monto en negativo (en la hoja solo hay tres, en el Daily track: «Compra a Agus» en abril 2026, " +
       "«Luisito» y «Almuerzo bento» en agosto 2026) eran ajustes de cuentas, no plata que entró: no se migran. " +
       "En la hoja restaban del daily; un movimiento no puede restar, así que el daily de esos meses queda más " +

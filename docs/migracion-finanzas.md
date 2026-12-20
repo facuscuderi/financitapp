@@ -10,12 +10,12 @@ Reporte generado por `npm run migracion -- reporte` el 2026-12-20, leyendo de vu
 | --- | ---: |
 | Personas | 3 |
 | Clientes | 11 |
-| Fijos (gastos y sueldos) | 42 |
-| Montos de fijos | 651 |
-| Planes de cuotas | 202 |
-| Movimientos (únicos, Daily e ingresos sueltos) | 783 |
+| Fijos (gastos y sueldos) | 43 |
+| Montos de fijos | 652 |
+| Planes de cuotas | 204 |
+| Movimientos (únicos, Daily e ingresos sueltos) | 787 |
 | Facturas (C y E, de ARCA) | 69 |
-| Pagos entre personas (saldos al migrar) | 2 |
+| Pagos entre personas (saldos al migrar) | 4 |
 
 Todo va con `origen = 'sheet'` y un `origen_ref` que sale del mes y del nombre, no de la fila:
 
@@ -38,7 +38,7 @@ npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano
 - Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, entre otros) entra como un ingreso «Freelance sin factura».
 - Alquiler de agosto 2026: la hoja tiene $ 1.145.000 («Alquiler (renovación)»), que es el alquiler nuevo de $ 600.000 más $ 545.000 de la renovación. El fijo queda en $ 600.000 (así el gráfico de fijos y el próximo ajuste no ven un salto) y los $ 545.000 van como un gasto único «Renovación del alquiler» del mes. La renovación costó $ 1.320.000 (depósito $ 300.000, honorarios $ 900.000, gastos $ 120.000), pero $ 775.000 de los honorarios se pagaron con dólares y no entran en el gasto en pesos. El total del mes no cambia.
 - Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.
-- Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene lo que queda por saldar y en qué mes: va como el pago que lo salda, ese mes y en su sentido (Agos te pasa $ 261.910 en enero 2027; vos le pasás $ 47.338 a Agustina en enero 2027). Las deudas que lo originan no están cargadas como compartidas, así que la cuenta con cada una arranca de cero y ese pago la deja en el sentido contrario hasta que se carguen.
+- Gastos compartidos: lo de las solapas de gasto va como tuyo con el monto de la hoja, salvo lo que arma Gastos familia, que va con quién pagó y su reparto (lo confirmó Facu): el Vuelo BRC a medias con Agos (cuota de $ 235.836 que pagás vos), Regalo Enzo todo de Agos, el Cosito sillón a medias que pagó Agos, Mi gusto, Coto y Cena Olivos a medias en enero 2027, Regalo mamá y Regalo Juan que pagó Agustina y Netflix, que desde diciembre 2026 paga Agustina ($ 13.627; el fijo de la hoja termina en noviembre). Lo de antes de enero ya estaba saldado: va un pago «ya saldado» por persona al migrar. Lo de enero da exacto lo de la hoja y lo salda el pago del 1/1/2027 (Agos te pasa $ 261.910; vos le pasás $ 47.338 a Agustina), así las dos cuentas quedan en cero y de febrero en adelante se proyectan las cuotas y Netflix. Tu mitad del sillón (noviembre y diciembre) y los $ 277 de más de Netflix en diciembre no estaban en la hoja: quedan como diferencia.
 - Un monto en negativo (en la hoja solo hay tres, en el Daily track: «Compra a Agus» en abril 2026, «Luisito» y «Almuerzo bento» en agosto 2026) eran ajustes de cuentas, no plata que entró: no se migran. En la hoja restaban del daily; un movimiento no puede restar, así que el daily de esos meses queda más alto que en la hoja en lo mismo (está anotado como diferencia).
 - Las cuotas que la hoja no tenía parejas van en cuotas iguales por el total de la hoja; la diferencia de cada mes está anotada (y en la nota del plan).
 - No se migran «feb» ni «Europa» (presupuestos de viaje) ni «📊 Gráfico global» (es un resumen: se usa para el total de los meses de Osceara que no lo tienen y para cruzar).
@@ -133,8 +133,8 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 | 2026-08 | $ 3.905.796,97 | $ 3.944.126,97 | $ 38.330,00 | 0 | $ 4.507.842,30 | $ 4.507.842,30 | $ 0,00 | 0 |
 | 2026-09 | $ 2.912.595,67 | $ 2.942.359,67 | $ 29.764,00 | 0 | $ 3.102.667,00 | $ 3.102.667,00 | $ 0,00 | 0 |
 | 2026-10 | $ 3.118.780,65 | $ 3.118.780,65 | $ 0,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
-| 2026-11 | $ 2.326.581,93 | $ 2.326.581,93 | $ 0,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
-| 2026-12 | $ 2.962.253,89 | $ 2.977.464,89 | $ 15.211,00 | 0 | $ 4.927.610,00 | $ 4.927.610,00 | $ 0,00 | 0 |
+| 2026-11 | $ 2.326.581,93 | $ 2.331.581,93 | $ 5.000,00 | 0 | $ 3.297.058,00 | $ 3.297.058,00 | $ 0,00 | 0 |
+| 2026-12 | $ 2.962.253,89 | $ 2.982.741,89 | $ 20.488,00 | 0 | $ 4.927.610,00 | $ 4.927.610,00 | $ 0,00 | 0 |
 
 ## Diferencias conocidas
 
@@ -198,7 +198,8 @@ Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico globa
 - **2026-07**: gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto $ 22.963,00: cuotas de «Malla Agos» (6).
 - **2026-08**: gasto $ 21.880,00: «Luisito» en negativo no se migra; gasto $ 38.300,00: «Almuerzo bento» en negativo no se migra; gasto −$ 850,00: cuotas de «Entradas Francella» (3); gasto −$ 21.000,00: cuotas de «Panel divisor» (2).
 - **2026-09**: gasto $ 8.764,00: cuotas de «Tostadora» (6); gasto $ 21.000,00: cuotas de «Panel divisor» (2).
-- **2026-12**: gasto $ 15.211,00: cuotas de «Regalo mamá» (3).
+- **2026-11**: gasto $ 5.000,00: tu parte de «Cosito sillón» no estaba en la hoja.
+- **2026-12**: gasto $ 15.211,00: cuotas de «Regalo mamá» (3); gasto $ 5.000,00: tu parte de «Cosito sillón» no estaba en la hoja; gasto $ 277,00: «Netflix» desde 2026-12 es $ 13.627,00.
 
 ## Contra el «📊 Gráfico global»
 

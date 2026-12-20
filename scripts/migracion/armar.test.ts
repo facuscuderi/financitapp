@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { money } from "../../src/domain/money";
 import { armar, fechaDeSaldar, type Hoja, partesDelSueldo } from "./armar";
+import { type CompartidoDeLaHoja, SIN_COMPARTIDO } from "./catalogo";
 import { conciliablesDeCarga, conciliar, montoDeFijo } from "./conciliar";
 import type { FacturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_NUEVAS } from "./formatos/bloques";
@@ -121,7 +122,11 @@ function hojaDePrueba(
   };
 }
 
-const opciones = { hasta: "2023-11", fechaMigracion: "2023-12-01" } as const;
+const opciones = {
+  hasta: "2023-11",
+  fechaMigracion: "2023-12-01",
+  compartido: SIN_COMPARTIDO,
+} as const;
 
 describe("armar", () => {
   const carga = armar(hojaDePrueba(), opciones);
@@ -347,6 +352,112 @@ describe("armar", () => {
     expect(fechaDeSaldar("Enero", "2026-12-20")).toBe("2027-01-01");
     expect(fechaDeSaldar("Diciembre", "2026-12-20")).toBe("2026-12-01");
     expect(fechaDeSaldar("Enerro", "2026-12-20")).toBeNull();
+  });
+
+  describe("lo compartido que arma lo que queda por saldar", () => {
+    // La hoja de prueba: le debés 100 a Agus y Agos te debe 50, a saldar en enero 2024.
+    const compartido: CompartidoDeLaHoja = {
+      planes: [
+        {
+          descripcion: "celular",
+          primerMes: "2023-08",
+          cuota: 12_000n,
+          pagadoPor: null,
+          reparto: "mitad",
+          con: ["agos"],
+        },
+      ],
+      planesNuevos: [
+        {
+          descripcion: "Sillón",
+          primerMes: "2023-11",
+          cantidad: 2,
+          cuota: 2_000n,
+          pagadoPor: "agos",
+          reparto: "mitad",
+          con: ["agos"],
+        },
+      ],
+      fijos: [
+        {
+          descripcion: "spotify",
+          desde: "2023-11",
+          monto: 10_000n,
+          pagadoPor: "agustina",
+          reparto: "mio",
+          con: [],
+        },
+      ],
+      movimientos: [
+        {
+          descripcion: "Coto",
+          mes: "2024-01",
+          monto: 10_000n,
+          pagadoPor: null,
+          reparto: "mitad",
+          con: ["agos"],
+        },
+      ],
+    };
+    const c = armar(hojaDePrueba(), { ...opciones, compartido });
+
+    it("cada cosa va con quién pagó y su reparto", () => {
+      expect(c.planes.find((p) => p.descripcion === "Celular")).toMatchObject({
+        total: "360.00",
+        pagadoPor: null,
+        reparto: "mitad",
+        repartoCon: ["persona:agos"],
+      });
+      expect(c.planes.find((p) => p.descripcion === "Sillón")).toMatchObject({
+        ref: "compartido:sillon:2023-11",
+        total: "40.00",
+        pagadoPor: "persona:agos",
+      });
+      const spotify = c.fijos.filter((f) => f.descripcion === "Spotify");
+      expect(
+        spotify.map((f) => [f.ref, f.desde, f.hasta, f.pagadoPor ?? null, f.montos.at(-1)?.monto]),
+      ).toEqual([
+        ["fijo:spotify:2023-08", "2023-08", "2023-10", null, "120.00"],
+        ["compartido:spotify:2023-11", "2023-11", null, "persona:agustina", "100.00"],
+      ]);
+      expect(
+        c.movimientos.find((m) => m.descripcion === "Coto" && m.mesImpacto === "2024-01"),
+      ).toMatchObject({
+        monto: "100.00",
+        reparto: "mitad",
+      });
+    });
+
+    it("tu parte que la hoja no tenía queda anotada como diferencia", () => {
+      expect(
+        c.diferencias
+          .filter((d) => d.mes === "2023-11" && /Sillón|Spotify/.test(d.motivo))
+          .map((d) => d.monto),
+      ).toEqual(["10.00", "-20.00"]);
+    });
+
+    it("lo de antes del mes a saldar va como ya saldado y lo del mes da lo de la hoja", () => {
+      // Agos: celular 60 × 3 − sillón 10 × 2. Agus: Spotify de noviembre y diciembre.
+      expect(
+        c.pagos
+          .filter((p) => p.ref.startsWith("saldado-antes"))
+          .map((p) => [p.ref, p.sentido, p.monto]),
+      ).toEqual([
+        ["saldado-antes:agustina", "le_pase", "200.00"],
+        ["saldado-antes:agos", "me_paso", "160.00"],
+      ]);
+      expect(c.avisos.filter((a) => a.includes("la hoja dice"))).toEqual([]);
+      const mal = armar(hojaDePrueba(), {
+        ...opciones,
+        compartido: {
+          ...compartido,
+          movimientos: compartido.movimientos.map((m) => ({ ...m, monto: 8_000n })),
+        },
+      });
+      expect(mal.avisos.filter((a) => a.includes("la hoja dice"))).toEqual([
+        expect.stringContaining("con Agos en 2024-01 da $ 40,00 y la hoja dice $ 50,00"),
+      ]);
+    });
   });
 
   it("cada mes cierra contra la hoja salvo las diferencias conocidas", () => {

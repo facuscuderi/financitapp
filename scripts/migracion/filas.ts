@@ -5,7 +5,7 @@
  * fijo de un monto) se resuelven sin leer la base.
  */
 import { createHash } from "node:crypto";
-import type { Carga } from "./armar";
+import type { Carga, ConRepartoACargar } from "./armar";
 import { normalizar } from "./texto";
 
 /** Las tablas que carga la migración, en el orden en que se insertan (primero las referidas). */
@@ -83,6 +83,14 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
     return id;
   };
 
+  // Lo que pagó otra persona no lleva medio (la base lo exige); en lo demás, el medio elegido en la app queda.
+  const conReparto = (x: ConRepartoACargar) => ({
+    pagado_por: x.pagadoPor ? persona(x.pagadoPor) : null,
+    ...(x.pagadoPor ? { medio_id: null } : {}),
+    reparto: x.reparto ?? "mio",
+    reparto_con: (x.repartoCon ?? []).map(persona),
+  });
+
   const clientes: Fila[] = carga.clientes.map((c) => ({
     ...sheet("clientes", c.ref),
     nombre: c.nombre,
@@ -98,8 +106,7 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
       descripcion: f.descripcion,
       grupo: f.grupo,
       moneda: "ARS",
-      reparto: "mio",
-      reparto_con: [],
+      ...conReparto(f),
       desde: f.desde,
       hasta: f.hasta,
       orden: f.orden,
@@ -126,8 +133,7 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
     moneda: "ARS",
     cantidad: p.cantidad,
     primer_mes: p.primerMes,
-    reparto: "mio",
-    reparto_con: [],
+    ...conReparto(p),
     nota: p.nota,
   }));
 
@@ -138,8 +144,7 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
     fecha: m.fecha,
     monto: m.monto,
     moneda: "ARS",
-    reparto: m.reparto,
-    reparto_con: m.repartoCon.map(persona),
+    ...conReparto(m),
     es_daily: m.esDaily,
     mes_impacto: m.mesImpacto,
     estado: "confirmado",
