@@ -6,8 +6,8 @@
  *   juntos en una fila «Daily»; los demás gastos son únicos; los ingresos suman a Ingresos.
  * - Fijos: el monto que rige ese mes (`montoDelFijo`), de enero en adelante el último conocido.
  * - Cuotas: la cuota de ese mes de cada plan.
- * - Freelance: las facturas cobradas ese mes. En pesos, las C y las E con el dólar al que las cobraste; en dólares,
- *   las E que no pasaste a pesos.
+ * - Freelance: las facturas cobradas ese mes, netas de sus impuestos (Ingresos Brutos). En pesos, las C y las E con
+ *   el dólar al que las cobraste; en dólares, las E que no pasaste a pesos.
  */
 import { dinero, type Fila, miParteDe, miParteDeMovimiento, montoDelFijo, planDe } from "../data";
 import {
@@ -20,6 +20,7 @@ import {
   type Money,
   neg,
   parseRatio,
+  sub,
   sum,
   zero,
 } from "../domain";
@@ -95,11 +96,11 @@ function lista(nombres: string[]): string {
 }
 
 /**
- * Ingreso de una factura en la moneda de la vista, o `null` si no va en esa moneda. En pesos: las C y las E que
- * pasaste a pesos (con su dólar). En dólares: las E que quedaron en dólares.
+ * Ingreso de una factura (neto de sus impuestos) en la moneda de la vista, o `null` si no va en esa moneda. En
+ * pesos: las C y las E que pasaste a pesos (con su dólar). En dólares: las E que quedaron en dólares.
  */
 function deFactura(f: Fila<"facturas">, moneda: Currency): Money | null {
-  const monto = dinero(f.monto, f.moneda);
+  const monto = sub(dinero(f.monto, f.moneda), dinero(f.impuestos, f.moneda));
   const enPesos = f.tipo === "C" || !!f.tipo_cambio;
   if (moneda === "ARS" && enPesos)
     return f.tipo_cambio ? convert(monto, "ARS", parseRatio(f.tipo_cambio)) : monto;

@@ -41,6 +41,8 @@ const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   desde: "2026-01",
   hasta: null,
   orden: 0,
+  origen: "manual",
+  origen_ref: null,
   created_at: T,
   ...extra,
 });
@@ -88,6 +90,9 @@ const factura = (id: string, extra: Partial<Fila<"facturas">>): Fila<"facturas">
   moneda: "ARS",
   tipo_cambio: null,
   medio_id: null,
+  impuestos: "0",
+  origen: "manual",
+  origen_ref: null,
   created_at: T,
   ...extra,
 });
@@ -117,7 +122,7 @@ const datos: Datos = {
   ],
   planes: [plan("aire", "1755000", 12, "2026-09"), plan("vuelo", "90000", 3, "2027-01")],
   facturas: [
-    factura("f1", {}),
+    factura("f1", { impuestos: "3000" }),
     factura("f2", { tipo: "E", moneda: "USD", monto: "500", tipo_cambio: "1200" }),
     factura("f3", { tipo: "E", moneda: "USD", monto: "300" }),
     factura("f4", { fecha_cobro: null }),
@@ -149,15 +154,15 @@ describe("gasto del mes", () => {
     expect(t(d.conceptos[0]?.parte as never)).toBe("-58010.00");
   });
 
-  it("ingresos: sueldo, freelance de las facturas cobradas en pesos y otros", () => {
+  it("ingresos: sueldo, freelance neto de las facturas cobradas en pesos y otros", () => {
     expect(d.ingresos.map((i) => [i.desc, t(i.monto)])).toEqual([
       ["sueldo", "4850000.00"],
-      ["Freelance", "700000.00"],
+      ["Freelance", "697000.00"],
       ["Otros ingresos", "3000.00"],
     ]);
     // gasto: 58010 + 720000 + 7800 + 6900 + 146250 + 86400
     expect(t(d.gasto)).toBe("-1025360.00");
-    expect(t(d.resto)).toBe("4527640.00");
+    expect(t(d.resto)).toBe("4524640.00");
   });
 
   it("separa la casa del resto para la barra", () => {

@@ -241,6 +241,8 @@ export function cambiosDeFijo(
         desde,
         hasta: null,
         orden: 0,
+        origen: "manual",
+        origen_ref: null,
         created_at: creado,
       }),
       crear("fijo_montos", {

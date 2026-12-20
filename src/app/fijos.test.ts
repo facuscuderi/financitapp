@@ -19,6 +19,8 @@ const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   desde: "2026-01",
   hasta: null,
   orden: 0,
+  origen: "manual",
+  origen_ref: null,
   created_at: T,
   ...extra,
 });

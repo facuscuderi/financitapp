@@ -418,6 +418,8 @@ function NuevoEnCatalogo(p: {
             boton_rapido: false,
             orden,
             borrada_at: null,
+            origen: "manual",
+            origen_ref: null,
             created_at: ahora,
           }),
         ],

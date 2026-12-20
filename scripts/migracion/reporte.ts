@@ -1,0 +1,260 @@
+/**
+ * El reporte de conciliación (`docs/migracion-finanzas.md`): mes por mes, el total de la hoja contra
+ * el que calcula el motor sobre lo que quedó en Supabase, con las diferencias que ya se sabe de dónde
+ * salen y los avisos de la lectura.
+ */
+import type { Mes } from "../../src/domain/fechas";
+import { money } from "../../src/domain/money";
+import type { Carga, TipoDeReparto } from "./armar";
+import type { Conciliables, FilaDeConciliacion } from "./conciliar";
+import type { Rest } from "./supabase";
+
+/** "100.50000000" → "100.5": la base guarda 8 decimales y el motor no acepta más de los de la moneda. */
+const limpiar = (s: string) => (s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s);
+
+interface ConReparto {
+  reparto: TipoDeReparto;
+  reparto_con: string[];
+  pagado_por: string | null;
+}
+const reparto = (x: ConReparto) => ({
+  reparto: x.reparto,
+  repartoCon: x.reparto_con,
+  pagadoPor: x.pagado_por,
+});
+
+/** Lo migrado, leído de vuelta de Supabase en la forma que concilia. */
+export async function leerConciliables(rest: Rest): Promise<Conciliables> {
+  const [fijos, montos, planes, movimientos, facturas] = await Promise.all([
+    rest.leer<
+      ConReparto & { id: string; tipo: "gasto" | "ingreso"; desde: Mes; hasta: Mes | null }
+    >("fijos", "select=id,tipo,desde,hasta,reparto,reparto_con,pagado_por&origen=eq.sheet"),
+    rest.leer<{ fijo_id: string; mes: Mes; monto: string; solo_ese_mes: boolean }>(
+      "fijo_montos",
+      "select=fijo_id,mes,monto::text,solo_ese_mes,fijos!inner(origen)&fijos.origen=eq.sheet",
+    ),
+    rest.leer<ConReparto & { total: string; cantidad: number; primer_mes: Mes }>(
+      "planes_de_cuotas",
+      "select=total::text,cantidad,primer_mes,reparto,reparto_con,pagado_por&origen=eq.sheet",
+    ),
+    rest.leer<ConReparto & { tipo: "gasto" | "ingreso"; monto: string; mes_impacto: Mes }>(
+      "movimientos",
+      "select=tipo,monto::text,mes_impacto,reparto,reparto_con,pagado_por&origen=eq.sheet",
+    ),
+    rest.leer<{ monto: string; impuestos: string; fecha_cobro: string | null }>(
+      "facturas",
+      "select=monto::text,impuestos::text,fecha_cobro&origen=eq.sheet",
+    ),
+  ]);
+  return {
+    fijos: fijos.map((f) => ({
+      ...reparto(f),
+      tipo: f.tipo,
+      desde: f.desde,
+      hasta: f.hasta,
+      montos: montos
+        .filter((m) => m.fijo_id === f.id)
+        .map((m) => ({ mes: m.mes, monto: limpiar(m.monto), soloEseMes: m.solo_ese_mes })),
+    })),
+    planes: planes.map((p) => ({
+      ...reparto(p),
+      total: limpiar(p.total),
+      cantidad: p.cantidad,
+      primerMes: p.primer_mes,
+    })),
+    movimientos: movimientos.map((m) => ({
+      ...reparto(m),
+      tipo: m.tipo,
+      monto: limpiar(m.monto),
+      mesImpacto: m.mes_impacto,
+    })),
+    facturas: facturas.map((f) => ({
+      monto: limpiar(f.monto),
+      impuestos: limpiar(f.impuestos),
+      fechaCobro: f.fecha_cobro,
+    })),
+  };
+}
+
+const c = (s: string | null): bigint => (s === null ? 0n : money(limpiar(s), "ARS").amount);
+
+/** $ 1.234,56 (con − si es negativo); vacío si no hay dato. */
+function pesos(x: bigint | string | null): string {
+  if (x === null) return "";
+  const v = typeof x === "bigint" ? x : c(x);
+  const abs = v < 0n ? -v : v;
+  const ent = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const dec = (abs % 100n).toString().padStart(2, "0");
+  return `${v < 0n ? "−" : ""}$ ${ent},${dec}`;
+}
+
+export interface DatosDelReporte {
+  readonly fecha: string;
+  readonly hasta: Mes;
+  readonly filas: readonly FilaDeConciliacion[];
+  readonly carga: Carga;
+  readonly conteos: Readonly<Record<string, number>>;
+}
+
+export interface Cierre {
+  readonly mes: Mes;
+  readonly sinExplicarGasto: bigint;
+  readonly sinExplicarIngreso: bigint;
+}
+
+/** Lo que queda de cada diferencia después de restarle las conocidas: tiene que dar 0. */
+export function cierres(filas: readonly FilaDeConciliacion[], carga: Carga): Cierre[] {
+  return filas.map((f) => {
+    const conocida = (tipo: "gasto" | "ingreso") =>
+      carga.diferencias
+        .filter((d) => d.mes === f.mes && d.tipo === tipo)
+        .reduce((s, d) => s + c(d.monto), 0n);
+    return {
+      mes: f.mes,
+      sinExplicarGasto: f.difGasto === null ? 0n : c(f.difGasto) - conocida("gasto"),
+      sinExplicarIngreso: f.difIngreso === null ? 0n : c(f.difIngreso) - conocida("ingreso"),
+    };
+  });
+}
+
+const NOMBRES: Readonly<Record<string, string>> = {
+  personas: "Personas",
+  clientes: "Clientes",
+  fijos: "Fijos (gastos y sueldos)",
+  fijo_montos: "Montos de fijos",
+  planes_de_cuotas: "Planes de cuotas",
+  movimientos: "Movimientos (únicos, Daily e ingresos sueltos)",
+  facturas: "Facturas C",
+  pagos_entre_personas: "Pagos entre personas (saldos al migrar)",
+};
+
+export function reporteMarkdown(d: DatosDelReporte): string {
+  const { filas, carga } = d;
+  const cs = cierres(filas, carga);
+  const cierran = cs.filter((x) => x.sinExplicarGasto === 0n && x.sinExplicarIngreso === 0n);
+  const primer = filas[0]?.mes ?? "";
+  const ultimo = filas.at(-1)?.mes ?? "";
+  const L: string[] = [];
+  const p = (s = "") => L.push(s);
+
+  p("# Migración de finanzas desde el Google Sheet");
+  p();
+  p(
+    `Reporte generado por \`npm run migracion -- reporte\` el ${d.fecha}, leyendo de vuelta lo que quedó en ` +
+      "Supabase y pasándolo por el motor (`src/domain`), igual que lo va a calcular la app. La hoja bajada está en " +
+      "`datos/sheet/` (ignorada por git); el parser, en `scripts/migracion/`.",
+  );
+  p();
+  p(
+    `**Resultado: ${cierran.length} de ${filas.length} meses (${primer} a ${ultimo}) cierran** contra la hoja, ` +
+      "contando las diferencias conocidas que se listan abajo.",
+  );
+  p();
+  p("## Qué se migró");
+  p();
+  p("| Tabla | Filas |");
+  p("| --- | ---: |");
+  for (const [t, n] of Object.entries(d.conteos)) p(`| ${NOMBRES[t] ?? t} | ${n} |`);
+  p();
+  p(
+    "Todo va con `origen = 'sheet'` y un `origen_ref` que sale del mes y del nombre, no de la fila:",
+  );
+  p();
+  p("```bash");
+  p(
+    "npm run migracion -- armar     # lee datos/sheet y muestra lo que cargaría, sin tocar la base",
+  );
+  p("npm run migracion -- cargar    # upsert; borra lo migrado antes que ya no viene en la hoja");
+  p("npm run migracion -- reporte   # vuelve a escribir este archivo");
+  p("npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano)");
+  p("```");
+  p();
+  p("## Decisiones");
+  p();
+  const decisiones = [
+    "Desde noviembre 2019: Osceara (nov 2019 a sep 2021), Brandformance (oct 2021 a jul 2023) y Gasto global " +
+      "(ago 2023 en adelante; agosto 2023 está en las dos y gana Gasto global). Vivir solo, Daily track, " +
+      "Freelance, la solapa oculta de facturas («📃 M») y Gastos familia completan cada mes.",
+    "La hoja no tiene fechas: cada movimiento va al primer día de su mes. Los planes de cuotas toman como " +
+      "fecha de compra el primer día del mes anterior a la cuota 1.",
+    "Recurrentes: en Gasto global y Vivir solo, los conceptos en negrita + itálica; en Osceara y Brandformance, " +
+      "por nombre (Spotify, OSDE, Edenor, nafta, patente…). Cada uno es un fijo con un monto cada vez que cambia; " +
+      "un hueco de más de 3 meses lo corta en dos períodos.",
+    `Los fijos llegan hasta ${d.hasta}: los meses posteriores de la hoja son proyecciones y no se migran (el ` +
+      "fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.",
+    "El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).",
+    "Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a " +
+      "medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.",
+    "Freelance: facturas C en pesos, de M antes de junio 2025 y de Freelance después (las repetidas, una " +
+      "vez). La hoja no tiene número de factura: van numeradas 1 a N por fecha, así que pueden chocar con " +
+      "los números reales de AFIP si después se cargan a mano. `impuestos` (columna nueva) es el IIBB que la " +
+      "hoja descontaba; el ingreso del mes es el neto. El mes de cobro es el de la fila de freelance que " +
+      "nombra al cliente (la factura o el mes siguiente). Lo que la hoja contaba como freelance y no tiene " +
+      "factura entra como un ingreso «Freelance sin factura».",
+    "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de " +
+      "hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.",
+    "Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda " +
+      "más alto que en la hoja y el ingreso, más alto en lo mismo.",
+    "Las cuotas que la hoja no tenía parejas van en cuotas iguales por el total de la hoja; la diferencia de " +
+      "cada mes está anotada (y en la nota del plan).",
+    "No se migran «feb» ni «Europa» (presupuestos de viaje) ni «📊 Gráfico global» (es un resumen: se usa " +
+      "para el total de los meses de Osceara que no lo tienen y para cruzar).",
+  ];
+  for (const x of decisiones) p(`- ${x}`);
+  p();
+  p("## Conciliación por mes");
+  p();
+  p(
+    "Hoja: el total del mes en su solapa (si no lo tiene, el de «📊 Gráfico global»). App: lo que da el motor " +
+      "con lo cargado. Diferencia: app − hoja. Sin explicar: la diferencia menos las diferencias conocidas " +
+      "del mes; tiene que dar 0.",
+  );
+  p();
+  p(
+    "| Mes | Gasto hoja | Gasto app | Diferencia | Sin explicar | Ingreso hoja | Ingreso app | Diferencia | Sin explicar |",
+  );
+  p("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+  filas.forEach((f, i) => {
+    const x = cs[i];
+    const se = (v: bigint | undefined) => (v === undefined || v === 0n ? "0" : `**${pesos(v)}**`);
+    p(
+      `| ${f.mes} | ${pesos(f.gastoHoja)} | ${pesos(f.gastoApp)} | ${pesos(f.difGasto)} | ` +
+        `${se(x?.sinExplicarGasto)} | ${pesos(f.ingresoHoja)} | ${pesos(f.ingresoApp)} | ` +
+        `${pesos(f.difIngreso)} | ${se(x?.sinExplicarIngreso)} |`,
+    );
+  });
+  p();
+  p("## Diferencias conocidas");
+  p();
+  const porMes = new Map<string, string[]>();
+  for (const x of carga.diferencias) {
+    const lista = porMes.get(x.mes) ?? [];
+    lista.push(`${x.tipo} ${pesos(x.monto)}: ${x.motivo}`);
+    porMes.set(x.mes, lista);
+  }
+  for (const [mes, lista] of [...porMes].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    p(`- **${mes}**: ${lista.join("; ")}.`);
+  }
+  p();
+  const cruces = carga.totales.filter(
+    (t) => t.gasto !== null && t.graficoGasto !== null && c(t.gasto) !== c(t.graficoGasto),
+  );
+  if (cruces.length > 0) {
+    p("## Contra el «📊 Gráfico global»");
+    p();
+    p(
+      "Meses donde el total de la solapa no coincide con el del gráfico (la conciliación usa el de la solapa):",
+    );
+    p();
+    for (const t of cruces)
+      p(`- ${t.mes}: solapa ${pesos(t.gasto)}, gráfico ${pesos(t.graficoGasto)}.`);
+    p();
+  }
+  p("## Avisos de la lectura");
+  p();
+  p("Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qué celda sale.");
+  p();
+  for (const a of carga.avisos) p(`- ${a}`);
+  p();
+  return L.join("\n");
+}

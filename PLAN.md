@@ -145,9 +145,10 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 ### Fase T2 — Migración de data _(Carril T)_
 
-- [ ] Sheet "Gastos personales" 2019→hoy: parser del formato ancho (meses en columnas), detección de cuotas `N/M`, recurrentes (negrita/itálica), Daily track, Vivir solo, Gastos familia, Freelance.
+- [x] Sheet "Gastos personales" 2019→hoy: parser del formato ancho (meses en columnas), detección de cuotas `N/M`, recurrentes (negrita/itálica), Daily track, Vivir solo, Gastos familia, Freelance. _Cargado en Supabase el 19/12/2026 (nov 2019 a dic 2026, con Osceara y Brandformance): 39 fijos con 650 montos, 203 planes de cuotas, 783 movimientos, 67 facturas C con su IIBB (columna nueva `facturas.impuestos`) y el saldo al migrar de cada cuenta compartida. Parser y carga en `scripts/migracion/` (`npm run migracion -- armar|cargar|reporte|borrar`), idempotente por `origen = 'sheet'` + `origen_ref`._
 - [ ] Balanz (órdenes + resultados), Nexo (CSV, 1.512 movimientos), Binance (órdenes BTC).
 - [ ] **Reporte de conciliación**: tenencias calculadas vs. el resumen de Balanz al 11/12/2026 (12 CEDEARs + PER3A, $11.353.028) y saldos reales de Nexo/Binance. Lo que no cierre, se lista para que lo revises.
+  - [x] Finanzas: [`docs/migracion-finanzas.md`](docs/migracion-finanzas.md), mes por mes la hoja contra el motor. Cierran los 86 meses contando las diferencias conocidas (cuotas que la hoja no tenía parejas, montos negativos que van como ingreso); lo ambiguo está listado ahí.
 - ✅ _Validás que los números cierran._
 
 ### Fase 3 — Pantallas _(Carril D)_ — **cerrada 15/12/2026**

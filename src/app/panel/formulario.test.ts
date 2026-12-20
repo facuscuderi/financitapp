@@ -34,6 +34,8 @@ const persona = (id: string, extra: Partial<Persona> = {}): Persona => ({
   boton_rapido: false,
   orden: 0,
   borrada_at: null,
+  origen: "manual",
+  origen_ref: null,
   created_at: "2026-01-01T00:00:00Z",
   ...extra,
 });
@@ -157,6 +159,8 @@ describe("panel de carga", () => {
       desde: "2026-01",
       hasta: null,
       orden: 0,
+      origen: "manual",
+      origen_ref: null,
       created_at: "2026-01-01T00:00:00Z",
     } as Fijo;
     const [c] = cambiosDeBorrar({ kind: "fijo", fila: fijo, mes: "2026-12", montos: [] });

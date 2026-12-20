@@ -105,6 +105,8 @@ export type Database = {
           created_at: string;
           id: string;
           nombre: string;
+          origen: string;
+          origen_ref: string | null;
           owner_id: string;
           pais: string | null;
           updated_at: string;
@@ -115,6 +117,8 @@ export type Database = {
           created_at?: string;
           id?: string;
           nombre: string;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           pais?: string | null;
           updated_at?: string;
@@ -124,6 +128,8 @@ export type Database = {
           created_at?: string;
           id?: string;
           nombre?: string;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           pais?: string | null;
           updated_at?: string;
@@ -184,10 +190,13 @@ export type Database = {
           fecha: string;
           fecha_cobro: string | null;
           id: string;
+          impuestos: number;
           medio_id: string | null;
           moneda: string;
           monto: number;
           numero: number;
+          origen: string;
+          origen_ref: string | null;
           owner_id: string;
           tipo: string;
           tipo_cambio: number | null;
@@ -201,10 +210,13 @@ export type Database = {
           fecha: string;
           fecha_cobro?: string | null;
           id?: string;
+          impuestos?: number;
           medio_id?: string | null;
           moneda: string;
           monto: number;
           numero: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           tipo: string;
           tipo_cambio?: number | null;
@@ -217,10 +229,13 @@ export type Database = {
           fecha?: string;
           fecha_cobro?: string | null;
           id?: string;
+          impuestos?: number;
           medio_id?: string | null;
           moneda?: string;
           monto?: number;
           numero?: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           tipo?: string;
           tipo_cambio?: number | null;
@@ -304,6 +319,8 @@ export type Database = {
           medio_id: string | null;
           moneda: string;
           orden: number;
+          origen: string;
+          origen_ref: string | null;
           owner_id: string;
           pagado_por: string | null;
           reparto: string;
@@ -323,6 +340,8 @@ export type Database = {
           medio_id?: string | null;
           moneda?: string;
           orden?: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           pagado_por?: string | null;
           reparto?: string;
@@ -341,6 +360,8 @@ export type Database = {
           medio_id?: string | null;
           moneda?: string;
           orden?: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           pagado_por?: string | null;
           reparto?: string;
@@ -543,6 +564,7 @@ export type Database = {
         Row: {
           activo_id: string | null;
           cantidad: number | null;
+          cantidad_destino: number | null;
           comision: number | null;
           created_at: string;
           fecha: string;
@@ -563,6 +585,7 @@ export type Database = {
         Insert: {
           activo_id?: string | null;
           cantidad?: number | null;
+          cantidad_destino?: number | null;
           comision?: number | null;
           created_at?: string;
           fecha: string;
@@ -582,6 +605,7 @@ export type Database = {
         Update: {
           activo_id?: string | null;
           cantidad?: number | null;
+          cantidad_destino?: number | null;
           comision?: number | null;
           created_at?: string;
           fecha?: string;
@@ -638,6 +662,8 @@ export type Database = {
           moneda: string;
           monto: number;
           nota: string | null;
+          origen: string;
+          origen_ref: string | null;
           owner_id: string;
           persona_id: string;
           sentido: string;
@@ -652,6 +678,8 @@ export type Database = {
           moneda?: string;
           monto: number;
           nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           persona_id: string;
           sentido: string;
@@ -665,6 +693,8 @@ export type Database = {
           moneda?: string;
           monto?: number;
           nota?: string | null;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           persona_id?: string;
           sentido?: string;
@@ -740,6 +770,8 @@ export type Database = {
           id: string;
           nombre: string;
           orden: number;
+          origen: string;
+          origen_ref: string | null;
           owner_id: string;
           updated_at: string;
         };
@@ -753,6 +785,8 @@ export type Database = {
           id?: string;
           nombre: string;
           orden?: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           updated_at?: string;
         };
@@ -765,6 +799,8 @@ export type Database = {
           id?: string;
           nombre?: string;
           orden?: number;
+          origen?: string;
+          origen_ref?: string | null;
           owner_id?: string;
           updated_at?: string;
         };

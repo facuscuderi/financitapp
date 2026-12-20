@@ -30,8 +30,8 @@ interface Dinero {
   fijo_montos: "monto";
   planes_de_cuotas: "total";
   pagos_entre_personas: "monto";
-  facturas: "monto" | "tipo_cambio";
-  operaciones: "cantidad" | "monto" | "comision" | "tipo_cambio";
+  facturas: "monto" | "tipo_cambio" | "impuestos";
+  operaciones: "cantidad" | "monto" | "comision" | "tipo_cambio" | "cantidad_destino";
   cotizaciones: "tasa";
   precios: "precio";
 }
@@ -72,6 +72,8 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     boton_rapido: 0,
     orden: 0,
     borrada_at: 0,
+    origen: 0,
+    origen_ref: 0,
     created_at: 0,
   },
   medios_de_pago: {
@@ -121,6 +123,8 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     desde: 0,
     hasta: 0,
     orden: 0,
+    origen: 0,
+    origen_ref: 0,
     created_at: 0,
   },
   fijo_montos: { id: 0, fijo_id: 0, mes: 0, monto: 1, solo_ese_mes: 0, created_at: 0 },
@@ -150,9 +154,11 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     fecha: 0,
     medio_id: 0,
     nota: 0,
+    origen: 0,
+    origen_ref: 0,
     created_at: 0,
   },
-  clientes: { id: 0, nombre: 0, pais: 0, borrado_at: 0, created_at: 0 },
+  clientes: { id: 0, nombre: 0, pais: 0, borrado_at: 0, origen: 0, origen_ref: 0, created_at: 0 },
   facturas: {
     id: 0,
     cliente_id: 0,
@@ -165,6 +171,9 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     moneda: 0,
     tipo_cambio: 1,
     medio_id: 0,
+    impuestos: 1,
+    origen: 0,
+    origen_ref: 0,
     created_at: 0,
   },
   plataformas: { id: 0, nombre: 0, tipo: 0, orden: 0, borrada_at: 0, created_at: 0 },
@@ -189,6 +198,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     moneda: 0,
     comision: 1,
     plataforma_destino_id: 0,
+    cantidad_destino: 1,
     tipo_cambio: 1,
     origen: 0,
     origen_ref: 0,

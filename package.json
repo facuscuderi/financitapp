@@ -13,7 +13,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
+    "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
+    "migracion": "node --import ./scripts/migracion/resolver.mjs scripts/migracion/cli.ts"
   },
   "dependencies": {
     "@solar-icons/react": "^2.8.0",

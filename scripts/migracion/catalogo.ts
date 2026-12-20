@@ -1,0 +1,138 @@
+/**
+ * Lo que la hoja no dice y hay que decidir por nombre: qué es fijo en las solapas viejas (que no
+ * tienen la marca de negrita + itálica), a qué grupo va cada fijo, nombres que son el mismo, y las
+ * personas de las cuentas compartidas. Todo por nombre normalizado (ver `normalizar`).
+ */
+
+export type GrupoDeFijo =
+  "alquiler_expensas" | "servicios_casa" | "clubes_servicios" | "impuestos" | "suscripciones";
+
+/** Nombres que son el mismo fijo, plan o cliente. */
+export const ALIAS: Readonly<Record<string, string>> = {
+  "nafta mensual": "nafta",
+  "nafta y aceite": "nafta",
+  "alquiler renovacion": "alquiler",
+  "fantasy ar": "fantasy",
+  kiranimport: "kiran",
+};
+
+export function alias(normalizado: string): string {
+  return ALIAS[normalizado] ?? normalizado;
+}
+
+/**
+ * Fijos de Osceara y Brandformance (2019 a 2023), donde todo está en negrita. Son los que se
+ * repiten todos los meses; Rappi o "Entradas Boca" también se repiten pero no son fijos.
+ */
+export const FIJOS_VIEJOS: ReadonlySet<string> = new Set([
+  "spotify",
+  "socio boca",
+  "osde",
+  "seg vida provincia",
+  "edenor",
+  "movistar",
+  "telecentro",
+  "adobe",
+  "seguro auto",
+  "amazon prime",
+  "nafta",
+  "patente",
+  "natacion",
+  "gimnasio",
+  "youtube",
+  "facultad",
+  "socio estudiantil",
+  "icloud",
+]);
+
+const GRUPOS: Readonly<Record<string, GrupoDeFijo>> = {
+  alquiler: "alquiler_expensas",
+  expensas: "alquiler_expensas",
+  "seguro incendio": "alquiler_expensas",
+  luz: "servicios_casa",
+  gas: "servicios_casa",
+  internet: "servicios_casa",
+  "supermercado mensual": "servicios_casa",
+  monotributo: "impuestos",
+  patente: "impuestos",
+  spotify: "suscripciones",
+  youtube: "suscripciones",
+  icloud: "suscripciones",
+  netflix: "suscripciones",
+  "amazon prime": "suscripciones",
+  adobe: "suscripciones",
+  framer: "suscripciones",
+  claude: "suscripciones",
+  "jumbo prime": "suscripciones",
+};
+
+/**
+ * El grupo de un fijo. Lo de Vivir solo que no está en la lista va a servicios de la casa; el resto,
+ * a clubes y servicios (Socio Boca, terapia, nafta, seguro del auto, Edenor de antes de mudarte).
+ */
+export function grupoDeFijo(clave: string, deVivirSolo: boolean): GrupoDeFijo {
+  return GRUPOS[clave] ?? (deVivirSolo ? "servicios_casa" : "clubes_servicios");
+}
+
+/** Cómo se muestra un fijo cuando el nombre de la hoja no alcanza (los viejos en mayúsculas). */
+const NOMBRES: Readonly<Record<string, string>> = {
+  nafta: "Nafta",
+  alquiler: "Alquiler",
+  osde: "OSDE",
+  "seg vida provincia": "Seguro de vida Provincia",
+  icloud: "iCloud",
+  youtube: "YouTube",
+  fantasy: "Fantasy AR",
+  kiran: "Kiranimport",
+};
+
+/** El nombre para mostrar: el del catálogo, o el de la hoja sin emojis ni "(…)" y sin gritar. */
+export function nombreParaMostrar(clave: string, etiqueta: string): string {
+  const fijo = NOMBRES[clave];
+  if (fijo) return fijo;
+  const limpio = etiqueta
+    .replace(/\([^)]*\)/g, "")
+    .replace(/[^\p{L}\p{N}\s.,&+'/-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (limpio !== limpio.toUpperCase()) return limpio;
+  const minus = limpio.toLowerCase();
+  return minus.charAt(0).toUpperCase() + minus.slice(1);
+}
+
+export interface PersonaDelCatalogo {
+  readonly clave: string;
+  readonly nombre: string;
+  /** Cómo aparece en la hoja (normalizado). */
+  readonly enLaHoja: readonly string[];
+  readonly cuenta: "familia" | "propia";
+  readonly dailySumaACuenta: boolean;
+  readonly botonRapido: boolean;
+}
+
+export const PERSONAS: readonly PersonaDelCatalogo[] = [
+  {
+    clave: "agustina",
+    nombre: "Agustina",
+    enLaHoja: ["agus", "agustina"],
+    cuenta: "familia",
+    dailySumaACuenta: true,
+    botonRapido: false,
+  },
+  {
+    clave: "yami",
+    nombre: "Yami",
+    enLaHoja: ["yami"],
+    cuenta: "familia",
+    dailySumaACuenta: true,
+    botonRapido: false,
+  },
+  {
+    clave: "agos",
+    nombre: "Agos",
+    enLaHoja: ["agos"],
+    cuenta: "propia",
+    dailySumaACuenta: false,
+    botonRapido: true,
+  },
+];
