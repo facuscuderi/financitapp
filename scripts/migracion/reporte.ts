@@ -27,8 +27,14 @@ const reparto = (x: ConReparto) => ({
 export async function leerConciliables(rest: Rest): Promise<Conciliables> {
   const [fijos, montos, planes, movimientos, facturas] = await Promise.all([
     rest.leer<
-      ConReparto & { id: string; tipo: "gasto" | "ingreso"; desde: Mes; hasta: Mes | null }
-    >("fijos", "select=id,tipo,desde,hasta,reparto,reparto_con,pagado_por&origen=eq.sheet"),
+      ConReparto & {
+        id: string;
+        tipo: "gasto" | "ingreso";
+        desde: Mes;
+        hasta: Mes | null;
+        meses: number[] | null;
+      }
+    >("fijos", "select=id,tipo,desde,hasta,meses,reparto,reparto_con,pagado_por&origen=eq.sheet"),
     rest.leer<{ fijo_id: string; mes: Mes; monto: string; solo_ese_mes: boolean }>(
       "fijo_montos",
       "select=fijo_id,mes,monto::text,solo_ese_mes,fijos!inner(origen)&fijos.origen=eq.sheet",
@@ -58,6 +64,7 @@ export async function leerConciliables(rest: Rest): Promise<Conciliables> {
       tipo: f.tipo,
       desde: f.desde,
       hasta: f.hasta,
+      meses: f.meses,
       montos: montos
         .filter((m) => m.fijo_id === f.id)
         .map((m) => ({ mes: m.mes, monto: limpiar(m.monto), soloEseMes: m.solo_ese_mes })),
@@ -191,6 +198,10 @@ export function reporteMarkdown(d: DatosDelReporte): string {
     `Los fijos llegan hasta ${d.hasta}: los meses posteriores de la hoja son proyecciones y no se migran (el ` +
       "fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.",
     "El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).",
+    "Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el " +
+      "primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y " +
+      "diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo " +
+      "app MODO». Una celda sin fórmula (julio 2026, con el SAC adentro) queda entera en el sueldo.",
     "Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a " +
       "medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.",
     "Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su " +

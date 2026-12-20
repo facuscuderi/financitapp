@@ -27,6 +27,7 @@ const carga: Carga = {
     {
       ref: "fijo:spotify:2024-01",
       tipo: "gasto",
+      meses: null,
       descripcion: "Spotify",
       grupo: "suscripciones",
       desde: "2024-01",

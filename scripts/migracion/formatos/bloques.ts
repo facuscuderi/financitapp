@@ -21,6 +21,8 @@ export interface Linea {
   readonly enTotal: boolean;
   /** "Gasto global!C7". */
   readonly origen: string;
+  /** La fórmula de la celda del monto, si tenía ("=3027058+270000"). */
+  readonly formula?: string;
 }
 
 export interface Bloque {
@@ -143,6 +145,7 @@ export function bloquesDeMeses(
               sinMonto: false,
               enTotal: true,
               origen: `${solapa}!${referencia(fila, e.col + 1)}`,
+              ...(valor.formula ? { formula: valor.formula } : {}),
             });
           }
         }

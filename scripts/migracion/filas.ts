@@ -103,6 +103,7 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
       desde: f.desde,
       hasta: f.hasta,
       orden: f.orden,
+      meses: f.meses === null ? null : [...f.meses],
     });
     for (const m of f.montos) {
       fijoMontos.push({

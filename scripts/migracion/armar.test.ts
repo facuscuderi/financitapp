@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { money } from "../../src/domain/money";
-import { armar, type Hoja } from "./armar";
+import { armar, type Hoja, partesDelSueldo } from "./armar";
 import { conciliablesDeCarga, conciliar, montoDeFijo } from "./conciliar";
 import type { FacturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_NUEVAS } from "./formatos/bloques";
@@ -74,7 +74,7 @@ function hojaDePrueba(freelanceSep: [string, number] = ["Freelance otro", 50]): 
       },
       {
         encabezado: "Noviembre 2023",
-        ingresos: [["Sueldo MODO", 2000]],
+        ingresos: [["Sueldo MODO + Bono", [2000, { formula: "=1500+300+200" }]]],
         items: [
           [bi("Spotify"), 120],
           ["Muebles 2/2", 70],
@@ -148,6 +148,57 @@ describe("armar", () => {
       ],
     });
     expect(fijo("Sueldo MODO")).toMatchObject({ desde: "2023-11", hasta: null });
+  });
+
+  it("el sueldo de MODO escrito como suma se separa en sueldo, saldo de la app y bono", () => {
+    expect(fijo("Sueldo MODO")?.montos).toEqual([{ mes: "2023-11", monto: "1500.00" }]);
+    expect(fijo("Saldo app MODO")).toMatchObject({
+      tipo: "ingreso",
+      desde: "2023-11",
+      meses: null,
+      montos: [{ mes: "2023-11", monto: "300.00" }],
+    });
+    const bono = carga.movimientos.filter((m) => m.descripcion === "Bono MODO");
+    expect(bono.map((m) => [m.tipo, m.mesImpacto, m.monto])).toEqual([
+      ["ingreso", "2023-11", "200.00"],
+    ]);
+  });
+
+  it("de la suma salen el SAC (el último término) y el saldo de la app (los del medio)", () => {
+    expect(
+      partesDelSueldo({ descripcion: "Sueldo MODO + SAC", formula: "=3027058+270000+1630552" }),
+    ).toEqual({
+      sueldo: 302705800n,
+      saldoApp: 27000000n,
+      sac: 163055200n,
+      bono: 0n,
+    });
+    expect(
+      partesDelSueldo({ descripcion: "Sueldo MODO", formula: "=3027058+270000" }),
+    ).toMatchObject({
+      sueldo: 302705800n,
+      saldoApp: 27000000n,
+    });
+    expect(partesDelSueldo({ descripcion: "Sueldo MODO + SAC" })).toBeNull();
+    expect(partesDelSueldo({ descripcion: "Sueldo MODO", formula: "=SUM(C3:C4)" })).toBeNull();
+  });
+
+  it("un fijo con meses solo cuenta en esos meses", () => {
+    const sac = {
+      tipo: "ingreso" as const,
+      desde: "2026-12" as const,
+      hasta: null,
+      meses: [7, 12],
+      reparto: "mio" as const,
+      repartoCon: [],
+      pagadoPor: null,
+      montos: [{ mes: "2026-12" as const, monto: "100.00", soloEseMes: false }],
+    };
+    expect(["2026-12", "2027-01", "2027-07"].map((m) => montoDeFijo(sac, m))).toEqual([
+      "100.00",
+      null,
+      "100.00",
+    ]);
   });
 
   it("Brandformance cede el mes que ya está en Gasto global", () => {
@@ -290,6 +341,7 @@ describe("montoDeFijo", () => {
     tipo: "gasto" as const,
     desde: "2024-01" as const,
     hasta: "2024-06" as const,
+    meses: null,
     reparto: "mio" as const,
     repartoCon: [],
     pagadoPor: null,

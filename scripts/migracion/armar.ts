@@ -89,6 +89,8 @@ export interface FijoACargar {
   readonly desde: Mes;
   readonly hasta: Mes | null;
   readonly orden: number;
+  /** Los meses del año en que cae (el SAC: julio y diciembre); null, todos. */
+  readonly meses: readonly number[] | null;
   /** Un monto cada vez que cambia: rige desde su mes hasta el próximo. */
   readonly montos: readonly MontoDeFijo[];
 }
@@ -334,14 +336,39 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
       const [sueldo, ...otros] = b.ingresos;
       if (sueldo && b.mes <= hasta) {
         const empresa = fuente.empresa(b);
-        const lista = sueldos.get(empresa) ?? [];
-        lista.push({
-          mes: b.mes,
-          centavos: sueldo.centavos,
-          etiqueta: sueldo.descripcion,
-          origen: sueldo.origen,
-        });
-        sueldos.set(empresa, lista);
+        const partes = empresa === "MODO" ? partesDelSueldo(sueldo) : null;
+        if (
+          empresa === "MODO" &&
+          !partes &&
+          /\b(sac|bono)\b/.test(normalizar(sueldo.descripcion))
+        ) {
+          avisos.push(
+            `${sueldo.origen}: «${sueldo.descripcion}» ${pesos(sueldo.centavos)} no tiene fórmula; no se ` +
+              "puede separar y queda todo en el sueldo.",
+          );
+        }
+        const agregar = (clave: string, centavos: bigint) => {
+          const lista = sueldos.get(clave) ?? [];
+          lista.push({ mes: b.mes, centavos, etiqueta: sueldo.descripcion, origen: sueldo.origen });
+          sueldos.set(clave, lista);
+        };
+        agregar(empresa, partes?.sueldo ?? sueldo.centavos);
+        if (partes?.saldoApp) agregar(SALDO_APP_MODO, partes.saldoApp);
+        if (partes?.sac) agregar(SAC_MODO, partes.sac);
+        if (partes?.bono) {
+          movimientos.push({
+            ref: refs.siguiente(`ingreso:${b.mes}:bono-modo`),
+            tipo: "ingreso",
+            descripcion: "Bono MODO",
+            fecha: primerDia(b.mes),
+            monto: dec(partes.bono),
+            reparto: "mio",
+            repartoCon: [],
+            esDaily: false,
+            mesImpacto: b.mes,
+            nota: `En la hoja, dentro de «${sueldo.descripcion}» (${sueldo.origen}).`,
+          });
+        }
       }
       if (otros.length > 0 && b.mes <= hasta) {
         freelanceDeHoja.set(b.mes, {
@@ -443,6 +470,7 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     grupo: GrupoDeFijo | null,
     nombre: (etiqueta: string) => string,
     refBase: string,
+    mesesDelAño: readonly number[] | null = null,
   ) => {
     const porMes = new Map<Mes, EntradaFijo>();
     for (const e of entradas) {
@@ -461,12 +489,13 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
       }
     }
     const meses = [...porMes.keys()].sort();
-    // Un hueco de más de 3 meses corta el fijo en dos períodos.
+    const cae = (m: Mes) => mesesDelAño === null || mesesDelAño.includes(Number(m.slice(5, 7)));
+    // Un hueco de más de 3 meses corta el fijo en dos períodos (no en uno que cae solo algunos meses).
     const periodos: Mes[][] = [];
     for (const m of meses) {
       const actual = periodos.at(-1);
       const ultimo = actual?.at(-1);
-      if (actual && ultimo && mesesEntre(ultimo, m) <= 3) actual.push(m);
+      if (actual && ultimo && (mesesDelAño !== null || mesesEntre(ultimo, m) <= 3)) actual.push(m);
       else periodos.push([m]);
     }
     for (const periodo of periodos) {
@@ -476,6 +505,7 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
       const montos: MontoDeFijo[] = [];
       let anterior: bigint | null = null;
       for (let m = desde; m <= ultimo; m = sumarMeses(m, 1)) {
+        if (!cae(m)) continue;
         const c = porMes.get(m)?.centavos ?? 0n;
         if (c < 0n) {
           avisos.push(`${porMes.get(m)?.origen}: fijo en negativo; lo tomo como 0.`);
@@ -492,8 +522,9 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         descripcion: nombre(etiqueta),
         grupo,
         desde,
-        hasta: ultimo === hasta ? null : ultimo,
+        hasta: ultimo === hasta || mesesDelAño !== null ? null : ultimo,
         orden: fijos.length,
+        meses: mesesDelAño,
         montos,
       });
     }
@@ -510,14 +541,27 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
     );
   }
   for (const [empresa, entradas] of sueldos) {
-    armarFijo(
-      empresa,
-      entradas,
-      "ingreso",
-      null,
-      () => `Sueldo ${empresa}`,
-      `sueldo:${slug(empresa)}`,
-    );
+    if (empresa === SALDO_APP_MODO) {
+      armarFijo(
+        empresa,
+        entradas,
+        "ingreso",
+        null,
+        () => "Saldo app MODO",
+        "ingreso:saldo-app-modo",
+      );
+    } else if (empresa === SAC_MODO) {
+      armarFijo(empresa, entradas, "ingreso", null, () => "SAC MODO", "ingreso:sac-modo", [7, 12]);
+    } else {
+      armarFijo(
+        empresa,
+        entradas,
+        "ingreso",
+        null,
+        () => `Sueldo ${empresa}`,
+        `sueldo:${slug(empresa)}`,
+      );
+    }
   }
   if (futuros > 0) {
     avisos.push(
@@ -791,6 +835,37 @@ function nombradoEn(cliente: string, etiquetas: readonly string[]): boolean {
   const tokens = CLIENTE_EN_ETIQUETA[clave] ?? [clave.split(" ")[0] ?? clave];
   const palabras = new Set(etiquetas.flatMap((e) => normalizar(e).split(" ")));
   return tokens.some((t) => palabras.has(t));
+}
+
+const SALDO_APP_MODO = "saldo app MODO";
+const SAC_MODO = "SAC MODO";
+
+/**
+ * El sueldo de MODO que en la hoja es una suma escrita a mano (`=3027058+270000+1630552`): el primer término es
+ * el sueldo; si la etiqueta dice «SAC» o «Bono», el último es eso; lo del medio, el saldo de la app. Null si la
+ * celda no es una suma de números.
+ */
+export function partesDelSueldo(l: {
+  descripcion: string;
+  formula?: string;
+}): { sueldo: bigint; saldoApp: bigint; sac: bigint; bono: bigint } | null {
+  const f = (l.formula ?? "").replace(/\s/g, "");
+  if (!/^=\d+(\.\d+)?(\+\d+(\.\d+)?)+$/.test(f)) return null;
+  const terminos = f
+    .slice(1)
+    .split("+")
+    .map((t) => money(t, "ARS").amount);
+  const [sueldo = 0n, ...resto] = terminos;
+  const etiqueta = normalizar(l.descripcion);
+  const sac = /\bsac\b/.test(etiqueta);
+  const bono = !sac && /\bbono\b/.test(etiqueta);
+  const ultimo = sac || bono ? (resto.pop() ?? 0n) : 0n;
+  return {
+    sueldo,
+    saldoApp: resto.reduce((s, t) => s + t, 0n),
+    sac: sac ? ultimo : 0n,
+    bono: bono ? ultimo : 0n,
+  };
 }
 
 /** Una factura como la cuenta la hoja (M o Freelance), con su cliente y su mes de cobro ya resueltos. */

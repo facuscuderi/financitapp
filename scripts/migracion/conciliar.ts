@@ -28,6 +28,8 @@ export interface FijoConciliable extends ConReparto {
   readonly tipo: "gasto" | "ingreso";
   readonly desde: Mes;
   readonly hasta: Mes | null;
+  /** Los meses del año en que cae; null, todos. */
+  readonly meses: readonly number[] | null;
   readonly montos: readonly { mes: Mes; monto: string; soloEseMes: boolean }[];
 }
 
@@ -100,6 +102,7 @@ function tuParte(total: Money, x: ConReparto): Money {
  */
 export function montoDeFijo(f: FijoConciliable, mes: Mes): string | null {
   if (mes < f.desde || (f.hasta !== null && mes > f.hasta)) return null;
+  if (f.meses?.length && !f.meses.includes(Number(mes.slice(5, 7)))) return null;
   const solo = f.montos.find((m) => m.soloEseMes && m.mes === mes);
   if (solo) return solo.monto;
   let vigente: string | null = null;
@@ -191,6 +194,7 @@ export function conciliablesDeCarga(carga: {
     tipo: "gasto" | "ingreso";
     desde: Mes;
     hasta: Mes | null;
+    meses: readonly number[] | null;
     montos: readonly { mes: Mes; monto: string }[];
   }[];
   planes: readonly { total: string; cantidad: number; primerMes: Mes }[];
@@ -216,6 +220,7 @@ export function conciliablesDeCarga(carga: {
       tipo: f.tipo,
       desde: f.desde,
       hasta: f.hasta,
+      meses: f.meses,
       montos: f.montos.map((m) => ({ ...m, soloEseMes: false })),
     })),
     planes: carga.planes.map((p) => ({ ...mio, ...p })),

@@ -10,7 +10,7 @@ export type ItemDePrueba = readonly [CeldaDePrueba, CeldaDePrueba];
 
 export interface MesDePrueba {
   readonly encabezado: string;
-  readonly ingresos?: readonly (readonly [string, number])[];
+  readonly ingresos?: readonly (readonly [string, CeldaDePrueba])[];
   readonly items: readonly ItemDePrueba[];
   /** Ítems debajo del rango del `=SUM(...)`: la hoja no los cuenta en el total. */
   readonly fueraDelTotal?: readonly ItemDePrueba[];
