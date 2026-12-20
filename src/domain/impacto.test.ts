@@ -9,6 +9,7 @@ import {
   sumarMeses,
   ultimoDiaDeSemana,
 } from "./fechas";
+import { esHabil, habilAntes, habilDespues } from "./feriados";
 import {
   cierreDelMes,
   cierreQueToma,
@@ -52,21 +53,20 @@ describe("mes de impacto", () => {
   });
 
   it("crédito: hasta el cierre al mes siguiente, después al otro (Visa cierra el 24)", () => {
-    expect(mesDeImpacto("2026-12-01", VISA)).toBe("2027-01");
-    expect(mesDeImpacto("2026-12-24", VISA)).toBe("2027-01");
-    expect(mesDeImpacto("2026-12-25", VISA)).toBe("2027-02");
+    expect(mesDeImpacto("2026-11-01", VISA)).toBe("2026-12");
+    expect(mesDeImpacto("2026-11-24", VISA)).toBe("2026-12");
+    expect(mesDeImpacto("2026-11-25", VISA)).toBe("2027-01");
   });
 
   it("Master cierra el 22", () => {
-    expect(mesDeImpacto("2026-11-22", MASTER)).toBe("2026-12");
-    expect(mesDeImpacto("2026-11-23", MASTER)).toBe("2027-01");
+    expect(mesDeImpacto("2026-10-22", MASTER)).toBe("2026-11");
+    expect(mesDeImpacto("2026-10-23", MASTER)).toBe("2026-12");
   });
 
   it("un cierre que no existe en el mes cae el último día", () => {
-    const t: Tarjeta = { tipo: "credito", cierre: 30 };
-    expect(cierreDelMes(t, "2027-02")).toBe("2027-02-28");
-    expect(mesDeImpacto("2027-02-28", t)).toBe("2027-03");
-    expect(mesDeImpacto("2027-01-31", t)).toBe("2027-03");
+    const t: Tarjeta = { tipo: "credito", cierre: 31 };
+    expect(cierreDelMes(t, "2027-04")).toBe("2027-04-30");
+    expect(mesDeImpacto("2027-04-30", t)).toBe("2027-05");
   });
 
   it("el calendario del banco pisa la regla por defecto", () => {
@@ -82,9 +82,11 @@ describe("mes de impacto", () => {
     const santander: Tarjeta = { tipo: "credito", cierre: 28, cierreUltimo: 4, venceA: 10 };
     expect(diaDeLaSemana("2026-12-31")).toBe(4);
     expect(cierreDelMes(santander, "2026-11")).toBe("2026-11-26");
-    expect(cierreDelMes(santander, "2026-12")).toBe("2026-12-31");
     expect(cierreDelMes(santander, "2027-02")).toBe("2027-02-25");
-    expect(vencimientoDelMes(santander, "2026-12")).toBe("2027-01-10");
+    // el último jueves de diciembre es el 31, sin bancos: cierra el miércoles 30, como el resumen real
+    expect(cierreDelMes(santander, "2026-12")).toBe("2026-12-30");
+    // 10 días después es el sábado 9: vence el lunes 11
+    expect(vencimientoDelMes(santander, "2026-12")).toBe("2027-01-11");
     // el vuelo del 1/11 entra en el resumen que cierra el 26/11 y vence en diciembre
     expect(mesDeImpacto("2026-11-01", santander)).toBe("2026-12");
     // una compra del 27/11, después del cierre, va al de diciembre: vence en enero
@@ -105,10 +107,40 @@ describe("mes de impacto", () => {
     expect(mesDeImpacto("2026-12-24", santander)).toBe("2027-02");
     // enero sigue con la regla
     expect(cierreDelMes(santander, "2027-01")).toBe("2027-01-28");
-    expect(vencimientoDelMes(santander, "2027-01")).toBe("2027-02-07");
+    // el 7/2 es domingo y el 8 y el 9 son Carnaval: vence el miércoles 10
+    expect(vencimientoDelMes(santander, "2027-01")).toBe("2027-02-10");
     // sin días al vencimiento no lo inventa
     expect(vencimientoDelMes(VISA, "2027-01")).toBeNull();
     expect(() => ultimoDiaDeSemana("2027-01", 7)).toThrow(RangeError);
+  });
+
+  it("un cierre estimado que cae sin bancos se adelanta al hábil anterior", () => {
+    const santander: Tarjeta = { tipo: "credito", cierre: 28, cierreUltimo: 4 };
+    // Jueves Santo 25/3/2027 y el 24 es feriado: cierra el martes 23
+    expect(cierreDelMes(santander, "2027-03")).toBe("2027-03-23");
+    expect(mesDeImpacto("2027-03-24", santander)).toBe("2027-05");
+    // día fijo: el 24/12 no abren los bancos y el 22/11/2026 es domingo
+    expect(cierreDelMes(VISA, "2026-12")).toBe("2026-12-23");
+    expect(cierreDelMes(MASTER, "2026-11")).toBe("2026-11-20");
+    // el resto del año, el día de la regla
+    expect(cierreDelMes(santander, "2027-06")).toBe("2027-06-24");
+    expect(esHabil("2027-06-21")).toBe(false);
+    expect(habilDespues("2027-06-19")).toBe("2027-06-22");
+    expect(habilAntes("2027-01-01")).toBe("2026-12-30");
+  });
+
+  it("suma en el mes en que vence: Mercado Pago cierra el 12 y vence el 18 del mismo mes", () => {
+    const mp: Tarjeta = { tipo: "credito", cierre: 12, diaVence: 18 };
+    // el 12/12 es sábado: el resumen de diciembre cierra el 11 y lo del 15 va al de enero, que vence el 18/1
+    expect(mesDeImpacto("2026-12-15", mp)).toBe("2027-01");
+    expect(mesDeImpacto("2027-01-12", mp)).toBe("2027-01");
+    expect(mesDeImpacto("2027-01-13", mp)).toBe("2027-02");
+    expect(vencimientoDelMes(mp, "2027-01")).toBe("2027-01-18");
+    // la Visa vence el mes siguiente al cierre: da lo mismo que antes
+    const santander: Tarjeta = { tipo: "credito", cierre: 28, cierreUltimo: 4, diaVence: 10 };
+    expect(vencimientoDelMes(santander, "2026-12")).toBe("2027-01-11");
+    expect(mesDeImpacto("2026-12-30", santander)).toBe("2027-01");
+    expect(mesDeImpacto("2026-12-31", santander)).toBe("2027-02");
   });
 
   it("rechaza días de cierre imposibles", () => {

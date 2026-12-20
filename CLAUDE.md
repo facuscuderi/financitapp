@@ -95,10 +95,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
 - Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes
-  (`cierreUltimo`, 4 = jueves), vencimiento a `venceA` días, y el calendario del banco (`cierres`, `vencimientos`)
-  pisa la regla solo en ese mes. En la base, `medios_de_pago.cierre_ultimo` (0 a 6; manda sobre `dia_cierre`, que
-  queda como aproximado) y en Configuración se elige como «Último jueves» en el mismo select del día. `venceA` no se guarda:
-  el vencimiento sigue siendo `dia_vencimiento`.
+  (`cierreUltimo`, 4 = jueves; en la base `medios_de_pago.cierre_ultimo`, que manda sobre `dia_cierre`), y el vencimiento
+  por día del mes (`diaVence` = `dia_vencimiento`) o a `venceA` días. Una compra suma en el mes en que **vence** su
+  resumen (Mercado Pago cierra el 12 y vence el 18: mismo mes); sin vencimiento, el siguiente al cierre. Un cierre
+  estimado que cae sin bancos se adelanta al hábil anterior y un vencimiento, al siguiente (`src/domain/feriados.ts`:
+  feriados 2027, Jueves Santo y 24 y 31/12; faltan los puentes turísticos de 2027, sin decreto todavía). El calendario
+  del banco (`cierres_de_tarjeta`, cierre y vencimiento) pisa la regla solo en ese mes.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

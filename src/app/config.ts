@@ -1,7 +1,6 @@
 import { type Cambio, editar, type Fila } from "../data";
 import {
   cierreDelMes,
-  diaDelMes,
   type Fecha,
   type Mes,
   mesDe,
@@ -9,6 +8,7 @@ import {
   sumarDias,
   sumarMeses,
   type Tarjeta,
+  vencimientoDelMes,
 } from "../domain";
 import { nombreDelDia } from "./formato";
 
@@ -52,7 +52,7 @@ export interface Resumen {
   desde: Fecha;
   cierre: Fecha;
   vence: Fecha | null;
-  /** Mes de gasto al que van sus compras: el siguiente al cierre, como en el motor. */
+  /** Mes de gasto al que van sus compras: el del vencimiento, como en el motor (sin vencimiento, el siguiente al cierre). */
   gasto: Mes;
   /** Fechas cargadas del resumen del banco; si no, estimadas con los días de la tarjeta. */
   delBanco: boolean;
@@ -62,14 +62,6 @@ type Medio = Pick<Fila<"medios_de_pago">, "id" | "dia_cierre" | "dia_vencimiento
   cierre_ultimo?: number | null;
 };
 type Cierre = Fila<"cierres_de_tarjeta">;
-
-/** Vencimiento estimado: el día de vencimiento en el mes del cierre si cae después; si no, en el siguiente. */
-function venceEstimado(medio: Medio, mes: Mes, cierre: Fecha): Fecha | null {
-  const d = medio.dia_vencimiento;
-  if (!d) return null;
-  const mismo = diaDelMes(mes, d);
-  return mismo > cierre ? mismo : diaDelMes(sumarMeses(mes, 1), d);
-}
 
 const SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
@@ -107,7 +99,11 @@ export function resumenesDe(
     tipo: "credito",
     cierre: medio.dia_cierre,
     ...(medio.cierre_ultimo != null ? { cierreUltimo: medio.cierre_ultimo } : {}),
+    ...(medio.dia_vencimiento != null ? { diaVence: medio.dia_vencimiento } : {}),
     cierres: Object.fromEntries([...propios].map(([m, c]) => [m, c.cierre])),
+    vencimientos: Object.fromEntries(
+      [...propios].flatMap(([m, c]) => (c.vencimiento ? [[m, c.vencimiento]] : [])),
+    ),
   };
   let mes = mesDe(hoy);
   if (cierreDelMes(tarjeta, mes) < hoy) mes = sumarMeses(mes, 1);
@@ -116,13 +112,14 @@ export function resumenesDe(
     const m = sumarMeses(mes, k);
     const cierre = cierreDelMes(tarjeta, m);
     const banco = propios.get(m);
+    const vence = vencimientoDelMes(tarjeta, m);
     out.push({
       medioId: medio.id,
       mes: m,
       desde: sumarDias(cierreDelMes(tarjeta, sumarMeses(m, -1)), 1),
       cierre,
-      vence: banco?.vencimiento ?? venceEstimado(medio, m, cierre),
-      gasto: sumarMeses(m, 1),
+      vence,
+      gasto: vence ? mesDe(vence) : sumarMeses(m, 1),
       delBanco: !!banco,
     });
   }

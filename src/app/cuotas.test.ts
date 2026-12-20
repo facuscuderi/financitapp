@@ -91,7 +91,8 @@ describe("panel de cuotas", () => {
     const de = (label: string) => r.find((l) => l.label === label)?.value;
     expect(texto(de("Tu parte") as Money)).toBe("-108000.00");
     expect(texto(de("Tu parte en total") as Money)).toBe("-648000.00");
-    expect(de("Primera cuota")).toBe("Enero 2027, por el cierre del 24 de diciembre");
+    // la Visa cierra el 24, pero el 24/12 no abren los bancos
+    expect(de("Primera cuota")).toBe("Enero 2027, por el cierre del 23 de diciembre");
     expect(de("Última cuota")).toBe("Junio 2027");
     expect(texto(de("Cuotas de enero, con esta") as Money)).toBe("-208000.00");
     expect(texto(de("Agos te debe por mes") as Money)).toBe("108000.00");
@@ -101,7 +102,7 @@ describe("panel de cuotas", () => {
     const c = calcular({ ...form, fecha: new Date(2026, 11, 26) }, cat, "ARS");
     const r = resumenDeCuota(c, new Date(2026, 11, 26), "2026-12", cat, []);
     expect(r.find((l) => l.label === "Primera cuota")?.value).toBe(
-      "Febrero 2027, por el cierre del 24 de enero",
+      "Febrero 2027, por el cierre del 22 de enero",
     );
   });
 });

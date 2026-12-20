@@ -142,8 +142,9 @@ describe("motor", () => {
       borrado_at: null,
       created_at: "",
     };
-    expect(mesDeImpactoDe("2026-12-24", visa)).toBe("2027-01");
-    expect(mesDeImpactoDe("2026-12-25", visa)).toBe("2027-02");
+    // cierra el 24, pero ese día no abren los bancos: el 23 todavía entra en enero
+    expect(mesDeImpactoDe("2026-12-23", visa)).toBe("2027-01");
+    expect(mesDeImpactoDe("2026-12-24", visa)).toBe("2027-02");
     const cierre = {
       medio_id: "visa",
       mes: "2026-12",

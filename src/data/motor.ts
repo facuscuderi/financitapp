@@ -88,7 +88,11 @@ export function medioDePagoDe(
       tipo: "credito",
       cierre: medio.dia_cierre ?? 1,
       ...(medio.cierre_ultimo != null ? { cierreUltimo: medio.cierre_ultimo } : {}),
+      ...(medio.dia_vencimiento != null ? { diaVence: medio.dia_vencimiento } : {}),
       cierres: Object.fromEntries(propios.map((c) => [c.mes, c.cierre])),
+      vencimientos: Object.fromEntries(
+        propios.flatMap((c) => (c.vencimiento ? [[c.mes, c.vencimiento]] : [])),
+      ),
     };
   }
   return { tipo: medio.tipo as Exclude<MedioDePago["tipo"], "credito" | "otra_persona"> };
