@@ -16,8 +16,8 @@ import { useTheme } from "../theme";
 import "./login.css";
 
 // Login validado en el canvas (Login.dc.html y sus láminas de estado). La passkey llega en el paso 6.
-type Paso = "inicio" | "enviado" | "entrando";
-type Falla = "vencido" | "otroNavegador" | "sinAcceso" | "muchos" | "otra";
+type Paso = "inicio" | "enviado" | "entrando" | "pasar";
+type Falla = "vencido" | "sinAcceso" | "muchos" | "otra";
 
 const SIN_ACCESO = new Set(["otp_disabled", "signup_disabled", "user_not_found"]);
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,12 +37,15 @@ export function Login() {
   const toast = useToast();
   const { theme, setPref } = useTheme();
   const [vuelta] = useState(leerVuelta);
-  // Un link abierto en otro navegador no se puede canjear acá: se avisa enseguida, sin pasar por «Entrando».
+  // Un link abierto en otro dispositivo (el celu) no se canjea acá: con PKCE el `code` solo sirve en el navegador
+  // que lo pidió. Esta pantalla lo pasa a la compu; mandarlo por WhatsApp es seguro porque solo no sirve.
   const ajeno = !!vuelta.code && !pidioLinkAca;
-  const [paso, setPaso] = useState<Paso>(vuelta.code && !ajeno ? "entrando" : "inicio");
-  const [falla, setFalla] = useState<Falla | null>(
-    vuelta.error ? "vencido" : ajeno ? "otroNavegador" : null,
-  );
+  const [paso, setPaso] = useState<Paso>(ajeno ? "pasar" : vuelta.code ? "entrando" : "inicio");
+  const [falla, setFalla] = useState<Falla | null>(vuelta.error ? "vencido" : null);
+  const [espera, setEspera] = useState<number | null>(null);
+  const linkParaPasar = vuelta.code
+    ? `${window.location.origin}/login?code=${encodeURIComponent(vuelta.code)}`
+    : "";
   const [mail, setMail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [mailInvalido, setMailInvalido] = useState(false);
@@ -53,9 +56,9 @@ export function Login() {
     sesionActual().then((s) => {
       if (!vivo) return;
       if (s) navigate({ to: "/", replace: true });
-      else if (vuelta.code) {
+      else if (vuelta.code && pidioLinkAca) {
         setPaso("inicio");
-        setFalla(pidioLinkAca ? "vencido" : "otroNavegador");
+        setFalla("vencido");
       }
     });
     if (vuelta.code || vuelta.error) window.history.replaceState(null, "", "/login");
@@ -78,6 +81,9 @@ export function Login() {
       return;
     }
     const code = "code" in error ? String(error.code) : "";
+    // El freno por usuario dice cuántos segundos faltan; el tope por hora del mail gratis, no.
+    const seg = /after (\d+) seconds?/.exec(error.message)?.[1];
+    setEspera(seg ? Number(seg) : null);
     setPaso("inicio");
     setFalla(
       SIN_ACCESO.has(code)
@@ -136,15 +142,11 @@ export function Login() {
                   {falla === "vencido" && (
                     <Notice tone="error">El link venció o ya lo usaste. Pedí uno nuevo.</Notice>
                   )}
-                  {falla === "otroNavegador" && (
-                    <Notice tone="error">
-                      Este link era para el navegador donde lo pediste. Abrilo allá o pedí uno nuevo
-                      desde acá.
-                    </Notice>
-                  )}
                   {falla === "muchos" && (
                     <Notice tone="error">
-                      Pediste varios links seguidos. Esperá unos minutos y probá de nuevo.
+                      {espera
+                        ? `Esperá ${espera} segundos y pedilo de nuevo.`
+                        : "Ya pediste 2 links en la última hora, el máximo del mail gratis. Usá el último que te llegó o probá en un rato."}
                     </Notice>
                   )}
                   {falla === "otra" && (
@@ -181,6 +183,51 @@ export function Login() {
               </>
             )}
 
+            {paso === "pasar" && (
+              <>
+                <h1 className="lg__h1">Seguí en la compu</h1>
+                <p className="lg__p">
+                  Abriste el link en otro dispositivo. Mandá este a la compu donde lo pediste y
+                  abrilo en el mismo navegador. Hacelo enseguida: vence en unos minutos.
+                </p>
+                <div className="lg__campos">
+                  {typeof navigator.share === "function" && (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      icon="share"
+                      onClick={() =>
+                        navigator.share({ url: linkParaPasar }).catch(() => {
+                          /* cancelado */
+                        })
+                      }
+                    >
+                      Compartir link
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    icon="copy"
+                    onClick={() =>
+                      navigator.clipboard
+                        .writeText(linkParaPasar)
+                        .then(() => toast.show({ message: "Link copiado", icon: "copy" }))
+                        .catch(() => {
+                          /* sin permiso para el portapapeles */
+                        })
+                    }
+                  >
+                    Copiar link
+                  </Button>
+                  <p className="lg__k">
+                    Solo funciona en el navegador donde lo pediste, así que mandarlo por WhatsApp es
+                    seguro.
+                  </p>
+                </div>
+              </>
+            )}
+
             {paso === "entrando" && (
               <Loading label="Entrando a Financitapp" className="lg__cargando">
                 <div>
@@ -195,11 +242,11 @@ export function Login() {
 
         <aside className="lg__panel">
           <Illustration
-            name={paso === "enviado" ? "enviado" : "ingresar"}
+            name={paso === "enviado" || paso === "pasar" ? "enviado" : "ingresar"}
             width={360}
             height={240}
             label={
-              paso === "enviado"
+              paso === "enviado" || paso === "pasar"
                 ? "Un link saliendo de un mail, con el visto"
                 : "Un mail que se escribe y un link que llega a la app"
             }
