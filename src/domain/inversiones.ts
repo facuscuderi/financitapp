@@ -10,6 +10,9 @@
  * Solo entran operaciones que mueven el resultado de un activo. Depósitos, retiros y pases entre
  * plataformas no son P&L: no se pasan acá. Un exchange (USDT → BTC) son dos operaciones: venta de
  * uno y compra del otro.
+ *
+ * Un cambio de ratio de un CEDEAR (13 SPY pasan a ser 39) no es compra ni resultado: las unidades
+ * nuevas se reparten entre los lotes que tenías, en proporción, y el costo de cada lote no cambia.
  */
 import type { TablaDeCambio } from "./cambio";
 import type { Fecha } from "./fechas";
@@ -79,6 +82,13 @@ export type Operacion =
       readonly fecha: Fecha;
       readonly activo: string;
       readonly monto: Money;
+    }
+  | {
+      /** Cambio de ratio: `cantidad` son las unidades que llegan, sin costo. */
+      readonly tipo: "cambio_ratio";
+      readonly fecha: Fecha;
+      readonly activo: string;
+      readonly cantidad: string;
     };
 
 export interface Lote {
@@ -153,6 +163,31 @@ interface LoteVivo {
 }
 
 /**
+ * Reparte `llegan` unidades entre los lotes en proporción a lo que queda de cada uno. El último lote
+ * se lleva el resto del redondeo, así la suma da exacta. El costo no se toca.
+ */
+function cambiarRatio(
+  lotes: LoteVivo[],
+  llegan: Cantidad,
+  op: { readonly fecha: Fecha; readonly activo: string },
+): void {
+  if (llegan <= 0n) throw new RangeError(`Cambio de ratio sin cantidad de ${op.activo}`);
+  const antes = lotes.reduce((s, l) => s + l.cantidad, 0n);
+  if (antes === 0n) {
+    throw new RangeError(`Cambio de ratio de ${op.activo} el ${op.fecha}: no tenías nada`);
+  }
+  const despues = antes + llegan;
+  let repartido = 0n;
+  lotes.forEach((l, i) => {
+    const nueva =
+      i === lotes.length - 1 ? despues - repartido : divRound(l.cantidad * despues, antes);
+    l.cantidadInicial = divRound(l.cantidadInicial * nueva, l.cantidad);
+    l.cantidad = nueva;
+    repartido += nueva;
+  });
+}
+
+/**
  * Arma el libro de cada activo con FIFO. Las operaciones se ordenan por fecha; las del mismo
  * día quedan en el orden en que vienen (una compra y una venta del mismo día: primero la compra
  * si viene primero).
@@ -183,6 +218,10 @@ export function libroDeInversiones(
   for (const { op } of ordenadas) {
     partesDeFecha(op.fecha);
     const e = estado(op.activo);
+    if (op.tipo === "cambio_ratio") {
+      cambiarRatio(e.lotes, cantidad(op.cantidad), op);
+      continue;
+    }
     const monto = enMoneda(op.monto, op.fecha, opciones).amount;
     if (monto < 0n) throw new RangeError(`Monto negativo en ${op.tipo} de ${op.activo}`);
 

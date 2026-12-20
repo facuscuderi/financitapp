@@ -8,6 +8,7 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Marca: `docs/brand.md`. Reglas anti-slop: `docs/taste-rules.md`. APIs: `docs/data-providers.md`.
 - Design system: fuente en `design/system/` (cómo regenerar y publicar: su `README.md`).
 - Pantallas: fuente del canvas en `design/screens/project/` (`canvas.json` + un `.dc.html` por pantalla).
+- Migración de inversiones: importadores en `scripts/migracion/inversiones/` (cargar, borrar, conciliar), reporte en `docs/migracion-inversiones.md`.
 
 ## Base de datos (Supabase)
 

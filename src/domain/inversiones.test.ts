@@ -111,6 +111,41 @@ describe("lotes FIFO", () => {
     expect(() => libroDeInversiones(desordenadas, { moneda: "ARS" })).toThrow(RangeError);
   });
 
+  it("cambio de ratio: las unidades nuevas se reparten entre los lotes y el costo no cambia", () => {
+    // SPY en Balanz: 5 + 8 CEDEARs, el ratio se triplica (llegan 26) y después vendés 15
+    const ops: Operacion[] = [
+      { ...compra("2025-04-16", "5", 150000), activo: "SPY" },
+      { ...compra("2025-05-09", "8", 260000), activo: "SPY" },
+      { tipo: "cambio_ratio", fecha: "2026-06-01", activo: "SPY", cantidad: "26" },
+      { ...venta("2026-07-01", "15", 300000), activo: "SPY" },
+    ];
+    const libro = libroDeInversiones(ops, { moneda: "ARS" }).get("SPY");
+    if (!libro) throw new Error("sin libro");
+    // los 15 de la primera compra se van enteros, con su costo
+    expect(libro.ventas[0] && s(libro.ventas[0].costo)).toBe("150000.00");
+    expect(libro.lotes.map((l) => formatCantidad(l.cantidad))).toEqual(["24"]);
+    expect(libro.lotes[0] && formatCantidad(libro.lotes[0].cantidadInicial)).toBe("24");
+    expect(s(libro.costo)).toBe("260000.00");
+  });
+
+  it("cambio de ratio: el redondeo no pierde unidades y pide que tengas algo", () => {
+    const ops: Operacion[] = [
+      { ...compra("2026-01-01", "1", 100), activo: "X" },
+      { ...compra("2026-01-02", "1", 100), activo: "X" },
+      { ...compra("2026-01-03", "1", 100), activo: "X" },
+      { tipo: "cambio_ratio", fecha: "2026-02-01", activo: "X", cantidad: "1" },
+    ];
+    const libro = libroDeInversiones(ops, { moneda: "ARS" }).get("X");
+    expect(libro && formatCantidad(libro.cantidad)).toBe("4");
+    expect(libro && s(libro.costo)).toBe("300.00");
+    expect(() =>
+      libroDeInversiones(
+        [{ tipo: "cambio_ratio", fecha: "2026-02-01", activo: "X", cantidad: "1" }],
+        { moneda: "ARS" },
+      ),
+    ).toThrow(RangeError);
+  });
+
   it("cantidades con decimales (cripto, cuotapartes)", () => {
     expect(formatCantidad(cantidad("0.00012345"))).toBe("0.00012345");
     expect(formatCantidad(cantidad(15))).toBe("15");
