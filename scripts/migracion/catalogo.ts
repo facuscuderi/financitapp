@@ -27,6 +27,30 @@ export function alias(normalizado: string): string {
 export const PAGOS_EN_PARTES: ReadonlySet<string> = new Set(["muebles"]);
 
 /**
+ * Un mes en que la celda de un fijo trae algo más que su monto: el fijo queda con `centavos` y lo que sobra
+ * de la celda va como un gasto único del mes, con su nota.
+ */
+export interface ExtraDeFijo {
+  readonly clave: string;
+  readonly mes: string;
+  readonly centavos: bigint;
+  readonly descripcion: string;
+  readonly nota: string;
+}
+
+export const EXTRAS_DE_FIJO: readonly ExtraDeFijo[] = [
+  {
+    clave: "alquiler",
+    mes: "2026-08",
+    centavos: 60_000_000n,
+    descripcion: "Renovación del alquiler",
+    nota:
+      "Renovación 2026: diferencia de depósito $ 300.000, honorarios $ 900.000 y gastos $ 120.000. " +
+      "Parte de los honorarios ($ 775.000) se pagó con dólares; acá va lo que salió en pesos.",
+  },
+];
+
+/**
  * Fijos de Osceara y Brandformance (2019 a 2023), donde todo está en negrita. Son los que se
  * repiten todos los meses; Rappi o "Entradas Boca" también se repiten pero no son fijos.
  */

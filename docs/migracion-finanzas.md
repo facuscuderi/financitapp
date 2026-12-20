@@ -1,6 +1,6 @@
 # Migración de finanzas desde el Google Sheet
 
-Reporte generado por `npm run migracion -- reporte` el 2026-12-19, leyendo de vuelta lo que quedó en Supabase y pasándolo por el motor (`src/domain`), igual que lo va a calcular la app. La hoja bajada está en `datos/sheet/` (ignorada por git); el parser, en `scripts/migracion/`.
+Reporte generado por `npm run migracion -- reporte` el 2026-12-20, leyendo de vuelta lo que quedó en Supabase y pasándolo por el motor (`src/domain`), igual que lo va a calcular la app. La hoja bajada está en `datos/sheet/` (ignorada por git); el parser, en `scripts/migracion/`.
 
 **Resultado: 86 de 86 meses (2019-11 a 2026-12) cierran** contra la hoja, contando las diferencias conocidas que se listan abajo.
 
@@ -11,9 +11,9 @@ Reporte generado por `npm run migracion -- reporte` el 2026-12-19, leyendo de vu
 | Personas | 3 |
 | Clientes | 11 |
 | Fijos (gastos y sueldos) | 41 |
-| Montos de fijos | 651 |
+| Montos de fijos | 650 |
 | Planes de cuotas | 202 |
-| Movimientos (únicos, Daily e ingresos sueltos) | 785 |
+| Movimientos (únicos, Daily e ingresos sueltos) | 786 |
 | Facturas (C y E, de ARCA) | 69 |
 | Pagos entre personas (saldos al migrar) | 2 |
 
@@ -36,6 +36,7 @@ npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano
 - Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo app MODO». Una celda sin fórmula (julio 2026, con el SAC adentro) queda entera en el sueldo.
 - Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.
 - Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, entre otros) entra como un ingreso «Freelance sin factura».
+- Alquiler de agosto 2026: la hoja tiene $ 1.145.000 («Alquiler (renovación)»), que es el alquiler nuevo de $ 600.000 más $ 545.000 de la renovación. El fijo queda en $ 600.000 (así el gráfico de fijos y el próximo ajuste no ven un salto) y los $ 545.000 van como un gasto único «Renovación del alquiler» del mes. La renovación costó $ 1.320.000 (depósito $ 300.000, honorarios $ 900.000, gastos $ 120.000), pero $ 775.000 de los honorarios se pagaron con dólares y no entran en el gasto en pesos. El total del mes no cambia.
 - Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.
 - Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de hoy, así que cada cuenta arranca con un pago «Saldo al migrar» que la deja como estaba en la hoja.
 - Un monto negativo en un concepto (devoluciones, reintegros) va como ingreso: el gasto de ese mes queda más alto que en la hoja y el ingreso, más alto en lo mismo.
@@ -222,6 +223,7 @@ Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qu
 - Brandformance 2023-08 también está en Gasto global; tomo Gasto global (Brandformance dice $ 120.659,68).
 - Gasto global!O39: «Remeras KOTK 1/6» ($ 7.980,00) queda fuera del total del mes en la hoja; igual cuenta para armar su plan de cuotas.
 - Gasto global!C285: «Sueldo MODO + SAC» $ 3.455.222,00 no tiene fórmula; no se puede separar y queda todo en el sueldo.
+- Vivir solo!F71: «Alquiler (renovación)» $ 1.145.000,00 trae la renovación adentro: el fijo queda en $ 600.000,00 y $ 545.000,00 van como «Renovación del alquiler».
 - Daily track!I120: «Compra a Agus» está en negativo (−$ 11.866,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
 - Daily track!F160: «Luisito» está en negativo (−$ 21.880,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
 - Daily track!F166: «Almuerzo bento» está en negativo (−$ 38.300,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.

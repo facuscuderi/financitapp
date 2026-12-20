@@ -229,6 +229,30 @@ describe("armar", () => {
     });
   });
 
+  it("un mes en que el fijo trae un extra adentro: el fijo queda con su monto y el resto es un único", () => {
+    const extra = {
+      clave: "alquiler",
+      mes: "2023-09",
+      centavos: 10000n,
+      descripcion: "Renovación del alquiler",
+      nota: "Depósito y honorarios.",
+    };
+    const otra = armar(hojaDePrueba(), { ...opciones, extrasDeFijo: [extra] });
+    const alquiler = otra.fijos.find((f) => f.descripcion === "Alquiler");
+    expect(alquiler?.montos).toEqual([
+      { mes: "2023-08", monto: "150.00" },
+      { mes: "2023-09", monto: "100.00" },
+      { mes: "2023-10", monto: "150.00" },
+    ]);
+    const renovacion = otra.movimientos.filter((m) => m.descripcion === "Renovación del alquiler");
+    expect(renovacion.map((m) => [m.tipo, m.mesImpacto, m.monto, m.nota])).toEqual([
+      ["gasto", "2023-09", "50.00", "Depósito y honorarios."],
+    ]);
+    const filas = conciliar(conciliablesDeCarga(otra), otra.totales, opciones.hasta);
+    const base = conciliar(conciliablesDeCarga(carga), carga.totales, opciones.hasta);
+    expect(filas.map((f) => f.difGasto)).toEqual(base.map((f) => f.difGasto));
+  });
+
   it("los muebles no son cuotas: cada pago es un gasto del mes con su monto", () => {
     expect(carga.planes.some((p) => p.descripcion === "Muebles")).toBe(false);
     const pagos = carga.movimientos.filter((m) => m.descripcion.startsWith("Muebles"));

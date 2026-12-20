@@ -25,6 +25,8 @@ import {
 } from "../../src/domain/money";
 import {
   alias,
+  EXTRAS_DE_FIJO,
+  type ExtraDeFijo,
   FIJOS_VIEJOS,
   type GrupoDeFijo,
   grupoDeFijo,
@@ -63,6 +65,8 @@ export interface OpcionesDeArmado {
   readonly hasta: Mes;
   /** Fecha del saldo inicial de las cuentas compartidas. */
   readonly fechaMigracion: string;
+  /** Los meses en que un fijo trae un gasto extra adentro; por defecto, los del catálogo. */
+  readonly extrasDeFijo?: readonly ExtraDeFijo[];
 }
 
 export type TipoDeReparto = "mio" | "mitad" | "otro" | "varios";
@@ -446,11 +450,39 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         continue;
       }
       if (l.recurrente) {
+        const clave = alias(norm);
+        const extra = (opciones.extrasDeFijo ?? EXTRAS_DE_FIJO).find(
+          (e) => e.clave === clave && e.mes === b.mes && l.centavos > e.centavos,
+        );
         agregarFijo(
-          alias(norm),
-          { mes: b.mes, centavos: l.centavos, etiqueta: l.descripcion, origen: l.origen },
+          clave,
+          {
+            mes: b.mes,
+            centavos: extra?.centavos ?? l.centavos,
+            etiqueta: l.descripcion,
+            origen: l.origen,
+          },
           true,
         );
+        if (extra) {
+          const resto = l.centavos - extra.centavos;
+          movimientos.push({
+            ref: refs.siguiente(`gasto:${b.mes}:${slug(extra.descripcion)}`),
+            tipo: "gasto",
+            descripcion: extra.descripcion,
+            fecha: primerDia(b.mes),
+            monto: dec(resto),
+            reparto: "mio",
+            repartoCon: [],
+            esDaily: false,
+            mesImpacto: b.mes,
+            nota: extra.nota,
+          });
+          avisos.push(
+            `${l.origen}: «${l.descripcion}» ${pesos(l.centavos)} trae la renovación adentro: el fijo queda en ` +
+              `${pesos(extra.centavos)} y ${pesos(resto)} van como «${extra.descripcion}».`,
+          );
+        }
       } else {
         agregarDaily(l);
       }

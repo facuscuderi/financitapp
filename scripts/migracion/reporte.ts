@@ -212,6 +212,12 @@ export function reporteMarkdown(d: DatosDelReporte): string {
       "como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la " +
       "hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, " +
       "entre otros) entra como un ingreso «Freelance sin factura».",
+    "Alquiler de agosto 2026: la hoja tiene $ 1.145.000 («Alquiler (renovación)»), que es el alquiler nuevo de " +
+      "$ 600.000 más $ 545.000 de la renovación. El fijo queda en $ 600.000 (así el gráfico de fijos y el " +
+      "próximo ajuste no ven un salto) y los $ 545.000 van como un gasto único «Renovación del alquiler» del " +
+      "mes. La renovación costó $ 1.320.000 (depósito $ 300.000, honorarios $ 900.000, gastos $ 120.000), pero " +
+      "$ 775.000 de los honorarios se pagaron con dólares y no entran en el gasto en pesos. El total del mes " +
+      "no cambia.",
     "Los muebles (junio y julio 2026) estaban en la hoja como «1/2» y «2/2» pero fueron dos pagos en efectivo " +
       "en el local: van como dos gastos del mes con su monto, no como un plan de cuotas.",
     "Gastos compartidos: todo se cargó como tuyo con el monto de la hoja. Gastos familia solo tiene la foto de " +
