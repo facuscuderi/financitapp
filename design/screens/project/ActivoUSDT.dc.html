@@ -38,15 +38,9 @@ body{margin:0;background:var(--bg)}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
 .monto{min-width:120px;text-align:right}
-/* plazo fijo: el tramo del plazo, con lo que va corrido */
-.tramo{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
-.tramo__barra{height:4px;border-radius:var(--radius-full);background:var(--track);overflow:hidden}
-.tramo__barra > span{display:block;height:100%;border-radius:var(--radius-full);background:var(--data-base)}
-.tramo__pie{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:13px;line-height:18px;color:var(--ink-2)}
-.dos{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);gap:40px}
-.dos > div{display:flex;flex-direction:column}
-.que{flex:1;display:flex;align-items:center;gap:10px}
-.estimado{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.campo{display:flex;flex-direction:column;gap:7px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -91,7 +85,7 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
-<!-- 1. Lo que tenés de este activo: un solo número grande, y cuánto está libre y cuánto en el plazo fijo -->
+<!-- 1. Lo que tenés de este activo: un solo número grande; al lado, cuánto está libre, cuánto en el plazo fijo y lo que lleva -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">Tenés hoy</span>
@@ -101,64 +95,64 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
 <span class="k">Dónde está</span>
-<span class="k">{{ bloqueadoTxt }} de {{ cantidadTxt }} en plazo fijo</span>
 </div>
 <sc-for list="{{ donde }}" as="d" hint-placeholder-count="3">
-<div class="fila"><span style="flex: 1;">{{ d.nombre }}</span><span class="k">{{ d.hint }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.valor }}" currency="{{ d.cur }}" unit="{{ d.unit }}" size="sm" tone="{{ d.tone }}" sign="{{ d.sign }}" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">{{ d.nombre }}</span><span class="k" style="display: flex; align-items: baseline; gap: 4px;"><sc-if value="{{ d.conUsd }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.usd }}" currency="US$" size="sm"></x-import></sc-if>{{ d.hint }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.valor }}" currency="{{ d.cur }}" unit="{{ d.unit }}" size="sm" tone="{{ d.tone }}" sign="{{ d.sign }}" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>
 
-<!-- 2. El plazo fijo vigente: el tramo, sus datos y lo que lleva devengado -->
+<!-- 2. Plazos fijos: el vigente arriba, con lo que pagaría al vencer, y los que ya terminaron con lo que pagaron -->
 <section class="sec">
-<div class="sec__head">
-<h2 class="h2">Plazo fijo</h2>
-<span class="k">Lo bloqueado sigue siendo tuyo y ya cuenta en lo que tenés</span>
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Plazos fijos</h2>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ nuevoPlazo }}">Nuevo plazo fijo</x-import>
 </div>
-<div class="tramo">
-<div class="tramo__barra" role="img" aria-label="{{ tramoTxt }}"><span style="width: {{ avance }}%;"></span></div>
-<div class="tramo__pie"><span>{{ desdeTxt }}</span><span class="k">{{ tramoTxt }}</span><span>{{ hastaTxt }}</span></div>
-</div>
-<div class="dos">
-<div>
-<sc-for list="{{ plazo }}" as="d" hint-placeholder-count="3">
-<div class="fila"><span style="flex: 1;">{{ d.nombre }}</span><span class="k">{{ d.hint }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.valor }}" currency="{{ d.cur }}" unit="{{ d.unit }}" decimals="{{ d.dec }}" size="sm" tabular="{{ true }}"></x-import></span></div>
-</sc-for>
-<div class="fila"><span style="flex: 1;">Paga en</span><span class="k">Pasa los dólares de cada día a NEXO</span><span class="monto" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px;"><x-import component-from-global-scope="Financitapp.Brand" id="nexo" name="Nexo" size="{{ 18 }}" decorative="{{ true }}"></x-import>NEXO</span></div>
-</div>
-<div>
-<sc-for list="{{ interes }}" as="d" hint-placeholder-count="3">
-<div class="fila"><span class="que">{{ d.nombre }}<sc-if value="{{ d.estimado }}" hint-placeholder-val="{{ false }}"><span class="fa-tag">Estimado</span></sc-if></span><span class="k" style="display: flex; align-items: baseline; gap: 4px;">{{ d.pre }}<sc-if value="{{ d.conUsd }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.usd }}" currency="US$" size="sm"></x-import></sc-if>{{ d.pos }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ d.valor }}" currency="{{ d.cur }}" unit="{{ d.unit }}" decimals="{{ d.dec }}" size="sm" tone="{{ d.tone }}" sign="{{ d.sign }}" tabular="{{ true }}"></x-import></span></div>
-</sc-for>
-</div>
-</div>
-<p class="estimado">El pago al vencimiento es estimado: los {{ restantes }} días que faltan se pasan a NEXO al precio de cada día, así que da más NEXO si el precio baja y menos si sube. El real entra como interés el {{ venceLargo }}.</p>
+<x-import component-from-global-scope="Financitapp.Table" caption="Plazos fijos de USDT en Nexo: el vigente y los que ya terminaron" columns="{{ colsPlazos }}" rows="{{ plazos }}" group-by="{{ porEstado }}" on-row-click="{{ abrirPlazo }}" row-clickable="{{ esVigente }}"></x-import>
+<span class="k">El interés del vigente es estimado, con el NEXO al precio de hoy. Tocalo para editarlo o renovarlo.</span>
 </section>
 
-<!-- 3. Los plazos que ya terminaron: lo que pagó cada uno y la tasa que dio -->
-<section class="sec">
-<div class="sec__head">
-<h2 class="h2">Plazos anteriores</h2>
-<span class="k">La tasa es la que dio, con el NEXO al precio del día en que lo pagó</span>
-</div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Plazos fijos de USDT que ya terminaron, con lo que pagó cada uno" columns="{{ colsPlazos }}" rows="{{ plazos }}" footer="{{ piePlazos }}"></x-import>
-</section>
-
-<!-- 4. Las operaciones del activo -->
+<!-- 3. Las operaciones del activo -->
 <section class="sec" style="padding-bottom: 48px;">
 <div class="sec__head">
 <h2 class="h2">Operaciones</h2>
 <a class="lnk" href="Inversiones.dc.html">Ver todas las operaciones</a>
 </div>
-<x-import component-from-global-scope="Financitapp.Table" caption="Intereses, depósitos y pases de Tether" columns="{{ colsOps }}" rows="{{ ops }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Intereses y depósitos de Tether" columns="{{ colsOps }}" rows="{{ ops }}"></x-import>
 </section>
 
 </div>
 </x-import>
 </main>
+<!-- Panel del plazo fijo: el mismo para crear uno, editar el vigente y renovarlo -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ p.abierto }}" on-close="{{ p.cerrar }}" eyebrow="Plazo fijo" icon="lock-keyhole-minimalistic" title="{{ p.titulo }}" description="{{ p.desc }}" footer="{{ p.footer }}" footer-start="{{ p.footerStart }}" width="{{ 480 }}">
+<div class="form">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Cantidad" default-value="{{ p.cantTxt }}" on-change="{{ p.setCant }}" placeholder="0" suffix="USDT" hint="{{ p.cantHint }}" error="{{ p.cantError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Desde" default-value="{{ p.desde }}" on-change="{{ p.setDesde }}"></x-import>
+</div>
+<div class="campo">
+<span class="fa-field__label">Plazo</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ p.plazos }}" value="{{ p.meses }}" on-change="{{ p.setMeses }}" variant="segmented" aria-label="Plazo"></x-import></div>
+</div>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Tasa anual" default-value="{{ p.tasaTxt }}" on-change="{{ p.setTasa }}" placeholder="0" suffix="%"></x-import>
+<div class="campo">
+<span class="fa-field__label">Paga en</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ p.pagos }}" value="{{ p.pagaEn }}" on-change="{{ p.setPagaEn }}" variant="segmented" aria-label="En qué paga el interés"></x-import></div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ p.resumen }}"></x-import>
+</x-import>
+</x-import>
+
+<!-- Avisos: guardado, renovado, borrado, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"panel":{"editor":"enum","options":["ninguno","nuevo","editar","renovar"],"default":"ninguno"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -186,35 +180,133 @@ class Component extends DCLogic {
   // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
-  renderVals() {
-    const num = (x, d) => {
-      const [e, c] = x.toFixed(d).split('.');
-      return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
+  // número con formato argentino, para cantidades y fechas (los montos van con Amount)
+  num(x, d) {
+    const [e, c] = Number(x || 0).toFixed(d).split('.');
+    return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (c ? ',' + c : '');
+  }
+  leer(t) { const x = parseFloat(String(t || '').replace(/\./g, '').replace(',', '.')); return isNaN(x) ? null : x; }
+  // USDT en Nexo al 14 dic (la fila de Tenencias de Inversiones): 5.000 en el plazo fijo y lo demás libre
+  HOY = new Date(2026, 11, 14);
+  CANT = 11200;
+  NEXO_HOY = 0.5306;
+  // el vigente: 3 meses son 90 días en Nexo (del 4 nov al 2 feb). Interés simple, cantidad × tasa / 365 por día;
+  // si paga en NEXO, Nexo pasa los dólares de cada día a NEXO al precio de ese día
+  VIGENTE = { cant: 5000, desde: new Date(2026, 10, 4), dias: 90, tasa: 11.5, pagaEn: 'NEXO', devengado: 102.38 };
+  libre() { return this.CANT - this.VIGENTE.cant; }
+  mas(f, dias) { const x = new Date(f); x.setDate(x.getDate() + dias); return x; }
+  corto(f) { return f.getDate() + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][f.getMonth()] + ' ' + f.getFullYear(); }
+  largo(f, anio) {
+    const M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    return f.getDate() + ' de ' + M[f.getMonth()] + (anio ? ' de ' + f.getFullYear() : '');
+  }
+  // interés de un plazo: en USD, y en NEXO al precio de hoy (lo que falta se pasa a NEXO a ese precio)
+  interes(cant, tasa, dias) { const usd = Math.round(cant * tasa / 100 * dias / 365 * 100) / 100; return { usd, nexo: Math.round(usd / this.NEXO_HOY * 100) / 100 }; }
+  // ---- panel del plazo fijo: el mismo para crear uno, editar el vigente y renovarlo ----
+  selDe(modo, cant) {
+    const v = this.VIGENTE;
+    if (modo === 'editar') return { modo, cant: v.cant, desde: v.desde, dias: v.dias, tasa: v.tasa, pagaEn: v.pagaEn };
+    // renovar: arranca el día que vence el actual, con lo mismo; se puede cambiar todo
+    if (modo === 'renovar') return { modo, cant: v.cant, desde: this.mas(v.desde, v.dias), dias: v.dias, tasa: v.tasa, pagaEn: v.pagaEn };
+    return { modo: 'nuevo', cant: cant || null, desde: this.HOY, dias: 90, tasa: v.tasa, pagaEn: 'NEXO' };
+  }
+  abrir = (modo, cant) => this.setState({ abierto: true, sel: this.selDe(modo, cant) });
+  cerrar = () => this.setState({ abierto: false });
+  cambiar = (k, val) => this.setState((s) => ({ sel: { ...this.estado(s).sel, [k]: val } }));
+  // la lámina arranca con el panel del Tweak `panel` (en el canvas, un plazo nuevo de 3.000 USDT)
+  estado(s) {
+    s = s || {};
+    if (s.sel) return s;
+    const panel = this.props.panel || 'ninguno';
+    return { abierto: panel !== 'ninguno', sel: this.selDe(panel === 'ninguno' ? 'nuevo' : panel, 3000) };
+  }
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => quitar() };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  panelVals() {
+    const st = this.estado(this.state), sel = st.sel, v = this.VIGENTE;
+    const h = window.React.createElement, F = window.Financitapp;
+    const cant = sel.cant || 0, tasa = sel.tasa || 0;
+    const hasta = this.mas(sel.desde, sel.dias);
+    // lo corrido ya está en NEXO a los precios de cada día (el vigente, tal como está: lo devengado); lo que falta, al precio de hoy
+    const corridos = Math.min(Math.max(Math.round((this.HOY - sel.desde) / 864e5), 0), sel.dias);
+    const igual = sel.modo === 'editar' && cant === v.cant && tasa === v.tasa && sel.desde.getTime() === v.desde.getTime();
+    const lleva = igual ? v.devengado : this.interes(cant, tasa, corridos).nexo;
+    const nexo = Math.round((lleva + this.interes(cant, tasa, sel.dias - corridos).nexo) * 100) / 100;
+    const i = sel.pagaEn === 'NEXO' ? { nexo, usd: Math.round(nexo * this.NEXO_HOY * 100) / 100 } : this.interes(cant, tasa, sel.dias);
+    // lo libre después de guardar: lo que ya está en el vigente no cuenta dos veces al editarlo o renovarlo
+    const libre = Math.round((this.libre() - cant + (sel.modo === 'nuevo' ? 0 : v.cant)) * 100) / 100;
+    const usdt = (x) => h(F.Amount, { value: x, currency: null, unit: 'USDT', size: 'sm' });
+    const resumen = [{ label: 'Vence', value: this.largo(hasta, true) + ', a los ' + sel.dias + ' días' }];
+    if (corridos > 0 && sel.pagaEn === 'NEXO') resumen.push({ label: 'Lleva hasta hoy', value: h(F.Amount, { value: lleva, currency: null, unit: 'NEXO', size: 'sm', tone: 'up', sign: 'always' }) });
+    if (sel.pagaEn === 'NEXO') {
+      resumen.push({ label: 'Interés al vencer, estimado', value: h(F.Amount, { value: i.nexo, currency: null, unit: 'NEXO', size: 'sm', tone: i.nexo ? 'up' : 'neutral', sign: i.nexo ? 'always' : 'auto' }) });
+      resumen.push({ label: 'En dólares, a precio de hoy', value: h(F.Amount, { value: i.usd, currency: 'US$', size: 'sm' }) });
+    } else {
+      resumen.push({ label: 'Interés al vencer', value: h(F.Amount, { value: i.usd, currency: null, unit: 'USDT', size: 'sm', tone: i.usd ? 'up' : 'neutral', sign: i.usd ? 'always' : 'auto' }) });
+    }
+    resumen.push({ label: 'Te queda libre', value: libre < 0 ? h('span', null, 'Te faltan ', usdt(-libre)) : usdt(libre) });
+    const error = libre < 0 ? 'Tenés ' + this.num(this.libre() + (sel.modo === 'nuevo' ? 0 : v.cant), 2) + ' USDT para bloquear' : null;
+    const guardar = () => {
+      if (error || !cant) return;
+      this.setState({ abierto: false });
+      this.avisar(sel.modo === 'renovar' ? 'Renovaste el plazo fijo hasta el ' + this.largo(hasta) : sel.modo === 'editar' ? 'Guardaste el plazo fijo' : 'Bloqueaste ' + this.num(cant, 0) + ' USDT hasta el ' + this.largo(hasta), true);
     };
+    const footer = h(window.React.Fragment, null,
+      h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
+      sel.modo === 'editar' ? h(F.Button, { variant: 'secondary', icon: 'refresh', onClick: () => this.abrir('renovar') }, 'Renovar') : null,
+      h(F.Button, { variant: 'primary', onClick: guardar }, sel.modo === 'renovar' ? 'Renovar' : 'Guardar'));
+    const footerStart = sel.modo === 'editar' ? h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => {
+      this.setState({ abierto: false }); this.avisar('Borraste el plazo fijo de ' + this.num(v.cant, 0) + ' USDT', true); } }, 'Borrar') : null;
+    const titulos = { nuevo: 'Nuevo plazo fijo', editar: 'Plazo fijo de ' + this.num(v.cant, 0) + ' USDT', renovar: 'Renovar plazo fijo' };
+    const descs = {
+      nuevo: 'Bloqueás USDT de Nexo a una tasa fija. Siguen siendo tuyos y cuentan en lo que tenés.',
+      editar: 'Vence el ' + this.largo(this.mas(v.desde, v.dias)) + '. Si Nexo lo renueva solo, entra con el próximo export.',
+      renovar: 'El nuevo arranca el día que vence el actual, el ' + this.largo(this.mas(v.desde, v.dias)) + '.'
+    };
+    return {
+      abierto: !!st.abierto, cerrar: this.cerrar, footer, footerStart,
+      titulo: titulos[sel.modo], desc: descs[sel.modo],
+      cantTxt: sel.cant ? this.num(sel.cant, 0) : '', setCant: (e) => this.cambiar('cant', this.leer(e.target.value)),
+      cantHint: sel.modo === 'nuevo' ? 'Tenés ' + this.num(this.libre(), 2) + ' libres' : sel.modo === 'renovar' ? 'Los ' + this.num(v.cant, 0) + ' del que vence' : null,
+      cantError: error,
+      desde: sel.desde, setDesde: (d) => this.cambiar('desde', d),
+      plazos: [{ value: '30', label: '1 mes', icon: 'calendar-minimalistic' }, { value: '90', label: '3 meses', icon: 'calendar-minimalistic' },
+        { value: '180', label: '6 meses', icon: 'calendar-minimalistic' }, { value: '365', label: '12 meses', icon: 'calendar-minimalistic' }],
+      meses: String(sel.dias), setMeses: (x) => this.cambiar('dias', Number(x)),
+      tasaTxt: sel.tasa != null ? this.num(sel.tasa, 1).replace(/,0$/, '') : '', setTasa: (e) => this.cambiar('tasa', this.leer(e.target.value)),
+      pagos: [{ value: 'NEXO', label: 'NEXO', icon: 'bitcoin' }, { value: 'USDT', label: 'USDT', icon: 'dollar-minimalistic' }],
+      pagaEn: sel.pagaEn, setPagaEn: (x) => this.cambiar('pagaEn', x),
+      resumen
+    };
+  }
+  renderVals() {
+    const num = (x, d) => this.num(x, d);
     const r2 = (x) => Math.round(x * 100) / 100;
-    // USDT en Nexo al 14 dic (la fila de Tenencias de Inversiones): 5.000 en el plazo fijo y lo demás libre
-    const MEP = 1505, CANT = 11200, INVERTIDO = 42703028;
-    // el plazo vigente: interés simple, cantidad × tasa / 365 por día; Nexo pasa los dólares de cada día a NEXO al precio de ese día
-    const BLOQ = 5000, TASA = 0.115, DIAS = 90, CORRIDOS = 40, RESTAN = DIAS - CORRIDOS;
-    const NEXO_HOY = 0.5306;
-    const porDia = BLOQ * TASA / 365;
-    // lo devengado sale de los precios de cada día (NEXO en baja: más NEXO por dólar); lo que falta, al precio de hoy
-    const DEVENGADO = 102.38;
-    const alVencer = r2(DEVENGADO + RESTAN * porDia / NEXO_HOY);
-    // plazos que ya terminaron, del más nuevo al más viejo; la tasa es la que dio con el NEXO al precio del día de pago
-    const plazos = [
-      { id: 'p4', desde: '4 ago 2026', hasta: '4 nov 2026', dias: 92, bloq: 5000, pago: '129,23 NEXO', usd: 104.35 },
-      { id: 'p3', desde: '4 may 2026', hasta: '4 ago 2026', dias: 92, bloq: 8000, pago: '138,96 NEXO y 44,51 USDT', usd: 154.86 },
-      { id: 'p2', desde: '31 ene 2026', hasta: '30 abr 2026', dias: 89, bloq: 5000, pago: '101,06 USDT', usd: 101.06 },
-      { id: 'p1', desde: '24 oct 2025', hasta: '24 ene 2026', dias: 92, bloq: 5000, pago: '108,85 NEXO y 50,29 USDT', usd: 99.56 }
-    ].map((p) => ({ ...p, diasTxt: String(p.dias), bloqueado: num(p.bloq, 2) + ' USDT',
+    const MEP = 1505, INVERTIDO = 42703028, v = this.VIGENTE;
+    const hasta = this.mas(v.desde, v.dias);
+    const alVencer = r2(v.devengado + this.interes(v.cant, v.tasa, v.dias - Math.round((this.HOY - v.desde) / 864e5)).nexo);
+    // plazos: el vigente con lo que pagaría al vencer (estimado) y los que terminaron, con lo que pagaron.
+    // La tasa de los terminados es la que dio, con el NEXO al precio del día en que pagó
+    const terminados = [
+      { id: 'p4', desde: '4 ago 2026', hasta: '4 nov 2026', dias: 92, bloq: 5000, interes: '129,23 NEXO', usd: 104.35 },
+      { id: 'p3', desde: '4 may 2026', hasta: '4 ago 2026', dias: 92, bloq: 8000, interes: '138,96 NEXO y 44,51 USDT', usd: 154.86 },
+      { id: 'p2', desde: '31 ene 2026', hasta: '30 abr 2026', dias: 89, bloq: 5000, interes: '101,06 USDT', usd: 101.06 },
+      { id: 'p1', desde: '24 oct 2025', hasta: '24 ene 2026', dias: 92, bloq: 5000, interes: '108,85 NEXO y 50,29 USDT', usd: 99.56 }
+    ].map((p) => ({ ...p, grupo: 'Terminados', bloqueado: num(p.bloq, 2) + ' USDT',
       tasa: (p.usd * 365 / (p.bloq * p.dias) * 100).toFixed(2).replace('.', ',') + ' %' }));
-    const delPlazo = r2(plazos.reduce((s, p) => s + p.usd, 0));
-    const DEL_LIBRE = 1284.1;
+    const plazos = [{ id: 'v', grupo: 'Vigente', vigente: true, desde: this.corto(v.desde), hasta: this.corto(hasta),
+      bloqueado: num(v.cant, 2) + ' USDT', tasa: num(v.tasa, 2) + ' %', interes: 'Unos ' + num(alVencer, 2) + ' NEXO', usd: r2(alVencer * this.NEXO_HOY) }].concat(terminados);
+    const st = this.state || {};
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
-      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
+      menuAbierto: !!st.yoMenu, abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
       sections: [
         { id: 'general', label: null, items: [
           { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
@@ -234,42 +326,29 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      valor: CANT,
-      cantidadTxt: num(CANT, 0),
-      bloqueadoTxt: num(BLOQ, 0),
-      peso: (CANT * MEP / INVERTIDO * 100).toFixed(1).replace('.', ','),
+      valor: this.CANT,
+      cantidadTxt: num(this.CANT, 0),
+      peso: (this.CANT * MEP / INVERTIDO * 100).toFixed(1).replace('.', ','),
       donde: [
-        { nombre: 'Libre', hint: 'Rinde todos los días y lo sacás cuando quieras', valor: CANT - BLOQ, cur: null, unit: 'USDT', tone: 'neutral', sign: 'auto' },
-        { nombre: 'En plazo fijo', hint: 'Hasta el 2 de febrero', valor: BLOQ, cur: null, unit: 'USDT', tone: 'neutral', sign: 'auto' },
-        { nombre: 'Intereses en 2026', hint: 'Del libre y de ' + plazos.length + ' plazos fijos', valor: r2(DEL_LIBRE + delPlazo), cur: 'US$', unit: null, tone: 'up', sign: 'always' }
+        { nombre: 'Libre', hint: 'Rinde todos los días y lo sacás cuando quieras', conUsd: false, valor: this.libre(), cur: null, unit: 'USDT', tone: 'neutral', sign: 'auto' },
+        { nombre: 'En plazo fijo', hint: 'Al ' + num(v.tasa, 1) + ' % hasta el ' + this.largo(hasta), conUsd: false, valor: v.cant, cur: null, unit: 'USDT', tone: 'neutral', sign: 'auto' },
+        { nombre: 'Interés del plazo, hasta hoy', hint: 'a precio de hoy', conUsd: true, usd: r2(v.devengado * this.NEXO_HOY), valor: v.devengado, cur: null, unit: 'NEXO', tone: 'up', sign: 'always' }
       ],
-      avance: Math.round(CORRIDOS / DIAS * 1000) / 10,
-      desdeTxt: '4 nov 2026', hastaTxt: '2 feb 2027',
-      tramoTxt: 'Van ' + CORRIDOS + ' de ' + DIAS + ' días, faltan ' + RESTAN,
-      restantes: RESTAN, venceLargo: '2 de febrero',
-      plazo: [
-        { nombre: 'Bloqueado', hint: 'De los ' + num(CANT, 0) + ' USDT que tenés', valor: BLOQ, cur: null, unit: 'USDT' },
-        { nombre: 'Tasa anual', hint: 'Interés simple, todos los días', valor: TASA * 100, cur: null, unit: '%', dec: 1 }
-      ],
-      interes: [
-        { nombre: 'Devengado hasta hoy', estimado: false, conUsd: true, pre: '', usd: r2(DEVENGADO * NEXO_HOY), pos: 'a precio de hoy',
-          valor: DEVENGADO, cur: null, unit: 'NEXO', tone: 'up', sign: 'always' },
-        { nombre: 'Al vencimiento', estimado: true, conUsd: true, pre: 'Unos', usd: r2(alVencer * NEXO_HOY), pos: 'a precio de hoy',
-          valor: alVencer, cur: null, unit: 'NEXO', tone: 'neutral', sign: 'auto' },
-        { nombre: 'Precio de NEXO', estimado: false, conUsd: false, pre: '', usd: 0, pos: 'Hoy, en Nexo',
-          valor: NEXO_HOY, cur: 'US$', unit: null, dec: 4, tone: 'neutral', sign: 'auto' }
-      ],
+      nuevoPlazo: () => this.abrir('nuevo'),
       colsPlazos: [
         { key: 'desde', label: 'Desde', lead: {} },
         { key: 'hasta', label: 'Hasta', muted: true, width: 130 },
-        { key: 'diasTxt', label: 'Días', muted: true, align: 'right', width: 72 },
         { key: 'bloqueado', label: 'Bloqueado', muted: true, align: 'right', width: 150 },
-        { key: 'pago', label: 'Pagó', align: 'right', width: 230 },
-        { key: 'usd', label: 'Al cobrar', amount: true, currency: 'US$', tone: 'auto', sign: 'always', width: 140 },
-        { key: 'tasa', label: 'Tasa', muted: true, align: 'right', width: 88 }
+        { key: 'tasa', label: 'Tasa', muted: true, align: 'right', width: 88 },
+        { key: 'interes', label: 'Interés', align: 'right', width: 230 },
+        { key: 'usd', label: 'En dólares', amount: true, currency: 'US$', tone: 'auto', sign: 'always', width: 140 }
       ],
       plazos,
-      piePlazos: { desde: 'En 2026', usd: delPlazo },
+      porEstado: (r) => r.grupo,
+      esVigente: (r) => !!r.vigente,
+      abrirPlazo: () => this.abrir('editar'),
+      p: this.panelVals(),
+      avisos: st.avisos || [],
       colsOps: [
         { key: 'fecha', label: 'Fecha', lead: {} },
         { key: 'tipo', label: 'Operación', tag: true, width: 130 },
