@@ -6,6 +6,17 @@ export function groupInt(s: string): string {
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+/** Parte un decimal de máquina exacto ("-11600.5") sin pasar por float, si entra en `decimals`. */
+export function splitDecimal(text: string, decimals: number) {
+  const neg = text.startsWith("-");
+  const [int = "0", frac = ""] = (neg ? text.slice(1) : text).split(".");
+  const sobra = frac.slice(decimals);
+  if (/[1-9]/.test(sobra)) return splitNumber(Number(text), decimals);
+  const dec = frac.slice(0, decimals).padEnd(decimals, "0");
+  const cero = /^0*$/.test(int) && /^0*$/.test(dec);
+  return { neg: neg && !cero, int: groupInt(int.replace(/^0+(?=\d)/, "")), dec };
+}
+
 export function splitNumber(value: number, decimals: number) {
   const fixed = Math.abs(value).toFixed(decimals);
   const [int = "0", dec = ""] = fixed.split(".");

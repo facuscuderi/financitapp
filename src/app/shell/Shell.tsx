@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { Dialog } from "radix-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { consultas } from "../../data";
 import { Button, Logo, ScrollArea, Sidebar } from "../ds";
 import { PieDelMenu } from "./Cuenta";
 import { guardarOrden, ordenGuardado, PANTALLAS } from "./nav";
@@ -13,7 +15,19 @@ function useActivo() {
 
 function Menu({ onNavigate }: { onNavigate?: () => void }) {
   const activo = useActivo();
-  const [sections] = useState(ordenGuardado);
+  const [orden] = useState(ordenGuardado);
+  // el contador de A confirmar lee la misma lista que la pantalla: un confirmar lo baja en el acto
+  const pendientes = useQuery(consultas.aConfirmar()).data?.length;
+  const sections = useMemo(
+    () =>
+      orden.map((s) => ({
+        ...s,
+        items: s.items.map((it) =>
+          it.id === "confirmar" ? { ...it, badge: pendientes || undefined } : it,
+        ),
+      })),
+    [orden, pendientes],
+  );
   return (
     <>
       <div className="menu__nav">

@@ -767,6 +767,11 @@ a.fa-btn { text-decoration: none; }
 @keyframes fa-sheet-up { from { transform: translateY(calc(100% + 16px)); } }
 @keyframes fa-sheet-down { to { transform: translateY(calc(100% + 16px)); } }
 @media (max-width: 767px) {
+  .fa-table .is-desk { display: none; }
+  /* el nombre toma lo que queda y se corta con «…»: el monto nunca sale del borde */
+  .fa-table td.is-lead { width: 100%; max-width: 0; }
+  .fa-table td.is-lead .fa-cell-lead__text { overflow: hidden; }
+  .fa-table td.is-lead .fa-cell-lead__name { display: block; white-space: nowrap; }
   .fa-overlay { padding: var(--space-3); }
   .fa-overlay--right { padding: var(--space-2) 0 0; align-items: flex-end; justify-content: stretch; }
   .fa-sheet { width: 100% !important; max-height: calc(100dvh - var(--space-6)); border-bottom: 0;

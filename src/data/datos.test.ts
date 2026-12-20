@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import { splitDecimal } from "../app/ds/format";
+import { money } from "../domain";
+import { aplicarALista, borrar, crear, editar, inverso, inversos } from "./cambios";
+import { cumple, type Filtro, ordenar } from "./lista";
+import { dinero, mesDeImpactoDe, miParteDeMovimiento, repartoDe } from "./motor";
+import { type Fila, selectDe } from "./tablas";
+
+const mov = (id: string, cambios: Partial<Fila<"movimientos">> = {}): Fila<"movimientos"> => ({
+  id,
+  tipo: "gasto",
+  descripcion: `Gasto ${id}`,
+  fecha: "2026-12-14",
+  hora: null,
+  monto: "11600.00000000",
+  moneda: "ARS",
+  medio_id: null,
+  pagado_por: null,
+  reparto: "mio",
+  reparto_con: [],
+  es_daily: false,
+  mes_impacto: "2026-12",
+  estado: "a_confirmar",
+  origen: "mail_mp",
+  origen_ref: null,
+  nota: null,
+  operacion_id: null,
+  created_at: "2026-12-14T18:25:00Z",
+  ...cambios,
+});
+
+const pendientes: Filtro<"movimientos"> = {
+  eq: { estado: "a_confirmar" },
+  orden: [["fecha", "desc"]],
+};
+
+describe("tablas", () => {
+  it("lee la plata como texto y no pide owner_id", () => {
+    const s = selectDe("movimientos");
+    expect(s).toContain("monto::text");
+    expect(s).not.toContain("owner_id");
+    expect(selectDe("operaciones")).toContain("cantidad::text");
+  });
+});
+
+describe("lista", () => {
+  it("cumple: eq, null, en y rangos", () => {
+    expect(cumple(mov("a"), pendientes)).toBe(true);
+    expect(cumple(mov("a", { estado: "confirmado" }), pendientes)).toBe(false);
+    expect(cumple(mov("a"), { eq: { pagado_por: null } })).toBe(true);
+    expect(cumple(mov("a"), { en: { origen: ["mail_modo", "mail_mp"] } })).toBe(true);
+    expect(
+      cumple(mov("a"), { desde: { mes_impacto: "2026-12" }, hasta: { mes_impacto: "2027-04" } }),
+    ).toBe(true);
+    expect(cumple(mov("a"), { desde: { mes_impacto: "2027-01" } })).toBe(false);
+  });
+
+  it("ordena como la base: por las columnas, la clave al final y nulls al final", () => {
+    const filas = [mov("b", { fecha: "2026-12-10" }), mov("c", { hora: "10:00" }), mov("a")];
+    const r = ordenar("movimientos", filas, {
+      orden: [
+        ["fecha", "desc"],
+        ["hora", "desc"],
+      ],
+    });
+    expect(r.map((f) => f.id)).toEqual(["c", "a", "b"]);
+    expect(ordenar("movimientos", filas, { orden: [["fecha", "desc"]], limite: 1 })).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("cambios", () => {
+  it("crear entra si cumple el filtro y en su lugar", () => {
+    const filas = [mov("a", { fecha: "2026-12-15" }), mov("b", { fecha: "2026-12-10" })];
+    const r = aplicarALista(
+      filas,
+      pendientes,
+      crear("movimientos", mov("c", { fecha: "2026-12-12" })),
+    );
+    expect(r.map((f) => f.id)).toEqual(["a", "c", "b"]);
+    const fuera = aplicarALista(
+      filas,
+      pendientes,
+      crear("movimientos", mov("d", { estado: "confirmado" })),
+    );
+    expect(fuera).toBe(filas);
+  });
+
+  it("editar saca la fila de una lista y la pone en otra", () => {
+    const a = mov("a");
+    const c = editar("movimientos", a, { estado: "confirmado" });
+    expect(aplicarALista([a], pendientes, c)).toEqual([]);
+    expect(aplicarALista([], { eq: { estado: "confirmado" } }, c)).toEqual([
+      { ...a, estado: "confirmado" },
+    ]);
+  });
+
+  it("borrar y deshacer vuelven a la misma lista", () => {
+    const filas = [mov("a"), mov("b", { fecha: "2026-12-01" })];
+    const c = borrar("movimientos", filas[0] as Fila<"movimientos">);
+    const sin = aplicarALista(filas, pendientes, c);
+    expect(sin.map((f) => f.id)).toEqual(["b"]);
+    expect(aplicarALista(sin, pendientes, inverso(c))).toEqual(filas);
+  });
+
+  it("los inversos de una tanda van al revés", () => {
+    const a = mov("a");
+    const tanda = [crear("movimientos", a), editar("movimientos", a, { nota: "x" })];
+    expect(inversos(tanda).map((c) => c.tipo)).toEqual(["editar", "borrar"]);
+  });
+});
+
+describe("motor", () => {
+  it("el texto de la base pasa a Money exacto", () => {
+    expect(dinero("11600.00000000", "ARS")).toEqual(money("11600", "ARS"));
+    expect(dinero("0.00012345", "BTC").amount).toBe(12345n);
+    expect(() => dinero("1", "EUR")).toThrow();
+  });
+
+  it("el reparto y tu parte salen del motor", () => {
+    expect(repartoDe({ reparto: "mitad", reparto_con: ["agos"], pagado_por: null })).toEqual({
+      tipo: "mitad",
+      con: "agos",
+    });
+    const m = mov("a", { monto: "20000.00000000", reparto: "mitad", reparto_con: ["agos"] });
+    expect(miParteDeMovimiento(m)).toEqual(money("10000", "ARS"));
+    const deOtro = mov("b", { reparto: "otro", reparto_con: ["agos"] });
+    expect(miParteDeMovimiento(deOtro).amount).toBe(0n);
+  });
+
+  it("mes de impacto con el medio de la base y su calendario", () => {
+    const visa: Fila<"medios_de_pago"> = {
+      id: "visa",
+      nombre: "Visa Galicia",
+      tipo: "credito",
+      banco: "Galicia",
+      dia_cierre: 24,
+      dia_vencimiento: 5,
+      orden: 0,
+      borrado_at: null,
+      created_at: "",
+    };
+    expect(mesDeImpactoDe("2026-12-24", visa)).toBe("2027-01");
+    expect(mesDeImpactoDe("2026-12-25", visa)).toBe("2027-02");
+    const cierre = {
+      medio_id: "visa",
+      mes: "2026-12",
+      cierre: "2026-12-26",
+      vencimiento: null,
+      created_at: "",
+    };
+    expect(mesDeImpactoDe("2026-12-25", visa, [cierre])).toBe("2027-01");
+    expect(mesDeImpactoDe("2026-12-25", undefined, [], "agustina")).toBe("2027-01");
+  });
+});
+
+describe("formato exacto", () => {
+  it("parte un decimal sin pasar por float", () => {
+    expect(splitDecimal("-9007199254740993.25", 2)).toEqual({
+      neg: true,
+      int: "9.007.199.254.740.993",
+      dec: "25",
+    });
+    expect(splitDecimal("-0.00", 2).neg).toBe(false);
+    expect(splitDecimal("11600", 2)).toEqual({ neg: false, int: "11.600", dec: "00" });
+  });
+});

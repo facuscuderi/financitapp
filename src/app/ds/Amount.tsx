@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import { MINUS, NB, splitNumber } from "./format";
+import { type Money, toDecimalString } from "../../domain";
+import { MINUS, NB, splitDecimal, splitNumber } from "./format";
 import { Icon, type IconName } from "./Icon";
 import { cx } from "./util";
 
@@ -30,7 +31,10 @@ function withSeps(str: string): ReactNode[] {
 }
 
 export interface AmountProps {
-  value: number;
+  /** El importe como número, para datos de muestra y porcentajes. Con plata real, `money`. */
+  value?: number;
+  /** El importe exacto del motor: se muestra sin pasar por float. Le gana a `value`. */
+  money?: Money;
   /** `null` para sin moneda; por defecto `$`. */
   currency?: string | null;
   unit?: string;
@@ -46,7 +50,8 @@ export interface AmountProps {
 
 /** Cualquier importe: formato argentino, centavos más chicos y al 60 %. */
 export function Amount({
-  value,
+  value: valueProp = 0,
+  money,
   currency,
   unit,
   decimals = 2,
@@ -57,7 +62,10 @@ export function Amount({
   fadeCents,
   className,
 }: AmountProps) {
-  const parts = splitNumber(value, decimals);
+  const exacto = money ? toDecimalString(money) : null;
+  const parts = exacto ? splitDecimal(exacto, decimals) : splitNumber(valueProp, decimals);
+  // el signo para tono y «+»: con money sale del bigint, no de un float
+  const value = money ? Number(money.amount > 0n) - Number(money.amount < 0n) : valueProp;
   const sign = parts.neg ? MINUS + NB : signMode === "always" && value > 0 ? `+${NB}` : "";
   const cur = currency === null || currency === "" ? null : currency || "$";
   const fade = fadeCents ?? !unit;

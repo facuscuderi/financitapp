@@ -1,0 +1,291 @@
+/* A confirmar (canvas: AConfirmar.dc.html) */
+.conf-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 8px 0 40px;
+}
+.conf-total {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conf-fuentes {
+  display: flex;
+  flex-direction: column;
+}
+.conf-fuentes__titulo {
+  margin-bottom: 4px;
+}
+.conf-fuentes__nombre {
+  flex: 0 0 120px;
+}
+.conf-fuentes__como {
+  flex: 1;
+  min-width: 0;
+}
+.conf-fuentes .fila > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conf-cargando {
+  gap: 16px;
+}
+/* filas con la misma medida y divisores que la tabla */
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.fila + .fila {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.pend {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+}
+.pend + .pend::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+}
+.pend__linea {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pend__nombre {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pend__dato {
+  flex: 0 0 150px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pend__monto {
+  flex: 0 0 auto;
+  min-width: 120px;
+  text-align: right;
+}
+.pend__acc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 0 0 372px;
+}
+.pend__btns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+/* confirmar, en un solo gesto que se superpone: 0 ms los botones se apagan y entra de quién es; 60 ms una línea
+   fina tacha la fila mientras el texto baja a medio tono; 700 ms la fila se pliega y las de abajo suben */
+.pend__tachado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--ink-3);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.pend.is-ok .pend__tachado {
+  animation: pend-tachar 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms forwards;
+}
+.pend.is-ok .pend__linea,
+.pend.is-ok > .fa-tag {
+  animation: pend-apagar 420ms var(--ease-out) 80ms forwards;
+}
+.pend.is-ok .pend__btns,
+.pend.is-out .pend__btns {
+  animation: pend-btns 200ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+.pend__ok {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -9px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-2);
+  opacity: 0;
+  pointer-events: none;
+}
+.pend__ok .fa-icon {
+  color: var(--up);
+}
+.pend.is-ok .pend__ok {
+  animation: pend-ok 320ms var(--ease-out) 90ms forwards;
+}
+.pend.is-ok {
+  animation: pend-plegar 480ms cubic-bezier(0.65, 0, 0.35, 1) 700ms forwards;
+}
+/* descartar: se corre apenas a la derecha mientras se apaga, y se pliega en el mismo gesto */
+.pend.is-out {
+  animation: pend-fuera 540ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes pend-tachar {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pend-apagar {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes pend-btns {
+  to {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+@keyframes pend-ok {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pend-plegar {
+  0% {
+    height: var(--alto, 48px);
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  100% {
+    height: 0;
+    opacity: 0;
+  }
+}
+@keyframes pend-fuera {
+  0% {
+    transform: none;
+    opacity: 1;
+    height: var(--alto, 48px);
+  }
+  45% {
+    transform: translateX(20px);
+    opacity: 0;
+    height: var(--alto, 48px);
+  }
+  100% {
+    transform: translateX(20px);
+    opacity: 0;
+    height: 0;
+  }
+}
+/* con movimiento reducido la pantalla no espera el gesto (los tiempos van a 0): no hay nada que animar */
+@media (prefers-reduced-motion: reduce) {
+  .pend.is-ok,
+  .pend.is-out,
+  .pend.is-ok .pend__tachado,
+  .pend.is-ok .pend__ok,
+  .pend.is-ok .pend__linea,
+  .pend.is-ok .pend__btns,
+  .pend.is-out .pend__btns {
+    animation: none;
+  }
+}
+
+/* escritorio angosto: primero se va el medio y después a dónde va, para que el nombre siempre se lea */
+@media (max-width: 1365px) {
+  .pend__dato--medio {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .pend__dato {
+    display: none;
+  }
+  .conf-fuentes__como {
+    display: none;
+  }
+}
+
+/* teléfono: el resumen en una columna y cada pendiente en dos renglones (el dato arriba, los botones abajo) */
+@media (max-width: 767px) {
+  .conf-resumen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .conf-fuentes__nombre {
+    flex-basis: 104px;
+  }
+  .conf-fuentes__como {
+    display: none;
+  }
+  .conf-regla {
+    display: none;
+  }
+  .pend {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 0;
+    row-gap: 8px;
+  }
+  .pend__linea {
+    flex-basis: calc(100% - 64px);
+  }
+  .pend__dato {
+    display: none;
+  }
+  .pend__monto {
+    min-width: 0;
+  }
+  .pend__acc {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+  .pend__btns {
+    flex: 1;
+    justify-content: flex-start;
+  }
+  /* descartar, solo a la derecha: lejos de los que confirman */
+  .pend__btns > :last-child {
+    margin-left: auto;
+  }
+  .pend__ok {
+    left: 0;
+    right: auto;
+  }
+}

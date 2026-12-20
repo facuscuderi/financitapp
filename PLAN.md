@@ -190,6 +190,10 @@ los retoques finos, si hacen falta, después.
      estados del canvas (revisá tu mail, entrando, link vencido, mail sin acceso), todo lo demás pide sesión, Cerrar sesión funciona.
      Auth configurado: registro cerrado, link de 15 min, URLs de producción y local. Usuario creado (el gmail; el registro está cerrado). Si el link se abre en el celu, «Seguí en la compu» lo pasa a la compu por WhatsApp: con PKCE solo sirve en el navegador que lo pidió. El mail gratis manda 2 links por hora (sin SMTP propio no se sube). Quedan para el paso 6 la passkey,
      la landing y el link «Volver a la landing».
+   - [x] Capa de datos (19/12/2026): TanStack Query con cache persistida en IndexedDB y precarga por intención en cada ruta,
+     filas con la plata como texto hasta el motor, listas por filtro que comparten cache, cambios optimistas con Deshacer
+     y el puente al motor (`src/data/`, cómo se usa en «Capa de datos» de `CLAUDE.md`). Primera pantalla con datos reales:
+     A confirmar (confirmar todo mío o mitad, descartar, contador en el menú); «Personalizar» y «Cargar movimiento» llegan con el panel.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

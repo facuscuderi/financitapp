@@ -24,6 +24,31 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Cada tabla del usuario tiene `owner_id` (default `auth.uid()`) y RLS por dueño. Las tablas nuevas no traen permisos: darlos explícitos (ver `permisos`).
 - "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
 
+## Capa de datos (front)
+
+Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `src/app/pages/AConfirmar.tsx`.
+
+- Cache: TanStack Query (`cache.ts`), persistida en IndexedDB y restaurada antes de montar la app. Un minuto fresca;
+  después revalida atrás. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
+- Filas: `Fila<"movimientos">` (`tablas.ts`) es la fila como viaja: sin `owner_id` ni `updated_at` y **la plata como texto**
+  (`monto::text`). Así se persiste sin floats ni `bigint`. Columna nueva en una migración → sumarla en `COLUMNAS` (no compila hasta hacerlo).
+- Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas). El filtro (`eq`, `en`, `desde`, `hasta`, `orden`, `limite`)
+  es la clave de la cache y también la regla con que un cambio decide si una fila entra o sale de esa lista. Las listas con nombre
+  van en `consultas.ts` (`consultas.aConfirmar()`, `consultas.movimientosDelMes(mes)`…): dos pantallas que piden lo mismo comparten cache.
+  Un filtro que no existe se suma en `lista.ts`, en la query y en `cumple`, igual en los dos.
+- Números: la pantalla pasa las filas por `motor.ts` y opera con el motor: `dinero(fila.monto, fila.moneda)` → `Money`,
+  `miParteDe`, `repartoDe`, `medioDePagoDe`, `mesDeImpactoDe`, `planDe`. Nunca `Number(monto)`. Para mostrar:
+  `<Amount money={m} />`, y en `Table` las columnas `amount` aceptan `Money` (celdas, orden, subtotales y pie).
+- Guardar: `const guardar = useCambios()` (`src/app/useCambios.ts`) y `guardar([crear(...), editar(tabla, fila, cambios), borrar(...)], { aviso: "Borraste Coto" })`.
+  La cache cambia en el acto (optimista), el aviso sale con «Deshacer» (aplica los inversos), si la base rechaza vuelve a como
+  estaba y avisa el error, y al final revalida. Una fila nueva lleva su id (`nuevaId()`) y `created_at` del navegador.
+  Varias filas que van juntas (un fijo y su primer monto) van en la misma tanda.
+- Pantalla nueva: componente en `src/app/pages/` (que exporte solo componentes) y su entrada en `pages/paginas.ts` con
+  `precargar`, que pide sus consultas: corre al pasar el mouse por el link del menú (preload por intención) y al entrar,
+  sin esperar. La pantalla usa `useQuery` con las mismas consultas: sin datos todavía, `Loading` con `Skeleton`;
+  error sin datos, `EmptyState` con «Probar de nuevo».
+- En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
+
 ## Cloudflare
 
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de

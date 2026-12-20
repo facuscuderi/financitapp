@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { add, type Money } from "../../domain";
 import { Amount, type Tone } from "./Amount";
 import { type BrandRef, brandOf } from "./Brand";
 import { Icon, type IconName } from "./Icon";
@@ -8,11 +9,20 @@ import { cx, reducedMotion } from "./util";
 // biome-ignore lint/suspicious/noExplicitAny: las filas son registros libres de cada pantalla
 type Row = Record<string, any>;
 
+/** Un importe exacto del motor en una celda. */
+function esMoney(v: unknown): v is Money {
+  return typeof v === "object" && v !== null && typeof (v as Money).amount === "bigint";
+}
+
+/** Número o `Money` en un `Amount`. */
+const importe = (v: number | Money) => (esMoney(v) ? { money: v } : { value: v });
+
 export interface TableColumn<R extends Row = Row> {
   key: string;
   label: ReactNode;
   width?: number | string;
   align?: "left" | "right" | "center";
+  /** Importe: el valor de la fila es un `number` o un `Money` del motor. */
   amount?: boolean;
   currency?: string | null;
   tone?: Tone;
@@ -37,13 +47,15 @@ export interface TableColumn<R extends Row = Row> {
   highlight?: boolean;
   /** Fija la columna a la izquierda al scrollear de costado. */
   sticky?: boolean;
+  /** `false`: en el teléfono la columna se resigna (queda lo que se lee primero: nombre y monto). */
+  mobile?: boolean;
 }
 
 export interface TableProps<R extends Row = Row> {
   columns: TableColumn<R>[];
   rows: (R & { id?: string | number; strong?: boolean; tone?: Tone })[];
   defaultSort?: { key: string; dir: "asc" | "desc" };
-  footer?: Record<string, ReactNode | number>;
+  footer?: Record<string, ReactNode | number | Money>;
   onRowClick?: (row: R) => void;
   /** Con `onRowClick`, qué filas se pueden tocar. Sin esto, todas. */
   rowClickable?: (row: R) => boolean;
@@ -143,7 +155,9 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
         const c =
           typeof x === "number" && typeof y === "number"
             ? x - y
-            : String(x).localeCompare(String(y), "es");
+            : esMoney(x) && esMoney(y)
+              ? Number(x.amount > y.amount) - Number(x.amount < y.amount)
+              : String(x).localeCompare(String(y), "es");
         return sort.dir === "asc" ? c : -c;
       });
     return r;
@@ -167,7 +181,8 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
   }, [rows, p.groupBy]);
 
   const totalKeys = p.groupTotal == null ? [] : ([] as string[]).concat(p.groupTotal);
-  const colCls = (c: TableColumn<R>) => cx(c.highlight && "is-hl", c.sticky && "is-sticky");
+  const colCls = (c: TableColumn<R>) =>
+    cx(c.highlight && "is-hl", c.sticky && "is-sticky", c.mobile === false && "is-desk");
   const align = (c: TableColumn<R>) => c.align || (c.amount ? "right" : "left");
   const sumTone = (c: TableColumn<R>): Tone =>
     c.tone === "gain" || c.tone === "auto" ? c.tone : "neutral";
@@ -181,10 +196,10 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
   function cell(c: TableColumn<R>, r: R & { tone?: Tone }): ReactNode {
     const v = r[c.key];
     if (c.render) return c.render(v, r);
-    if (c.amount && typeof v === "number")
+    if (c.amount && (typeof v === "number" || esMoney(v)))
       return (
         <Amount
-          value={v}
+          {...importe(v)}
           currency={c.currency}
           tone={r.tone || c.tone || "neutral"}
           sign={c.sign}
@@ -293,12 +308,16 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
                       );
                     }
                     const tot = totalKeys.includes(c.key);
-                    const sum = tot ? g.rows.reduce((s, r) => s + (Number(r[c.key]) || 0), 0) : 0;
+                    const vals = tot ? g.rows.map((r) => r[c.key]) : [];
+                    const sum: number | Money =
+                      vals.length && vals.every(esMoney)
+                        ? (vals as Money[]).reduce((a, b) => add(a, b))
+                        : vals.reduce((a: number, v) => a + (Number(v) || 0), 0);
                     return (
                       <td key={c.key} style={{ textAlign: align(c) }} className={colCls(c)}>
                         {tot ? (
                           <Amount
-                            value={sum}
+                            {...importe(sum)}
                             currency={c.currency}
                             sign={c.sign}
                             tone={p.groupTone ? p.groupTone(g.key) : sumTone(c)}
@@ -343,16 +362,16 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
                 const v = p.footer?.[c.key];
                 return (
                   <td key={c.key} style={{ textAlign: align(c) }} className={colCls(c)}>
-                    {v == null ? null : c.amount && typeof v === "number" ? (
+                    {v == null ? null : c.amount && (typeof v === "number" || esMoney(v)) ? (
                       <Amount
-                        value={v}
+                        {...importe(v)}
                         currency={c.currency}
                         sign={c.sign}
                         tone={sumTone(c)}
                         size="sm"
                         tabular
                       />
-                    ) : (
+                    ) : esMoney(v) ? null : (
                       v
                     )}
                   </td>

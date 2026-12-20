@@ -1,0 +1,106 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "./supabase";
+import { CLAVE, type Fila, selectDe, type Tabla } from "./tablas";
+
+type Valor = string | number | boolean | null;
+
+/**
+ * Qué filas de una tabla trae una lista. Es la clave de la query y, a la vez, la regla con la que un cambio
+ * optimista decide si una fila entra, se queda o sale de esa lista (`cumple`). Por eso los filtros son pocos y
+ * se evalúan igual en la base y en el navegador.
+ */
+export interface Filtro<T extends Tabla> {
+  /** Igual a (null: `is null`). */
+  eq?: Partial<Record<keyof Fila<T> & string, Valor>>;
+  /** Uno de estos valores. */
+  en?: Partial<Record<keyof Fila<T> & string, readonly Valor[]>>;
+  /** Mayor o igual (fechas y meses como texto ISO comparan bien). */
+  desde?: Partial<Record<keyof Fila<T> & string, string | number>>;
+  /** Menor o igual. */
+  hasta?: Partial<Record<keyof Fila<T> & string, string | number>>;
+  /** Columnas de orden; la clave primaria se suma al final para que el orden sea estable. */
+  orden?: readonly (readonly [keyof Fila<T> & string, "asc" | "desc"])[];
+  /** Solo las primeras N (con `orden`). */
+  limite?: number;
+}
+
+/** Prefijo de todas las listas de una tabla: un cambio en `movimientos` toca `["filas", "movimientos", …]`. */
+export const claveDeTabla = (tabla: Tabla) => ["filas", tabla] as const;
+
+const PAGINA = 1000; // el tope de filas por pedido de PostgREST en Supabase
+
+/**
+ * La lista de una tabla con un filtro: `useQuery(lista("movimientos", { eq: { mes_impacto: "2026-12" } }))`.
+ * Trae todas las páginas (la API corta en 1000) y devuelve filas en formato de viaje (plata como texto).
+ */
+export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}) {
+  return queryOptions({
+    queryKey: [...claveDeTabla(tabla), filtro] as const,
+    queryFn: async ({ signal }) => {
+      const filas: Fila<T>[] = [];
+      for (let desde = 0; ; desde += PAGINA) {
+        const hasta = filtro.limite ? filtro.limite - 1 : desde + PAGINA - 1;
+        // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico
+        let q: any = supabase.from(tabla).select(selectDe(tabla)).abortSignal(signal);
+        for (const [c, v] of Object.entries(filtro.eq ?? {}))
+          q = v === null ? q.is(c, null) : q.eq(c, v);
+        for (const [c, vs] of Object.entries(filtro.en ?? {})) q = q.in(c, vs as Valor[]);
+        for (const [c, v] of Object.entries(filtro.desde ?? {})) q = q.gte(c, v);
+        for (const [c, v] of Object.entries(filtro.hasta ?? {})) q = q.lte(c, v);
+        for (const [c, dir] of ordenCompleto(tabla, filtro))
+          q = q.order(c, { ascending: dir === "asc", nullsFirst: false });
+        const { data, error } = await q.range(desde, hasta);
+        if (error) throw new Error(error.message);
+        filas.push(...(data as Fila<T>[]));
+        if (filtro.limite || data.length < PAGINA) return filas;
+      }
+    },
+  });
+}
+
+function ordenCompleto<T extends Tabla>(tabla: T, filtro: Filtro<T>) {
+  const orden: [string, "asc" | "desc"][] = (filtro.orden ?? []).map(([c, d]) => [c, d]);
+  for (const c of CLAVE[tabla]) if (!orden.some(([o]) => o === c)) orden.push([c, "asc"]);
+  return orden;
+}
+
+/** Si una fila entra en la lista de un filtro (sin contar el límite). */
+export function cumple<T extends Tabla>(fila: Fila<T>, filtro: Filtro<T>): boolean {
+  const f = fila as Record<string, unknown>;
+  for (const [c, v] of Object.entries(filtro.eq ?? {})) if ((f[c] ?? null) !== v) return false;
+  for (const [c, vs] of Object.entries(filtro.en ?? {}))
+    if (!(vs as Valor[]).includes((f[c] ?? null) as Valor)) return false;
+  for (const [c, v] of Object.entries(filtro.desde ?? {})) {
+    const x = f[c] as string | number | null;
+    if (x === null || x === undefined || x < (v as string | number)) return false;
+  }
+  for (const [c, v] of Object.entries(filtro.hasta ?? {})) {
+    const x = f[c] as string | number | null;
+    if (x === null || x === undefined || x > (v as string | number)) return false;
+  }
+  return true;
+}
+
+function comparar(a: unknown, b: unknown): number {
+  if (a === b) return 0;
+  // nulls al final, como en la base
+  if (a === null || a === undefined) return 1;
+  if (b === null || b === undefined) return -1;
+  return a < b ? -1 : 1;
+}
+
+/** Ordena y corta como lo haría la base, para que una lista cambiada a mano quede igual que al traerla. */
+export function ordenar<T extends Tabla>(tabla: T, filas: Fila<T>[], filtro: Filtro<T>): Fila<T>[] {
+  const orden = ordenCompleto(tabla, filtro);
+  const out = filas.slice().sort((x, y) => {
+    for (const [c, dir] of orden) {
+      const a = (x as Record<string, unknown>)[c];
+      const b = (y as Record<string, unknown>)[c];
+      const r = comparar(a, b);
+      // los null van al final en los dos sentidos
+      if (r !== 0) return a == null || b == null ? r : dir === "asc" ? r : -r;
+    }
+    return 0;
+  });
+  return filtro.limite ? out.slice(0, filtro.limite) : out;
+}
