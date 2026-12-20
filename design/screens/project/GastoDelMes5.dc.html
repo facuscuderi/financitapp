@@ -192,8 +192,8 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      vistas: [{ value: 'mes', label: 'Mes', href: 'GastoDelMes.dc.html' }, { value: 'cinco', label: '5 meses', href: 'GastoDelMes5.dc.html' }],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      vistas: [{ value: 'mes', label: 'Mes', href: 'GastoDelMes.dc.html', icon: 'calendar-minimalistic' }, { value: 'cinco', label: '5 meses', href: 'GastoDelMes5.dc.html', icon: 'calendar-range' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       cols: [{ key: 'desc', label: 'Concepto', sticky: true, lead: { icon: (r) => r.icon || null, pre: (r) => r.pre || null } }]
         .concat(K.map((k) => ({ key: k, label: N[k], amount: true, width: 150, highlight: k === 'dic' }))),
       meses: K,

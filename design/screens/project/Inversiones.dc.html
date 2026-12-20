@@ -490,7 +490,7 @@ class Component extends DCLogic {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
       conTipo: modo === 'nuevo',
-      tipos: [{ value: 'compra', label: 'Compra' }, { value: 'venta', label: 'Venta' }, { value: 'cobro', label: 'Cobro' }, { value: 'mover', label: 'Mover plata' }],
+      tipos: [{ value: 'compra', label: 'Compra', icon: 'add-circle' }, { value: 'venta', label: 'Venta', icon: 'minus-circle' }, { value: 'cobro', label: 'Cobro', icon: 'hand-money' }, { value: 'mover', label: 'Mover plata', icon: 'transfer-horizontal' }],
       op: st.op, setOp: (v) => this.setState((x) => {
         const cambio = { op: v };
         // vender o cobrar: de algo que ya tenés
@@ -521,9 +521,9 @@ class Component extends DCLogic {
       precioPh: A && A.precio ? this.num(A.precio, 2, true) : '0',
       precioHint: A && A.precio ? 'Hoy cotiza a ' + F.formatAmount(A.precio, { currency: mon }) : null,
       com: sel.com == null ? undefined : sel.com, setCom: (v) => this.setState({ com: v }),
-      cobros: [{ value: 'dividendo', label: 'Dividendo' }, { value: 'interes', label: 'Interés' }, { value: 'cupon', label: 'Cupón' }],
+      cobros: [{ value: 'dividendo', label: 'Dividendo', icon: 'hand-money' }, { value: 'interes', label: 'Interés', icon: 'sale' }, { value: 'cupon', label: 'Cupón', icon: 'ticket' }],
       cobro: st.cobro, setCobro: (v) => this.setState({ cobro: v }),
-      movidas: [{ value: 'depositar', label: 'Depositar' }, { value: 'retirar', label: 'Retirar' }, { value: 'pasar', label: 'Pasar a otra plataforma' }],
+      movidas: [{ value: 'depositar', label: 'Depositar', icon: 'arrow-left-down' }, { value: 'retirar', label: 'Retirar', icon: 'arrow-right-up' }, { value: 'pasar', label: 'Pasar a otra plataforma', icon: 'transfer-horizontal' }],
       mover: st.mover, setMover: (v) => this.setState({ mover: v }),
       conMonto: !compraVenta,
       montoLabel: st.op === 'cobro' ? 'Lo que cobraste' : 'Monto',
@@ -536,7 +536,7 @@ class Component extends DCLogic {
       conHacia: st.op === 'mover' && st.mover === 'pasar',
       hacias: this.plats().filter((p) => p.value !== st.plat).map((p) => ({ value: p.value, label: p.label, brand: p.brand })),
       hacia: st.hacia, setHacia: (v) => this.setState({ hacia: v }),
-      platas: [{ value: 'queda', label: 'Queda en ' + P.label }, { value: 'retiro', label: 'La retirás' }],
+      platas: [{ value: 'queda', label: 'Queda en ' + P.label, icon: 'wallet-2' }, { value: 'retiro', label: 'La retirás', icon: 'arrow-right-up' }],
       plata: st.plata, setPlata: (v) => this.setState({ plata: v }), retira: st.plata === 'retiro',
       nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
       resumen
@@ -658,13 +658,13 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
-      vistas: [{ value: 'total', label: 'Total' }, { value: 'trad', label: 'Tradicional' }, { value: 'cripto', label: 'Cripto' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+      vistas: [{ value: 'total', label: 'Total', icon: 'pie-chart-2' }, { value: 'trad', label: 'Tradicional', icon: 'buildings-2' }, { value: 'cripto', label: 'Cripto', icon: 'bitcoin' }],
       total,
       mesDelta,
       mesPct: (mesDelta / (total - mesDelta) * 100).toFixed(1).replace('.', ','),
       plataformas: [plat('Nexo', 'USDT y NEXO'), plat('Balanz', '12 CEDEARs y un fondo'), plat('Binance', 'Bitcoin')],
-      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l })),
+      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l, icon: l === '24 h' ? 'clock-circle' : l === 'Histórico' ? 'history' : 'calendar-minimalistic' })),
       evolucion: ev.map((x, i) => ({ label: M[i], value: Math.round(x * 1e6), title: M[i] + ' 2026' })),
       ganancias: [
         { nombre: 'Ganancia histórica', valor: historica, hint: 'Un ' + Math.round(historica / costo * 100) + ' % sobre lo que pusiste' },

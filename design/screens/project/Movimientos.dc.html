@@ -372,7 +372,7 @@ class Component extends DCLogic {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
       conTipo: modo === 'nuevo',
-      tipos: [{ value: 'gasto', label: 'Gasto' }, { value: 'ingreso', label: 'Ingreso' }],
+      tipos: [{ value: 'gasto', label: 'Gasto', icon: 'arrow-right-up' }, { value: 'ingreso', label: 'Ingreso', icon: 'arrow-left-down' }],
       tipo: st.tipo, setTipo: (v) => this.setState((x) => ({ tipo: v, medio: v === 'ingreso' ? 'santander' : 'mp', frec: v === 'ingreso' && x.frec === 'cuotas' ? 'una' : x.frec })),
       esGasto: gasto, esIngreso: !gasto,
       montoLabel: gasto ? 'Monto total' : 'Monto',
@@ -391,15 +391,15 @@ class Component extends DCLogic {
       cuentas: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }, { value: 'efectivo', label: 'Efectivo', icon: 'hand-money' }],
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
       frecuencias: gasto
-        ? [{ value: 'una', label: 'Una vez' }, { value: 'mensual', label: 'Todos los meses' }, { value: 'cuotas', label: 'En cuotas' }]
-        : [{ value: 'una', label: 'Una vez' }, { value: 'mensual', label: 'Todos los meses' }],
+        ? [{ value: 'una', label: 'Una vez', icon: 'calendar-mark' }, { value: 'mensual', label: 'Todos los meses', icon: 'refresh' }, { value: 'cuotas', label: 'En cuotas', icon: 'calendar' }]
+        : [{ value: 'una', label: 'Una vez', icon: 'calendar-mark' }, { value: 'mensual', label: 'Todos los meses', icon: 'refresh' }],
       frec: st.frec, setFrec: (v) => this.setState({ frec: v }),
       enCuotas: c.enCuotas,
       opcionesCuotas: Array.from({ length: 23 }, (_, i) => ({ value: String(i + 2), label: (i + 2) + ' cuotas' })),
       cuotas: String(st.cuotas || 3), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
       repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'otro', label: 'Todo de otro' }, { value: 'varios', label: 'Entre varios' }]
-        : [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien) }, { value: 'varios', label: 'Entre varios' }],
+        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'otro', label: 'Todo de otro', icon: 'user-hand-up' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
+        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
       rep: st.rep, setRep: (v) => this.setState({ rep: v }),
       conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
       chipsLabel: st.rep === 'otro' ? 'De' : st.rep === 'mitad' ? 'Con' : 'Con',
@@ -446,7 +446,7 @@ class Component extends DCLogic {
       desc: esMedio ? 'Queda en tu lista. Lo editás o lo borrás en Configuración.' : 'Para dividir gastos y llevar su cuenta. La editás o la borrás en Configuración.',
       ph: esMedio ? 'Ej. Visa BBVA' : 'Ej. Mamá',
       setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
-      tiposMedio: [{ value: 'daily', label: 'Débito o saldo' }, { value: 'credito', label: 'Crédito' }],
+      tiposMedio: [{ value: 'daily', label: 'Débito o saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }],
       tipoMedio: s.nuevoTipo || 'daily', setTipoMedio: (v) => this.setState({ nuevoTipo: v }),
       footer: h(window.React.Fragment, null,
         h(F.Button, { variant: 'ghost', onClick: () => this.setState({ modal: null }) }, 'Cancelar'),
@@ -594,11 +594,11 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       f, m,
       avisos: s.avisos || [],
       cargar: () => this.abrir(this.selVacio()),
-      filtros: FILTROS.map(([value, label]) => ({ value, label, count: value === 'todo' ? todas.length : todas.filter((r) => grupo(r) === value).length })),
+      filtros: FILTROS.map(([value, label]) => ({ value, label, icon: ({ todo: 'list', Daily: 'cart-large-minimalistic', Fijo: 'refresh', Cuotas: 'calendar', 'Único': 'bill-list', Ingreso: 'arrow-left-down', Compartido: 'users-group-rounded' })[value], count: value === 'todo' ? todas.length : todas.filter((r) => grupo(r) === value).length })),
       filtro, setFiltro: (v) => this.setState({ filtro: v }),
       buscar: (e) => this.setState({ q: e.target.value, enAnio: false }),
       cols: [

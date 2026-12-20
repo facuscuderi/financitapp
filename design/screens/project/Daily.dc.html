@@ -263,7 +263,7 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       total,
       // el número grande va sin − y en tinta: se entiende solo que es gasto
       totalGrande: Math.abs(total),
@@ -273,9 +273,9 @@ class Component extends DCLogic {
         return { nombre: m, cuantas: rows.length, valor: suma(rows) };
       }).sort((a, b) => a.valor - b.valor),
       filtros: [
-        { value: 'todo', label: 'Todo', count: base.length },
-        { value: 'tuyas', label: 'Solo tuyas', count: base.length - conAgos },
-        { value: 'agos', label: 'Con Agos', count: conAgos }
+        { value: 'todo', label: 'Todo', count: base.length, icon: 'list' },
+        { value: 'tuyas', label: 'Solo tuyas', count: base.length - conAgos, icon: 'user-circle' },
+        { value: 'agos', label: 'Con Agos', count: conAgos, icon: 'users-group-rounded' }
       ],
       cols: [
         { key: 'desc', label: 'Compra', lead: {} },

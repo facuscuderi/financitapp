@@ -409,8 +409,8 @@ class Component extends DCLogic {
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
       // mismo vocabulario que Movimientos: "Todo de otro" es lo que pagás vos y es entero de otra persona
       repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'otro', label: 'Todo de otro' }, { value: 'varios', label: 'Entre varios' }]
-        : [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien) }, { value: 'varios', label: 'Entre varios' }],
+        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'otro', label: 'Todo de otro', icon: 'user-hand-up' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
+        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
       rep: st.rep, setRep: (v) => this.setState({ rep: v }),
       conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
       chipsLabel: st.rep === 'otro' ? 'De' : 'Con',
@@ -484,7 +484,7 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       // el mes que ves: las flechas van para atrás y para adelante
       mesVista: this.may(this.mesLargo(V)),
       mesAntes: this.may(this.mesLargo(V - 1)), mesDespues: this.may(this.mesLargo(V + 1)),

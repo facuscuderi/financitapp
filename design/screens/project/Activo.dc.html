@@ -218,7 +218,7 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       valor,
       cantidad,
       peso: (valor / INVERTIDO * 100).toFixed(1).replace('.', ','),
@@ -229,7 +229,7 @@ class Component extends DCLogic {
         { nombre: 'Realizado en ventas', hint: 'Vendiste ' + vendidos + ' el 12 de diciembre', valor: realizada, tone: 'up', sign: 'always' },
         { nombre: 'Dividendos', hint: divs.length + ' pagos en 2026, ya sin retenciones', valor: dividendos, tone: 'up', sign: 'always' }
       ],
-      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l })),
+      periodos: ['24 h', '7 d', '1 m', '6 m', '1 a', 'Histórico'].map((l) => ({ value: l.replace(' ', ''), label: l, icon: l === '24 h' ? 'clock-circle' : l === 'Histórico' ? 'history' : 'calendar-minimalistic' })),
       precios: cierre.map((v, i) => ({ label: M[i], value: v, title: M[i] + ' 2026' })),
       costoProm,
       colsLotes: [

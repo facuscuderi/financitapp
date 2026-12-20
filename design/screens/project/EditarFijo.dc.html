@@ -443,10 +443,10 @@ class Component extends DCLogic {
       mon: c.usd ? 'US$' : '$',
       monto: s.montoIni == null ? undefined : s.montoIni, setMonto: (v) => this.setState({ monto: v }),
       montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
-      monedas: [{ value: 'ars', label: 'Pesos' }, { value: 'usd', label: 'Dólares' }],
+      monedas: [{ value: 'ars', label: 'Pesos', icon: 'banknote-2' }, { value: 'usd', label: 'Dólares', icon: 'dollar-minimalistic' }],
       moneda: st.moneda, setMoneda: (v) => this.setState({ moneda: v }),
       cambio: c.cambio,
-      riges: [{ value: 'mes', label: 'Solo diciembre' }, { value: 'desde', label: 'De diciembre en adelante' }],
+      riges: [{ value: 'mes', label: 'Solo diciembre', icon: 'calendar-mark' }, { value: 'desde', label: 'De diciembre en adelante', icon: 'double-alt-arrow-right' }],
       rige: st.rige, setRige: (v) => this.setState({ rige: v }),
       dias: Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: 'El ' + (i + 1) })),
       dia: String(st.dia), setDia: (v) => this.setState({ dia: Number(v) }),
@@ -457,8 +457,8 @@ class Component extends DCLogic {
         icon: this.marca(m.label) ? null : ({ efectivo: 'hand-money', debauto: 'refresh' })[m.value] || 'wallet-2' })),
       medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
       repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad' }, { value: 'varios', label: 'Entre varios' }]
-        : [{ value: 'mio', label: 'Todo mío' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien) }, { value: 'varios', label: 'Entre varios' }],
+        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
+        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
       rep: st.rep, setRep: (v) => this.setState({ rep: v }),
       conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
       personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
@@ -550,7 +550,7 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       // el número grande va sin − y en tinta: se entiende solo que es gasto
       totalGrande: Math.abs(total),
       cuantos: todos.length,

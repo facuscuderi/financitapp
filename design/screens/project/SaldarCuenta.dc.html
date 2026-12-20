@@ -294,7 +294,7 @@ class Component extends DCLogic {
       eyebrow: sel.modo === 'editar' ? 'Editar pago' : 'Familia',
       titulo: sel.modo === 'editar' ? sel.fila.desc : 'Saldar con ' + quien,
       desc: sel.modo === 'editar' ? sel.fecha.getDate() + ' de ' + this.MESES[sel.fecha.getMonth()] + ', en ' + (cuenta ? cuenta.label : '') : null,
-      sentidos: [{ value: 'recibi', label: quien + ' te pasó' }, { value: 'pague', label: 'Le pasaste a ' + quien }],
+      sentidos: [{ value: 'recibi', label: quien + ' te pasó', icon: 'arrow-left-down' }, { value: 'pague', label: 'Le pasaste a ' + quien, icon: 'arrow-right-up' }],
       sentido: st.sentido, setSentido: (v) => this.setState({ sentido: v }),
       monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
       montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
@@ -363,11 +363,11 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       totalLabel: Math.abs(total) < 0.01 ? 'Con la familia están a mano' : total > 0 ? 'La familia te debe' : 'Le debés a la familia',
       total: Math.abs(total),
       personas,
-      filtros: [{ value: 'todo', label: 'Todo', count: movs.length }].concat(F.map((n) => ({ value: n, label: n, count: de(n).length }))),
+      filtros: [{ value: 'todo', label: 'Todo', count: movs.length, icon: 'list' }].concat(F.map((n) => ({ value: n, label: n, icon: 'user-circle', count: de(n).length }))),
       filtro, setFiltro: (v) => this.setState({ filtro: v }),
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre || null } },

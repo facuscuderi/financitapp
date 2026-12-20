@@ -159,6 +159,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   El número grande es `Amount size="xl"` (48 px), igual en todas las pantallas.
 - Gasto en rojo, resto y lo positivo en verde; en listas de movimientos con signos mezclados, `tone: 'auto'`.
   En tablas de gastos agrupadas (Gasto del mes, Daily), los montos de las filas van en tinta y el rojo queda solo en los subtotales (`groupTone`).
+- Tabs (line y segmented) siempre con ícono en cada ítem: el ícono aparece solo en la activa. Pantallas con muchas
+  secciones de configuración van en tabs, una sección por tab, con la acción de la abierta a la derecha (Configuración).
 - Etiquetas (tipo, cuota, fecha, contadores): una sola pieza, `fa-tag`, con borde fino, sin relleno, texto gris claro y sin cambio en el hover.
   Las que encabezan una fila (cuota, fecha) van a ancho fijo de 52 px (`fa-tag is-fixed`, o el `pre` de Table) y en una columna de
   etiquetas de Table todas toman el ancho de la más larga: nunca un escalonado.

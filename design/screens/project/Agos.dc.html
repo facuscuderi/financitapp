@@ -274,7 +274,7 @@ class Component extends DCLogic {
       eyebrow: sel.modo === 'editar' ? 'Editar pago' : 'Agos',
       titulo: sel.modo === 'editar' ? sel.fila.desc : 'Saldar con ' + quien,
       desc: sel.modo === 'editar' ? sel.fecha.getDate() + ' de ' + this.MESES[sel.fecha.getMonth()] + ', en ' + (cuenta ? cuenta.label : '') : null,
-      sentidos: [{ value: 'recibi', label: quien + ' te pasó' }, { value: 'pague', label: 'Le pasaste a ' + quien }],
+      sentidos: [{ value: 'recibi', label: quien + ' te pasó', icon: 'arrow-left-down' }, { value: 'pague', label: 'Le pasaste a ' + quien, icon: 'arrow-right-up' }],
       sentido: st.sentido, setSentido: (v) => this.setState({ sentido: v }),
       monto: sel.monto == null ? undefined : sel.monto, setMonto: (v) => this.setState({ monto: v }),
       montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
@@ -342,7 +342,7 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       totalLabel: Math.abs(total) < 0.01 ? 'Con Agos están a mano' : total > 0 ? 'Agos te debe' : 'Le debés a Agos',
       total: Math.abs(total),
       saldar: () => this.abrir(this.selVacio('Agos')),

@@ -327,7 +327,7 @@ class Component extends DCLogic {
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
-      tipos: [{ value: 'C', label: 'Factura C' }, { value: 'E', label: 'Factura E, al exterior' }],
+      tipos: [{ value: 'C', label: 'Factura C', icon: 'document-text' }, { value: 'E', label: 'Factura E, al exterior', icon: 'global' }],
       tipo: st.tipo,
       // al cambiar de tipo, el número pasa al que sigue de ese tipo (o vuelve al suyo, si estás editando)
       setTipo: (v) => this.setState({ tipo: v, num: modo === 'editar' && v === sel.tipo ? sel.num : this.siguiente(v) }),
@@ -444,14 +444,14 @@ class Component extends DCLogic {
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
-      monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       bruto,
       cuota: -CUOTA,
       ult12,
       ultima,
       cuantasTxt: facturas.length ? (facturas.length === 1 ? 'Una factura' : facturas.length + ' facturas') + ', la última en ' + this.MESES[ultima.m] + '.' : 'Sin facturas todavía.',
-      filtros: [{ value: 'todo', label: 'Todos', count: facturas.length }]
-        .concat(clientes.filter((c) => deCliente(c).length).map((c) => ({ value: c, label: c, count: deCliente(c).length }))),
+      filtros: [{ value: 'todo', label: 'Todos', count: facturas.length, icon: 'list' }]
+        .concat(clientes.filter((c) => deCliente(c).length).map((c) => ({ value: c, label: c, icon: 'case-minimalistic', count: deCliente(c).length }))),
       filtro, setFiltro: (v) => this.setState({ filtro: v }),
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } },
