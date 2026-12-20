@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Leer factura</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* Soltar el PDF de una factura: la hoja entera lo recibe. Va encima de la hoja (Freelance, Dashboard, cualquier pantalla) */
+.lf{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:var(--radius-xl);font-family:var(--font-sans);color:var(--ink)}
+.lf-fondo{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb, var(--surface) 92%, transparent);animation:lf-aparecer var(--dur-slow) var(--ease-out) both}
+/* arrastrando: el borde de la hoja toma el acento, así se ve que la hoja entera recibe el archivo */
+.lf--arrastrando .lf-fondo{box-shadow:inset 0 0 0 2px var(--accent)}
+.lf--cerrando .lf-fondo,.lf--cerrando .lf-escena,.lf--cerrando .lf-x{animation:lf-irse var(--dur-slow) var(--ease-out) both}
+.lf-x{position:absolute;top:16px;right:16px;z-index:2;animation:lf-aparecer var(--dur-slow) var(--ease-out) both}
+.lf-escena{position:relative;width:656px;height:680px;flex:0 0 auto}
+
+/* el papel: arrastrando flota 10 px arriba de su sombra; al soltar, apoya y se corre a la izquierda para leer */
+.lf-papel{position:absolute;left:228px;top:96px;width:200px;height:264px;transition:transform 560ms var(--ease-out)}
+.lf--leyendo .lf-papel,.lf--resultado .lf-papel,.lf--cerrando .lf-papel{transform:translateX(-228px)}
+.lf-hoja{position:absolute;inset:0;transition:transform var(--dur-slow) var(--ease-out)}
+.lf--arrastrando .lf-hoja{transform:translateY(-10px)}
+.lf-sombra{position:absolute;left:14px;right:14px;bottom:-14px;height:8px;border-radius:4px;background:var(--sunken);transition:opacity var(--dur-slow) var(--ease-out)}
+.lf--leyendo .lf-sombra,.lf--resultado .lf-sombra,.lf--cerrando .lf-sombra{opacity:0}
+.lf-svg{display:block;width:200px;height:264px;overflow:visible}
+.lf-svg .p{fill:var(--surface-raised);stroke:var(--line-strong);stroke-width:1.5}
+.lf-svg .t{fill:var(--line)}
+.lf-svg .t2{fill:var(--line-strong)}
+.lf-svg .r{fill:none;stroke:var(--line-strong);stroke-width:1.5}
+.lf-svg .l{stroke:var(--line);stroke-width:1.5}
+.lf-svg .letra{fill:var(--ink-2);font:600 17px var(--font-sans)}
+.lf-svg .qr{fill:var(--ink-3)}
+/* lo que va encontrando: un velo del acento sobre cada dato, cuando pasa la línea */
+.lf-svg .z{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1;opacity:0}
+.lf--leyendo .lf-svg .z{animation:lf-zona 520ms var(--ease-out) both}
+.lf--resultado .lf-svg .z,.lf--cerrando .lf-svg .z{opacity:.6}
+.lf-svg .z--falta{display:none}
+.lf--sin-arca .lf-svg .arca{display:none}
+/* la línea que lee: baja una vez por el papel */
+.lf-scan{position:absolute;left:6px;right:6px;top:0;height:2px;border-radius:1px;background:var(--accent);opacity:0}
+.lf--leyendo .lf-scan{animation:lf-scan 1100ms 300ms cubic-bezier(0.45, 0, 0.3, 1) both}
+.lf--leyendo.lf--sin-arca .lf-scan{animation-name:lf-scan-corta}
+
+/* arrastrando: lo que dice abajo del papel */
+.lf-pie{position:absolute;left:0;right:0;top:392px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;animation:lf-aparecer var(--dur-slow) var(--ease-out) both}
+.lf-pie__t{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.lf-pie__k{max-width:340px;font-size:13px;line-height:18px;color:var(--ink-3)}
+
+/* al costado: lo que encontró, fila por fila, al ritmo de la línea */
+.lf-lado{position:absolute;left:256px;top:40px;width:400px;display:flex;flex-direction:column;animation:lf-entrar var(--dur-slow) 160ms var(--ease-out) both}
+.lf-titulo{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.lf-archivo{margin:2px 0 14px;font-size:13px;line-height:18px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px;border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.lf-fila:last-of-type{border-bottom:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.lf--leyendo .lf-fila{animation:lf-fila var(--dur-slow) var(--ease-out) both}
+.lf-fila__k{flex:0 0 108px;color:var(--ink-3);font-size:13px;line-height:18px}
+.lf-fila__v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-fila__m{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lf-fila__i{flex:0 0 16px;display:flex;color:var(--ink-3)}
+.lf-fila--falta .lf-fila__v{color:var(--ink-3)}
+.lf-fila--falta .lf-fila__i{color:var(--down)}
+.lf-qr{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lf--leyendo .lf-qr{animation:lf-fila var(--dur-slow) 1420ms var(--ease-out) both}
+.lf-qr__i{display:flex}
+.lf-qr--falta .lf-qr__i{color:var(--down)}
+
+/* el resultado: «Así queda» o lo que no cerró, con la acción que sigue */
+.lf-res{display:flex;flex-direction:column;gap:16px;margin-top:20px;animation:lf-entrar var(--dur-slow) var(--ease-out) both}
+.lf-res__t{margin:0;font-size:15px;line-height:22px;font-weight:600}
+.lf-res__btns{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+
+/* demo: un PDF que entra arrastrado desde la derecha */
+.lf-cursor{position:absolute;left:300px;top:200px;display:flex;align-items:flex-start;gap:2px;pointer-events:none;animation:lf-arrastre 1400ms var(--ease-out) both}
+.lf-chip{display:flex;align-items:center;gap:6px;height:28px;margin-top:14px;padding:0 10px 0 8px;border-radius:var(--radius-sm);background:var(--surface-raised);box-shadow:var(--shadow-sm);font-size:12px;line-height:16px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.lf-chip__pdf{padding:1px 4px;border-radius:3px;background:var(--sunken);font-size:11px;font-weight:600;color:var(--ink-2)}
+
+@keyframes lf-aparecer{from{opacity:0}}
+@keyframes lf-irse{to{opacity:0}}
+@keyframes lf-entrar{from{opacity:0;transform:translateX(8px)}}
+@keyframes lf-fila{from{opacity:0;transform:translateY(4px)}}
+@keyframes lf-zona{0%{opacity:0}35%{opacity:1}100%{opacity:.6}}
+@keyframes lf-scan{0%{transform:translateY(6px);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateY(256px);opacity:0}}
+@keyframes lf-scan-corta{0%{transform:translateY(6px);opacity:0}12%{opacity:1}60%{transform:translateY(104px);opacity:1}100%{transform:translateY(112px);opacity:0}}
+@keyframes lf-arrastre{0%{transform:translate(460px, 120px);opacity:0}15%{opacity:1}75%{transform:translate(0, 0);opacity:1}100%{transform:translate(0, 0);opacity:0}}
+@media (prefers-reduced-motion: reduce){.lf *,.lf{animation:none !important;transition:none !important}.lf--leyendo .lf-svg .z{opacity:.6}.lf-cursor{display:none}}
+</style>
+</helmet>
+<div class="{{ raiz }}" data-theme="{{ theme }}">
+<div class="lf-fondo"></div>
+
+<sc-if value="{{ conCerrar }}" hint-placeholder-val="{{ false }}">
+<div class="lf-x"><x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="close" icon-only="{{ true }}" aria-label="Cerrar" on-click="{{ cerrar }}"></x-import></div>
+</sc-if>
+
+<div class="lf-escena">
+
+<!-- La factura: el papel con lo que tiene una de ARCA (letra, número, receptor, ítems, total y QR) -->
+<div class="lf-papel" aria-hidden="true">
+<div class="lf-sombra"></div>
+<div class="lf-hoja">
+<svg class="lf-svg" viewBox="0 0 200 264">
+<rect class="p" x="0.75" y="0.75" width="198.5" height="262.5" rx="6"></rect>
+<!-- emisor -->
+<rect class="t2" x="14" y="16" width="56" height="5" rx="2.5"></rect>
+<rect class="t" x="14" y="26" width="44" height="4" rx="2"></rect>
+<rect class="t" x="14" y="34" width="50" height="4" rx="2"></rect>
+<!-- letra del comprobante, en su caja -->
+<g class="arca"><rect class="r" x="86" y="12" width="28" height="30" rx="3"></rect><text class="letra" x="100" y="33" text-anchor="middle">{{ letra }}</text></g>
+<!-- número y fecha -->
+<rect class="z" x="128" y="12" width="60" height="14" rx="3" style="animation-delay: {{ d.comprobante }}ms;"></rect>
+<rect class="t2" x="132" y="16" width="52" height="5" rx="2.5"></rect>
+<rect class="z" x="128" y="29" width="60" height="12" rx="3" style="animation-delay: {{ d.fecha }}ms;"></rect>
+<rect class="t" x="132" y="33" width="40" height="4" rx="2"></rect>
+<line class="l" x1="12" y1="52" x2="188" y2="52"></line>
+<!-- receptor: CUIT y razón social -->
+<rect class="{{ zonaCliente }}" x="10" y="58" width="120" height="26" rx="3" style="animation-delay: {{ d.cliente }}ms;"></rect>
+<rect class="t2" x="14" y="63" width="70" height="5" rx="2.5"></rect>
+<rect class="t" x="14" y="73" width="104" height="4" rx="2"></rect>
+<rect class="t" x="140" y="63" width="46" height="4" rx="2"></rect>
+<line class="l" x1="12" y1="94" x2="188" y2="94"></line>
+<!-- ítems -->
+<rect class="z" x="10" y="100" width="180" height="30" rx="3" style="animation-delay: {{ d.concepto }}ms;"></rect>
+<rect class="t2" x="14" y="106" width="96" height="4" rx="2"></rect>
+<rect class="t" x="14" y="116" width="72" height="4" rx="2"></rect>
+<rect class="t" x="150" y="106" width="36" height="4" rx="2"></rect>
+<rect class="t" x="14" y="140" width="84" height="4" rx="2"></rect>
+<rect class="t" x="150" y="140" width="36" height="4" rx="2"></rect>
+<line class="l" x1="12" y1="186" x2="188" y2="186"></line>
+<!-- total -->
+<rect class="t" x="122" y="194" width="64" height="4" rx="2"></rect>
+<rect class="z" x="118" y="204" width="72" height="18" rx="3" style="animation-delay: {{ d.monto }}ms;"></rect>
+<rect class="t2" x="126" y="210" width="60" height="6" rx="3"></rect>
+<!-- QR de ARCA -->
+<g class="arca">
+<rect class="z" x="10" y="200" width="48" height="52" rx="3" style="animation-delay: {{ d.qr }}ms;"></rect>
+<rect class="r" x="14" y="206" width="40" height="40" rx="2"></rect>
+<rect class="qr" x="18" y="210" width="9" height="9" rx="1"></rect><rect class="qr" x="41" y="210" width="9" height="9" rx="1"></rect><rect class="qr" x="18" y="233" width="9" height="9" rx="1"></rect>
+<rect class="qr" x="31" y="211" width="5" height="5"></rect><rect class="qr" x="31" y="222" width="5" height="5"></rect><rect class="qr" x="38" y="226" width="5" height="5"></rect><rect class="qr" x="23" y="224" width="5" height="5"></rect><rect class="qr" x="44" y="236" width="5" height="5"></rect><rect class="qr" x="33" y="236" width="5" height="5"></rect>
+</g>
+</svg>
+<div class="lf-scan"></div>
+</div>
+</div>
+
+<!-- Arrastrando: qué hace soltarlo -->
+<sc-if value="{{ arrastrando }}" hint-placeholder-val="{{ false }}">
+<div class="lf-pie">
+<span class="lf-pie__t">Soltá la factura</span>
+<span class="lf-pie__k">PDF de ARCA, C o E. Se lee en tu navegador: no se sube a ningún lado.</span>
+</div>
+<sc-if value="{{ conCursor }}" hint-placeholder-val="{{ false }}">
+<div class="lf-cursor">
+<svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15.5l4-3.8 2.6 5.8 2.6-1.1-2.6-5.7H13L1 1z" fill="var(--ink)" stroke="var(--surface)" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+<span class="lf-chip"><span class="lf-chip__pdf">PDF</span>{{ archivo }}</span>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- Leyendo y resultado: lo que encontró, en el orden en que lo lee -->
+<sc-if value="{{ conLado }}" hint-placeholder-val="{{ false }}">
+<div class="lf-lado">
+<h2 class="lf-titulo">{{ titulo }}</h2>
+<div class="lf-archivo">{{ archivo }}</div>
+<sc-for list="{{ filas }}" as="r" hint-placeholder-count="5">
+<div class="{{ r.clase }}" style="animation-delay: {{ r.d }}ms;" data-lf="{{ r.k }}">
+<span class="lf-fila__k">{{ r.label }}</span>
+<span class="lf-fila__v">
+<sc-if value="{{ r.esMonto }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ r.monto }}" currency="{{ r.mon }}" size="sm"></x-import></sc-if>
+<sc-if value="{{ r.esTexto }}" hint-placeholder-val="{{ true }}">{{ r.texto }}</sc-if>
+</span>
+<span class="lf-fila__m">{{ r.meta }}</span>
+<span class="lf-fila__i"><x-import component-from-global-scope="Financitapp.Icon" name="{{ r.icono }}" size="{{ 16 }}"></x-import></span>
+</div>
+</sc-for>
+<div class="{{ qrClase }}"><span class="lf-qr__i"><x-import component-from-global-scope="Financitapp.Icon" name="{{ qrIcono }}" size="{{ 16 }}"></x-import></span>{{ qrTexto }}</div>
+
+<sc-if value="{{ conResultado }}" hint-placeholder-val="{{ false }}">
+<div class="lf-res">
+<sc-if value="{{ conError }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error" icon="close-circle">{{ error }}</x-import>
+</sc-if>
+<sc-if value="{{ conAsiQueda }}" hint-placeholder-val="{{ false }}">
+<div>
+<p class="lf-res__t">Así queda</p>
+<x-import component-from-global-scope="Financitapp.Details" items="{{ resumen }}"></x-import>
+</div>
+</sc-if>
+<!-- cliente nuevo: entra con un nombre corto que sale de la razón social; lo cambiás acá o después -->
+<sc-if value="{{ conAlias }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.TextField" label="Cómo le decís" default-value="{{ alias }}" on-change="{{ setAlias }}" hint="Así aparece en Freelance. Es un cliente nuevo."></x-import>
+</sc-if>
+<!-- factura E: el dólar al que la cobraste, arranca en el MEP de hoy -->
+<sc-if value="{{ conDolar }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Dólar del cobro" size="md" currency="$" default-value="{{ dolar }}" on-change="{{ setDolar }}" hint="El MEP de hoy. ARCA la informa al oficial, a $ 1.465."></x-import>
+</sc-if>
+<div class="lf-res__btns">
+<sc-for list="{{ botones }}" as="b" hint-placeholder-count="2">
+<x-import component-from-global-scope="Financitapp.Button" variant="{{ b.variant }}" icon="{{ b.icon }}" on-click="{{ b.onClick }}">{{ b.label }}</x-import>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"fase":{"editor":"enum","options":["arrastrando","leyendo","resultado","cerrando"],"default":"leyendo"},"caso":{"editor":"enum","options":["c","e","nueva","repetida","arca","lectura"],"default":"c"},"cursor":{"editor":"enum","options":["no","si"],"default":"no"},"$preview":{"width":1200,"height":884}}'>
+class Component extends DCLogic {
+  // Pieza que se monta sobre la hoja. Quien la monta maneja la fase y escucha lo que se toca en `fa-factura` (window):
+  // guardar (con alias o dólar), corregir, ver, otro, a-mano, completar y cerrar.
+  emitir(accion, extra) { window.dispatchEvent(new CustomEvent('fa-factura', { detail: Object.assign({ accion }, extra || {}) })); }
+  // datos de muestra de cada caso, como los lee de un PDF de ARCA (texto + QR)
+  CASOS = {
+    c: { archivo: '20422831003_011_00001_00000014.pdf', tipo: 'C', num: 14, pv: 1, fecha: '14 de diciembre de 2026', cliente: 'Pampa Labs',
+      meta: 'CUIT 30-71734218-5', concepto: 'Diseño de la app de reservas, segunda etapa', monto: 1120000 },
+    e: { archivo: '20422831003_019_00002_00000005.pdf', tipo: 'E', num: 5, pv: 2, fecha: '14 de diciembre de 2026', cliente: 'Brightside Studio',
+      meta: 'Estados Unidos', concepto: 'Diseño de producto, diciembre', monto: 1600 },
+    nueva: { archivo: '20422831003_011_00001_00000014.pdf', tipo: 'C', num: 14, pv: 1, fecha: '14 de diciembre de 2026', cliente: 'MÁRQUEZ SOFÍA BELÉN',
+      meta: 'Nuevo, CUIT 27-38912455-3', concepto: 'Rediseño de la tienda online', monto: 450000, alias: 'Sofía Márquez' },
+    repetida: { archivo: '20422831003_011_00001_00000013.pdf', tipo: 'C', num: 13, pv: 1, fecha: '9 de octubre de 2026', cliente: 'Pampa Labs',
+      meta: 'CUIT 30-71734218-5', concepto: 'Diseño de la app de reservas', monto: 980000 },
+    arca: { archivo: 'presupuesto-landing-estudio-sur.pdf', arca: false },
+    lectura: { archivo: 'factura-diciembre-escaneada.pdf', tipo: 'C', num: 14, pv: 1, fecha: '14 de diciembre de 2026', cliente: null,
+      concepto: 'Auditoría de UX, diciembre', monto: 680000, sinQr: true }
+  };
+  // cuándo pasa la línea por cada dato (ms desde que se suelta): 300 de demora y 1100 de recorrido por 256 px
+  D = { comprobante: 390, fecha: 440, cliente: 560, concepto: 760, monto: 1150, qr: 1180 };
+  setAlias = (e) => { this.alias = e.target.value; };
+  setDolar = (v) => { this.dolar = v; };
+  renderVals() {
+    const p = this.props, fase = p.fase || 'leyendo', caso = p.caso || 'c';
+    const x = this.CASOS[caso] || this.CASOS.c, D = this.D;
+    const h = window.React.createElement, F = window.Financitapp;
+    const $ = (v, o) => h(F.Amount, Object.assign({ value: v || 0, size: 'sm' }, o || {}));
+    const esArca = x.arca !== false, E = x.tipo === 'E', mon = E ? 'US$' : '$';
+    const leyo = fase !== 'arrastrando';
+    // al cerrarse, sigue mostrando lo que mostraba (el resultado, o las filas si se guardó sola)
+    if (fase !== 'cerrando') this.previa = fase;
+    const resultado = fase === 'resultado' || (fase === 'cerrando' && this.previa === 'resultado');
+    const fila = (k, label, texto, meta, o) => Object.assign({ k, label, texto, meta: meta || '', esTexto: true, esMonto: false,
+      icono: 'check', clase: 'lf-fila', d: D[k] + 60 }, o || {});
+    const falta = (k, label) => fila(k, label, 'No lo encontré', '', { icono: 'close-circle', clase: 'lf-fila lf-fila--falta' });
+    let filas;
+    if (!esArca) filas = [falta('comprobante', 'Comprobante')];
+    else filas = [
+      fila('comprobante', 'Comprobante', 'Factura ' + x.tipo + ' ' + x.num, 'Punto de venta ' + x.pv),
+      fila('fecha', 'Fecha', x.fecha),
+      x.cliente ? fila('cliente', 'Cliente', x.cliente, x.meta) : falta('cliente', 'Cliente'),
+      fila('concepto', 'Qué facturaste', x.concepto),
+      fila('monto', 'Monto', '', '', { esTexto: false, esMonto: true, monto: x.monto, mon })
+    ];
+    // títulos: mientras lee, y lo que encontró
+    const titulos = { c: 'Factura C 14 de Pampa Labs', e: 'Factura E 5 de Brightside Studio', nueva: 'Factura C 14, de un cliente nuevo',
+      repetida: 'Esta factura ya está cargada', arca: 'No es una factura de ARCA', lectura: 'Falta el cliente' };
+    const errores = {
+      repetida: 'Ya cargaste la C 13: Pampa Labs, 9 de octubre, $ 980.000.',
+      arca: 'No tiene el código de comprobante ni el QR de ARCA. Si es una factura, cargala a mano.',
+      lectura: 'El PDF es una imagen: leí el resto, pero no el CUIT. Elegí el cliente y queda.'
+    };
+    // «Así queda»: lo que cobrás, a qué mes de ingresos va, lo facturado en el año y el tope
+    const facturado = Number(p.facturado) || 8244000, ult12 = Number(p.ult12) || 8934000, TOPE = 17280000;
+    const dolar = this.dolar || 1505;
+    const enPesos = E ? Math.round(x.monto * dolar * 100) / 100 : x.monto || 0;
+    const iibb = E ? 0 : Math.round(enPesos * 3.257) / 100;
+    const resumen = [{ label: 'Cobrás', value: $(x.monto, { currency: mon, sign: 'always', tone: 'up' }) }];
+    if (E) resumen.push({ label: 'En pesos', value: $(enPesos) });
+    resumen.push(
+      E ? { label: 'Ingresos Brutos', value: 'No paga, es exportación' } : { label: 'Ingresos Brutos, 3,26 %', value: $(-iibb, { tone: 'down' }) },
+      { label: 'Va a', value: 'Ingresos de diciembre, cobrada hoy' },
+      { label: 'Facturado en 2026', value: $(facturado + enPesos) },
+      { label: 'Tope de la categoría D', value: 'Usás el ' + Math.round((ult12 + enPesos) / TOPE * 100) + ' %' });
+    const guardar = () => this.emitir('guardar', { caso, alias: this.alias || x.alias, dolar: this.dolar || 1505 });
+    const corregir = { label: 'Corregir a mano', variant: 'ghost', icon: 'pen', onClick: () => this.emitir('corregir', { caso }) };
+    const botones = {
+      c: [corregir, { label: 'Guardar factura', variant: 'primary', icon: 'check', onClick: guardar }],
+      e: [corregir, { label: 'Guardar factura', variant: 'primary', icon: 'check', onClick: guardar }],
+      nueva: [corregir, { label: 'Guardar factura', variant: 'primary', icon: 'check', onClick: guardar }],
+      repetida: [corregir, { label: 'Ver la C 13', variant: 'secondary', icon: 'document-text', onClick: () => this.emitir('ver', { caso }) }],
+      arca: [{ label: 'Elegir otro PDF', variant: 'ghost', icon: 'document-text', onClick: () => this.emitir('otro') },
+        { label: 'Cargar a mano', variant: 'secondary', icon: 'pen', onClick: () => this.emitir('a-mano') }],
+      lectura: [{ label: 'Completar a mano', variant: 'primary', icon: 'pen', onClick: () => this.emitir('completar', { caso }) }]
+    };
+    const raiz = ['lf', 'lf--' + fase, esArca ? '' : 'lf--sin-arca'].join(' ').trim();
+    const zonaCliente = x.cliente || !esArca ? 'z' : 'z z--falta';
+    return {
+      theme: p.theme || 'light', raiz,
+      arrastrando: fase === 'arrastrando', conCursor: p.cursor === 'si',
+      conLado: leyo, conResultado: resultado, conCerrar: resultado,
+      cerrar: () => this.emitir('cerrar'),
+      letra: x.tipo || '', d: D, zonaCliente,
+      archivo: x.archivo,
+      titulo: resultado ? titulos[caso] : 'Leyendo la factura',
+      filas,
+      qrClase: x.sinQr || !esArca ? 'lf-qr lf-qr--falta' : 'lf-qr',
+      qrIcono: x.sinQr || !esArca ? 'close-circle' : 'check-circle',
+      qrTexto: !esArca ? 'Sin QR de ARCA' : x.sinQr ? 'No se lee el QR' : 'El QR de ARCA coincide con lo que leí',
+      conError: !!errores[caso], error: errores[caso] || '',
+      conAsiQueda: caso === 'c' || caso === 'e' || caso === 'nueva', resumen,
+      conAlias: caso === 'nueva', alias: x.alias || '', setAlias: this.setAlias,
+      conDolar: E, dolar: 1505, setDolar: this.setDolar,
+      botones: botones[caso] || []
+    };
+  }
+}
+</script>
+</body>
+</html>

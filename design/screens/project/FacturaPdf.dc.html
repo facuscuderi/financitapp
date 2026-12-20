@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Factura soltando el PDF</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- Lámina: De punta a punta, en loop: arrastrás, soltás, lee, guarda y reparte. Tweak flujo: directo (se guarda sola si todo cierra) o confirmar (frena en Así queda). Lo demás se cambia en Freelance.dc.html y LeerFactura.dc.html -->
+<dc-import name="Freelance" pdf="demo" flujo="{{ flujo }}" theme="{{ theme }}" hint-size="100%,100vh"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"flujo":{"editor":"enum","options":["directo","confirmar"],"default":"directo"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme || 'light', flujo: this.props.flujo || 'directo' };
+  }
+}
+</script>
+</body>
+</html>

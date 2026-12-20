@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dashboard, soltando una factura</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* la pieza de lectura, encima de la hoja del Dashboard (240 del menú y 8 de margen) */
+.lf-host{position:absolute;top:8px;right:8px;bottom:8px;left:240px;z-index:30;border-radius:var(--radius-xl)}
+.vuelo{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:var(--radius-sm);background:var(--surface-raised);box-shadow:var(--shadow-sm);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;pointer-events:none;transition:transform 560ms var(--ease-out), opacity var(--dur-slow) 420ms var(--ease-out)}
+.vuelo--llego{opacity:0}
+@media (prefers-reduced-motion: reduce){.vuelo{transition:none}}
+</style>
+</helmet>
+<!-- Lámina: soltar una factura en el Dashboard. La hoja entera la recibe; lo que leyó viaja a Ingresos y a Últimos movimientos -->
+<div data-theme="{{ theme }}" style="position: relative; height: 100vh;">
+<dc-import name="Main" factura="{{ factura }}" theme="{{ theme }}" hint-size="100%,100vh"></dc-import>
+<sc-if value="{{ conPdf }}" hint-placeholder-val="{{ false }}">
+<div class="lf-host"><dc-import name="LeerFactura" fase="{{ pdfFase }}" caso="c" cursor="{{ pdfCursor }}" theme="{{ theme }}" hint-size="100%,100%"></dc-import></div>
+</sc-if>
+<sc-for list="{{ vuelos }}" as="v" hint-placeholder-count="0">
+<div class="{{ v.clase }}" style="left: {{ v.x }}px; top: {{ v.y }}px; transform: {{ v.tr }};">
+<sc-if value="{{ v.esMonto }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ v.monto }}" size="sm" sign="always" tone="up"></x-import></sc-if>
+<sc-if value="{{ v.esTexto }}" hint-placeholder-val="{{ false }}"><span class="fa-tag">C 14</span>Pampa Labs</sc-if>
+</div>
+</sc-for>
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"flujo":{"editor":"enum","options":["directo","confirmar"],"default":"directo"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // en loop: arrastrás la C 14 de Pampa Labs, se lee y, como todo cierra, se guarda sola (o frena en Así queda, con flujo confirmar)
+  luego(ms, fn) { const t = setTimeout(fn, ms); (this.timers = this.timers || []).push(t); }
+  componentDidMount() {
+    this.onFactura = (e) => {
+      const a = e.detail || {};
+      if (a.accion === 'guardar') this.guardar();
+      else { this.setState({ pdfFase: 'cerrando' }); this.luego(280, () => this.setState({ pdfFase: 'nada' })); }
+    };
+    window.addEventListener('fa-factura', this.onFactura);
+    const confirmar = () => this.props.flujo === 'confirmar';
+    const vuelta = () => {
+      this.setState({ factura: 'no', avisos: [], vuelos: [], pdfFase: 'arrastrando', pdfCursor: 'si' });
+      this.luego(1500, () => this.setState({ pdfFase: 'leyendo', pdfCursor: 'no' }));
+      this.luego(1500 + 1750, () => { if (confirmar()) this.setState({ pdfFase: 'resultado' }); else this.guardar(); });
+      if (confirmar()) this.luego(1500 + 1750 + 1600, () => this.guardar());
+      this.luego(confirmar() ? 9000 : 7200, vuelta);
+    };
+    this.luego(600, vuelta);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('fa-factura', this.onFactura);
+    (this.timers || []).forEach(clearTimeout);
+  }
+  // guardar: la pieza se va y el neto viaja a Ingresos; el comprobante, a Últimos movimientos
+  guardar() {
+    const rect = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    const centro = { left: 780, top: 450 };
+    const de1 = rect('[data-lf="monto"]') || centro, de2 = rect('[data-lf="comprobante"]') || centro;
+    const a1 = rect('[data-blanco="ingresos"]') || centro, a2 = rect('[data-blanco="movs"]') || centro;
+    const x1 = Math.round(de1.left + 108), y1 = Math.round(de1.top + 4), x2 = Math.round(de2.left + 108), y2 = Math.round(de2.top + 4);
+    this.setState({ pdfFase: 'cerrando', volando: false, vuelos: [
+      { id: 'm', esMonto: true, esTexto: false, monto: 1083521.6, x: x1, y: y1, dx: Math.round(a1.right - 190 - x1), dy: Math.round(a1.top + 4 - y1) },
+      { id: 'c', esMonto: false, esTexto: true, x: x2, y: y2, dx: Math.round(a2.left - x2), dy: Math.round(a2.top + 44 - y2) }] });
+    this.luego(40, () => this.setState({ volando: true }));
+    this.luego(300, () => this.setState({ pdfFase: 'nada' }));
+    this.luego(600, () => this.setState({ factura: 'cargada', avisos: [{ id: 'a1', icon: 'check-circle',
+      message: 'Cargaste la C 14 de Pampa Labs: entra a ingresos de diciembre',
+      action: { label: 'Deshacer', onClick: () => this.setState({ factura: 'no', avisos: [] }) }, onClose: () => this.setState({ avisos: [] }) }] }));
+    this.luego(1000, () => this.setState({ vuelos: [], volando: false }));
+  }
+  renderVals() {
+    const s = this.state || {};
+    return {
+      theme: this.props.theme || 'light',
+      factura: s.factura || 'no',
+      conPdf: !!s.pdfFase && s.pdfFase !== 'nada', pdfFase: s.pdfFase || 'nada', pdfCursor: s.pdfCursor || 'no',
+      vuelos: (s.vuelos || []).map((v) => ({ ...v, clase: 'vuelo' + (s.volando ? ' vuelo--llego' : ''),
+        tr: s.volando ? 'translate(' + v.dx + 'px, ' + v.dy + 'px)' : 'none' })),
+      avisos: s.avisos || []
+    };
+  }
+}
+</script>
+</body>
+</html>

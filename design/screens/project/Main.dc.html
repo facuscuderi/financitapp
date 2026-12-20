@@ -36,6 +36,12 @@ body{margin:0;background:var(--bg)}
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
 .fila--total{min-height:48px;font-weight:600;border-top:1px solid var(--line-strong) !important}
+/* resumen del mes con la barra de Gasto del mes, en chico: la barra mide lo que entró y se corre en vivo */
+.mb-barra{display:flex;gap:2px;height:6px;margin:14px 0 12px}
+.mb-barra > span{border-radius:2px;transition:flex-grow var(--dur-reveal) var(--ease-out)}
+.mb-pie{transition:grid-template-columns var(--dur-reveal) var(--ease-out)}
+@media (prefers-reduced-motion: reduce){.mb-barra > span,.mb-pie{transition:none}}
+.mb-pie{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;column-gap:2px;row-gap:2px;align-items:baseline;font-size:15px;line-height:22px;font-weight:500}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -142,9 +148,22 @@ body{margin:0;background:var(--bg)}
 <span class="k">Diciembre, al día 14 de 31</span>
 <a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
 </div>
-<div class="fila"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="sm" tabular="{{ true }}"></x-import></div>
+<sc-if value="{{ resumenFilas }}" hint-placeholder-val="{{ true }}">
+<div class="fila" data-blanco="ingresos"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ ingresos }}" size="sm" tabular="{{ true }}"></x-import></div>
 <div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
-<div class="fila fila--total"><span style="flex: 1;">Resto</span><span class="k" style="font-weight: 400;">ahorrás el 50 %</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2423094 }}" size="sm" tone="up" tabular="{{ true }}"></x-import></div>
+<div class="fila fila--total"><span style="flex: 1;">Resto</span><span class="k" style="font-weight: 400;">{{ ahorroTxt }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ resto }}" size="sm" tone="up" tabular="{{ true }}"></x-import></div>
+</sc-if>
+<!-- Tweak resumen = barra: lo mismo que Gasto del mes, en chico (sin número grande: el de esta pantalla es el patrimonio) -->
+<sc-if value="{{ resumenBarra }}" hint-placeholder-val="{{ false }}">
+<div class="fila"><span style="flex: 1;">Ingresos</span><span class="k">Sueldo, SAC y saldo de la app</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4927610 }}" size="sm" tabular="{{ true }}"></x-import></div>
+<div class="mb-barra" aria-hidden="true"><span style="flex: 493; background: var(--down);"></span><span style="flex: 507; background: var(--up);"></span></div>
+<div class="mb-pie" style="grid-template-columns: 0.493fr 0.507fr;">
+<span class="k">Gasto, tu parte</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="sm" tone="down"></x-import>
+<span class="k">Resto, ahorrás el 51 %</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2500704 }}" size="sm" tone="up"></x-import>
+</div>
+</sc-if>
 </div>
 </section>
 
@@ -181,7 +200,7 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="Movimientos.dc.html">Ver todos</a>
 </div>
 <sc-if value="{{ movsOk }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos, con tu parte de cada gasto" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe"></x-import>
+<div data-blanco="movs"><x-import component-from-global-scope="Financitapp.Table" caption="Últimos movimientos, con tu parte de cada gasto" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porDia }}" group-total="importe" animate-rows="{{ true }}"></x-import></div>
 </sc-if>
 <!-- Error de una sección: una línea con qué no cargó y la acción, el resto de la pantalla sigue -->
 <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
@@ -195,7 +214,7 @@ body{margin:0;background:var(--bg)}
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","error"],"default":"datos"},"resumen":{"editor":"enum","options":["filas","barra"],"default":"filas"},"factura":{"editor":"enum","options":["no","cargada"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -245,7 +264,13 @@ class Component extends DCLogic {
     const estado = this.props.estado || 'datos';
     const vacio = estado === 'vacio', cargando = estado === 'cargando', error = estado === 'error';
     const reintentar = { label: 'Probar de nuevo', onClick: () => {} };
+    // Tweak factura = cargada: entró una factura soltando el PDF (DashboardFactura); suma a ingresos, neta de Ingresos Brutos
+    const factura = this.props.factura === 'cargada' ? 1083521.6 : 0;
+    const ingresos = 4850000 + factura, resto = ingresos - 2426906;
+    const movFactura = factura ? [{ id: 'f14', dia: 'Hoy', desc: 'Factura C 14, Pampa Labs', tipo: 'Freelance', medio: 'Santander', importe: factura }] : [];
     return {
+      ingresos, resto, ahorroTxt: 'ahorrás el ' + Math.round(resto / ingresos * 100) + ' %',
+      resumenFilas: this.props.resumen !== 'barra', resumenBarra: this.props.resumen === 'barra',
       vacio, cargando, error, hayDatos: !vacio, conTabla: !vacio && !cargando, movsOk: !error,
       reintentar, reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: () => {} }],
       accionesVacio: [{ label: 'Cargar movimiento', icon: 'add-circle', variant: 'primary', href: 'CargarGasto.dc.html' },
@@ -301,14 +326,14 @@ class Component extends DCLogic {
         { key: 'importe', label: 'Tu parte', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],
       porDia: (r) => r.dia,
-      movs: [
+      movs: movFactura.concat([
         { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', tipo: 'Daily', medio: 'Mercado Pago', importe: -9800 },
         { id: 2, dia: 'Hoy', desc: 'Café Tostado', tipo: 'Daily', medio: 'MODO', importe: -4600 },
         { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', tipo: 'Daily', medio: 'Mercado Pago', importe: -6250 },
         { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', tipo: 'Único', medio: 'Visa Galicia', importe: -86400 },
         { id: 5, dia: 'Sábado 12', desc: 'Coto', tipo: 'Daily', medio: 'Santander', importe: -48210 },
         { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', tipo: 'Compartido', medio: 'Transferencia', importe: 59200 }
-      ]
+      ])
     };
   }
 }

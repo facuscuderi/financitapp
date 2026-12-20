@@ -42,6 +42,22 @@ body{margin:0;background:var(--bg)}
 .tope > span{display:block;height:100%;border-radius:3px;background:var(--data-base)}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.tope > span{transition:width var(--dur-reveal) var(--ease-out)}
+/* soltar el PDF: la pieza de lectura va encima de la hoja */
+.lf-host{position:absolute;inset:0;z-index:30}
+/* lo que viaja de la factura a donde impacta: el monto al número grande, el comprobante a la tabla */
+.vuelo{position:fixed;z-index:60;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:var(--radius-sm);background:var(--surface-raised);box-shadow:var(--shadow-sm);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;pointer-events:none;transition:transform 560ms var(--ease-out), opacity var(--dur-slow) 420ms var(--ease-out)}
+.vuelo--llego{opacity:0}
+/* panel: soltar el PDF o elegirlo, arriba de todo; al leerlo, los campos se completan de a uno */
+.soltar{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 6px 0 14px;border:1px dashed var(--line-control);border-radius:var(--radius-md);font-size:13px;line-height:18px;color:var(--ink-3);transition:border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out)}
+.soltar__t{flex:1;min-width:0}
+.soltar__t b{display:block;font-weight:500;color:var(--ink)}
+.soltar--encima{border-color:var(--accent);border-style:solid;background:var(--accent-soft)}
+.soltar--leido{border-style:solid;border-color:var(--line)}
+.form--lee > *{animation:campo var(--dur-slow) var(--ease-out) both}
+.form--lee > :nth-child(2){animation-delay:90ms}.form--lee > :nth-child(3){animation-delay:180ms}.form--lee > :nth-child(4){animation-delay:270ms}.form--lee > :nth-child(5){animation-delay:360ms}
+@keyframes campo{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){.vuelo,.tope > span{transition:none}.form--lee > *{animation:none}}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -68,7 +84,7 @@ body{margin:0;background:var(--bg)}
 </div>
 
 <!-- Hoja de contenido -->
-<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<main style="position: relative; flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
 <!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
 <x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
 
@@ -92,7 +108,7 @@ body{margin:0;background:var(--bg)}
 
 <!-- 1. Lo facturado en el año: un solo número grande, y el monotributo (que va como gasto fijo) -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
-<div style="display: flex; flex-direction: column; gap: 8px;">
+<div style="display: flex; flex-direction: column; gap: 8px;" data-blanco="bruto">
 <span class="k">Facturado en 2026</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ bruto }}" size="xl"></x-import>
 <span class="k">{{ cuantasTxt }} Entra como ingreso en Gasto del mes.</span>
@@ -115,7 +131,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Las E, en pesos al dólar del cobro</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Cliente"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Facturas emitidas en 2026" columns="{{ cols }}" rows="{{ visibles }}" group-by="{{ porTrimestre }}" group-total="monto" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
+<div data-blanco="tabla"><x-import component-from-global-scope="Financitapp.Table" caption="Facturas emitidas en 2026" columns="{{ cols }}" rows="{{ visibles }}" group-by="{{ porTrimestre }}" group-total="monto" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import></div>
 <span class="k">Tocá una factura para editarla o borrarla.</span>
 </section>
 
@@ -142,11 +158,30 @@ body{margin:0;background:var(--bg)}
 
 </div>
 </x-import>
+<!-- Soltar el PDF de una factura: la hoja entera lo recibe (en cualquier pantalla); la pieza lee, muestra lo que encontró y guarda -->
+<sc-if value="{{ conPdf }}" hint-placeholder-val="{{ false }}">
+<div class="lf-host"><dc-import name="LeerFactura" fase="{{ pdfFase }}" caso="{{ pdfCaso }}" cursor="{{ pdfCursor }}" facturado="{{ bruto }}" ult12="{{ ult12 }}" theme="{{ theme }}" hint-size="100%,100%"></dc-import></div>
+</sc-if>
 </main>
+<!-- Lo que viaja al guardar: sale de la fila que leyó y aterriza donde impacta -->
+<sc-for list="{{ vuelos }}" as="v" hint-placeholder-count="0">
+<div class="{{ v.clase }}" style="left: {{ v.x }}px; top: {{ v.y }}px; transform: {{ v.tr }};">
+<sc-if value="{{ v.esMonto }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ v.monto }}" size="sm" sign="always" tone="up"></x-import></sc-if>
+<sc-if value="{{ v.esTexto }}" hint-placeholder-val="{{ false }}"><span class="fa-tag">{{ v.pre }}</span>{{ v.texto }}</sc-if>
+</div>
+</sc-for>
 <!-- Panel de factura: el mismo para cargar, editar y borrar -->
 <x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<sc-if value="{{ f.conSoltar }}" hint-placeholder-val="{{ false }}">
+<div class="{{ f.soltarClase }}">
+<x-import component-from-global-scope="Financitapp.Icon" name="document-text" size="{{ 18 }}"></x-import>
+<span class="soltar__t"><b>{{ f.soltarT }}</b>{{ f.soltarK }}</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" on-click="{{ f.elegirPdf }}">{{ f.elegirLabel }}</x-import>
+</div>
+</sc-if>
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Tipo de factura"></x-import></div>
-<div class="form">
+<sc-if value="{{ f.formVivo }}" hint-placeholder-val="{{ true }}">
+<div class="{{ f.formClase }}">
 <x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" hint="{{ f.montoHint }}" error="{{ f.montoError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.TextField" label="Qué facturaste" default-value="{{ f.concepto }}" on-change="{{ f.setConcepto }}" placeholder="Ej. Diseño de la landing" error="{{ f.conceptoError }}"></x-import>
 <div class="f2">
@@ -165,6 +200,7 @@ body{margin:0;background:var(--bg)}
 </sc-if>
 </div>
 </div>
+</sc-if>
 <x-import component-from-global-scope="Financitapp.Section" title="Así queda">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
 </x-import>
@@ -182,7 +218,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"pdf":{"editor":"enum","options":["no","demo","arrastrando","leyendo","resultado","panel","completar"],"default":"no"},"caso":{"editor":"enum","options":["c","e","nueva","repetida","arca","lectura"],"default":"c"},"flujo":{"editor":"enum","options":["directo","confirmar"],"default":"directo"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -197,10 +233,55 @@ class Component extends DCLogic {
     this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     this.onMq = () => this.forceUpdate();
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
-    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    this.onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (this.state && this.state.yoMenu) this.setState({ yoMenu: false });
+      else if (this.state && this.state.pdfFase && this.state.pdfFase !== 'nada') this.cerrarPdf();
+    };
     document.addEventListener('keydown', this.onKey);
+    // soltar el PDF: la hoja entera lo recibe. Lo que se toca en la pieza de lectura llega por `fa-factura`
+    this.onFactura = (e) => this.accionPdf(e.detail || {});
+    window.addEventListener('fa-factura', this.onFactura);
+    this.arrastres = 0;
+    this.onDragEnter = (e) => {
+      if (!this.conArchivo(e)) return;
+      e.preventDefault();
+      this.arrastres++;
+      const s = this.state || {};
+      if (s.abierto && s.sel && s.sel.modo === 'nuevo') this.setState({ encima: true });
+      else if (!s.pdfFase || s.pdfFase === 'nada') this.setState({ pdfFase: 'arrastrando', pdfCaso: 'c', pdfCursor: 'no' });
+    };
+    this.onDragOver = (e) => { if (this.conArchivo(e)) e.preventDefault(); };
+    this.onDragLeave = (e) => {
+      if (!this.conArchivo(e)) return;
+      this.arrastres = Math.max(0, this.arrastres - 1);
+      if (this.arrastres) return;
+      if (this.state && this.state.encima) this.setState({ encima: false });
+      if (this.state && this.state.pdfFase === 'arrastrando') this.setState({ pdfFase: 'nada' });
+    };
+    this.onDrop = (e) => {
+      if (!this.conArchivo(e)) return;
+      e.preventDefault();
+      this.arrastres = 0;
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      const caso = !f || !/\.pdf$/i.test(f.name) ? 'arca' : this.siguienteCaso();
+      const s = this.state || {};
+      if (s.abierto && s.sel && s.sel.modo === 'nuevo') { this.setState({ encima: false }); this.llenarPanel(caso === 'arca' ? 'c' : caso); }
+      else this.leer(caso);
+    };
+    window.addEventListener('dragenter', this.onDragEnter);
+    window.addEventListener('dragover', this.onDragOver);
+    window.addEventListener('dragleave', this.onDragLeave);
+    window.addEventListener('drop', this.onDrop);
+    this.arrancar();
   }
   componentWillUnmount() {
+    window.removeEventListener('fa-factura', this.onFactura);
+    window.removeEventListener('dragenter', this.onDragEnter);
+    window.removeEventListener('dragover', this.onDragOver);
+    window.removeEventListener('dragleave', this.onDragLeave);
+    window.removeEventListener('drop', this.onDrop);
+    (this.timers || []).forEach(clearTimeout);
     window.removeEventListener('storage', this.onStorage);
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
     document.removeEventListener('keydown', this.onKey);
@@ -270,7 +351,7 @@ class Component extends DCLogic {
   estadoDe(sel) {
     const x = { ...this.selVacio(), ...sel };
     // el cobro sigue a la fecha de la factura hasta que lo cambiás a mano
-    return { abierto: true, modal: null, intento: false, sel: x, tipo: x.tipo, monto: x.monto, concepto: x.concepto, cliente: x.cliente,
+    return { abierto: true, modal: null, intento: false, formVivo: true, lee: false, leido: x.leido || null, sel: x, tipo: x.tipo, monto: x.monto, concepto: x.concepto, cliente: x.cliente,
       fecha: x.fecha, cobro: x.cobro || x.fecha, cobroAMano: !!x.cobro && +x.cobro !== +x.fecha, num: x.num, cuenta: x.cuenta,
       dolar: x.dolar, nota: x.nota };
   }
@@ -353,7 +434,15 @@ class Component extends DCLogic {
       dolar: sel.dolar == null ? undefined : sel.dolar, setDolar: (v) => this.setState({ dolar: v }),
       dolarPh: '1.505', dolarHint: 'Si lo dejás vacío, el MEP de hoy',
       nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
-      resumen
+      resumen,
+      // arriba del panel nuevo: soltá el PDF o elegilo, y los campos se completan solos
+      conSoltar: modo === 'nuevo',
+      soltarClase: 'soltar' + (s.encima ? ' soltar--encima' : s.leido ? ' soltar--leido' : ''),
+      soltarT: s.encima ? 'Soltalo y se completa solo' : s.leido ? 'Completado con el PDF' : 'Soltá el PDF de ARCA acá',
+      soltarK: s.leido || 'O elegilo. Se lee en tu navegador.',
+      elegirLabel: s.leido ? 'Elegir otro' : 'Elegir PDF',
+      elegirPdf: () => this.llenarPanel(this.siguienteCaso()),
+      formVivo: s.formVivo !== false, formClase: s.lee ? 'form form--lee' : 'form'
     };
   }
   // modal para sumar un cliente; queda elegido en la factura
@@ -394,6 +483,109 @@ class Component extends DCLogic {
     this.setState((s) => ({ abierto: false, borradas: { ...(s.borradas || {}), [id]: true } }));
     this.avisar('Borraste la factura ' + sel.fila.pre, () => this.setState((s) => ({ borradas: { ...(s.borradas || {}), [id]: false } })));
   };
+  // ---- soltar el PDF de una factura ----
+  // lo que lee de cada caso de muestra (lo mismo que muestra LeerFactura), listo para guardar
+  datosPdf(caso) {
+    const base = { fecha: this.HOY, cobro: this.HOY, cuenta: 'santander', dolar: null, nota: '' };
+    const D = {
+      c: { tipo: 'C', num: 14, cliente: 'Pampa Labs', concepto: 'Diseño de la app de reservas, segunda etapa', monto: 1120000,
+        leido: '20422831003_011_00001_00000014.pdf' },
+      e: { tipo: 'E', num: 5, cliente: 'Brightside Studio', concepto: 'Diseño de producto, diciembre', monto: 1600, dolar: this.MEP,
+        leido: '20422831003_019_00002_00000005.pdf' },
+      nueva: { tipo: 'C', num: 14, cliente: 'Sofía Márquez', concepto: 'Rediseño de la tienda online', monto: 450000,
+        leido: '20422831003_011_00001_00000014.pdf' },
+      repetida: { tipo: 'C', num: 13, cliente: 'Pampa Labs', concepto: 'Diseño de la app de reservas', monto: 980000,
+        leido: '20422831003_011_00001_00000013.pdf' },
+      lectura: { tipo: 'C', num: 14, cliente: null, concepto: 'Auditoría de UX, diciembre', monto: 680000, leido: 'factura-diciembre-escaneada.pdf' }
+    };
+    return { ...base, ...(D[caso] || D.c) };
+  }
+  ya(tipo, num) { return this.lista().some((r) => r.data.tipo === tipo && r.data.num === num); }
+  // en Play, cada PDF que soltás es el que sigue: la C 14, la E 5 y después una repetida
+  siguienteCaso() { return !this.ya('C', 14) ? 'c' : !this.ya('E', 5) ? 'e' : 'repetida'; }
+  conArchivo(e) { const t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+  luego(ms, fn) { const t = setTimeout(fn, ms); (this.timers = this.timers || []).push(t); return t; }
+  // leer: la línea recorre el papel y aparecen los datos; si todo cierra y es de un cliente conocido, se guarda solo
+  T_LEER = 1750;
+  leer = (caso) => {
+    // desde «arrastrando» sigue la misma pieza (el papel apoya y se corre); si ya había leído otra, arranca de cero
+    const previa = (this.state && this.state.pdfFase) || 'nada';
+    if (previa !== 'nada' && previa !== 'arrastrando') this.setState({ pdfFase: 'nada' });
+    this.luego(20, () => this.setState({ pdfFase: 'leyendo', pdfCaso: caso, pdfCursor: 'no' }));
+    this.luego(20 + this.T_LEER, () => {
+      const directo = (this.props.flujo || 'directo') === 'directo';
+      if (caso === 'c' && directo && this.props.pdf !== 'leyendo') this.guardarPdf({ caso });
+      else if (this.props.pdf !== 'leyendo') this.setState({ pdfFase: 'resultado' });
+    });
+  };
+  cerrarPdf = () => {
+    this.setState({ pdfFase: 'cerrando' });
+    this.luego(280, () => this.setState({ pdfFase: 'nada' }));
+  };
+  // guardar: la pieza se va y lo que leyó viaja a donde impacta; al llegar, cambian los números y entra la fila
+  guardarPdf = ({ caso, alias, dolar }) => {
+    const d = this.datosPdf(caso);
+    if (caso === 'nueva' && alias) d.cliente = alias;
+    if (d.tipo === 'E') d.dolar = dolar || this.MEP;
+    const fila = this.filaDe(d, 'n' + Date.now());
+    const rect = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    const hoja = rect('main') || { left: 240, top: 8, width: 1192, height: 884 };
+    const centro = { left: hoja.left + hoja.width / 2 - 60, top: hoja.top + hoja.height / 2, width: 120, height: 40 };
+    const de1 = rect('[data-lf="monto"]') || centro, de2 = rect('[data-lf="comprobante"]') || centro;
+    const a1 = rect('[data-blanco="bruto"]') || centro, a2 = rect('[data-blanco="tabla"]') || centro;
+    const v = (id, de, a, o) => Object.assign({ id, x: Math.round(de.left + 108), y: Math.round(de.top + 4), dx: Math.round(a.left - de.left - 108),
+      dy: Math.round(a.top - de.top + 30), esMonto: false, esTexto: false }, o);
+    const vuelos = [v('m', de1, a1, { esMonto: true, monto: fila.monto }), v('c', de2, a2, { esTexto: true, pre: fila.pre, texto: d.cliente, dy: Math.round(a2.top - de2.top + 52) })];
+    this.setState((x) => ({ pdfFase: 'cerrando', vuelos, volando: false,
+      clientesNuevos: caso === 'nueva' ? (x.clientesNuevos || []).concat([d.cliente]) : x.clientesNuevos }));
+    this.luego(40, () => this.setState({ volando: true }));
+    this.luego(300, () => this.setState({ pdfFase: 'nada' }));
+    // aterriza a los 560 ms: recién ahí cambia lo facturado, la barra del tope, el gráfico y entra la fila
+    this.luego(600, () => {
+      this.setState((x) => ({ nuevas: [fila].concat(x.nuevas || []) }));
+      this.avisar('Cargaste la ' + fila.pre + ' de ' + d.cliente + ': entra a ingresos de diciembre',
+        () => this.setState((x) => ({ nuevas: (x.nuevas || []).filter((r) => r.id !== fila.id) })));
+    });
+    this.luego(1000, () => this.setState({ vuelos: [], volando: false }));
+  };
+  // lo que se toca en la pieza de lectura
+  accionPdf = (a) => {
+    const caso = a.caso || (this.state && this.state.pdfCaso) || 'c';
+    if (a.accion === 'guardar') return this.guardarPdf(a);
+    if (a.accion === 'cerrar') return this.cerrarPdf();
+    this.setState({ pdfFase: 'nada' });
+    if (a.accion === 'otro') return this.leer(this.siguienteCaso());
+    if (a.accion === 'a-mano') return this.abrir(this.selVacio());
+    if (a.accion === 'ver') { const r = this.lista().filter((x) => x.data.tipo === 'C' && x.data.num === 13)[0]; if (r) this.abrir(this.selDe(r)); return; }
+    // corregir o completar: el panel con lo que sí leyó; lo que falta, marcado
+    const d = this.datosPdf(caso);
+    this.setState({ ...this.estadoDe({ ...this.selVacio(), ...d }), intento: caso === 'lectura' || caso === 'repetida' });
+  };
+  // soltar o elegir el PDF con el panel abierto: el form se rearma con lo que leyó, campo por campo
+  llenarPanel = (caso) => {
+    const d = this.datosPdf(caso);
+    this.setState({ formVivo: false });
+    this.luego(20, () => this.setState({ ...this.estadoDe({ ...this.selVacio(), ...d }), lee: true, intento: caso === 'lectura' }));
+    this.luego(1200, () => this.setState({ lee: false }));
+  };
+  // Tweaks: cada lámina arranca en un momento de la carga; «demo» la repite entera
+  arrancar() {
+    const p = this.props.pdf || 'no', caso = this.props.caso || 'c';
+    if (p === 'arrastrando') this.setState({ pdfFase: 'arrastrando', pdfCaso: caso, pdfCursor: 'no' });
+    if (p === 'resultado') this.setState({ pdfFase: 'resultado', pdfCaso: caso });
+    if (p === 'leyendo') { const vuelta = () => { this.leer(caso); this.luego(3400, vuelta); }; vuelta(); }
+    if (p === 'panel') this.abrir({ ...this.selVacio(), tipo: 'E', num: this.siguiente('E'), monto: 1600, concepto: 'Diseño de producto, diciembre', cliente: 'Brightside Studio' });
+    if (p === 'completar') this.accionPdf({ accion: 'completar', caso: 'lectura' });
+    if (p === 'demo') {
+      const vuelta = () => {
+        this.setState({ nuevas: [], avisos: [], pdfFase: 'arrastrando', pdfCaso: 'c', pdfCursor: 'si' });
+        this.luego(1500, () => this.leer('c'));
+        if ((this.props.flujo || 'directo') === 'confirmar') this.luego(1500 + 20 + this.T_LEER + 1600, () => this.guardarPdf({ caso: 'c' }));
+        this.luego((this.props.flujo || 'directo') === 'confirmar' ? 9000 : 7200, vuelta);
+      };
+      this.luego(600, vuelta);
+    }
+  }
   // fila de la tabla → datos del panel
   selDe(r) {
     const d = r.data;
@@ -477,7 +669,10 @@ class Component extends DCLogic {
       mejor,
       meses: porMes.map((v, i) => ({ label: MC[i], value: v, title: MES[i] + ' 2026' })),
       f, m,
-      avisos: st.avisos || []
+      avisos: st.avisos || [],
+      conPdf: !!st.pdfFase && st.pdfFase !== 'nada', pdfFase: st.pdfFase || 'nada', pdfCaso: st.pdfCaso || 'c', pdfCursor: st.pdfCursor || 'no',
+      vuelos: (st.vuelos || []).map((v) => ({ ...v, clase: 'vuelo' + (st.volando ? ' vuelo--llego' : ''),
+        tr: st.volando ? 'translate(' + v.dx + 'px, ' + v.dy + 'px)' : 'none' }))
     };
   }
 }
