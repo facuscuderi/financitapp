@@ -266,3 +266,75 @@ describe("fijos que caen solo algunos meses", () => {
     expect(texto(en("2027-07"))).toBe("1630552.00");
   });
 });
+
+describe("panel de un ingreso fijo", () => {
+  const sac = fijo("SAC", {
+    tipo: "ingreso",
+    grupo: null,
+    dia_pago: 18,
+    medio_id: null,
+    meses: [7, 12],
+  });
+  const todos = [
+    ...montos,
+    monto("Sueldo", "2027-03", "4400000"),
+    monto("SAC", "2026-01", "1500000"),
+  ];
+  const ctx = { otros: ars("0"), sueldo: ars("4000000") };
+
+  it("de enero en adelante: suma en positivo, dice cuánto sube y pisa el aumento que venía", () => {
+    const base = { kind: "fijo" as const, fila: sueldo, mes: "2027-01", montos: todos };
+    const f = { ...formFijoDe(base, cat, "2026-12-20"), monto: 4200000 };
+    const x = calcularFijo(f, base, cat, ctx);
+    expect(x.errores).toEqual({});
+    expect(texto(x.parte)).toBe("4200000.00");
+    expect(
+      x.resumen.map((l) => [
+        l.label,
+        typeof l.value === "string" ? l.value : texto(l.value),
+        l.extra,
+      ]),
+    ).toEqual([
+      ["Tu ingreso", "4200000.00", " por mes"],
+      ["Antes", "4000000.00", ", sube un 5 %"],
+      ["Lo de marzo", "4400000.00", ", ya no corre"],
+      ["Se cobra", "Todos los meses, el 1", undefined],
+    ]);
+    const cambios = cambiosDeFijo(f, x, base);
+    expect(cambios.map((c) => [c.tipo, c.tabla])).toEqual([
+      ["editar", "fijos"],
+      ["crear", "fijo_montos"],
+      ["borrar", "fijo_montos"],
+    ]);
+    // medio, reparto y grupo de un ingreso quedan como estaban
+    expect(cambios[0]).toMatchObject({
+      despues: { medio_id: sueldo.medio_id, reparto: "mio", grupo: null },
+    });
+  });
+
+  it("el SAC solo diciembre: el próximo es el de julio, y se cobra en julio y diciembre", () => {
+    const base = { kind: "fijo" as const, fila: sac, mes: "2026-12", montos: todos };
+    const f = { ...formFijoDe(base, cat, "2026-12-14"), monto: 1600000, rige: "mes" as const };
+    const x = calcularFijo(f, base, cat, ctx);
+    expect(x.resumen.map((l) => l.label)).toEqual(["Tu ingreso", "Desde julio", "Se cobra"]);
+    expect(x.resumen.at(-1)?.value).toBe("En julio y diciembre, el 18");
+    expect(x.resumen[0]?.extra).toBe(" en diciembre");
+  });
+});
+
+describe("un ingreso sin día de cobro", () => {
+  it("sigue sin día al cambiarle el monto", () => {
+    const saldo = fijo("Saldo app", {
+      tipo: "ingreso",
+      grupo: null,
+      dia_pago: null,
+      medio_id: null,
+    });
+    const ms = [monto("Saldo app", "2026-10", "270000")];
+    const base = { kind: "fijo" as const, fila: saldo, mes: "2027-01", montos: ms };
+    const f = { ...formFijoDe(base, cat, "2026-12-20"), monto: 320000 };
+    const x = calcularFijo(f, base, cat, { otros: ars("0"), sueldo: ars("0") });
+    expect(x.resumen.at(-1)?.value).toBe("Todos los meses");
+    expect(cambiosDeFijo(f, x, base)[0]).toMatchObject({ despues: { dia_pago: null } });
+  });
+});

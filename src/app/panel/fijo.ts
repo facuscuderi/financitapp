@@ -23,11 +23,12 @@ import {
   money,
   neg,
   partesDeFecha,
+  partesDeMes,
   sub,
   sumarMeses,
 } from "../../domain";
 import { esCasa, type GrupoFijo, nombreGrupo, yaSePago } from "../fijos";
-import { nombreMes } from "../formato";
+import { MESES, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import {
   type Calculo,
@@ -41,7 +42,7 @@ import {
   VOS,
 } from "./formulario";
 
-/** Qué abre el panel: un fijo nuevo que arranca en `mes`, o uno que ya está, visto en `mes`. */
+/** Qué abre el panel: un fijo nuevo que arranca en `mes`, o uno que ya está (gasto o ingreso), visto en `mes`. */
 export type BaseFijo =
   | { kind: "nuevo"; mes: Mes; moneda: Currency }
   | { kind: "fijo"; fila: Fijo; mes: Mes; montos: FijoMonto[] };
@@ -55,6 +56,8 @@ export interface FormFijo {
   /** Si el monto cambia: solo este mes o de este en adelante. */
   rige: "mes" | "desde";
   dia: number;
+  /** Un ingreso que vino de la planilla sin día de cobro sigue sin día hasta que elijas uno. */
+  sinDia?: boolean;
   quien: string;
   medio: string | null;
   rep: Rep;
@@ -68,6 +71,28 @@ export interface Contexto {
 }
 
 const aInput = (texto: string) => Number.parseFloat(texto);
+
+/** Un ingreso fijo (sueldo, saldo app, SAC): sin medio, sin reparto y sin grupo; solo monto y día de cobro. */
+export const esIngresoFijo = (base: BaseFijo) =>
+  base.kind === "fijo" && base.fila.tipo === "ingreso";
+
+/** El próximo mes en que suma un fijo después de `mes`: el siguiente, o el próximo de sus `meses` (el SAC). */
+function proximoMes(f: Fijo, mes: Mes): Mes {
+  for (let i = 1; i <= 12; i++) {
+    const m = sumarMeses(mes, i);
+    if (!f.meses || f.meses.includes(partesDeMes(m).mes)) return m;
+  }
+  return sumarMeses(mes, 1);
+}
+
+/** «Todos los meses, el 9», «Cada diciembre, el 18» o «En julio y diciembre, el 1». */
+function cadaCuanto(meses: number[] | null, dia: number | null): string {
+  const el = dia === null ? "" : `, el ${dia}`;
+  if (!meses?.length || meses.length === 12) return `Todos los meses${el}`;
+  const nombres = [...meses].sort((a, b) => a - b).map((m) => MESES[m - 1] ?? String(m));
+  if (nombres.length === 1) return `Cada ${nombres[0]}${el}`;
+  return `En ${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}${el}`;
+}
 
 export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo {
   const medio =
@@ -95,6 +120,7 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
     moneda: f.moneda as Currency,
     rige: "desde",
     dia: f.dia_pago ?? 1,
+    sinDia: f.tipo === "ingreso" && f.dia_pago === null,
     quien: f.pagado_por ?? VOS,
     // un fijo sin medio (vino de la planilla) sigue sin medio hasta que elijas uno
     medio: f.pagado_por ? (medio?.id ?? null) : f.medio_id,
@@ -132,9 +158,10 @@ export function calcularFijo(
   ctx: Contexto,
 ): CalculoFijo {
   const moneda = f.moneda;
+  const ingreso = esIngresoFijo(base);
   const c = calcular(
     {
-      tipo: "gasto",
+      tipo: ingreso ? "ingreso" : "gasto",
       monto: f.monto,
       nombre: f.nombre,
       fecha: deFecha(diaDePago(base.mes, f.dia)),
@@ -151,7 +178,9 @@ export function calcularFijo(
   );
   const cero = money("0", moneda);
   const total = c.total;
-  const parte = total ? neg(miParteDe({ pagado_por: c.pagadoPor, ...c.reparto }, total)) : cero;
+  // un gasto resta (en negativo) y un ingreso suma
+  const signo = (m: Money) => (ingreso ? m : neg(m));
+  const parte = total ? signo(miParteDe({ pagado_por: c.pagadoPor, ...c.reparto }, total)) : cero;
   const fijo = base.kind === "fijo" ? base.fila : null;
   // cambiar la moneda de un fijo que ya estaba lo termina y arranca otro en la moneda nueva
   const otraMoneda = !!fijo && fijo.moneda !== moneda;
@@ -160,16 +189,21 @@ export function calcularFijo(
   const cambio = !!antes && !!total && antes.amount !== total.amount;
   const soloMes = cambio && f.rige === "mes";
   const mes = nombreMes(base.mes);
-  const tuParte = (m: Money) => (fijo ? neg(miParteDe(fijo, m)) : cero);
+  const tuParte = (m: Money) => (fijo ? signo(miParteDe(fijo, m)) : cero);
 
   const resumen: LineaFijo[] = [];
-  const cuando = soloMes ? ` en ${mes}` : " por mes";
-  resumen.push({ label: c.con.length ? "Tu parte" : "Tu gasto", value: parte, extra: cuando });
+  const cuando = soloMes ? ` en ${mes}` : fijo?.meses ? " cada vez" : " por mes";
+  resumen.push({
+    label: ingreso ? "Tu ingreso" : c.con.length ? "Tu parte" : "Tu gasto",
+    value: parte,
+    extra: cuando,
+  });
   if (cambio && antes && fijo && base.kind === "fijo") {
     if (soloMes) {
-      const sigue = montoDelFijo(fijo, base.montos, sumarMeses(base.mes, 1)) ?? antes;
+      const proximo = proximoMes(fijo, base.mes);
+      const sigue = montoDelFijo(fijo, base.montos, proximo) ?? antes;
       resumen.push({
-        label: `Desde ${nombreMes(sumarMeses(base.mes, 1))}`,
+        label: `Desde ${nombreMes(proximo)}`,
         value: tuParte(sigue),
         extra: ", como antes",
       });
@@ -190,13 +224,26 @@ export function calcularFijo(
         });
     }
   }
+  const errores: CalculoFijo["errores"] = { ...c.errores };
+  if (errores.monto) errores.monto = ingreso ? "Poné cuánto cobrás" : "Poné cuánto sale";
+  if (errores.nombre) errores.nombre = "Poné qué es";
+  if (ingreso) {
+    // un ingreso no tiene medio, reparto ni grupo: solo cuánto, cuándo cambia y cada cuánto se cobra
+    delete errores.medio;
+    delete errores.con;
+    resumen.push({
+      label: "Se cobra",
+      value: cadaCuanto(fijo?.meses ?? null, f.sinDia ? null : f.dia),
+    });
+    return { c, antes, cambio, otraMoneda, soloMes, parte, resumen, errores };
+  }
   resumen.push({
     label: "Va a",
     value: `${esCasa(f.grupo) ? "Vivir solo" : "Recurrentes"}, ${nombreGrupo(f.grupo).toLowerCase()}`,
   });
   resumen.push({
     label: "Se repite",
-    value: `Todos los meses, el ${f.dia}${base.kind === "nuevo" ? `, desde ${mes}` : ""}`,
+    value: `${cadaCuanto(fijo?.meses ?? null, f.dia)}${base.kind === "nuevo" ? `, desde ${mes}` : ""}`,
   });
   // las deudas que arma el panel de movimientos, por mes o solo este mes
   for (const l of c.resumen)
@@ -213,10 +260,7 @@ export function calcularFijo(
     extra: pct === null ? undefined : `, el ${pct} % del sueldo`,
   });
 
-  const errores: CalculoFijo["errores"] = { ...c.errores };
   if (fijo && !fijo.medio_id && !f.medio) delete errores.medio;
-  if (errores.monto) errores.monto = "Poné cuánto sale";
-  if (errores.nombre) errores.nombre = "Poné qué es";
   return { c, antes, cambio, otraMoneda, soloMes, parte, resumen, errores };
 }
 
@@ -231,22 +275,36 @@ export function cambiosDeFijo(
   if (!total) return [];
   const importe = aTexto(total);
   const creado = ahora.toISOString();
-  const campos = {
-    descripcion: f.nombre.trim(),
-    grupo: f.grupo,
-    dia_pago: f.dia,
-    medio_id: x.c.pagadoPor ? null : (x.c.medio?.id ?? null),
-    pagado_por: x.c.pagadoPor,
-    reparto: x.c.reparto.reparto,
-    reparto_con: x.c.reparto.reparto_con,
-  };
+  const ingreso = esIngresoFijo(base);
+  const previo = base.kind === "fijo" ? base.fila : null;
+  // un ingreso solo cambia el nombre y el día; lo demás queda como estaba
+  const campos =
+    ingreso && previo
+      ? {
+          descripcion: f.nombre.trim(),
+          grupo: previo.grupo,
+          dia_pago: f.sinDia ? null : f.dia,
+          medio_id: previo.medio_id,
+          pagado_por: previo.pagado_por,
+          reparto: previo.reparto,
+          reparto_con: previo.reparto_con,
+        }
+      : {
+          descripcion: f.nombre.trim(),
+          grupo: f.grupo,
+          dia_pago: f.dia,
+          medio_id: x.c.pagadoPor ? null : (x.c.medio?.id ?? null),
+          pagado_por: x.c.pagadoPor,
+          reparto: x.c.reparto.reparto,
+          reparto_con: x.c.reparto.reparto_con,
+        };
   const alta = (desde: Mes): Cambio[] => {
     const id = nuevaId();
     return [
       crear("fijos", {
         ...campos,
         id,
-        tipo: "gasto",
+        tipo: previo?.tipo ?? "gasto",
         moneda: f.moneda,
         desde,
         hasta: null,

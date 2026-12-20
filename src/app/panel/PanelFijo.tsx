@@ -24,6 +24,7 @@ import {
   borrarFijo,
   calcularFijo,
   cambiosDeFijo,
+  esIngresoFijo,
   type FormFijo,
   formFijoDe,
   type LineaFijo,
@@ -59,7 +60,10 @@ export function Valor({ l, sim }: { l: LineaFijo; sim: string }) {
   );
 }
 
-/** Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo. */
+/**
+ * Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo. Un ingreso fijo (sueldo, saldo
+ * app, SAC) usa el mismo panel sin grupo, medio ni reparto: el nombre, el monto, cuándo cambia y el día de cobro.
+ */
 export function PanelFijo(p: { apertura: AperturaFijo | null; onCerrar: () => void }) {
   // mientras se cierra sigue mostrando lo último que abrió
   const [ultima, setUltima] = useState(p.apertura);
@@ -87,6 +91,7 @@ function Formulario({
   const [intentado, setIntentado] = useState(false);
   const set = (x: Partial<FormFijo>) => setF((s) => ({ ...s, ...x }));
   const editando = base.kind === "fijo" ? base.fila : null;
+  const ingreso = esIngresoFijo(base);
 
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
   const sinMedio = !!editando && !editando.medio_id && !f.medio;
@@ -139,8 +144,10 @@ function Formulario({
       : dia === null
         ? undefined
         : yaSePago(base.mes, dia, hoyF)
-          ? `El de ${mes} ya se pagó, el ${dia}`
-          : `El de ${mes} vence el ${dia}`;
+          ? `El de ${mes} ya se ${ingreso ? "cobró" : "pagó"}, el ${dia}`
+          : ingreso
+            ? `El de ${mes} se cobra el ${dia}`
+            : `El de ${mes} vence el ${dia}`;
 
   const single = form.rep === "mitad";
   const otras = cat.personas.filter((y) => y.id !== form.quien);
@@ -160,8 +167,8 @@ function Formulario({
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow={editando ? "Editar fijo" : "Recurrentes y fijos"}
-      icon={esCasa(form.grupo) ? "home-smile" : "refresh"}
+      eyebrow={ingreso ? "Editar ingreso" : editando ? "Editar fijo" : "Recurrentes y fijos"}
+      icon={ingreso ? "wallet-2" : esCasa(form.grupo) ? "home-smile" : "refresh"}
       title={editando ? editando.descripcion : "Nuevo fijo"}
       description={desc}
       width={480}
@@ -188,21 +195,31 @@ function Formulario({
       }
     >
       <div className="panel-form">
-        <div className="panel-f2">
+        {ingreso ? (
           <TextField
             label="Qué es"
             defaultValue={f.nombre}
             onChange={(e) => set({ nombre: e.target.value })}
-            placeholder="Ej. Gimnasio"
+            placeholder="Ej. Sueldo"
             error={err.nombre}
           />
-          <Select
-            label="Grupo"
-            options={OPCIONES_GRUPO}
-            value={form.grupo}
-            onChange={(v) => set({ grupo: v as FormFijo["grupo"] })}
-          />
-        </div>
+        ) : (
+          <div className="panel-f2">
+            <TextField
+              label="Qué es"
+              defaultValue={f.nombre}
+              onChange={(e) => set({ nombre: e.target.value })}
+              placeholder="Ej. Gimnasio"
+              error={err.nombre}
+            />
+            <Select
+              label="Grupo"
+              options={OPCIONES_GRUPO}
+              value={form.grupo}
+              onChange={(v) => set({ grupo: v as FormFijo["grupo"] })}
+            />
+          </div>
+        )}
         <div className="panel-f2">
           <AmountInput
             label={x.c.con.length ? "Monto total" : "Monto"}
@@ -244,24 +261,35 @@ function Formulario({
             </div>
           </div>
         )}
-        <div className="panel-f2">
+        {ingreso ? (
           <Select
-            label="Día de pago"
-            options={DIAS}
-            value={String(form.dia)}
-            onChange={(v) => set({ dia: Number(v) })}
+            label="Día de cobro"
+            options={
+              editando?.dia_pago === null ? [{ value: "", label: "Sin día" }, ...DIAS] : DIAS
+            }
+            value={form.sinDia ? "" : String(form.dia)}
+            onChange={(v) => set(v ? { dia: Number(v), sinDia: false } : { sinDia: true })}
           />
-          <Select
-            label="Quién lo paga"
-            options={[
-              { value: VOS, label: "Vos" },
-              ...cat.personas.map((y) => ({ value: y.id, label: y.nombre })),
-            ]}
-            value={form.quien}
-            onChange={(v) => setF((s) => ({ ...s, quien: v, con: s.con.filter((q) => q !== v) }))}
-          />
-        </div>
-        {form.quien === VOS && (
+        ) : (
+          <div className="panel-f2">
+            <Select
+              label="Día de pago"
+              options={DIAS}
+              value={String(form.dia)}
+              onChange={(v) => set({ dia: Number(v) })}
+            />
+            <Select
+              label="Quién lo paga"
+              options={[
+                { value: VOS, label: "Vos" },
+                ...cat.personas.map((y) => ({ value: y.id, label: y.nombre })),
+              ]}
+              value={form.quien}
+              onChange={(v) => setF((s) => ({ ...s, quien: v, con: s.con.filter((q) => q !== v) }))}
+            />
+          </div>
+        )}
+        {!ingreso && form.quien === VOS && (
           <Select
             label="Con qué pagás"
             options={activos.map(opcionDeMedio)}
@@ -271,36 +299,42 @@ function Formulario({
           />
         )}
       </div>
-      <Section title="De quién es">
-        <div>
-          <Tabs
-            items={repartos}
-            value={form.rep}
-            onChange={(v) => set({ rep: v as Rep })}
-            variant="segmented"
-            aria-label="De quién es"
-          />
-        </div>
-        {conChips && (
-          <div className="panel-chips">
-            <span className="k">Con</span>
-            {otras.map((y) => (
-              <Chip
-                key={y.id}
-                label={y.nombre}
-                selected={single ? elegida === y.id : form.con.includes(y.id)}
-                onToggle={(on) =>
-                  setF((s) => ({
-                    ...s,
-                    con: single ? [y.id] : on ? [...s.con, y.id] : s.con.filter((q) => q !== y.id),
-                  }))
-                }
-              />
-            ))}
-            {err.con && <span className="panel-error">{err.con}</span>}
+      {!ingreso && (
+        <Section title="De quién es">
+          <div>
+            <Tabs
+              items={repartos}
+              value={form.rep}
+              onChange={(v) => set({ rep: v as Rep })}
+              variant="segmented"
+              aria-label="De quién es"
+            />
           </div>
-        )}
-      </Section>
+          {conChips && (
+            <div className="panel-chips">
+              <span className="k">Con</span>
+              {otras.map((y) => (
+                <Chip
+                  key={y.id}
+                  label={y.nombre}
+                  selected={single ? elegida === y.id : form.con.includes(y.id)}
+                  onToggle={(on) =>
+                    setF((s) => ({
+                      ...s,
+                      con: single
+                        ? [y.id]
+                        : on
+                          ? [...s.con, y.id]
+                          : s.con.filter((q) => q !== y.id),
+                    }))
+                  }
+                />
+              ))}
+              {err.con && <span className="panel-error">{err.con}</span>}
+            </div>
+          )}
+        </Section>
+      )}
       <Section title="Así queda">
         <Details
           items={x.resumen.map((l) => ({ label: l.label, value: <Valor l={l} sim={sim} /> }))}

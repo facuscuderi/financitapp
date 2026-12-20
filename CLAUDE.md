@@ -78,7 +78,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   «Subió 14 % en septiembre»), con `sueldoDelMes`, `fijosPorMes` y `mayorSalto`; `GRUPOS`/`esCasa` dicen qué es Vivir solo.
   Panel de fijos: `PanelFijo` (`src/app/panel/`), con su lógica en `fijo.ts` (monto «solo este mes» o «de acá en adelante»,
   borrar que respeta lo ya pagado y «Volver a sumar»). Gasto del mes también lo abre al tocar un fijo.
-  `/gasto-del-mes#cinco` abre la vista de 5 meses.
+  `/gasto-del-mes#cinco` abre la vista de 5 meses. Los ingresos fijos (sueldo, saldo app, SAC) se editan tocándolos en el
+  resumen o en la vista de 5 meses de Gasto del mes: el mismo `PanelFijo` sin grupo, medio ni reparto (`esIngresoFijo`),
+  con «Cuándo cambia» y día de cobro; uno que vino sin día sigue «Sin día».
 - Contratos de alquiler (tabla `contratos`, `consultas.contratos()`): cuelgan de su fijo, con `desde` (mes), `meses` y
   `ajuste_cada` (+ `indice`, «IPC»); los montos siguen en `fijo_montos`. `contratoDelMes(contratos, fijos, montos, mes, moneda)`
   (`fijos.ts`) da el mes del contrato, cuándo vence, el próximo ajuste y su estimado (la suba del último ajuste, de este

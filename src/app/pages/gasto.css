@@ -36,6 +36,37 @@
 .gasto-ing__uno {
   grid-row: 2;
 }
+/* un ingreso fijo se toca para editarlo: el botón ocupa su columna (nombre arriba, monto abajo) con subgrid */
+.gasto-ing__parte.is-tocable {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gasto-ing__uno.is-tocable {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gasto-ing__parte.is-tocable:hover > .k,
+.gasto-ing__uno.is-tocable:hover {
+  color: var(--ink);
+}
+[data-fa-kbd] .gasto-ing .is-tocable:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .gasto-nota {
   font-size: 13px;
   line-height: 18px;
@@ -232,6 +263,12 @@
     grid-row: auto;
     grid-column: 1 / -1;
     justify-self: start;
+  }
+  .gasto-ing__parte.is-tocable {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    grid-template-rows: none;
+    grid-template-columns: subgrid;
   }
   .gasto-ing__sep {
     display: none;

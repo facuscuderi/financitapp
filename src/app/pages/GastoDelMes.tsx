@@ -170,6 +170,18 @@ export function GastoDelMes() {
     });
   }
 
+  // los ingresos fijos (sueldo, saldo app, SAC) se tocan en el resumen y abren su panel
+  const ingresosFijos = useMemo(
+    () => new Map((fijos.data ?? []).filter((f) => f.tipo === "ingreso").map((f) => [f.id, f])),
+    [fijos.data],
+  );
+  function abrirIngreso(id: string, enMes: Mes) {
+    const fila = ingresosFijos.get(id);
+    if (!fila) return;
+    vez += 1;
+    setAperturaFijo({ base: { kind: "fijo", fila, mes: enMes, montos: montos.data ?? [] }, vez });
+  }
+
   const cargando = (!movs.data && movs.isPending) || (!fijos.data && fijos.isPending);
   const error = (!movs.data && movs.isError) || (!fijos.data && fijos.isError);
   const sim = moneda === "ARS" ? "$" : "US$";
@@ -255,6 +267,8 @@ export function GastoDelMes() {
           setFiltro={setFiltro}
           abrir={abrir}
           cargar={cargar}
+          esFijo={(id) => ingresosFijos.has(id)}
+          abrirIngreso={abrirIngreso}
         />
       ) : (
         <VistaCinco
@@ -264,6 +278,8 @@ export function GastoDelMes() {
           diaHoy={partesDeFecha(hoyF).dia}
           sim={sim}
           abrir={abrir}
+          esFijo={(id) => ingresosFijos.has(id)}
+          abrirIngreso={abrirIngreso}
         />
       )}
       <PanelMovimiento apertura={apertura} onCerrar={() => setApertura(null)} />
@@ -280,6 +296,9 @@ interface VistaProps {
   diaHoy: number;
   sim: string;
   abrir: (c: Concepto) => void;
+  /** Si un ingreso es un fijo (sueldo, saldo app, SAC): esos se tocan y abren su panel en `mes`. */
+  esFijo: (id: string) => boolean;
+  abrirIngreso: (id: string, mes: Mes) => void;
 }
 
 /** true un rato después de entrar con esta clave: hasta ahí, lo que cambia (datos que llegan) no se anima. */
@@ -293,7 +312,11 @@ function useQuietaAlEntrar(clave: string) {
 }
 
 function VistaMes(
-  p: VistaProps & { filtro: Filtro; setFiltro: (f: Filtro) => void; cargar: () => void },
+  p: VistaProps & {
+    filtro: Filtro;
+    setFiltro: (f: Filtro) => void;
+    cargar: () => void;
+  },
 ) {
   const d = p.meses.get(p.mes) as MesDeGasto;
   // la barra se corre en vivo cuando cambia el gasto, pero no mientras la pantalla carga o cambia de mes
@@ -434,13 +457,33 @@ function VistaMes(
           {d.ingresos.length > 1 ? (
             <>
               <span className="gasto-ing__sep" aria-hidden="true" />
-              {d.ingresos.map((i) => (
-                <div key={i.id} className="gasto-ing__parte">
-                  <span className="k">{i.desc}</span>
-                  <Amount money={i.monto} currency={p.sim} size="sm" />
-                </div>
-              ))}
+              {d.ingresos.map((i) =>
+                p.esFijo(i.id) ? (
+                  <button
+                    key={i.id}
+                    type="button"
+                    className="gasto-ing__parte is-tocable"
+                    onClick={() => p.abrirIngreso(i.id, p.mes)}
+                  >
+                    <span className="k">{i.desc}</span>
+                    <Amount money={i.monto} currency={p.sim} size="sm" />
+                  </button>
+                ) : (
+                  <div key={i.id} className="gasto-ing__parte">
+                    <span className="k">{i.desc}</span>
+                    <Amount money={i.monto} currency={p.sim} size="sm" />
+                  </div>
+                ),
+              )}
             </>
+          ) : d.ingresos[0] && p.esFijo(d.ingresos[0].id) ? (
+            <button
+              type="button"
+              className="gasto-nota gasto-ing__uno is-tocable"
+              onClick={() => d.ingresos[0] && p.abrirIngreso(d.ingresos[0].id, p.mes)}
+            >
+              {d.ingresos[0].desc}
+            </button>
           ) : d.ingresos.length === 1 ? (
             <span className="gasto-nota gasto-ing__uno">{d.ingresos[0]?.desc}</span>
           ) : null}
@@ -590,6 +633,8 @@ type FilaCinco = Record<string, unknown> & {
   strong?: boolean;
   tone?: Tone;
   concepto?: Concepto;
+  /** Un ingreso fijo y el primer mes de los cinco en que suma: ahí abre su panel. */
+  ingreso?: { id: string; mes: Mes };
 };
 
 function VistaCinco(p: VistaProps) {
@@ -601,7 +646,12 @@ function VistaCinco(p: VistaProps) {
   const conceptos = new Map<string, FilaCinco>();
   ds.forEach((d, i) => {
     for (const ing of d.ingresos) {
-      const f = ingresos.get(ing.id) ?? { id: `i-${ing.id}`, grupo: "Ingresos", desc: ing.desc };
+      const f = ingresos.get(ing.id) ?? {
+        id: `i-${ing.id}`,
+        grupo: "Ingresos",
+        desc: ing.desc,
+        ingreso: p.esFijo(ing.id) ? { id: ing.id, mes: ks[i] as Mes } : undefined,
+      };
       f[clave(i)] = ing.monto;
       ingresos.set(ing.id, f);
     }
@@ -675,8 +725,12 @@ function VistaCinco(p: VistaProps) {
         groupBy={(r) => r.grupo}
         groupTotal={ks.map((_, i) => clave(i))}
         groupTone={(g) => (g === "Ingresos" ? "neutral" : "down")}
-        onRowClick={(r) => r.concepto && p.abrir(r.concepto)}
-        rowClickable={(r) => !!r.concepto}
+        onRowClick={(r) =>
+          r.concepto
+            ? p.abrir(r.concepto)
+            : r.ingreso && p.abrirIngreso(r.ingreso.id, r.ingreso.mes)
+        }
+        rowClickable={(r) => !!r.concepto || !!r.ingreso}
       />
     </div>
   );
