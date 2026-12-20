@@ -36,9 +36,11 @@ body{margin:0;background:var(--bg)}
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
 .fila--total{min-height:48px;font-weight:600;border-top:1px solid var(--line-strong) !important}
-/* resumen del mes con la barra de Gasto del mes (propuesta A), en chico: la barra mide lo que entró */
+/* resumen del mes con la barra de Gasto del mes, en chico: la barra mide lo que entró y se corre en vivo */
 .mb-barra{display:flex;gap:2px;height:6px;margin:14px 0 12px}
-.mb-barra > span{border-radius:2px}
+.mb-barra > span{border-radius:2px;transition:flex-grow var(--dur-reveal) var(--ease-out)}
+.mb-pie{transition:grid-template-columns var(--dur-reveal) var(--ease-out)}
+@media (prefers-reduced-motion: reduce){.mb-barra > span,.mb-pie{transition:none}}
 .mb-pie{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;column-gap:2px;row-gap:2px;align-items:baseline;font-size:15px;line-height:22px;font-weight:500}
 </style>
 </helmet>
