@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import { consultas, precargar } from "../../data";
 import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
+import { consultasCompartidas } from "../useCompartido";
 import { AConfirmar } from "./AConfirmar";
+import { Agos } from "./Agos";
 import { Configuracion } from "./Configuracion";
 import { Cuotas } from "./Cuotas";
 import { Daily } from "./Daily";
+import { Familia } from "./Familia";
 import { Fijos } from "./Fijos";
 import { Freelance } from "./Freelance";
 import { GastoDelMes } from "./GastoDelMes";
@@ -98,6 +101,14 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         consultas.fijos(),
         consultas.fijoMontos(),
       ),
+  },
+  familia: {
+    component: Familia,
+    precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
+  },
+  agos: {
+    component: Agos,
+    precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
   },
   configuracion: {
     component: Configuracion,

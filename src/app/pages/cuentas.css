@@ -1,0 +1,33 @@
+/* Cuentas compartidas: Familia y Agos (canvas: Familia.dc.html, Agos.dc.html), dentro de `.cuentas`.
+   Lo demás sale de daily.css */
+.cuentas-persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cuentas-que {
+  flex: none;
+  white-space: nowrap;
+}
+.cuentas-total {
+  font-weight: 500;
+}
+.sec.cuentas-abajo {
+  padding-bottom: 48px;
+}
+/* a media pantalla, lo de al lado del número grande no entra: va abajo */
+@media (max-width: 1199px) {
+  .cuentas .daily-arriba {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+@media (max-width: 767px) {
+  /* en el teléfono, quién paga no entra al lado del nombre */
+  .cuentas .daily-fila .cuentas-que {
+    display: none;
+  }
+  .cuentas .daily-fila__monto {
+    min-width: 0;
+  }
+}

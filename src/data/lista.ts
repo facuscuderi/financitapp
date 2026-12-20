@@ -12,6 +12,8 @@ type Valor = string | number | boolean | null;
 export interface Filtro<T extends Tabla> {
   /** Igual a (null: `is null`). */
   eq?: Partial<Record<keyof Fila<T> & string, Valor>>;
+  /** Distinto de (null: `is not null`). Como en la base, un valor null nunca es distinto de otro valor. */
+  no?: Partial<Record<keyof Fila<T> & string, Valor>>;
   /** Uno de estos valores. */
   en?: Partial<Record<keyof Fila<T> & string, readonly Valor[]>>;
   /** Mayor o igual (fechas y meses como texto ISO comparan bien). */
@@ -44,6 +46,8 @@ export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}) {
         let q: any = supabase.from(tabla).select(selectDe(tabla)).abortSignal(signal);
         for (const [c, v] of Object.entries(filtro.eq ?? {}))
           q = v === null ? q.is(c, null) : q.eq(c, v);
+        for (const [c, v] of Object.entries(filtro.no ?? {}))
+          q = v === null ? q.not(c, "is", null) : q.neq(c, v);
         for (const [c, vs] of Object.entries(filtro.en ?? {})) q = q.in(c, vs as Valor[]);
         for (const [c, v] of Object.entries(filtro.desde ?? {})) q = q.gte(c, v);
         for (const [c, v] of Object.entries(filtro.hasta ?? {})) q = q.lte(c, v);
@@ -68,6 +72,10 @@ function ordenCompleto<T extends Tabla>(tabla: T, filtro: Filtro<T>) {
 export function cumple<T extends Tabla>(fila: Fila<T>, filtro: Filtro<T>): boolean {
   const f = fila as Record<string, unknown>;
   for (const [c, v] of Object.entries(filtro.eq ?? {})) if ((f[c] ?? null) !== v) return false;
+  for (const [c, v] of Object.entries(filtro.no ?? {})) {
+    const x = f[c] ?? null;
+    if (x === v || (v !== null && x === null)) return false;
+  }
   for (const [c, vs] of Object.entries(filtro.en ?? {}))
     if (!(vs as Valor[]).includes((f[c] ?? null) as Valor)) return false;
   for (const [c, v] of Object.entries(filtro.desde ?? {})) {

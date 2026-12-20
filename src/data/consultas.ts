@@ -128,6 +128,25 @@ export const consultas = {
       hasta: { fecha: hasta },
       orden: [["fecha", "desc"]],
     }),
+  /** Todos los pagos entre personas: las cuentas compartidas llevan el saldo corrido desde el principio. */
+  pagos: () => lista("pagos_entre_personas", { orden: [["fecha", "desc"]] }),
+  /**
+   * Los movimientos confirmados que se reparten con alguien (mitad, todo de otro, entre varios). Con
+   * `movimientosQuePagoOtro` son todos los que mueven una cuenta compartida.
+   */
+  movimientosRepartidos: () =>
+    lista("movimientos", {
+      eq: { estado: "confirmado" },
+      en: { reparto: ["mitad", "otro", "varios"] },
+      orden: [["fecha", "desc"]],
+    }),
+  /** Los movimientos confirmados que son todos tuyos y pagó otra persona (se los debés enteros). */
+  movimientosQuePagoOtro: () =>
+    lista("movimientos", {
+      eq: { estado: "confirmado", reparto: "mio" },
+      no: { pagado_por: null },
+      orden: [["fecha", "desc"]],
+    }),
   /** La última operación importada de una plataforma (Balanz, Nexo, Binance): «Último import» en Integraciones. */
   ultimaImportada: (origen: string) =>
     lista("operaciones", { eq: { origen }, orden: [["created_at", "desc"]], limite: 1 }),

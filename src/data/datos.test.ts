@@ -55,6 +55,15 @@ describe("lista", () => {
     expect(cumple(mov("a"), { desde: { mes_impacto: "2027-01" } })).toBe(false);
   });
 
+  it("cumple: distinto de, y null como en la base", () => {
+    expect(cumple(mov("a"), { no: { pagado_por: null } })).toBe(false);
+    expect(cumple(mov("a", { pagado_por: "agustina" }), { no: { pagado_por: null } })).toBe(true);
+    expect(cumple(mov("a"), { no: { reparto: "mitad" } })).toBe(true);
+    expect(cumple(mov("a", { reparto: "mitad" }), { no: { reparto: "mitad" } })).toBe(false);
+    // `neq` en la base deja afuera los null
+    expect(cumple(mov("a"), { no: { hora: "10:00:00" } })).toBe(false);
+  });
+
   it("ordena como la base: por las columnas, la clave al final y nulls al final", () => {
     const filas = [mov("b", { fecha: "2026-12-10" }), mov("c", { hora: "10:00" }), mov("a")];
     const r = ordenar("movimientos", filas, {

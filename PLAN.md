@@ -216,7 +216,14 @@ los retoques finos, si hacen falta, después.
    - [x] Cuotas + panel de cuotas (19/12/2026): lo del mes, las que se terminan y lo que liberan, los planes por tarjeta con
      primera y última cuota, reparto y lo que falta, y cómo bajan los próximos 12 meses. El panel carga, edita y borra, con la
      primera cuota según el cierre de la tarjeta.
-3. Cuentas compartidas + imagen para WhatsApp.
+3. [x] Cuentas compartidas + imagen para WhatsApp. _En main el 20/12/2026, probadas en claro, oscuro y mobile; el pago de prueba se borró._
+   Familia (Agustina y Yami): lo que se deben como número grande, el saldo con cada uno y «Saldar», la tabla de los últimos
+   3 meses con el saldo corrido (por persona en tabs) y lo que se viene el mes que sigue. Agos: el daily no suma, las cuotas
+   de cada uno por mes y desde cuándo se equiparan, la tabla y los próximos 5 meses. Panel para saldar (te pasó o le pasaste,
+   monto que arranca en lo que se deben, fecha, «Así queda»; también edita y borra un pago). Imagen dibujada en canvas a
+   1080 × 1350 con los colores del tema: desde la última vez que quedaron a mano (lo de antes en una fila, así suma el saldo);
+   en el celu se comparte con el archivo y en la compu se copia o se descarga. Los gastos se editan en Movimientos.
+   Falta: el select de «Dónde entró» aparece recién cuando haya medios que sean cuentas (débito, saldo o efectivo).
 4. Inversiones.
    - Plazo fijo de Nexo validado en el canvas (20/12/2026), se codea con Inversiones y Activo: detalle de USDT
      (`ActivoUSDT.dc.html`; la fila de USDT de Inversiones lo abre) con libre y en plazo fijo en «Dónde está», el interés

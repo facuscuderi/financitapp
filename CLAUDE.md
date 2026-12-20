@@ -38,7 +38,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   después revalida atrás. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
 - Filas: `Fila<"movimientos">` (`tablas.ts`) es la fila como viaja: sin `owner_id` ni `updated_at` y **la plata como texto**
   (`monto::text`). Así se persiste sin floats ni `bigint`. Columna nueva en una migración → sumarla en `COLUMNAS` (no compila hasta hacerlo).
-- Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas). El filtro (`eq`, `en`, `desde`, `hasta`, `orden`, `limite`)
+- Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas). El filtro (`eq`, `en`, `no`, `desde`, `hasta`, `orden`, `limite`)
   es la clave de la cache y también la regla con que un cambio decide si una fila entra o sale de esa lista. Las listas con nombre
   van en `consultas.ts` (`consultas.aConfirmar()`, `consultas.movimientosDelMes(mes)`…): dos pantallas que piden lo mismo comparten cache.
   Un filtro que no existe se suma en `lista.ts`, en la query y en `cumple`, igual en los dos.
@@ -94,6 +94,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   hasta cualquier mes, también uno que viene: los fijos compartidos se proyectan mes a mes con el monto que rige
   (Netflix que paga Agustina), las cuotas suman cada una en su mes y lo que la otra persona paga de lo tuyo o un pago
   bajan el saldo (se compensa solo). `gastosCompartidosDe` da los gastos sueltos. Con tests; para Familia y Agos.
+- Cuentas compartidas (`src/app/compartido.ts`, datos con `useCompartido()`): `lineasDe` da cada gasto, cuota, fijo y pago
+  con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
+  uno por mes en Agos) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
+  fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
+  `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). Los pagos de Movimientos podrían abrir
+  `PanelSaldar` con `{ persona, pago, moneda, eyebrow }`.
 - Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
 - Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes

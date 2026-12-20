@@ -1,0 +1,20 @@
+/* Vista previa de la imagen para WhatsApp (canvas: AgosImagen.dc.html, 540 × 675) */
+.imagen-marco {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 540 / 675;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.imagen-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.imagen-fallo {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}
