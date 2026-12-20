@@ -23,7 +23,9 @@ export type Tabla =
   | "activos"
   | "operaciones"
   | "cotizaciones"
-  | "precios";
+  | "precios"
+  | "cuentas"
+  | "saldos";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -35,6 +37,7 @@ interface Dinero {
   operaciones: "cantidad" | "monto" | "comision" | "tipo_cambio" | "cantidad_destino";
   cotizaciones: "tasa";
   precios: "precio";
+  saldos: "monto";
 }
 type DineroDe<T extends Tabla> = T extends keyof Dinero ? Dinero[T] : never;
 
@@ -222,6 +225,8 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
   },
   cotizaciones: { tipo: 0, de: 0, a: 0, fecha: 0, tasa: 1, fuente: 0, actualizada_at: 0 },
   precios: { activo_id: 0, fecha: 0, precio: 1, moneda: 0, fuente: 0, actualizada_at: 0 },
+  cuentas: { id: 0, nombre: 0, tipo: 0, moneda: 0, orden: 0, borrada_at: 0, created_at: 0 },
+  saldos: { id: 0, cuenta_id: 0, fecha: 0, monto: 1, created_at: 0 },
 };
 
 /** Clave primaria de cada tabla: con qué columnas se identifica una fila para editarla o borrarla. */
@@ -244,6 +249,8 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   operaciones: ["id"],
   cotizaciones: ["tipo", "de", "a", "fecha"],
   precios: ["activo_id", "fecha"],
+  cuentas: ["id"],
+  saldos: ["id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

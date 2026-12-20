@@ -119,6 +119,16 @@ export const consultas = {
   fijoMontos: () => lista("fijo_montos", { orden: [["mes", "asc"]] }),
   /** Contratos de alquiler (duración, desde qué mes y cada cuánto ajusta), colgados de su fijo. */
   contratos: () => lista("contratos", { orden: [["desde", "asc"]] }),
+  /** Bancos y billeteras, también las borradas: sus saldos viejos siguen contando en la evolución. */
+  cuentas: () =>
+    lista("cuentas", {
+      orden: [
+        ["orden", "asc"],
+        ["nombre", "asc"],
+      ],
+    }),
+  /** Todos los saldos cargados de bancos y billeteras, del más viejo al más nuevo. */
+  saldos: () => lista("saldos", { orden: [["fecha", "asc"]] }),
   /** Todas las compras en cuotas. */
   planes: () => lista("planes_de_cuotas", { orden: [["fecha_compra", "desc"]] }),
   /** Pagos entre personas con fecha entre dos días. */

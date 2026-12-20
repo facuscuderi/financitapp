@@ -227,6 +227,51 @@ export type Database = {
           },
         ];
       };
+      cuentas: {
+        Row: {
+          borrada_at: string | null;
+          created_at: string;
+          id: string;
+          moneda: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrada_at?: string | null;
+          created_at?: string;
+          id?: string;
+          moneda?: string;
+          nombre: string;
+          orden?: number;
+          owner_id?: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          borrada_at?: string | null;
+          created_at?: string;
+          id?: string;
+          moneda?: string;
+          nombre?: string;
+          orden?: number;
+          owner_id?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cuentas_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
       facturas: {
         Row: {
           cliente_id: string;
@@ -1097,6 +1142,45 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "monedas";
             referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      saldos: {
+        Row: {
+          created_at: string;
+          cuenta_id: string;
+          fecha: string;
+          id: string;
+          monto: number;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          cuenta_id: string;
+          fecha: string;
+          id?: string;
+          monto: number;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          cuenta_id?: string;
+          fecha?: string;
+          id?: string;
+          monto?: number;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saldos_cuenta_id_fkey";
+            columns: ["cuenta_id"];
+            isOneToOne: false;
+            referencedRelation: "cuentas";
+            referencedColumns: ["id"];
           },
         ];
       };
