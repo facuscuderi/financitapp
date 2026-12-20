@@ -42,6 +42,7 @@ const plan = (
   origen: "manual",
   origen_ref: null,
   nota: null,
+  canal: null,
   created_at: T,
   ...extra,
 });

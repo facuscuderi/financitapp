@@ -428,6 +428,7 @@ function NuevoEnCatalogo(p: {
             dia_vencimiento: null,
             orden,
             borrado_at: null,
+            cuenta_id: null,
             created_at: ahora,
           }),
         ],

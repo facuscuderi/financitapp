@@ -460,6 +460,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
           origen: origen?.origen ?? "manual",
           origen_ref: origen?.origen_ref ?? null,
           operacion_id: null,
+          canal: null,
           created_at: creado,
         }),
       ];
@@ -473,6 +474,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
           id: nuevaId(),
           origen: o?.origen ?? "manual",
           origen_ref: o?.origen_ref ?? null,
+          canal: null,
           created_at: creado,
         }),
       ];

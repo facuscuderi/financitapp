@@ -501,6 +501,7 @@ export type Database = {
           borrado_at: string | null;
           cierre_ultimo: number | null;
           created_at: string;
+          cuenta_id: string | null;
           dia_cierre: number | null;
           dia_vencimiento: number | null;
           id: string;
@@ -516,6 +517,7 @@ export type Database = {
           borrado_at?: string | null;
           cierre_ultimo?: number | null;
           created_at?: string;
+          cuenta_id?: string | null;
           dia_cierre?: number | null;
           dia_vencimiento?: number | null;
           id?: string;
@@ -530,6 +532,7 @@ export type Database = {
           borrado_at?: string | null;
           cierre_ultimo?: number | null;
           created_at?: string;
+          cuenta_id?: string | null;
           dia_cierre?: number | null;
           dia_vencimiento?: number | null;
           id?: string;
@@ -539,7 +542,15 @@ export type Database = {
           tipo?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "medios_de_pago_cuenta_id_fkey";
+            columns: ["cuenta_id"];
+            isOneToOne: false;
+            referencedRelation: "cuentas";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       monedas: {
         Row: {
@@ -565,6 +576,7 @@ export type Database = {
       };
       movimientos: {
         Row: {
+          canal: string | null;
           created_at: string;
           descripcion: string;
           es_daily: boolean;
@@ -589,6 +601,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          canal?: string | null;
           created_at?: string;
           descripcion: string;
           es_daily?: boolean;
@@ -612,6 +625,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          canal?: string | null;
           created_at?: string;
           descripcion?: string;
           es_daily?: boolean;
@@ -919,6 +933,7 @@ export type Database = {
       };
       planes_de_cuotas: {
         Row: {
+          canal: string | null;
           cantidad: number;
           created_at: string;
           descripcion: string;
@@ -939,6 +954,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          canal?: string | null;
           cantidad: number;
           created_at?: string;
           descripcion: string;
@@ -958,6 +974,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          canal?: string | null;
           cantidad?: number;
           created_at?: string;
           descripcion?: string;

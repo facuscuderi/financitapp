@@ -92,6 +92,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     dia_vencimiento: 0,
     orden: 0,
     borrado_at: 0,
+    cuenta_id: 0,
     created_at: 0,
   },
   cierres_de_tarjeta: { medio_id: 0, mes: 0, cierre: 0, vencimiento: 0, created_at: 0 },
@@ -114,6 +115,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     origen_ref: 0,
     nota: 0,
     operacion_id: 0,
+    canal: 0,
     created_at: 0,
   },
   fijos: {
@@ -160,6 +162,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     origen: 0,
     origen_ref: 0,
     nota: 0,
+    canal: 0,
     created_at: 0,
   },
   pagos_entre_personas: {

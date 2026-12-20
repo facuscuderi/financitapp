@@ -37,6 +37,7 @@ const mov = (
   origen_ref: null,
   nota: null,
   operacion_id: null,
+  canal: null,
   created_at: T,
   ...extra,
 });
@@ -86,6 +87,7 @@ const plan = (
   origen: "manual",
   origen_ref: null,
   nota: null,
+  canal: null,
   created_at: T,
   ...extra,
 });

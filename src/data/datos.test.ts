@@ -25,6 +25,7 @@ const mov = (id: string, cambios: Partial<Fila<"movimientos">> = {}): Fila<"movi
   origen_ref: null,
   nota: null,
   operacion_id: null,
+  canal: null,
   created_at: "2026-12-14T18:25:00Z",
   ...cambios,
 });
@@ -149,6 +150,7 @@ describe("motor", () => {
       dia_vencimiento: 5,
       orden: 0,
       borrado_at: null,
+      cuenta_id: null,
       created_at: "",
     };
     // cierra el 24, pero ese día no abren los bancos: el 23 todavía entra en enero

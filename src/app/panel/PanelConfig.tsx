@@ -191,6 +191,7 @@ function PanelMedio(
             ...campos,
             orden: Math.max(0, ...p.medios.map((x) => x.orden)) + 1,
             borrado_at: null,
+            cuenta_id: null,
             created_at: new Date().toISOString(),
           }),
         ],

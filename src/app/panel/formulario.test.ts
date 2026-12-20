@@ -25,6 +25,7 @@ const medio = (id: string, tipo: string, extra: Partial<Medio> = {}): Medio => (
   dia_vencimiento: null,
   orden: 0,
   borrado_at: null,
+  cuenta_id: null,
   created_at: "2026-01-01T00:00:00Z",
   ...extra,
 });
@@ -134,6 +135,7 @@ describe("panel de carga", () => {
       origen_ref: null,
       nota: null,
       operacion_id: null,
+      canal: null,
       created_at: "2026-12-04T19:45:00Z",
     } as Mov;
     const b = { kind: "mov" as const, fila: mov };
@@ -166,6 +168,7 @@ describe("panel de carga", () => {
       origen_ref: null,
       nota: null,
       operacion_id: null,
+      canal: null,
       created_at: "2026-11-30T19:45:00Z",
     } as Mov;
     const b = { kind: "mov" as const, fila: mov };
