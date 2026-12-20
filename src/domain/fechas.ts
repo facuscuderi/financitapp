@@ -105,3 +105,18 @@ export function sumarDias(f: Fecha, n: number): Fecha {
   const d = new Date((enDias(f) + n) * UN_DIA);
   return fecha(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
 }
+
+/** Día de la semana de una fecha: 0 domingo, 1 lunes … 4 jueves … 6 sábado. */
+export function diaDeLaSemana(f: Fecha): number {
+  // el 1/1/1970 (día 0) fue jueves
+  return (((enDias(f) + 4) % 7) + 7) % 7;
+}
+
+/** El último `dia` de la semana (0 domingo … 6 sábado) de un mes: el último jueves de diciembre de 2026 es el 31. */
+export function ultimoDiaDeSemana(m: Mes, dia: number): Fecha {
+  if (!Number.isInteger(dia) || dia < 0 || dia > 6)
+    throw new RangeError(`Día de la semana inválido: ${dia}`);
+  const { anio, mes: n } = partesDeMes(m);
+  const ultimo = fecha(anio, n, diasDelMes(anio, n));
+  return sumarDias(ultimo, -((diaDeLaSemana(ultimo) - dia + 7) % 7));
+}

@@ -88,6 +88,15 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Filas que vinieron de la planilla sin medio: los paneles (movimiento, fijo y cuota) no les inventan uno ni piden elegirlo, y un
   movimiento o plan conserva su mes (`mes_impacto`, `es_daily`, `primer_mes`) mientras no cambies la fecha, el medio, quién pagó,
   el tipo o cada cuánto: `calcular(form, cat, moneda, guardadoDe(base))` en `formulario.ts`.
+- Lo compartido a futuro (`src/data/compartido.ts`): `cuentaAl(persona, datos, mes, moneda)` da la cuenta con una persona
+  hasta cualquier mes, también uno que viene: los fijos compartidos se proyectan mes a mes con el monto que rige
+  (Netflix que paga Agustina), las cuotas suman cada una en su mes y lo que la otra persona paga de lo tuyo o un pago
+  bajan el saldo (se compensa solo). `gastosCompartidosDe` da los gastos sueltos. Con tests; para Familia y Agos.
+- Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
+  quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
+- Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes
+  (`cierreUltimo`, 4 = jueves), vencimiento a `venceA` días, y el calendario del banco (`cierres`, `vencimientos`)
+  pisa la regla solo en ese mes. La base todavía no guarda `cierreUltimo` ni `venceA`.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

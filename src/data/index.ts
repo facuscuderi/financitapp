@@ -11,6 +11,7 @@ export {
   inversos,
   nuevaId,
 } from "./cambios";
+export * from "./compartido";
 export { consultas, precargar } from "./consultas";
 export { claveDeTabla, type Filtro, lista } from "./lista";
 export * from "./motor";

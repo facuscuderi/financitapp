@@ -7,6 +7,7 @@ import {
   borrar,
   type Cambio,
   crear,
+  dinero,
   editar,
   miParteDe,
   montoDelFijo,
@@ -180,6 +181,13 @@ export function calcularFijo(
         extra:
           p === 0 ? ", lo mismo que antes" : `, ${p > 0 ? "sube" : "baja"} un ${Math.abs(p)} %`,
       });
+      // de acá en adelante también es para los meses que vienen: un aumento que ya estaba cargado más adelante deja de correr
+      for (const m of aumentosDespues(fijo, base.montos, base.mes))
+        resumen.push({
+          label: `Lo de ${nombreMes(m.mes)}`,
+          value: tuParte(dinero(m.monto, fijo.moneda)),
+          extra: ", ya no corre",
+        });
     }
   }
   resumen.push({
@@ -279,11 +287,21 @@ export function cambiosDeFijo(
   if (x.soloMes) {
     out.push(solo ? editar("fijo_montos", solo, { monto: importe }) : nuevo(true));
   } else {
-    // de acá en adelante: el «solo este mes» que hubiera ya no corre
+    // de acá en adelante: el «solo este mes» que hubiera ya no corre, ni los aumentos de los meses que vienen
     if (solo) out.push(borrar("fijo_montos", solo));
     out.push(aumento ? editar("fijo_montos", aumento, { monto: importe }) : nuevo(false));
+    for (const m of aumentosDespues(fijo, base.montos, base.mes))
+      out.push(borrar("fijo_montos", m));
   }
   return out;
+}
+
+/**
+ * Los aumentos de un fijo cargados para después de `mes`. Un cambio «de acá en adelante» los reemplaza;
+ * los «solo ese mes» de más adelante siguen (son de ese mes nomás).
+ */
+function aumentosDespues(f: Fijo, montos: readonly FijoMonto[], mes: Mes): FijoMonto[] {
+  return montos.filter((m) => m.fijo_id === f.id && m.mes > mes && !m.solo_ese_mes);
 }
 
 /** Que un fijo deje de sumar desde `mes` (su último mes es el anterior); si nunca llegó a sumar, se borra entero. */

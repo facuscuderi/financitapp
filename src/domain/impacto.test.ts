@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { cuotaDelMes, planDeCuotas } from "./cuotas";
-import { diaDelMes, fecha, mesDe, mesesEntre, sumarMeses } from "./fechas";
-import { cierreDelMes, cierreQueToma, mesDeImpacto, type Tarjeta } from "./impacto";
+import {
+  diaDeLaSemana,
+  diaDelMes,
+  fecha,
+  mesDe,
+  mesesEntre,
+  sumarMeses,
+  ultimoDiaDeSemana,
+} from "./fechas";
+import {
+  cierreDelMes,
+  cierreQueToma,
+  mesDeImpacto,
+  type Tarjeta,
+  vencimientoDelMes,
+} from "./impacto";
 import { money } from "./money";
 
 const VISA: Tarjeta = { tipo: "credito", cierre: 24 };
@@ -62,6 +76,39 @@ describe("mes de impacto", () => {
     expect(mesDeImpacto("2026-12-27", visa)).toBe("2027-02");
     // enero no está en el calendario: vuelve al 24
     expect(mesDeImpacto("2027-01-25", visa)).toBe("2027-03");
+  });
+
+  it("Santander cierra el último jueves de cada mes y vence 10 días después", () => {
+    const santander: Tarjeta = { tipo: "credito", cierre: 28, cierreUltimo: 4, venceA: 10 };
+    expect(diaDeLaSemana("2026-12-31")).toBe(4);
+    expect(cierreDelMes(santander, "2026-11")).toBe("2026-11-26");
+    expect(cierreDelMes(santander, "2026-12")).toBe("2026-12-31");
+    expect(cierreDelMes(santander, "2027-02")).toBe("2027-02-25");
+    expect(vencimientoDelMes(santander, "2026-12")).toBe("2027-01-10");
+    // el vuelo del 1/11 entra en el resumen que cierra el 26/11 y vence en diciembre
+    expect(mesDeImpacto("2026-11-01", santander)).toBe("2026-12");
+    // una compra del 27/11, después del cierre, va al de diciembre: vence en enero
+    expect(mesDeImpacto("2026-11-27", santander)).toBe("2027-01");
+  });
+
+  it("corregir un mes con el resumen pisa la regla solo en ese mes", () => {
+    const santander: Tarjeta = {
+      tipo: "credito",
+      cierre: 28,
+      cierreUltimo: 4,
+      venceA: 10,
+      cierres: { "2026-12": "2026-12-23" },
+      vencimientos: { "2026-12": "2027-01-05" },
+    };
+    expect(cierreDelMes(santander, "2026-12")).toBe("2026-12-23");
+    expect(vencimientoDelMes(santander, "2026-12")).toBe("2027-01-05");
+    expect(mesDeImpacto("2026-12-24", santander)).toBe("2027-02");
+    // enero sigue con la regla
+    expect(cierreDelMes(santander, "2027-01")).toBe("2027-01-28");
+    expect(vencimientoDelMes(santander, "2027-01")).toBe("2027-02-07");
+    // sin días al vencimiento no lo inventa
+    expect(vencimientoDelMes(VISA, "2027-01")).toBeNull();
+    expect(() => ultimoDiaDeSemana("2027-01", 7)).toThrow(RangeError);
   });
 
   it("rechaza días de cierre imposibles", () => {

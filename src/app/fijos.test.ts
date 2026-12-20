@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { montoDelFijo } from "../data";
 import { type Money, money, toDecimalString } from "../domain";
 import {
   type Contrato,
@@ -134,6 +135,36 @@ describe("panel de fijos", () => {
     expect(cambios[1]).toMatchObject({
       fila: { mes: "2026-12", monto: "800000.00", solo_ese_mes: false },
     });
+  });
+
+  it("de acá en adelante también cambia los meses que vienen: un aumento ya cargado deja de correr", () => {
+    // el saldo de la app: 270.000 desde octubre y 320.000 ya puestos para enero; en diciembre pasa a 300.000
+    const app = fijo("App", { tipo: "ingreso", grupo: null, dia_pago: 1, desde: "2026-10" });
+    const ms = [
+      monto("App", "2026-10", "270000"),
+      monto("App", "2027-01", "320000"),
+      monto("App", "2027-03", "400000", true),
+    ];
+    const b = { kind: "fijo" as const, fila: app, mes: "2026-12", montos: ms };
+    const f = { ...formFijoDe(b, cat, "2026-12-14"), monto: 300000 };
+    const x = calcularFijo(f, b, cat, ctx);
+    expect(x.resumen.find((l) => l.label === "Lo de enero")?.extra).toBe(", ya no corre");
+    const cambios = cambiosDeFijo(f, x, b);
+    expect(cambios.map((c) => [c.tabla, c.tipo])).toEqual([
+      ["fijos", "editar"],
+      ["fijo_montos", "crear"],
+      ["fijo_montos", "borrar"],
+    ]);
+    expect(cambios[2]).toMatchObject({ fila: { mes: "2027-01" } });
+    // los meses que ya pasaron no se tocan y el «solo ese mes» de marzo sigue
+    const despues = [...ms.filter((m) => m.mes !== "2027-01"), monto("App", "2026-12", "300000")];
+    const de = (mes: string) => texto(montoDelFijo(app, despues, mes) ?? undefined);
+    expect([de("2026-11"), de("2027-01"), de("2027-03"), de("2027-06")]).toEqual([
+      "270000.00",
+      "300000.00",
+      "400000.00",
+      "300000.00",
+    ]);
   });
 
   it("solo este mes edita el «solo ese mes» que ya había", () => {

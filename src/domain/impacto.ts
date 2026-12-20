@@ -8,7 +8,16 @@
  * En 1 pago o en cuotas entra igual: la primera cuota cae en el mismo mes que un pago único
  * (el 16/12 con Visa, las dos en enero).
  */
-import { diaDelMes, type Fecha, type Mes, mesDe, partesDeFecha, sumarMeses } from "./fechas";
+import {
+  diaDelMes,
+  type Fecha,
+  type Mes,
+  mesDe,
+  partesDeFecha,
+  sumarDias,
+  sumarMeses,
+  ultimoDiaDeSemana,
+} from "./fechas";
 
 /** Medios que impactan el mismo mes en que se pagan. */
 export type TipoMedioInmediato =
@@ -19,10 +28,18 @@ export interface Tarjeta {
   /** Día de cierre por defecto (ej. 24 en Visa, 22 en Master). */
   readonly cierre: number;
   /**
+   * Regla de los bancos que cierran por día de la semana: el último de ese día del mes (0 domingo … 4 jueves …
+   * 6 sábado). Si está, le gana a `cierre`.
+   */
+  readonly cierreUltimo?: number;
+  /** Días del cierre al vencimiento (ej. 10): estima el vencimiento de cada resumen. */
+  readonly venceA?: number;
+  /**
    * Calendario del banco, cuando lo publica: la fecha de cierre real de cada mes, que pisa la
-   * regla por defecto. Un mes que falta usa `cierre`.
+   * regla por defecto. Un mes que falta usa la regla. Lo mismo `vencimientos` con el vencimiento.
    */
   readonly cierres?: Readonly<Record<Mes, Fecha>>;
+  readonly vencimientos?: Readonly<Record<Mes, Fecha>>;
 }
 
 export type MedioDePago =
@@ -45,7 +62,22 @@ export function cierreDelMes(tarjeta: Tarjeta, m: Mes): Fecha {
     partesDeFecha(real);
     return real;
   }
+  if (tarjeta.cierreUltimo !== undefined) return ultimoDiaDeSemana(m, tarjeta.cierreUltimo);
   return diaDelMes(m, tarjeta.cierre);
+}
+
+/**
+ * El vencimiento del resumen que cierra en `m`: el del calendario si está; si no, el cierre más `venceA` días.
+ * `null` si la tarjeta no dice cuándo vence.
+ */
+export function vencimientoDelMes(tarjeta: Tarjeta, m: Mes): Fecha | null {
+  const real = tarjeta.vencimientos?.[m];
+  if (real !== undefined) {
+    partesDeFecha(real);
+    return real;
+  }
+  if (tarjeta.venceA === undefined) return null;
+  return sumarDias(cierreDelMes(tarjeta, m), tarjeta.venceA);
 }
 
 /** El cierre del resumen que toma una compra: el primero en la fecha de compra o después. */
