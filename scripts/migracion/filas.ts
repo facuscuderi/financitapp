@@ -134,6 +134,7 @@ export function filasDeCarga(carga: Carga, ctx: Contexto): Filas {
     cantidad: p.cantidad,
     primer_mes: p.primerMes,
     ...conReparto(p),
+    ...(p.medioId ? { medio_id: p.medioId } : {}),
     nota: p.nota,
   }));
 

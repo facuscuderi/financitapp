@@ -100,6 +100,8 @@ export interface CompartidoDeLaHoja {
     readonly primerMes: string;
     readonly cantidad: number;
     readonly cuota: bigint;
+    /** El medio con que se paga (id de `medios_de_pago`, cargado a mano en la app), si se sabe. */
+    readonly medioId?: string;
   })[];
   /** Fijos que desde `desde` paga otra persona o se reparten: el de la hoja termina el mes anterior. */
   readonly fijos: readonly (RepartoDeLaHoja & {
@@ -115,6 +117,8 @@ export interface CompartidoDeLaHoja {
 }
 
 const VOS = null;
+/** Amex Santander: el medio lo creó la app (origen manual); la migración solo lo referencia. */
+const AMEX_SANTANDER = "14b05313-492e-475f-b19a-39c3211bdf2c";
 export const COMPARTIDO: CompartidoDeLaHoja = {
   planes: [
     {
@@ -142,6 +146,7 @@ export const COMPARTIDO: CompartidoDeLaHoja = {
       pagadoPor: VOS,
       reparto: "otro",
       con: ["agos"],
+      medioId: AMEX_SANTANDER,
     },
     {
       descripcion: "Cosito sillón",

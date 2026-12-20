@@ -377,6 +377,16 @@ describe("armar", () => {
           reparto: "mitad",
           con: ["agos"],
         },
+        {
+          descripcion: "Regalo",
+          primerMes: "2023-12",
+          cantidad: 2,
+          cuota: 1_000n,
+          pagadoPor: null,
+          reparto: "otro",
+          con: ["agos"],
+          medioId: "tarjeta-1",
+        },
       ],
       fijos: [
         {
@@ -392,7 +402,8 @@ describe("armar", () => {
         {
           descripcion: "Coto",
           mes: "2024-01",
-          monto: 10_000n,
+          // Agos te debe 50 en enero: la mitad del Coto (40) y la cuota 2/2 del regalo (10).
+          monto: 8_000n,
           pagadoPor: null,
           reparto: "mitad",
           con: ["agos"],
@@ -413,6 +424,13 @@ describe("armar", () => {
         total: "40.00",
         pagadoPor: "persona:agos",
       });
+      expect(
+        c.planes.find((p) => p.descripcion === "Regalo" && p.primerMes === "2023-12"),
+      ).toMatchObject({
+        medioId: "tarjeta-1",
+        reparto: "otro",
+      });
+      expect(c.planes.find((p) => p.descripcion === "Sillón")?.medioId).toBeUndefined();
       const spotify = c.fijos.filter((f) => f.descripcion === "Spotify");
       expect(
         spotify.map((f) => [f.ref, f.desde, f.hasta, f.pagadoPor ?? null, f.montos.at(-1)?.monto]),
@@ -423,7 +441,7 @@ describe("armar", () => {
       expect(
         c.movimientos.find((m) => m.descripcion === "Coto" && m.mesImpacto === "2024-01"),
       ).toMatchObject({
-        monto: "100.00",
+        monto: "80.00",
         reparto: "mitad",
       });
     });
@@ -437,21 +455,21 @@ describe("armar", () => {
     });
 
     it("lo de antes del mes a saldar va como ya saldado y lo del mes da lo de la hoja", () => {
-      // Agos: celular 60 × 3 − sillón 10 × 2. Agus: Spotify de noviembre y diciembre.
+      // Agos: celular 60 × 3 − sillón 10 × 2 + regalo 10 de diciembre. Agus: Spotify de noviembre y diciembre.
       expect(
         c.pagos
           .filter((p) => p.ref.startsWith("saldado-antes"))
           .map((p) => [p.ref, p.sentido, p.monto]),
       ).toEqual([
         ["saldado-antes:agustina", "le_pase", "200.00"],
-        ["saldado-antes:agos", "me_paso", "160.00"],
+        ["saldado-antes:agos", "me_paso", "170.00"],
       ]);
       expect(c.avisos.filter((a) => a.includes("la hoja dice"))).toEqual([]);
       const mal = armar(hojaDePrueba(), {
         ...opciones,
         compartido: {
           ...compartido,
-          movimientos: compartido.movimientos.map((m) => ({ ...m, monto: 8_000n })),
+          movimientos: compartido.movimientos.map((m) => ({ ...m, monto: 6_000n })),
         },
       });
       expect(mal.avisos.filter((a) => a.includes("la hoja dice"))).toEqual([

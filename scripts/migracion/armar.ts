@@ -121,6 +121,8 @@ export interface FijoACargar extends ConRepartoACargar {
 
 export interface PlanACargar extends ConRepartoACargar {
   readonly ref: string;
+  /** El medio, si la migración lo sabe; sin él, la carga no toca el que se eligió en la app. */
+  readonly medioId?: string;
   readonly descripcion: string;
   readonly fechaCompra: string;
   readonly total: string;
@@ -894,6 +896,7 @@ function armarCompartido(
       primerMes: c.primerMes,
       nota: "De Gastos familia: la hoja tenía la cuota del mes a saldar.",
       ...conReparto(c),
+      ...(c.medioId ? { medioId: c.medioId } : {}),
     });
     for (const q of cuotas(total, c.cantidad, c.primerMes)) {
       const tuya = contar(q.monto.amount, q.mes, c);
