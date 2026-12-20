@@ -526,7 +526,14 @@ const ILL = {
       pathLength={100}
       d="M77.5 80.5a11 11 0 1 1-22 0a11 11 0 1 1 22 0H106.5M98.5 80.5v8M104.5 80.5v6"
     />,
-    <circle key="o" className="fa-ill__a fa-ill__pop" style={dl(900)} cx={66.5} cy={80.5} r={3.5} />,
+    <circle
+      key="o"
+      className="fa-ill__a fa-ill__pop"
+      style={dl(900)}
+      cx={66.5}
+      cy={80.5}
+      r={3.5}
+    />,
     <path key="d" className="fa-ill__dash" d="M128.5 80.5h12" />,
     <circle
       key="v"

@@ -81,7 +81,7 @@ function PasskeyIcon({
   ...p
 }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" {...p}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" {...p}>
       <g
         stroke="currentColor"
         strokeLinecap="round"
