@@ -6,16 +6,16 @@
  *
  * Lo que el CSV no dice (la tasa, y el vencimiento y en qué paga el que sigue abierto) viene de
  * `nexo-plazos.csv` en `datos/` (Desde, Hasta, Tasa, Paga en; formato argentino, tasa en %). Sin
- * eso, el abierto vence a los `DIAS_DEL_PLAZO` y queda sin tasa.
+ * eso, el abierto vence a los `MESES_DEL_PLAZO` (90 días, con la regla del motor) y queda sin tasa.
  */
-import { sumarDias } from "../../../src/domain/fechas";
+import { vencimientoDe } from "../../../src/domain/plazosFijos";
 import { tickerDelCatalogo } from "./catalogo";
 import { abs, aCantidad, dividir } from "./decimal";
 import { type FilaNexo, fechaArgentina } from "./nexo";
 import { fechaDelSheet, numeroDelSheet } from "./sheet";
 
-/** Los fixed de Nexo son a 90 días desde que empiezan. */
-export const DIAS_DEL_PLAZO = 90;
+/** Los fixed de Nexo son a 3 meses: 90 días desde que empiezan. */
+export const MESES_DEL_PLAZO = 3;
 
 export interface PlazoNuevo {
   readonly plataforma: "Nexo";
@@ -125,6 +125,6 @@ export function plazosDeNexo(
       monedas.length > 1 ? `Pagó en ${monedas.join(" y ")}` : null,
     );
   }
-  for (const a of abiertos) armar(a, sumarDias(a.desde, DIAS_DEL_PLAZO), null, null);
+  for (const a of abiertos) armar(a, vencimientoDe(a.desde, MESES_DEL_PLAZO), null, null);
   return plazos.sort((x, y) => (x.desde < y.desde ? -1 : x.desde > y.desde ? 1 : 0));
 }

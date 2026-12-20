@@ -10,15 +10,40 @@
  *
  * Lo que falta hasta el vencimiento se proyecta al precio de hoy. El pago real entra como
  * operación `interes` cuando llega.
+ *
+ * El plazo se elige en meses y Nexo cuenta cada mes como 30 días: 3 meses son 90 días, 12 son 360
+ * (no un año). El vencimiento sale de ahí (`vencimientoDe`); uno que ya vino con su fecha (el CSV) la trae.
  */
 import type { TablaDeCambio } from "./cambio";
 import { diasEntre, type Fecha, sumarDias } from "./fechas";
 import { cantidad, DECIMALES_CANTIDAD } from "./inversiones";
 import { type Currency, DECIMALS, divRound, type Money, parseRatio, pow10 } from "./money";
 
-export interface PlazoFijo {
+/** Días de cada mes de plazo. */
+export const DIAS_POR_MES = 30;
+
+/** Los plazos que ofrece Nexo, en meses. */
+export const MESES_DE_PLAZO = [1, 3, 6, 12] as const;
+
+/** Días que dura un plazo de `meses` meses: 1 mes = 30, 3 = 90, 6 = 180, 12 = 360. */
+export function diasDelPlazo(meses: number): number {
+  if (!Number.isInteger(meses) || meses <= 0)
+    throw new RangeError(`Un plazo dura una cantidad entera de meses (vino ${meses})`);
+  return meses * DIAS_POR_MES;
+}
+
+/** Cuándo vence un plazo de `meses` meses que empieza en `desde`. */
+export function vencimientoDe(desde: Fecha, meses: number): Fecha {
+  return sumarDias(desde, diasDelPlazo(meses));
+}
+
+/** El vencimiento: la fecha, si ya se sabe, o los meses del plazo, y sale con `vencimientoDe`. */
+type Vencimiento =
+  | { readonly hasta: Fecha; readonly meses?: undefined }
+  | { readonly meses: number; readonly hasta?: undefined };
+
+export type PlazoFijo = Vencimiento & {
   readonly desde: Fecha;
-  readonly hasta: Fecha;
   /** Lo bloqueado (USDT). */
   readonly activo: Currency;
   readonly cantidad: string;
@@ -26,6 +51,11 @@ export interface PlazoFijo {
   readonly tasa: string;
   /** En qué paga el interés: el mismo activo o NEXO. */
   readonly pagaEn: Currency;
+};
+
+/** Cuándo vence `p`: su fecha, o la que dan sus meses. */
+export function hastaDe(p: PlazoFijo): Fecha {
+  return p.hasta ?? vencimientoDe(p.desde, p.meses);
 }
 
 export interface EstadoDelPlazo {
@@ -61,9 +91,9 @@ function aMoney(escalado: bigint, moneda: Currency): Money {
  * otro activo (cotización de lo bloqueado al de pago, o de los dos a USD).
  */
 export function estadoDelPlazo(p: PlazoFijo, hoy: Fecha, tabla?: TablaDeCambio): EstadoDelPlazo {
-  const dias = diasEntre(p.desde, p.hasta);
-  if (dias <= 0)
-    throw new RangeError(`El plazo termina antes de empezar (${p.desde} a ${p.hasta})`);
+  const hasta = hastaDe(p);
+  const dias = diasEntre(p.desde, hasta);
+  if (dias <= 0) throw new RangeError(`El plazo termina antes de empezar (${p.desde} a ${hasta})`);
   const corridos = Math.min(Math.max(diasEntre(p.desde, hoy), 0), dias);
   const restantes = dias - corridos;
 

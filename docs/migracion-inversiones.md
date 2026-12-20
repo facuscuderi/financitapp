@@ -60,7 +60,8 @@ de NEXO al precio de hoy. Por eso, con NEXO en baja, 45 días al 11,5 % no dan l
   (`Desde,Hasta,Tasa,Paga en`). Sin eso, el vigente vence a los 90 días y queda sin tasa.
 - El vigente: 5.000 USDT del 04/11/2026 al 02/02/2027, al 11,5 %, paga en NEXO. Que paga en NEXO no lo dijo Facu: es lo
   único que da los 59,92 que muestra la app (en especie daría 70,89), y el plazo anterior también pagó en NEXO.
-- Pantalla: no hay ninguna en el canvas que muestre el fixed. Antes de codearla hay que diseñarla (ver «Para que revises»).
+- Pantalla: validada en el canvas el 20/12/2026 (detalle de USDT, `ActivoUSDT`, con su panel para crear, editar y renovar).
+  Se codea con Inversiones (Fase 5, paso 4). Un plazo de N meses dura N × 30 días (`vencimientoDe` en el motor).
 
 ### Esquema
 

@@ -190,7 +190,7 @@ class Component extends DCLogic {
   HOY = new Date(2026, 11, 14);
   CANT = 11200;
   NEXO_HOY = 0.5306;
-  // el vigente: 3 meses son 90 días en Nexo (del 4 nov al 2 feb). Interés simple, cantidad × tasa / 365 por día;
+  // el vigente: Nexo cuenta cada mes de plazo como 30 días (3 meses = 90, del 4 nov al 2 feb; 12 meses = 360). Interés simple, cantidad × tasa / 365 por día;
   // si paga en NEXO, Nexo pasa los dólares de cada día a NEXO al precio de ese día
   VIGENTE = { cant: 5000, desde: new Date(2026, 10, 4), dias: 90, tasa: 11.5, pagaEn: 'NEXO', devengado: 102.38 };
   libre() { return this.CANT - this.VIGENTE.cant; }
@@ -277,7 +277,7 @@ class Component extends DCLogic {
       cantError: error,
       desde: sel.desde, setDesde: (d) => this.cambiar('desde', d),
       plazos: [{ value: '30', label: '1 mes', icon: 'calendar-minimalistic' }, { value: '90', label: '3 meses', icon: 'calendar-minimalistic' },
-        { value: '180', label: '6 meses', icon: 'calendar-minimalistic' }, { value: '365', label: '12 meses', icon: 'calendar-minimalistic' }],
+        { value: '180', label: '6 meses', icon: 'calendar-minimalistic' }, { value: '360', label: '12 meses', icon: 'calendar-minimalistic' }],
       meses: String(sel.dias), setMeses: (x) => this.cambiar('dias', Number(x)),
       tasaTxt: sel.tasa != null ? this.num(sel.tasa, 1).replace(/,0$/, '') : '', setTasa: (e) => this.cambiar('tasa', this.leer(e.target.value)),
       pagos: [{ value: 'NEXO', label: 'NEXO', icon: 'bitcoin' }, { value: 'USDT', label: 'USDT', icon: 'dollar-minimalistic' }],

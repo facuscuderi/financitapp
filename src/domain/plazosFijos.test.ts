@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { tablaDeCambio } from "./cambio";
 import { diasEntre, sumarDias } from "./fechas";
 import { toDecimalString } from "./money";
-import { estadoDelPlazo, type PlazoFijo } from "./plazosFijos";
+import {
+  diasDelPlazo,
+  estadoDelPlazo,
+  hastaDe,
+  type PlazoFijo,
+  vencimientoDe,
+} from "./plazosFijos";
 
 const usdt: PlazoFijo = {
   desde: "2026-11-04",
@@ -19,6 +25,27 @@ describe("días", () => {
     expect(sumarDias("2026-11-04", 90)).toBe("2027-02-02");
     expect(sumarDias("2028-02-28", 1)).toBe("2028-02-29");
     expect(diasEntre("2026-12-19", "2026-11-04")).toBe(-45);
+  });
+});
+
+describe("plazo en meses", () => {
+  it("cada mes son 30 días: 12 meses no son un año", () => {
+    expect([1, 3, 6, 12].map(diasDelPlazo)).toEqual([30, 90, 180, 360]);
+    expect(vencimientoDe("2026-11-04", 3)).toBe("2027-02-02");
+    expect(vencimientoDe("2026-01-01", 12)).toBe("2026-12-27");
+    expect(vencimientoDe("2027-02-02", 1)).toBe("2027-03-04");
+  });
+
+  it("no acepta meses que no sean un entero positivo", () => {
+    expect(() => diasDelPlazo(0)).toThrow(RangeError);
+    expect(() => diasDelPlazo(2.5)).toThrow(RangeError);
+  });
+
+  it("un plazo con meses vence y devenga igual que con su fecha", () => {
+    const { hasta: _, ...base } = usdt;
+    const enMeses: PlazoFijo = { ...base, meses: 3 };
+    expect(hastaDe(enMeses)).toBe("2027-02-02");
+    expect(estadoDelPlazo(enMeses, "2026-12-19")).toEqual(estadoDelPlazo(usdt, "2026-12-19"));
   });
 });
 
