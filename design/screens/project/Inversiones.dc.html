@@ -684,8 +684,8 @@ class Component extends DCLogic {
       tenencias,
       porPlataforma: (r) => r.plataforma,
       marcaPlataforma: (k) => this.marca(k),
-      // cada fila abre el detalle del activo (en el canvas, el de Meta)
-      verActivo: () => { window.location.href = 'Activo.dc.html'; },
+      // cada fila abre el detalle del activo (en el canvas, el de Meta; USDT abre el de Nexo, con el plazo fijo)
+      verActivo: (r) => { window.location.href = r && r.pre === 'USDT' ? 'ActivoUSDT.dc.html' : 'Activo.dc.html'; },
       colsOps: [
         { key: 'desc', label: 'Activo', lead: {} },
         { key: 'tipo', label: 'Operación', tag: true, width: 130 },
