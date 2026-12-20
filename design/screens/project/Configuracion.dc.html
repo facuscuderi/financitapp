@@ -129,13 +129,31 @@ body{margin:0;background:var(--bg)}
 </section>
 
 <!-- 5. Integraciones: de dónde llegan los movimientos solos -->
-<section class="sec" style="padding-bottom: 48px;">
+<section class="sec">
 <div class="sec__head">
 <h2 class="h2">Integraciones</h2>
 <a class="lnk" href="AConfirmar.dc.html">Ver A confirmar</a>
 </div>
 <x-import component-from-global-scope="Financitapp.Table" caption="Plataformas de donde llegan los movimientos" columns="{{ colsInteg }}" rows="{{ integ }}" group-by="{{ porGrupo }}" on-row-click="{{ abrirInteg }}"></x-import>
 <span class="k">Los gastos llegan a A confirmar; las inversiones se suman a sus tenencias.</span>
+</section>
+
+<!-- 6. Acceso: las passkeys para entrar con Face ID o la huella, sin esperar el mail -->
+<section class="sec" style="padding-bottom: 48px;">
+<div class="sec__head" style="align-items: center;">
+<h2 class="h2">Acceso</h2>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="fingerprint" on-click="{{ crearPasskey }}">Crear passkey</x-import>
+</div>
+<sc-if value="{{ hayPasskeys }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Passkeys con las que entrás a Financitapp" columns="{{ colsPasskeys }}" rows="{{ passkeys }}" on-row-click="{{ editarPasskey }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Entrás con Face ID o la huella, sin esperar el mail. Tocá una para cambiarle el nombre o borrarla.</span>
+</sc-if>
+<sc-if value="{{ sinPasskeys }}" hint-placeholder-val="{{ false }}">
+<p class="prosa">No tenés passkeys. Creá una para entrar con Face ID o la huella, sin esperar el mail.</p>
+</sc-if>
+<sc-if value="{{ passkeyFallo }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 460px;"><x-import component-from-global-scope="Financitapp.Notice" tone="error">No se completó la passkey. Probá de nuevo.</x-import></div>
+</sc-if>
 </section>
 
 </div>
@@ -172,6 +190,12 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toggle" label="Botón rápido en A confirmar" hint="{{ f.rapidaHint }}" checked="{{ f.rapida }}" on-change="{{ f.setRapida }}" disabled="{{ f.rapidaFija }}"></x-import>
 </div>
 </sc-if>
+<sc-if value="{{ f.esPasskey }}" hint-placeholder-val="{{ false }}">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. iPhone" hint="Para reconocerla en esta lista." error="{{ f.error }}"></x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
+</sc-if>
 <sc-if value="{{ f.esInteg }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
 <p class="prosa">{{ f.como }}</p>
@@ -202,7 +226,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -299,6 +323,7 @@ class Component extends DCLogic {
     return todos.slice(i, i + 5).map((r, j) => ({ ...r, desde: new Date(todos[i + j - 1].cierre.getTime() + 864e5) }));
   }
   fmt(d) { return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
+  fmtLargo(d) { return this.fmt(d).split(' ')[0] + ' ' + d.getDate() + ' de ' + this.mesDe(d).split(' ')[0].toLowerCase() + ' de ' + d.getFullYear(); }
   mesDe(d) { return ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][d.getMonth()] + ' ' + d.getFullYear(); }
   // ---- panel lateral ----
   cerrar = () => { this.setState({ abierto: false }); };
@@ -370,6 +395,36 @@ class Component extends DCLogic {
     this.setState({ abierto: false, personas: lista });
     this.avisar('Borraste a ' + p.nombre + (era ? '. El botón rápido ahora es con ' + lista[0].nombre : ''), () => this.setState({ personas }));
   };
+  // ---- acceso: passkeys ----
+  // Supabase guarda el nombre (lo podés cambiar) y la fecha de creación; sin nombre, se muestra «Passkey del 12/12»
+  passkeysDe() {
+    const s = this.state || {};
+    if (s.passkeys) return s.passkeys;
+    return this.props.acceso === 'sin' ? [] : [
+      { id: 'pk1', nombre: 'iPhone de Facu', creada: new Date(2026, 11, 12) },
+      { id: 'pk2', nombre: 'MacBook', creada: new Date(2026, 11, 3) }];
+  }
+  // crear: el navegador pide Face ID o la huella; al volver, la passkey nueva se suma a la lista
+  crearPasskey = () => {
+    const antes = this.passkeysDe();
+    const n = antes.length ? 'Passkey ' + (antes.length + 1) : 'iPhone de Facu';
+    this.setState({ passkeys: antes.concat([{ id: 'pk' + Date.now(), nombre: n, creada: new Date(2026, 11, 14) }]), pkFallo: false });
+    this.avisar('Creaste la passkey. La próxima vez entrá con ella');
+  };
+  abrirPasskey = (p) => { this.setState({ abierto: true, kind: 'passkey', modo: 'editar', selId: p.id, err: false, titulo0: p.nombre, nombre: p.nombre }); };
+  guardarPasskey = () => {
+    const s = this.state, n = (s.nombre || '').trim();
+    if (!n) { this.setState({ err: true }); return; }
+    const antes = this.passkeysDe();
+    this.setState({ abierto: false, passkeys: antes.map((x) => (x.id === s.selId ? { ...x, nombre: n } : x)) });
+    this.avisar('Guardaste ' + n, () => this.setState({ passkeys: antes }));
+  };
+  // borrar no se deshace: la passkey deja de servir en el acto. Siempre queda el link por mail para entrar
+  borrarPasskey = () => {
+    const s = this.state, antes = this.passkeysDe(), p = antes.filter((x) => x.id === s.selId)[0];
+    this.setState({ abierto: false, passkeys: antes.filter((x) => x.id !== s.selId) });
+    this.avisar('Borraste ' + p.nombre + '. Ya no sirve para entrar');
+  };
   estadoInteg(r) {
     const x = ((this.state && this.state.integ) || {})[r.id] || {};
     return { ...r, off: !!x.off, ultimo: x.ultimo || r.ultimo, medio: x.medio || r.medio };
@@ -382,7 +437,7 @@ class Component extends DCLogic {
     const frag = (...xs) => h(window.React.Fragment, null, ...xs);
     const { medios, personas } = this.cat();
     const kind = s.kind, nuevo = s.modo === 'nuevo';
-    const base = { abierto: !!s.abierto, cerrar: this.cerrar, esMedio: kind === 'medio', esPersona: kind === 'persona', esInteg: kind === 'integ',
+    const base = { abierto: !!s.abierto, cerrar: this.cerrar, esMedio: kind === 'medio', esPersona: kind === 'persona', esInteg: kind === 'integ', esPasskey: kind === 'passkey',
       error: s.err && !(s.nombre || '').trim() ? 'Ponele un nombre' : null, setNombre: (e) => this.setState({ nombre: e.target.value }), nombre: s.nombre || '' };
     if (kind === 'medio') {
       const cred = s.tipo === 'credito';
@@ -423,6 +478,15 @@ class Component extends DCLogic {
         rapidaHint: fija ? 'Para cambiarla, elegí a otra persona.' : 'El botón dice Mitad con ' + ((s.nombre || '').trim() || '…') + '.',
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar' : 'Guardar', this.guardarPersona)),
         footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPersona }, 'Borrar')
+      };
+    }
+    if (kind === 'passkey') {
+      const p = this.passkeysDe().filter((x) => x.id === s.selId)[0] || {};
+      return { ...base,
+        eyebrow: 'Acceso', icon: 'fingerprint', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
+        detalles: [{ label: 'Creada', value: p.creada ? this.fmtLargo(p.creada) : '' }],
+        footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Guardar', this.guardarPasskey)),
+        footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPasskey }, 'Borrar')
       };
     }
     if (kind === 'integ') {
@@ -565,6 +629,15 @@ class Component extends DCLogic {
       integ: this.integraciones().map((r) => { const x = this.estadoInteg(r); return { ...x, ultimoTxt: x.off ? 'Desconectada' : x.ultimo }; }),
       porGrupo: (r) => r.grupo,
       abrirInteg: this.abrirInteg,
+      crearPasskey: this.crearPasskey,
+      colsPasskeys: [
+        { key: 'nombre', label: 'Passkey', lead: { icon: () => 'fingerprint' } },
+        { key: 'creadaTxt', label: 'Creada', muted: true, width: 240 }
+      ],
+      passkeys: this.passkeysDe().map((p) => ({ id: p.id, nombre: p.nombre, creadaTxt: this.fmt(p.creada) })),
+      hayPasskeys: this.passkeysDe().length > 0, sinPasskeys: this.passkeysDe().length === 0,
+      passkeyFallo: (this.props.acceso === 'error') && !(this.state && this.state.pkFallo === false),
+      editarPasskey: (r) => this.abrirPasskey(this.passkeysDe().filter((x) => x.id === r.id)[0]),
     };
   }
 }
