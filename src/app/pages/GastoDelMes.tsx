@@ -138,7 +138,7 @@ export function GastoDelMes() {
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
       eyebrow: "Gasto del mes",
-      titulo: "Nuevo gasto",
+      titulo: "Nuevo movimiento",
       icon: "add-circle",
       vez,
     });
@@ -201,7 +201,7 @@ export function GastoDelMes() {
             />
             <MonedaTabs value={moneda} onChange={setMoneda} />
             <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar gasto
+              Cargar movimiento
             </Button>
           </>
         }
@@ -300,7 +300,12 @@ function VistaMes(
           illustration="movimiento"
           title={`Todavía no hay gastos en ${nombre}`}
           actions={[
-            { label: "Cargar gasto", icon: "add-circle", variant: "primary", onClick: p.cargar },
+            {
+              label: "Cargar movimiento",
+              icon: "add-circle",
+              variant: "primary",
+              onClick: p.cargar,
+            },
           ]}
         >
           Lo que cargues, tus fijos y las cuotas de ese mes aparecen acá.

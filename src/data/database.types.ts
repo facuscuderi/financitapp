@@ -368,6 +368,7 @@ export type Database = {
           hasta: string | null;
           id: string;
           medio_id: string | null;
+          meses: number[] | null;
           moneda: string;
           orden: number;
           origen: string;
@@ -389,6 +390,7 @@ export type Database = {
           hasta?: string | null;
           id?: string;
           medio_id?: string | null;
+          meses?: number[] | null;
           moneda?: string;
           orden?: number;
           origen?: string;
@@ -409,6 +411,7 @@ export type Database = {
           hasta?: string | null;
           id?: string;
           medio_id?: string | null;
+          meses?: number[] | null;
           moneda?: string;
           orden?: number;
           origen?: string;

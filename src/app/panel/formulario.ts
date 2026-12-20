@@ -486,6 +486,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
         grupo: c.gasto ? grupoNuevo(c.medio) : null,
         desde,
         hasta: null,
+        meses: null,
         orden: 0,
         origen: "manual",
         origen_ref: null,

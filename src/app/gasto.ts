@@ -114,12 +114,20 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
 
   // movimientos del mes
   const dailies: Mov[] = [];
-  let otrosIngresos = zero(moneda);
+  // los ingresos sueltos (el bono, un reintegro) van cada uno con su nombre; los del mismo nombre, juntos
+  const sueltos = new Map<string, Ingreso>();
   for (const m of x.movimientos) {
     if (m.mes_impacto !== mes || m.moneda !== moneda) continue;
     const parte = miParteDeMovimiento(m);
     if (m.tipo === "ingreso") {
-      otrosIngresos = add(otrosIngresos, parte);
+      const clave = m.descripcion.trim().toLowerCase();
+      const antes = sueltos.get(clave);
+      sueltos.set(
+        clave,
+        antes
+          ? { ...antes, monto: add(antes.monto, parte) }
+          : { id: `mov:${clave}`, desc: m.descripcion.trim(), monto: parte },
+      );
       continue;
     }
     if (m.es_daily) {
@@ -189,15 +197,19 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
     });
   }
 
-  // freelance y otros ingresos
+  // los fijos de ingreso del más grande al más chico (el sueldo primero), después los sueltos y freelance
+  ingresos.sort(
+    (a, b) => Number(b.monto.amount > a.monto.amount) - Number(b.monto.amount < a.monto.amount),
+  );
+  ingresos.push(...sueltos.values());
+
+  // freelance
   const facturas = x.facturas
     .filter((f) => f.fecha_cobro?.startsWith(mes))
     .map((f) => deFactura(f, moneda))
     .filter((m): m is Money => m !== null);
   if (moneda === "ARS" || facturas.length)
     ingresos.push({ id: "freelance", desc: "Freelance", monto: sum(facturas, moneda) });
-  if (otrosIngresos.amount !== 0n)
-    ingresos.push({ id: "otros", desc: "Otros ingresos", monto: otrosIngresos });
 
   // lo que es entero de otra persona no es gasto tuyo: vive en su pestaña
   const tuyos = conceptos.filter((c) => c.parte.amount !== 0n);

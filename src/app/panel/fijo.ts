@@ -242,6 +242,8 @@ export function cambiosDeFijo(
         moneda: f.moneda,
         desde,
         hasta: null,
+        // si es el mismo fijo en otra moneda, sigue cayendo en los mismos meses
+        meses: base.kind === "fijo" ? base.fila.meses : null,
         orden: 0,
         origen: "manual",
         origen_ref: null,

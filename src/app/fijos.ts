@@ -273,7 +273,7 @@ export function contratoDelMes(
     const numero = mesesEntre(c.desde, mes) + 1;
     if (numero < 1 || numero > c.meses) continue;
     const f = fijos.find((x) => x.id === c.fijo_id);
-    if (!f || f.tipo !== "gasto" || f.moneda !== moneda) continue;
+    if (f?.tipo !== "gasto" || f.moneda !== moneda) continue;
     const total = montoDelFijo(f, montos, mes);
     if (!total) continue;
     const alquiler = neg(miParteDe(f, total));

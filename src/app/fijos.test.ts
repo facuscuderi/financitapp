@@ -15,6 +15,7 @@ import type { Catalogo, Fijo, FijoMonto } from "./panel/formulario";
 const T = "2026-01-01T00:00:00Z";
 const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   id,
+  meses: null,
   tipo: "gasto",
   descripcion: id,
   grupo: "suscripciones",
@@ -220,5 +221,17 @@ describe("contrato del alquiler", () => {
     });
     expect(contratoDelMes(contratos, [alq], montos, "2028-08", "ARS")).toBeNull();
     expect(contratoDelMes(contratos, [alq], montos, "2026-12", "USD")).toBeNull();
+  });
+});
+
+describe("fijos que caen solo algunos meses", () => {
+  it("el SAC suma en julio y diciembre, con su último monto, y en los demás meses no", () => {
+    const sac = fijo("sac", { tipo: "ingreso", grupo: null, desde: "2026-12", meses: [7, 12] });
+    const montos = [monto("sac", "2026-12", "1630552")];
+    const en = (mes: string) => sueldoDelMes([sac], montos, mes, "ARS");
+    expect(texto(en("2026-12"))).toBe("1630552.00");
+    expect(texto(en("2027-01"))).toBe("0.00");
+    expect(texto(en("2027-06"))).toBe("0.00");
+    expect(texto(en("2027-07"))).toBe("1630552.00");
   });
 });

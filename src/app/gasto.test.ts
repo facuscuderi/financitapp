@@ -29,6 +29,7 @@ const mov = (id: string, monto: string, extra: Partial<Mov> = {}): Mov => ({
 });
 const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   id,
+  meses: null,
   tipo: "gasto",
   descripcion: id,
   grupo: "suscripciones",
@@ -156,11 +157,11 @@ describe("gasto del mes", () => {
     expect(t(d.conceptos[0]?.parte as never)).toBe("-58010.00");
   });
 
-  it("ingresos: sueldo, freelance neto de las facturas cobradas en pesos y otros", () => {
+  it("ingresos: sueldo, los sueltos con su nombre y freelance neto de las facturas cobradas en pesos", () => {
     expect(d.ingresos.map((i) => [i.desc, t(i.monto)])).toEqual([
       ["sueldo", "4850000.00"],
+      ["reintegro", "3000.00"],
       ["Freelance", "697000.00"],
-      ["Otros ingresos", "3000.00"],
     ]);
     // gasto: 58010 + 720000 + 7800 + 6900 + 146250 + 86400
     expect(t(d.gasto)).toBe("-1025360.00");

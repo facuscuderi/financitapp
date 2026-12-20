@@ -53,7 +53,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
 - Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,
   `planes()` y `pagosEntre(desde, hasta)`, más el catálogo (`personas()`, `medios()`, `cierres()`). Los fijos del mes salen del motor:
-  `fijoVigente(f, mes)` y `montoDelFijo(f, montos, mes)` (el «solo ese mes» si hay, si no el último aumento).
+  `fijoVigente(f, mes)` y `montoDelFijo(f, montos, mes)` (el «solo ese mes» si hay, si no el último aumento). Un fijo con
+  `meses` (1 a 12) suma solo esos meses del año: el SAC, `[7, 12]`; null = todos.
 - Panel de movimiento (`src/app/panel/`): `PanelMovimiento` carga, edita, borra y confirma (gasto o ingreso, una vez, todos los
   meses o en cuotas, quién pagó y reparto) y arma solo los cambios (un movimiento, un fijo con su monto o un plan de cuotas).
   Se abre con una `Apertura` (`base`: `{kind: "nuevo"}` o la fila de `movimientos`, `fijos` o `planes_de_cuotas`). La lógica pura
@@ -61,7 +62,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   (`catalogo.ts`) dan personas y medios listos para un `Select`. Atajo de una tecla: `useAtajo("n", fn)` (`src/app/useAtajo.ts`).
 - Lo que suma cada mes (`src/app/gasto.ts`): `gastoDelMes(datos, mes, moneda)` da los conceptos de gasto en tu parte
   (Fijos con el Daily primero, Cuotas, Únicos), los ingresos (fijos de ingreso, facturas cobradas ese mes y otros), el gasto,
-  el resto y el total por clase (vivir solo, daily, cuotas, únicos, recurrentes). Movimientos por `mes_impacto`
+  el resto y el total por clase (vivir solo, daily, cuotas, únicos, recurrentes). Los ingresos van del fijo más grande
+  al más chico (sueldo, saldo app, SAC), después los sueltos con su nombre (un bono, un reintegro; los del mismo nombre,
+  juntos) y al final Freelance. Movimientos por `mes_impacto`
   (`consultas.movimientosDeMeses(desde, hasta)`), facturas por fecha de cobro (`consultas.facturasCobradas`). Lo compartido
   entero de otra persona no entra. Con tests. Flechas de mes y ARS/USD del encabezado: `MesNav` y `MonedaTabs` (`pages/MesNav.tsx`).
   Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`). Grupos por día de una tabla: `nombreDelDia(fecha, hoy)` («Hoy»,

@@ -112,9 +112,16 @@ export function planDe(p: Fila<"planes_de_cuotas">): PlanDeCuotas {
   });
 }
 
-/** Si un fijo suma en `mes`: desde su primer mes y hasta el último (sin `hasta`, sigue). */
-export function fijoVigente(f: Pick<Fila<"fijos">, "desde" | "hasta">, mes: Mes): boolean {
-  return f.desde <= mes && (f.hasta === null || f.hasta >= mes);
+/**
+ * Si un fijo suma en `mes`: desde su primer mes y hasta el último (sin `hasta`, sigue), y solo en sus `meses` del año
+ * si los tiene (el SAC, julio y diciembre).
+ */
+export function fijoVigente(
+  f: Pick<Fila<"fijos">, "desde" | "hasta"> & { meses?: readonly number[] | null },
+  mes: Mes,
+): boolean {
+  if (f.desde > mes || (f.hasta !== null && f.hasta < mes)) return false;
+  return !f.meses?.length || f.meses.includes(Number(mes.slice(5, 7)));
 }
 
 /**
