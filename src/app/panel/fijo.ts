@@ -95,7 +95,8 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
     rige: "desde",
     dia: f.dia_pago ?? 1,
     quien: f.pagado_por ?? VOS,
-    medio: f.medio_id ?? medio?.id ?? null,
+    // un fijo sin medio (vino de la planilla) sigue sin medio hasta que elijas uno
+    medio: f.pagado_por ? (medio?.id ?? null) : f.medio_id,
     rep: f.reparto === "otro" ? "mio" : (f.reparto as Rep),
     con: f.reparto_con,
   };
@@ -205,6 +206,7 @@ export function calcularFijo(
   });
 
   const errores: CalculoFijo["errores"] = { ...c.errores };
+  if (fijo && !fijo.medio_id && !f.medio) delete errores.medio;
   if (errores.monto) errores.monto = "Poné cuánto sale";
   if (errores.nombre) errores.nombre = "Poné qué es";
   return { c, antes, cambio, otraMoneda, soloMes, parte, resumen, errores };

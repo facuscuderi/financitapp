@@ -213,6 +213,9 @@ los retoques finos, si hacen falta, después.
      El panel carga, cambia el monto solo este mes o de acá en adelante, borra sin tocar lo ya pagado y vuelve a sumar.
      Pendiente con Facu: el bloque del contrato del alquiler (ajuste por IPC, mes N de 24, vencimiento) no tiene datos
      en la base; quedó afuera hasta definir de dónde salen.
+   - [x] Cuotas + panel de cuotas (19/12/2026): lo del mes, las que se terminan y lo que liberan, los planes por tarjeta con
+     primera y última cuota, reparto y lo que falta, y cómo bajan los próximos 12 meses. El panel carga, edita y borra, con la
+     primera cuota según el cierre de la tarjeta.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.

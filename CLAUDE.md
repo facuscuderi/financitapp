@@ -70,6 +70,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Panel de fijos: `PanelFijo` (`src/app/panel/`), con su lógica en `fijo.ts` (monto «solo este mes» o «de acá en adelante»,
   borrar que respeta lo ya pagado y «Volver a sumar»). Gasto del mes también lo abre al tocar un fijo.
   `/gasto-del-mes#cinco` abre la vista de 5 meses.
+- Cuotas (`src/app/cuotas.ts`): `planesDesde(planes, mes, moneda, cat)` da los planes que no terminaron (cuota `2/12`, tu parte,
+  lo que falta, la última cuota) y `comprometido(filas, mes, n, moneda)` lo que suman los meses que vienen. Panel: `PanelCuota`
+  (`src/app/panel/`), con «Así queda» en `cuota.ts` (primera cuota con el cierre de la tarjeta, «Cuotas de enero, con esta»);
+  guarda con `cambiosDe` del panel de movimientos. Gasto del mes lo abre al tocar una cuota.
+- Filas que vinieron de la planilla sin medio: los paneles de fijos y cuotas no les inventan uno ni piden elegirlo, y un plan
+  conserva su `primer_mes` mientras no cambies la fecha, el medio o quién pagó.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

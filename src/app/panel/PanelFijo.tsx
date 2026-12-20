@@ -21,11 +21,11 @@ import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
   type BaseFijo,
   borrarFijo,
-  type CalculoFijo,
   calcularFijo,
   cambiosDeFijo,
   type FormFijo,
   formFijoDe,
+  type LineaFijo,
   volverASumar,
 } from "./fijo";
 import { nombreDe, type Rep, VOS } from "./formulario";
@@ -38,6 +38,25 @@ export interface AperturaFijo {
 }
 
 const DIAS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `El ${i + 1}` }));
+
+/** El valor de una línea de «Así queda»: plata con signo y el texto que la sigue, o solo un texto. */
+export function Valor({ l, sim }: { l: LineaFijo; sim: string }) {
+  if (typeof l.value === "string") return <>{l.value}</>;
+  const v: Money = l.value;
+  const cero = v.amount === 0n;
+  return (
+    <>
+      <Amount
+        money={v}
+        currency={sim}
+        size="sm"
+        sign={cero ? "auto" : "always"}
+        tone={cero ? "neutral" : "auto"}
+      />
+      {l.extra}
+    </>
+  );
+}
 
 /** Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo. */
 export function PanelFijo(p: { apertura: AperturaFijo | null; onCerrar: () => void }) {
@@ -69,7 +88,8 @@ function Formulario({
   const editando = base.kind === "fijo" ? base.fila : null;
 
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
-  const form: FormFijo = { ...f, medio: f.medio ?? activos[0]?.id ?? null };
+  const sinMedio = !!editando && !editando.medio_id && !f.medio;
+  const form: FormFijo = { ...f, medio: sinMedio ? null : (f.medio ?? activos[0]?.id ?? null) };
   // el resto de los fijos del mes, para «Fijos de diciembre»
   const delMes = fijosDelMes(fijos.data ?? [], montos.data ?? [], base.mes, form.moneda, hoyF);
   const otros = sum(
@@ -133,24 +153,6 @@ function Formulario({
     },
     { value: "varios", label: "Entre varios" },
   ];
-
-  const valor = (l: CalculoFijo["resumen"][number]) => {
-    if (typeof l.value === "string") return l.value;
-    const v: Money = l.value;
-    const cero = v.amount === 0n;
-    return (
-      <>
-        <Amount
-          money={v}
-          currency={sim}
-          size="sm"
-          sign={cero ? "auto" : "always"}
-          tone={cero ? "neutral" : "auto"}
-        />
-        {l.extra}
-      </>
-    );
-  };
 
   return (
     <Sheet
@@ -294,7 +296,9 @@ function Formulario({
         )}
       </Section>
       <Section title="Así queda">
-        <Details items={x.resumen.map((l) => ({ label: l.label, value: valor(l) }))} />
+        <Details
+          items={x.resumen.map((l) => ({ label: l.label, value: <Valor l={l} sim={sim} /> }))}
+        />
       </Section>
     </Sheet>
   );

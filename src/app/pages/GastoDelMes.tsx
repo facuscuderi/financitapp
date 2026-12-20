@@ -40,6 +40,7 @@ import {
 } from "../gasto";
 import { useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
+import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
@@ -101,6 +102,7 @@ export function GastoDelMes() {
   const [filtro, setFiltro] = useState<Filtro>("todo");
   const [apertura, setApertura] = useState<Apertura | null>(null);
   const [aperturaFijo, setAperturaFijo] = useState<AperturaFijo | null>(null);
+  const [aperturaCuota, setAperturaCuota] = useState<AperturaCuota | null>(null);
   const navegar = useNavigate();
 
   // una sola lista para el mes, el gráfico de 12 meses y la vista de 5
@@ -153,13 +155,17 @@ export function GastoDelMes() {
       setAperturaFijo({ base: c.abre, vez });
       return;
     }
+    if (c.abre.kind === "plan") {
+      setAperturaCuota({ base: c.abre, vista: mes, vez });
+      return;
+    }
     setApertura({
       base: c.abre,
       modo: "editar",
       eyebrow: "Gasto del mes",
       titulo: c.desc,
       icon: c.icon ?? (c.tipo === "Cuotas" ? "calendar" : "bill-list"),
-      desc: c.abre.kind === "plan" ? `Compra en ${c.abre.fila.cantidad} cuotas` : DESC_DE[c.tipo],
+      desc: DESC_DE[c.tipo],
       vez,
     });
   }
@@ -259,6 +265,7 @@ export function GastoDelMes() {
       )}
       <PanelMovimiento apertura={apertura} onCerrar={() => setApertura(null)} />
       <PanelFijo apertura={aperturaFijo} onCerrar={() => setAperturaFijo(null)} />
+      <PanelCuota apertura={aperturaCuota} onCerrar={() => setAperturaCuota(null)} />
     </>
   );
 }

@@ -20,6 +20,10 @@
 .daily-medios__head {
   margin-bottom: 4px;
 }
+.daily-medios__head .lnk {
+  flex: none;
+  white-space: nowrap;
+}
 .daily-fila {
   display: flex;
   align-items: center;

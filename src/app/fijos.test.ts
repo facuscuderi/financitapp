@@ -145,4 +145,21 @@ describe("panel de fijos", () => {
     expect(borrarFijo(b, "2026-12-14").aviso).toBe("Borraste Netflix: ya no suma en diciembre");
     expect(borrarFijo(b, "2026-12-14").cambios[0]).toMatchObject({ despues: { hasta: "2026-11" } });
   });
+
+  it("un fijo sin medio (de la planilla) no pide medio ni se lo inventa", () => {
+    const sinMedio = fijo("Luz", { medio_id: null, grupo: "servicios_casa" });
+    const b = {
+      kind: "fijo" as const,
+      fila: sinMedio,
+      mes: "2026-12",
+      montos: [monto("Luz", "2026-01", "70000")],
+    };
+    const f = formFijoDe(b, cat, "2026-12-14");
+    expect(f.medio).toBeNull();
+    const x = calcularFijo({ ...f, monto: 75000 }, b, cat, ctx);
+    expect(x.errores.medio).toBeUndefined();
+    expect(cambiosDeFijo({ ...f, monto: 75000 }, x, b)[0]).toMatchObject({
+      despues: { medio_id: null },
+    });
+  });
 });

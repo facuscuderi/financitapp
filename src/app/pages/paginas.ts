@@ -4,6 +4,7 @@ import { consultas, precargar } from "../../data";
 import { diasDelMes, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
 import { hoy } from "../formato";
 import { AConfirmar } from "./AConfirmar";
+import { Cuotas } from "./Cuotas";
 import { Daily } from "./Daily";
 import { Fijos } from "./Fijos";
 import { GastoDelMes } from "./GastoDelMes";
@@ -78,6 +79,10 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
   fijos: {
     component: Fijos,
     precargar: (qc) => precargar(qc, consultas.fijos(), consultas.fijoMontos(), ...catalogo),
+  },
+  cuotas: {
+    component: Cuotas,
+    precargar: (qc) => precargar(qc, consultas.planes(), ...catalogo),
   },
   confirmar: {
     component: AConfirmar,
