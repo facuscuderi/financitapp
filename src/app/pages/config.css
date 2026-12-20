@@ -1,0 +1,39 @@
+/* Configuración (canvas: Configuracion.dc.html): una sección por tab, la acción de la abierta a la derecha */
+.cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0 48px;
+}
+.cfg-cabeza {
+  align-items: center;
+  min-height: 36px;
+}
+.cfg-prosa {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+.cfg-rapida {
+  width: 320px;
+  margin-top: 8px;
+}
+.cfg-aviso {
+  max-width: 460px;
+}
+@media (max-width: 767px) {
+  .cfg-cabeza {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cfg-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cfg-rapida {
+    width: 100%;
+  }
+}

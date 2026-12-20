@@ -219,6 +219,13 @@ los retoques finos, si hacen falta, después.
 3. Cuentas compartidas + imagen para WhatsApp.
 4. Inversiones.
 5. Freelance + Configuración.
+   - [x] Configuración (20/12/2026), como en `Configuracion.dc.html`: una tab por sección (Medios de pago, Cierres de tarjetas,
+     Personas, Integraciones, Acceso) con la acción de la abierta a la derecha, y el tema en el encabezado. Medios con su panel
+     (débito o saldo, crédito o transferencia; «Así queda» con el mes al que van las compras), los próximos 5 resúmenes de cada
+     tarjeta con la regla del motor y el modal para cargar las fechas del banco, personas con su panel y el botón rápido.
+     Integraciones muestra de dónde llega cada cosa y el último import real; conectar los mails y el atajo queda para la Fase 6.
+   - [x] Tabs con ícono en todas las pantallas (20/12/2026): `TabItem.icon` es obligatorio; el ícono sale solo en la activa.
+   - [ ] Freelance.
 6. Landing + login + PWA.
    - [x] Landing sin sesión (19/12/2026) en `/bienvenida`, como en `Landing.dc.html`: logo, qué es, el mes que se arma solo y «Entrar».
      Sin sesión, todo lo de adentro (y Cerrar sesión) cae en la landing; con sesión, la landing va directo al dashboard. En el
@@ -228,7 +235,9 @@ los retoques finos, si hacen falta, después.
      y solo el origen de producción: Supabase rechaza `http://localhost:5173` con ese rp id (el origen tiene que ser el dominio o
      un subdominio), así que en local la passkey no anda y muestra el aviso «No se completó la passkey». En el login, «Entrar con
      passkey» y el estado de passkey cancelada del canvas.
-   - [ ] Registrar la passkey estando logueado: falta que Facu elija dónde (no está en el canvas).
+   - [x] Registrar la passkey estando logueado (20/12/2026): en Configuración, tab Acceso (validada en el canvas): «Crear passkey»,
+     la lista con nombre y fecha, y el panel para cambiarle el nombre o borrarla (sin Deshacer). En local falla por el rp id y muestra
+     el aviso; se prueba en producción.
    - [x] PWA (19/12/2026) con vite-plugin-pwa: manifest, íconos de iOS y Android exportados del anillo (tinta sobre papel,
      `node scripts/iconos-pwa.mjs`), instalable, color de la barra según el tema. El service worker guarda solo la app
      (HTML, JS, CSS, fuentes, íconos) y se actualiza solo en cada deploy; nada de Supabase ni de `/api`.

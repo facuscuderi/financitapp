@@ -1,0 +1,628 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { consultas, editar, type Fila, supabase } from "../../data";
+import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe } from "../config";
+import {
+  Button,
+  EmptyState,
+  type IconName,
+  Loading,
+  marca,
+  Notice,
+  Select,
+  Skeleton,
+  type TabItem,
+  Table,
+  type TableColumn,
+  Tabs,
+  useToast,
+} from "../ds";
+import { cuandoLlego, hoy, nombreMes } from "../formato";
+import {
+  type AperturaConfig,
+  type Integracion,
+  ModalResumen,
+  PanelConfig,
+  type Passkey,
+  type QueAbrir,
+} from "../panel/PanelConfig";
+import { type ThemePref, useTheme } from "../theme";
+import { useCambios } from "../useCambios";
+import { Encabezado } from "./Encabezado";
+import "./config.css";
+
+type Seccion = "medios" | "cierres" | "personas" | "integ" | "acceso";
+
+const SECCIONES: TabItem[] = [
+  { value: "medios", label: "Medios de pago", icon: "card" },
+  { value: "cierres", label: "Cierres de tarjetas", icon: "calendar" },
+  { value: "personas", label: "Personas", icon: "users-group-rounded" },
+  { value: "integ", label: "Integraciones", icon: "plug-circle" },
+  { value: "acceso", label: "Acceso", icon: "lock-keyhole-minimalistic" },
+];
+
+const TEMAS: TabItem[] = [
+  { value: "light", label: "Claro", icon: "sun-2" },
+  { value: "dark", label: "Oscuro", icon: "moon" },
+  { value: "system", label: "Sistema", icon: "monitor" },
+];
+
+/** La sección del hash (`/configuracion#acceso`), así se puede linkear una. */
+function seccionDelHash(): Seccion {
+  const h = window.location.hash.slice(1);
+  return SECCIONES.some((s) => s.value === h) ? (h as Seccion) : "medios";
+}
+
+/** En el teléfono las tabs scrollean de costado: la activa, siempre a la vista (después de pintarse). */
+function mostrarActiva() {
+  requestAnimationFrame(() =>
+    document
+      .querySelector('.cfg-tabs [aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+  );
+}
+
+let vez = 0;
+
+/** Configuración: una sección por tab (medios, cierres, personas, integraciones y acceso) y el tema arriba. */
+export function Configuracion() {
+  const { pref, setPref } = useTheme();
+  const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
+  const [apertura, setApertura] = useState<AperturaConfig | null>(null);
+  const [resumen, setResumen] = useState<FilaCierre | null>(null);
+  const [pkFallo, setPkFallo] = useState(false);
+  const personas = useQuery(consultas.personas());
+  const medios = useQuery(consultas.medios());
+  const cierres = useQuery(consultas.cierres());
+
+  useEffect(() => {
+    mostrarActiva();
+    const alCambiar = () => {
+      setSeccion(seccionDelHash());
+      mostrarActiva();
+    };
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
+  const elegir = (v: string) => {
+    setSeccion(v as Seccion);
+    mostrarActiva();
+    history.replaceState(history.state, "", `#${v}`);
+  };
+  const abrir = (a: QueAbrir) => setApertura({ ...a, vez: ++vez });
+
+  const listas = [personas, medios, cierres];
+  const cargando = listas.some((q) => !q.data && q.isPending);
+  const error = listas.some((q) => !q.data && q.isError);
+  const datos = {
+    personas: personas.data ?? [],
+    medios: (medios.data ?? []).filter((m) => !m.borrado_at),
+    cierres: cierres.data ?? [],
+  };
+
+  const accion: Partial<Record<Seccion, ReactNode>> = {
+    medios: (
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="add-circle"
+        onClick={() => abrir({ kind: "medio", medio: null })}
+      >
+        Agregar medio de pago
+      </Button>
+    ),
+    personas: (
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="add-circle"
+        onClick={() => abrir({ kind: "persona", persona: null })}
+      >
+        Agregar persona
+      </Button>
+    ),
+    integ: (
+      <Link to="/confirmar" className="lnk">
+        Ver A confirmar
+      </Link>
+    ),
+    acceso: <CrearPasskey onFallo={setPkFallo} />,
+  };
+
+  return (
+    <>
+      <Encabezado
+        titulo="Configuración"
+        acciones={
+          <Tabs
+            items={TEMAS}
+            value={pref}
+            onChange={(v) => setPref(v as ThemePref)}
+            variant="segmented"
+            aria-label="Tema"
+          />
+        }
+      />
+      <div className="pagina">
+        <section className="cfg">
+          <div className="sec__head cfg-cabeza">
+            <Tabs
+              items={SECCIONES}
+              value={seccion}
+              onChange={elegir}
+              variant="line"
+              aria-label="Secciones de Configuración"
+              className="cfg-tabs"
+            />
+            {accion[seccion]}
+          </div>
+          {seccion === "acceso" ? (
+            <Acceso fallo={pkFallo} abrir={(passkey) => abrir({ kind: "passkey", passkey })} />
+          ) : seccion === "integ" ? (
+            <Integraciones abrir={(integ) => abrir({ kind: "integ", integ })} />
+          ) : error ? (
+            <EmptyState
+              size="page"
+              illustration="error"
+              title="No se pudo traer tu configuración"
+              actions={[
+                {
+                  label: "Probar de nuevo",
+                  icon: "refresh",
+                  onClick: () => {
+                    for (const q of listas) void q.refetch();
+                  },
+                },
+              ]}
+            >
+              Revisá la conexión y probá de nuevo. No se perdió nada.
+            </EmptyState>
+          ) : cargando ? (
+            <Loading label="Cargando tu configuración">
+              <Skeleton kind="table" rows={6} columns={["1fr", 180, 200, 140, 140]} />
+            </Loading>
+          ) : seccion === "medios" ? (
+            <Medios medios={datos.medios} abrir={(medio) => abrir({ kind: "medio", medio })} />
+          ) : seccion === "cierres" ? (
+            <Cierres medios={datos.medios} cierres={datos.cierres} abrir={setResumen} />
+          ) : (
+            <Personas
+              personas={datos.personas}
+              abrir={(persona) => abrir({ kind: "persona", persona })}
+            />
+          )}
+        </section>
+      </div>
+      <PanelConfig apertura={apertura} onCerrar={() => setApertura(null)} {...datos} />
+      <ModalResumen resumen={resumen} cierres={datos.cierres} onCerrar={() => setResumen(null)} />
+    </>
+  );
+}
+
+const ICONO_CLASE: Record<string, IconName> = {
+  daily: "wallet-2",
+  credito: "card",
+  otro: "hand-money",
+};
+
+interface FilaMedio {
+  id: string;
+  nombre: string;
+  tipo: string;
+  banco: string;
+  cierre: string;
+  vence: string;
+  [k: string]: unknown;
+}
+
+const COLS_MEDIOS: TableColumn<FilaMedio>[] = [
+  {
+    key: "nombre",
+    label: "Medio",
+    lead: {
+      brand: (r) => marca(r.nombre),
+      icon: (r) => ICONO_CLASE[r.clase as string],
+    },
+  },
+  { key: "tipo", label: "Tipo", tag: true, width: 180 },
+  { key: "banco", label: "Banco", muted: true, width: 200, mobile: false },
+  { key: "cierre", label: "Cierre", muted: true, width: 140, mobile: false },
+  { key: "vence", label: "Vencimiento", muted: true, width: 140, mobile: false },
+];
+
+function Medios(p: {
+  medios: Fila<"medios_de_pago">[];
+  abrir: (m: Fila<"medios_de_pago">) => void;
+}) {
+  if (!p.medios.length)
+    return (
+      <p className="cfg-prosa">
+        No tenés medios de pago. Sumá uno para elegirlo al cargar un gasto.
+      </p>
+    );
+  const filas: FilaMedio[] = p.medios.map((m) => {
+    const clase = claseDe(m.tipo);
+    const cred = clase === "credito";
+    return {
+      id: m.id,
+      nombre: m.nombre,
+      clase,
+      tipo: CLASES[clase],
+      banco: m.banco ?? "",
+      cierre: cred && m.dia_cierre ? `Día ${m.dia_cierre}` : "",
+      vence: cred && m.dia_vencimiento ? `Día ${m.dia_vencimiento}` : "",
+    };
+  });
+  return (
+    <>
+      <Table
+        caption="Medios de pago, con su tipo, banco y días de cierre y vencimiento"
+        columns={COLS_MEDIOS}
+        rows={filas}
+        animateRows
+        onRowClick={(r) => {
+          const m = p.medios.find((x) => x.id === r.id);
+          if (m) p.abrir(m);
+        }}
+      />
+      <span className="k">
+        Tocá uno para editarlo o borrarlo. Lo de débito o saldo va al daily; lo de crédito, al mes
+        en que vence el resumen.
+      </span>
+    </>
+  );
+}
+
+interface FilaCierre {
+  id: string;
+  tarjeta: string;
+  medioId: string;
+  mes: string;
+  cierre: string;
+  vence: string | null;
+  gasto: string;
+  delBanco: boolean;
+  [k: string]: unknown;
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const COLS_CIERRES: TableColumn<FilaCierre>[] = [
+  { key: "gastoTxt", label: "Va al gasto de", lead: {} },
+  { key: "compras", label: "Compras", muted: true, width: 200, mobile: false },
+  { key: "cierreTxt", label: "Cierre", muted: true, width: 170 },
+  { key: "venceTxt", label: "Vencimiento", muted: true, width: 170, mobile: false },
+  { key: "fechas", label: "Fechas", tag: true, width: 140, mobile: false },
+];
+
+function Cierres(p: {
+  medios: Fila<"medios_de_pago">[];
+  cierres: Fila<"cierres_de_tarjeta">[];
+  abrir: (r: FilaCierre) => void;
+}) {
+  const hoyF = hoy();
+  const filas: FilaCierre[] = p.medios
+    .filter((m) => m.tipo === "credito")
+    .flatMap((m) =>
+      resumenesDe(m, p.cierres, hoyF).map((r) => ({
+        ...r,
+        id: `${m.id}:${r.mes}`,
+        tarjeta: m.nombre,
+        gastoTxt: `${cap(nombreMes(r.gasto))} ${r.gasto.slice(0, 4)}`,
+        compras: `Del ${diaMes(r.desde)} al ${diaMes(r.cierre)}`,
+        cierreTxt: diaCorto(r.cierre),
+        venceTxt: r.vence ? diaCorto(r.vence) : "",
+        fechas: r.delBanco ? "Del banco" : "Estimadas",
+      })),
+    );
+  if (!filas.length)
+    return (
+      <p className="cfg-prosa">
+        No tenés tarjetas de crédito. Cuando sumes una en Medios de pago, sus cierres aparecen acá.
+      </p>
+    );
+  return (
+    <>
+      <Table
+        caption="Próximos resúmenes de cada tarjeta, con sus fechas de cierre y vencimiento"
+        columns={COLS_CIERRES}
+        rows={filas}
+        groupBy={(r) => r.tarjeta}
+        groupBrand={(k) => marca(k)}
+        onRowClick={p.abrir}
+      />
+      <span className="k">
+        Cargá las fechas cuando el banco las publica. Las que faltan se estiman con el día de
+        cierre.
+      </span>
+    </>
+  );
+}
+
+const diaMes = (f: string) => `${Number(f.slice(8))}/${Number(f.slice(5, 7))}`;
+
+interface FilaPersona {
+  id: string;
+  nombre: string;
+  cuentaTxt: string;
+  dailyTxt: string;
+  [k: string]: unknown;
+}
+
+const COLS_PERSONAS: TableColumn<FilaPersona>[] = [
+  { key: "nombre", label: "Persona", lead: { icon: () => "user-circle" } },
+  { key: "cuentaTxt", label: "Su cuenta", muted: true, width: 240 },
+  { key: "dailyTxt", label: "Daily compartido", muted: true, width: 240, mobile: false },
+];
+
+function Personas(p: { personas: Fila<"personas">[]; abrir: (x: Fila<"personas">) => void }) {
+  const guardar = useCambios();
+  // la del botón rápido va primera
+  const lista = [...p.personas].sort((a, b) => Number(b.boton_rapido) - Number(a.boton_rapido));
+  const rapida = lista.find((x) => x.boton_rapido);
+  if (!lista.length)
+    return (
+      <p className="cfg-prosa">
+        No tenés personas. Sumá a alguien para dividir gastos y llevar su cuenta.
+      </p>
+    );
+  function setRapida(id: string) {
+    const x = lista.find((y) => y.id === id);
+    if (!x || x.boton_rapido) return;
+    guardar([...cambiosDeRapida(lista, id), editar("personas", x, { boton_rapido: true })], {
+      aviso: `El botón rápido ahora dice Mitad con ${x.nombre}`,
+    });
+  }
+  return (
+    <>
+      <Table
+        caption="Personas con las que dividís gastos"
+        columns={COLS_PERSONAS}
+        rows={lista.map((x) => ({
+          id: x.id,
+          nombre: x.nombre,
+          cuentaTxt: x.cuenta === "propia" ? "En su propia pestaña" : "En Familia",
+          dailyTxt: x.daily_suma_a_cuenta ? "Suma a su cuenta" : "No suma a su cuenta",
+        }))}
+        animateRows
+        onRowClick={(r) => {
+          const x = lista.find((y) => y.id === r.id);
+          if (x) p.abrir(x);
+        }}
+      />
+      <span className="k">Tocá una para editarla o borrarla.</span>
+      <Select
+        label="Botón rápido en A confirmar"
+        hint="La persona elegida va primera en todas las listas."
+        options={lista.map((x) => ({ value: x.id, label: `Mitad con ${x.nombre}` }))}
+        value={rapida?.id}
+        placeholder="Elegí una persona"
+        onChange={setRapida}
+        className="cfg-rapida"
+      />
+    </>
+  );
+}
+
+const ORIGENES_GASTO: {
+  id: string;
+  origen: string;
+  nombre: string;
+  como: string;
+  texto: string;
+}[] = [
+  {
+    id: "mp",
+    origen: "mail_mp",
+    nombre: "Mercado Pago",
+    como: "Mail de cada pago y transferencia",
+    texto:
+      "Un filtro de Gmail reenvía los mails de Mercado Pago. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
+  },
+  {
+    id: "modo",
+    origen: "mail_modo",
+    nombre: "MODO",
+    como: "Mail de cada pago con QR",
+    texto:
+      "Un filtro de Gmail reenvía los mails de MODO. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
+  },
+  {
+    id: "santander",
+    origen: "mail_santander",
+    nombre: "Santander",
+    como: "Mail de cada compra con débito",
+    texto:
+      "Un filtro de Gmail reenvía los mails de Santander. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
+  },
+  {
+    id: "applepay",
+    origen: "apple_pay",
+    nombre: "Apple Pay",
+    como: "Atajo del iPhone en cada compra",
+    texto:
+      "En el iPhone, una automatización de Atajos con tus tarjetas de Wallet manda cada compra a A confirmar.",
+  },
+];
+
+const ORIGENES_INV: { origen: string; nombre: string; como: string; texto: string }[] = [
+  {
+    origen: "balanz",
+    nombre: "Balanz",
+    como: "Importás las órdenes y los resultados",
+    texto:
+      "Por ahora se importa desde la compu con ordenes.xlsx y resultados_por_info_completa.xlsx. Lo que ya estaba no se duplica; los precios se actualizan solos.",
+  },
+  {
+    origen: "binance",
+    nombre: "Binance",
+    como: "Importás el PDF de órdenes",
+    texto:
+      "Por ahora se importa desde la compu con el PDF de órdenes spot. Con una API key de solo lectura, el saldo y las compras se van a sincronizar solos.",
+  },
+  {
+    origen: "nexo",
+    nombre: "Nexo",
+    como: "Importás el CSV; el interés se estima a diario",
+    texto:
+      "Por ahora se importa desde la compu con el CSV de transacciones. Entre un import y otro, el interés de cada bolsillo se estima día a día.",
+  },
+];
+
+const COLS_INTEG: TableColumn<Integracion & { [k: string]: unknown }>[] = [
+  { key: "nombre", label: "Plataforma", lead: { brand: (r) => marca(r.nombre) } },
+  { key: "como", label: "Cómo llega", muted: true, width: 360, mobile: false },
+  { key: "va", label: "Va a", muted: true, width: 160, mobile: false },
+  { key: "ultimo", label: "Último", muted: true, width: 160 },
+];
+
+function Integraciones(p: { abrir: (r: Integracion) => void }) {
+  const auto = useQuery(consultas.ultimosAutomaticos());
+  const balanz = useQuery(consultas.ultimaImportada("balanz"));
+  const binance = useQuery(consultas.ultimaImportada("binance"));
+  const nexo = useQuery(consultas.ultimaImportada("nexo"));
+  const imports: Record<string, string | undefined> = {
+    balanz: balanz.data?.[0]?.created_at,
+    binance: binance.data?.[0]?.created_at,
+    nexo: nexo.data?.[0]?.created_at,
+  };
+  const filas: (Integracion & { [k: string]: unknown })[] = [
+    ...ORIGENES_GASTO.map((o) => {
+      const ult = auto.data?.find((m) => m.origen === o.origen)?.created_at;
+      return {
+        id: o.id,
+        grupo: "Gastos" as const,
+        nombre: o.nombre,
+        como: o.como,
+        va: "A confirmar",
+        ultimo: ult ? cuandoLlego(ult) : "Sin conectar",
+        texto: o.texto,
+      };
+    }),
+    ...ORIGENES_INV.map((o) => {
+      const ult = imports[o.origen];
+      return {
+        id: o.origen,
+        grupo: "Inversiones" as const,
+        nombre: o.nombre,
+        como: o.como,
+        va: "Inversiones",
+        ultimo: ult ? cuandoLlego(ult) : "Todavía no",
+        texto: o.texto,
+      };
+    }),
+  ];
+  return (
+    <>
+      <Table
+        caption="Plataformas de donde llegan los movimientos"
+        columns={COLS_INTEG}
+        rows={filas}
+        groupBy={(r) => r.grupo}
+        onRowClick={(r) => p.abrir(r)}
+      />
+      <span className="k">
+        Los gastos llegan a A confirmar; las inversiones se suman a sus tenencias.
+      </span>
+    </>
+  );
+}
+
+/** Las passkeys del usuario, de Supabase Auth: nombre y fecha de creación. */
+function usePasskeys() {
+  return useQuery({
+    queryKey: ["passkeys"],
+    queryFn: async (): Promise<Passkey[]> => {
+      const { data, error } = await supabase.auth.passkey.list();
+      if (error) throw error;
+      return (data ?? []).map((k) => {
+        const creada = hoy(new Date(k.created_at));
+        return {
+          id: k.id,
+          nombre: k.friendly_name?.trim() || `Passkey del ${diaMes(creada)}`,
+          creada,
+        };
+      });
+    },
+  });
+}
+
+/** «Crear passkey»: el navegador pide Face ID o la huella; al volver, la nueva se suma a la lista. */
+function CrearPasskey(p: { onFallo: (v: boolean) => void }) {
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const [enCurso, setEnCurso] = useState(false);
+  async function crear() {
+    setEnCurso(true);
+    p.onFallo(false);
+    const { error } = await supabase.auth.registerPasskey();
+    setEnCurso(false);
+    if (error) {
+      p.onFallo(true);
+      return;
+    }
+    show({ icon: "check-circle", message: "Creaste la passkey. La próxima vez entrá con ella" });
+    void qc.invalidateQueries({ queryKey: ["passkeys"] });
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      icon="lock-keyhole-minimalistic"
+      onClick={crear}
+      disabled={enCurso || !("PublicKeyCredential" in window)}
+    >
+      Crear passkey
+    </Button>
+  );
+}
+
+function Acceso(p: { fallo: boolean; abrir: (k: Passkey) => void }) {
+  const passkeys = usePasskeys();
+  const lista = passkeys.data ?? [];
+  return (
+    <>
+      {passkeys.isPending ? (
+        <Loading label="Cargando tus passkeys">
+          <Skeleton kind="table" rows={2} columns={["1fr", 240]} />
+        </Loading>
+      ) : passkeys.isError && !passkeys.data ? (
+        <p className="cfg-prosa">No se pudieron traer tus passkeys. Probá de nuevo en un rato.</p>
+      ) : lista.length ? (
+        <>
+          <Table
+            caption="Passkeys con las que entrás a Financitapp"
+            columns={[
+              {
+                key: "nombre",
+                label: "Passkey",
+                lead: { icon: () => "lock-keyhole-minimalistic" },
+              },
+              { key: "creadaTxt", label: "Creada", muted: true, width: 240 },
+            ]}
+            rows={lista.map((k) => ({ id: k.id, nombre: k.nombre, creadaTxt: diaCorto(k.creada) }))}
+            animateRows
+            onRowClick={(r) => {
+              const k = lista.find((x) => x.id === r.id);
+              if (k) p.abrir(k);
+            }}
+          />
+          <span className="k">
+            Entrás con Face ID o la huella, sin esperar el mail. Tocá una para cambiarle el nombre o
+            borrarla.
+          </span>
+        </>
+      ) : (
+        <p className="cfg-prosa">
+          No tenés passkeys. Creá una para entrar con Face ID o la huella, sin esperar el mail.
+        </p>
+      )}
+      {p.fallo && (
+        <div className="cfg-aviso">
+          <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>
+        </div>
+      )}
+    </>
+  );
+}

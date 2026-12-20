@@ -109,6 +109,9 @@ export const consultas = {
       hasta: { fecha: hasta },
       orden: [["fecha", "desc"]],
     }),
+  /** La última operación importada de una plataforma (Balanz, Nexo, Binance): «Último import» en Integraciones. */
+  ultimaImportada: (origen: string) =>
+    lista("operaciones", { eq: { origen }, orden: [["created_at", "desc"]], limite: 1 }),
   /** De dónde llegaron los últimos movimientos automáticos (mails y Apple Pay). */
   ultimosAutomaticos: () =>
     lista("movimientos", {

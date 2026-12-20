@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import type { Fila } from "../data";
+import { claseDe, resumenesDe, tipoDe } from "./config";
+
+const visa = { id: "visa", dia_cierre: 24, dia_vencimiento: 4 };
+const cierre = (mes: string, c: string, v: string | null): Fila<"cierres_de_tarjeta"> => ({
+  medio_id: "visa",
+  mes,
+  cierre: c,
+  vencimiento: v,
+  created_at: "2026-12-01T00:00:00Z",
+});
+
+describe("tipos de medio", () => {
+  it("agrupa los seis tipos en las tres opciones del panel", () => {
+    expect(["debito", "saldo", "efectivo"].map(claseDe)).toEqual(["daily", "daily", "daily"]);
+    expect(["transferencia", "debito_automatico"].map(claseDe)).toEqual(["otro", "otro"]);
+    expect(claseDe("credito")).toBe("credito");
+  });
+
+  it("conserva el tipo si no cambia de opción y elige uno razonable si cambia", () => {
+    expect(tipoDe("daily", "", "efectivo")).toBe("efectivo");
+    expect(tipoDe("otro", "Santander", "debito_automatico")).toBe("debito_automatico");
+    expect(tipoDe("daily", "Galicia")).toBe("debito");
+    expect(tipoDe("daily", " ")).toBe("saldo");
+    expect(tipoDe("otro", "", "debito")).toBe("transferencia");
+    expect(tipoDe("credito", "", "debito")).toBe("credito");
+  });
+});
+
+describe("resumenesDe", () => {
+  it("arranca por el resumen abierto y estima con los días de la tarjeta", () => {
+    const r = resumenesDe(visa, [], "2026-12-14");
+    expect(r).toHaveLength(5);
+    expect(r[0]).toMatchObject({
+      mes: "2026-12",
+      desde: "2026-11-25",
+      cierre: "2026-12-24",
+      vence: "2027-01-04",
+      gasto: "2027-01",
+      delBanco: false,
+    });
+    expect(r[4]?.mes).toBe("2027-04");
+  });
+
+  it("el día del cierre el resumen sigue abierto; al otro día pasa al siguiente", () => {
+    expect(resumenesDe(visa, [], "2026-12-24")[0]?.mes).toBe("2026-12");
+    expect(resumenesDe(visa, [], "2026-12-25")[0]?.mes).toBe("2027-01");
+  });
+
+  it("las fechas del banco pisan a las estimadas, también el inicio del siguiente", () => {
+    const r = resumenesDe(visa, [cierre("2026-12", "2026-12-22", "2027-01-05")], "2026-12-14");
+    expect(r[0]).toMatchObject({ cierre: "2026-12-22", vence: "2027-01-05", delBanco: true });
+    expect(r[1]).toMatchObject({ desde: "2026-12-23", cierre: "2027-01-24", delBanco: false });
+  });
+
+  it("vence el mismo mes cuando el día de vencimiento es posterior al cierre", () => {
+    const r = resumenesDe({ id: "x", dia_cierre: 5, dia_vencimiento: 20 }, [], "2026-12-01");
+    expect(r[0]).toMatchObject({ cierre: "2026-12-05", vence: "2026-12-20" });
+  });
+
+  it("sin día de cierre no hay resúmenes, y sin vencimiento queda vacío", () => {
+    expect(
+      resumenesDe({ id: "x", dia_cierre: null, dia_vencimiento: null }, [], "2026-12-01"),
+    ).toEqual([]);
+    expect(
+      resumenesDe({ id: "x", dia_cierre: 10, dia_vencimiento: null }, [], "2026-12-01")[0]?.vence,
+    ).toBeNull();
+  });
+});

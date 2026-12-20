@@ -216,8 +216,8 @@ function Formulario({
           <Select
             label="Se cobra en"
             options={[
-              { value: "ARS", icon: "banknote-2", label: "Pesos" },
-              { value: "USD", icon: "dollar-minimalistic", label: "Dólares" },
+              { value: "ARS", label: "Pesos" },
+              { value: "USD", label: "Dólares" },
             ]}
             value={form.moneda}
             onChange={(v) => set({ moneda: v as FormFijo["moneda"] })}
