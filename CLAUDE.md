@@ -143,6 +143,25 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
+## Automatización (Worker)
+
+- Atajo de iOS (`worker/atajo.ts`, guía en `docs/atajo-ios.md`): `POST /api/atajo` con `Authorization: Bearer
+  <ATAJO_TOKEN>` y `{ comercio, monto, tarjeta, fecha }`. Crea un movimiento `a_confirmar` con origen `apple_pay`
+  (el que ya usaba el front; no hay origen «atajo»). Reconoce el medio por el nombre de Wallet (`reconocerMedio`) y
+  calcula `mes_impacto` con el motor; idempotente por comercio, monto y minuto (`origen_ref`). El token es secreto
+  del Worker y está en `.dev.vars` del checkout principal: nunca se muestra en el chat.
+- Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
+  NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
+  un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones
+  borra los `devengo:*` que cubre un CSV nuevo.
+- El Worker escribe con la clave secreta (saltea RLS): toda fila lleva `owner_id` = `DUENO_ID` (var de
+  `wrangler.jsonc`). Puede importar del front lo que es puro (`src/domain`, `src/data/motor.ts`, `src/data/tablas.ts`,
+  `src/app/inversiones.ts`); nada que arrastre `src/data/index.ts` (el cliente del navegador).
+- `wrangler dev` corre el build de `dist/` (config redirigida del plugin de Vite): `npm run build` antes. Escribe en
+  la base real. Un cron se dispara con `curl "localhost:PUERTO/cdn-cgi/handler/scheduled?cron=5+6+*+*+*"`.
+- `wrangler types` (`npm run cf-typegen`) suma a los tipos lo que haya en `.dev.vars`: sacarlo a mano, los
+  secretos se declaran en `worker/secretos.d.ts`.
+
 ## Cloudflare
 
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de

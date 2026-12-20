@@ -10,8 +10,9 @@
  *   - Un pase entre plataformas no es resultado; si la red cobró en especie, lo que no llegó es una venta a cero.
  *   - El libro es por activo (no por plataforma): el costo de una fila es la parte proporcional del costo del activo.
  */
-import type { Fila } from "../data";
+
 import { dinero } from "../data/motor";
+import type { Fila } from "../data/tablas";
 import {
   type Cantidad,
   type Cotizacion,

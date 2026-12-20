@@ -3,4 +3,6 @@
 interface Env {
   /** Clave secreta de Supabase (sb_secret_… o service_role). Sin ella, los crons no escriben la base. */
   SUPABASE_SECRET_KEY?: string;
+  /** Token personal del atajo de iOS (`POST /api/atajo`, header `Authorization: Bearer …`). Sin él, el atajo da 503. */
+  ATAJO_TOKEN?: string;
 }

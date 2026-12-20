@@ -6,16 +6,20 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
-    "SUPABASE_URL": "https://omddarsajjgyhezclhvn.supabase.co"
+    "SUPABASE_URL": "https://omddarsajjgyhezclhvn.supabase.co",
+    // Dueño de lo que escriben el atajo y el devengo de Nexo (la clave secreta saltea RLS: el owner va explícito).
+    "DUENO_ID": "3520fc22-63a2-4fdf-9904-2d5d783479fa"
   },
-  // Secreto (no va acá): SUPABASE_SECRET_KEY, la clave secreta de Supabase para los crons.
+  // Secretos (no van acá): SUPABASE_SECRET_KEY, la clave secreta de Supabase para los crons y el atajo,
+  // y ATAJO_TOKEN, el token personal del atajo de iOS (docs/atajo-ios.md).
   "kv_namespaces": [
     // Precios en vivo (worker/precios/cache.ts)
     { "binding": "PRECIOS", "id": "7c8fc179caf74f7ebfa5ccb94bfc2e88" }
   ],
   "triggers": {
     // Cada 15 min: precios en vivo al cache. 23:00 UTC (20 h AR): cierre del día a Supabase.
-    "crons": ["*/15 * * * *", "0 23 * * *"]
+    // 06:05 UTC: devengo diario de Nexo (worker/nexo/).
+    "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *"]
   },
   "assets": {
     // La SPA la sirve Cloudflare directo; el Worker solo corre para /api/*

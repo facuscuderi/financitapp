@@ -10,6 +10,10 @@
  * actualiza en vez de duplicar. El catálogo de activos es global (lo comparten los workers de
  * precios) y se actualiza por (ticker, clase). `borrar` saca las operaciones con origen balanz,
  * nexo, binance o sheet y los plazos fijos de Nexo; lo que cargues a mano (origen manual) no se toca.
+ *
+ * Conciliación con el devengo diario de Nexo (cron del Worker, `worker/nexo/`): el cron estima los intereses de
+ * cada día con `origen_ref` `devengo:…`. Al cargar un CSV de Nexo, los estimados de los días que el CSV ya trae
+ * se borran: queda lo que pagó Nexo de verdad, y el cron sigue desde el último día del CSV.
  */
 import { ACTIVOS, PLATAFORMAS } from "./catalogo";
 import { DATOS_POR_DEFECTO, leerExports } from "./entrada";
@@ -168,6 +172,19 @@ async function main() {
   for (const [parte, principal] of pares)
     await actualizar(`operaciones?id=eq.${parte}`, { parte_de: principal });
   if (pares.length) console.log(`Enlazadas ${pares.length} patas en USDT con su compra o venta.`);
+  const hastaCsv =
+    ops
+      .filter((o) => o.plataforma === "Nexo" && o.tipo === "interes")
+      .map((o) => o.fecha)
+      .sort()
+      .at(-1) ?? "";
+  if (hastaCsv) {
+    const n = await borrar(
+      `operaciones?owner_id=eq.${OWNER_ID}&origen=eq.nexo&origen_ref=like.devengo:*&fecha=lte.${hastaCsv}`,
+    );
+    if (n)
+      console.log(`Conciliado con el CSV: ${n} intereses estimados de Nexo hasta el ${hastaCsv}.`);
+  }
   const filasDePlazos = plazos.map((p) => filaDePlazo(p, plataformas, activos));
   await insertar("plazos_fijos", filasDePlazos, "owner_id,origen,origen_ref");
   console.log(

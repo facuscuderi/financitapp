@@ -1,7 +1,8 @@
 /**
  * Acceso mínimo a Supabase desde el Worker, por PostgREST con la clave secreta (service role).
- * Solo lo usan los crons para escribir datos de mercado y leer el catálogo de activos. La clave
- * vive como secreto del Worker (`SUPABASE_SECRET_KEY`); sin ella, los crons saltean la base.
+ * Lo usan los crons (datos de mercado, devengo de Nexo) y el atajo de Apple Pay. La clave vive como
+ * secreto del Worker (`SUPABASE_SECRET_KEY`); sin ella, los crons saltean la base.
+ * La clave secreta saltea RLS: toda fila que se escribe lleva su `owner_id` explícito.
  */
 
 export interface ConfigSupabase {
@@ -25,6 +26,38 @@ function headers(cfg: ConfigSupabase): Record<string, string> {
 export async function seleccionar<T>(cfg: ConfigSupabase, consulta: string): Promise<T[]> {
   const res = await fetch(`${cfg.url}/rest/v1/${consulta}`, { headers: headers(cfg) });
   if (!res.ok) throw new Error(`Supabase ${consulta}: HTTP ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+const PAGINA = 1000;
+
+/** Todas las filas de una consulta, de a páginas (PostgREST corta en 1000). */
+export async function seleccionarTodo<T>(cfg: ConfigSupabase, consulta: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const pagina = await seleccionar<T>(cfg, `${consulta}&limit=${PAGINA}&offset=${desde}`);
+    out.push(...pagina);
+    if (pagina.length < PAGINA) return out;
+  }
+}
+
+/**
+ * Inserta las filas que no existen por su clave (`onConflict`) y deja las que ya están como están.
+ * Devuelve solo las insertadas: un pago que llega dos veces vuelve vacío la segunda.
+ */
+export async function insertarNuevas<T>(
+  cfg: ConfigSupabase,
+  tabla: string,
+  filas: readonly Record<string, unknown>[],
+  onConflict: string,
+): Promise<T[]> {
+  if (filas.length === 0) return [];
+  const res = await fetch(`${cfg.url}/rest/v1/${tabla}?on_conflict=${onConflict}`, {
+    method: "POST",
+    headers: { ...headers(cfg), prefer: "resolution=ignore-duplicates,return=representation" },
+    body: JSON.stringify(filas),
+  });
+  if (!res.ok) throw new Error(`Supabase insert ${tabla}: HTTP ${res.status} ${await res.text()}`);
   return res.json();
 }
 

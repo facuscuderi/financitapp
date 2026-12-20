@@ -283,9 +283,19 @@ los retoques finos, si hacen falta, después.
 ### Fase 6 — Automatización
 
 - [ ] Email Worker (MP / MODO / Santander) → bandeja "A confirmar".
-- [ ] Atajo de iOS para Apple Pay.
+- [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
+  `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la
+  tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y
+  minuto no se duplica. Pasos para armarlo en el iPhone: `docs/atajo-ios.md` (**falta que Facu lo arme**).
+  A confirmar muestra «US$» en un pago en dólares.
 - [ ] Sync Binance con API key de solo lectura.
-- [ ] Devengo diario de Nexo + conciliación por CSV. _Ya está la base (19/12/2026): tabla `plazos_fijos` cargada desde el CSV y `estadoDelPlazo` en el motor, que estima el devengado del fixed como Nexo (interés del día pasado a NEXO al precio del día). Falta el flexible y el cron._
+- [x] Devengo diario de Nexo + conciliación por CSV (20/12/2026). Cron del Worker a las 06:05 UTC (`worker/nexo/`):
+  registra los intereses del flexible como los paga Nexo, en NEXO: 3 % anual compuesto sobre el NEXO y 9,5 % sobre
+  el USDT libre (lo que no está en un plazo fijo) pasado a NEXO al precio del momento; el día que vence un plazo
+  fijo, su pago estimado. Un interés por día y activo (`origen_ref` `devengo:…`), completa días que faltan (hasta
+  31) y no duplica. Contra el CSV del 1 al 13/12: NEXO sobre NEXO exacto (0,00008 NEXO en 13 días) y el USDT
+  0,3 % abajo en total por el precio del día; del CSV al 19/12 da 2.867,982 NEXO contra 2.867,99 reales. Al
+  cargar un CSV nuevo, el importador borra los estimados de los días que el CSV trae.
 
 ### Fase 7 — Pulido y futuro
 

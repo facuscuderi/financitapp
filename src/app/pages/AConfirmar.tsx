@@ -486,7 +486,13 @@ function Pendiente(p: {
         <span className="pend__dato pend__dato--medio">{medioTexto(m, cat)}</span>
         <span className="pend__dato">{vaA(m, cat)}</span>
         <span className="pend__monto">
-          <Amount money={importe} size="sm" tone={m.tipo === "ingreso" ? "up" : "down"} tabular />
+          <Amount
+            money={importe}
+            currency={m.moneda === "ARS" ? "$" : "US$"}
+            size="sm"
+            tone={m.tipo === "ingreso" ? "up" : "down"}
+            tabular
+          />
         </span>
         <span className="pend__tachado" aria-hidden="true" />
       </span>

@@ -4,6 +4,8 @@
  *   - `cierreDiario` (20 h de Argentina): deja en Supabase las cotizaciones del día y el precio de
  *     cierre de cada activo del catálogo, para el histórico y los gráficos.
  */
+
+import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "../supabase";
 import { type Guardado, guardar, leer, type NombreSegmento, type Segmentos } from "./cache";
 import {
   CASAS,
@@ -17,7 +19,6 @@ import {
   traerDolares,
   traerFci,
 } from "./proveedores";
-import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "./supabase";
 import { correrComa, fechaAR, sumarDias } from "./util";
 
 /** Cripto que se sigue siempre (id de CoinGecko → moneda del motor). */

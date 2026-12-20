@@ -1,8 +1,12 @@
+import { recibirAtajo } from "./atajo";
+import { devengoNexo } from "./nexo/tarea";
 import { leer, type NombreSegmento } from "./precios/cache";
 import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 
-/** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. El otro (cada 15 min) es el vivo. */
+/** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. */
 const CRON_CIERRE = "0 23 * * *";
+/** Cron del devengo de Nexo: 06:05 UTC, apenas después de que Nexo paga los intereses. El resto es el vivo. */
+const CRON_NEXO = "5 6 * * *";
 
 /** Precios: 1 min de cache en el navegador. Los errores no se cachean (si no, quedan pegados). */
 const json = (body: unknown, init?: ResponseInit) =>
@@ -64,6 +68,11 @@ async function buscar(env: Env, url: URL): Promise<Response> {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/api/atajo") {
+      if (request.method !== "POST")
+        return json({ error: "method_not_allowed" }, { status: 405, headers: { allow: "POST" } });
+      return recibirAtajo(request, env);
+    }
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, { status: 405 });
 
     switch (url.pathname) {
@@ -87,7 +96,12 @@ export default {
   },
 
   async scheduled(controller, env, ctx): Promise<void> {
-    const tarea = controller.cron === CRON_CIERRE ? cierreDiario : refrescarVivo;
+    const tarea =
+      controller.cron === CRON_CIERRE
+        ? cierreDiario
+        : controller.cron === CRON_NEXO
+          ? devengoNexo
+          : refrescarVivo;
     ctx.waitUntil(
       tarea(env).then((r) => {
         if (r.fallas.length) console.warn(controller.cron, r);
