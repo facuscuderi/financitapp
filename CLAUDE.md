@@ -116,6 +116,21 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   las facturas reales nunca van al repo). `FacturaProvider` (`Lector.tsx`, envuelve el Shell) escucha el arrastre en toda
   la ventana, monta la pieza `LeerFactura` sobre `.hoja-marco` y abre `PanelFactura`; desde una pantalla, `useLector()`
   (`abrir`, `elegirPdf`). Lo que vuela al guardar aterriza en `[data-blanco="bruto"]` y `[data-blanco="tabla"]`.
+- Inversiones (`src/app/inversiones.ts`, datos con `useInversiones()`): `cartera(...)` da lo invertido, dónde está, las
+  ganancias y las tenencias de una vista (Total, Tradicional, Cripto) en ARS o USD con el MEP de cada fecha (`tablaDe`);
+  `evolucion` y `puntosDe` el gráfico por período (cierres diarios hasta 6 meses, `precios_mensuales` más atrás), `serieDeActivo`
+  y `lotesDe` el detalle de un activo y `conInteresesJuntos` junta por mes los intereses diarios de Nexo. El libro FIFO es
+  **uno por activo para todas las plataformas** (`libros`): el costo promedio de BTC es el de todo tu BTC, y una plataforma
+  toma su parte en proporción a la cantidad. Logos: `logoDe` (Parqet para acciones, CEDEARs y cripto; si no carga, `Brand`
+  cae a la inicial). Precios en vivo del Worker y búsqueda en el mercado: `src/data/mercado.ts` (`preciosVivos`, `dolarMep`,
+  `buscarEnMercado`, `fuenteDe`); un segmento sin actualizar en 45 min se da por caído (`LineaDePrecios`, «Probar de nuevo»).
+  Detalle en `/inversiones/$ticker` (`Activo.tsx`; `Encabezado` con `arriba` para el link de vuelta).
+- Panel de operaciones (`PanelOperacion`, lógica en `panel/operacion.ts`): compra, venta, cobro y mover plata, y arma solo
+  los cambios. Una operación con partes va junta con `parte_de` (id de la principal): una compra cripto es la compra de X
+  más la venta de USDT con que se pagó; una venta retirada es la venta, el retiro como parte y un movimiento de ingreso
+  (`origen` «inversiones», `operacion_id` = el retiro), que entra en Gasto del mes. Editar o borrar toma el grupo entero.
+- Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
+  si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Cloudflare

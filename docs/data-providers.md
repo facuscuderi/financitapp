@@ -24,6 +24,13 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
 - Precios como texto decimal, igual que en el motor. FCI: el valor de 1 cuotaparte es `vcp / 1000`.
 - Probar en local: `npm run dev` y `GET /cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*` dispara el cron.
 
+- **Histórico de cada activo**: `scripts/migracion/inversiones/historicos.ts` completa `precios` desde la primera operación
+  hasta ayer (Data912 por ticker, Yahoo `.BA` si no está, DefiLlama para cripto, ArgentinaDatos para FCI, que viene salteado).
+  Idempotente; `--seco` para ver sin escribir. Corrió el 20/12/2026.
+- **Logos de la app** (`logoDe` en `src/app/inversiones.ts`): Parqet por símbolo para acciones y CEDEARs
+  (`ids_proveedor.parqet` si el ticker no coincide) y `logos/crypto/{TICKER}` para cripto. Los que Parqet no tiene (KOC,
+  KOFM) dan 404 y quedan en la inicial.
+
 ## Elegidos
 
 | Dato | Proveedor | Endpoint | Resultado de la prueba |
