@@ -103,7 +103,7 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
               onClick={async () => {
                 setOpen(false);
                 await supabase.auth.signOut();
-                navigate({ to: "/login", replace: true });
+                navigate({ to: "/bienvenida", replace: true });
               }}
             >
               <Icon name="logout-2" size={18} />

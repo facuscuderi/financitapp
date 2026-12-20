@@ -1,8 +1,9 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { pidioLinkAca, sesionActual, supabase } from "../../data/supabase";
 import {
   Button,
+  Icon,
   Illustration,
   Loading,
   Logo,
@@ -15,12 +16,14 @@ import {
 import { useTheme } from "../theme";
 import "./login.css";
 
-// Login validado en el canvas (Login.dc.html y sus láminas de estado). La passkey llega en el paso 6.
+// Login validado en el canvas (Login.dc.html y sus láminas de estado): link mágico por mail o passkey.
 type Paso = "inicio" | "enviado" | "entrando" | "pasar";
-type Falla = "vencido" | "sinAcceso" | "muchos" | "otra";
+type Falla = "vencido" | "sinAcceso" | "muchos" | "otra" | "passkey";
 
 const SIN_ACCESO = new Set(["otp_disabled", "signup_disabled", "user_not_found"]);
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Sin WebAuthn (navegadores viejos, algunos in-app) no se ofrece la passkey.
+const hayPasskey = typeof window !== "undefined" && "PublicKeyCredential" in window;
 
 /** ¿Volvemos de un link? Con PKCE trae `code`; si falló, `error_code` en la query o en el hash. */
 function leerVuelta() {
@@ -66,6 +69,7 @@ export function Login() {
   const [mail, setMail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [mailInvalido, setMailInvalido] = useState(false);
+  const [passkeyEnCurso, setPasskeyEnCurso] = useState(false);
 
   // Con sesión (o al canjear el link) va directo al dashboard; si el link no se pudo canjear, venció o se usó.
   useEffect(() => {
@@ -111,6 +115,19 @@ export function Login() {
           ? "muchos"
           : "otra",
     );
+  }
+
+  // La passkey se pide al navegador y se valida en Supabase en un solo paso. Si se cancela o no hay una
+  // registrada para este sitio, el mismo aviso: probá de nuevo o entrá con el link.
+  async function entrarConPasskey() {
+    setPasskeyEnCurso(true);
+    const { data, error } = await supabase.auth.signInWithPasskey();
+    setPasskeyEnCurso(false);
+    if (!error && data.session) {
+      navigate({ to: "/", replace: true });
+      return;
+    }
+    setFalla("passkey");
   }
 
   function onSubmit(e: FormEvent) {
@@ -168,12 +185,31 @@ export function Login() {
                         : "Ya pediste 2 links en la última hora, el máximo del mail gratis. Usá el último que te llegó o probá en un rato."}
                     </Notice>
                   )}
+                  {falla === "passkey" && (
+                    <Notice tone="error">
+                      No se completó la passkey. Probá de nuevo o entrá con el link.
+                    </Notice>
+                  )}
                   {falla === "otra" && (
                     <Notice tone="error">No pudimos mandar el link. Probá de nuevo.</Notice>
                   )}
                   <Button type="submit" variant="primary" size="lg" disabled={enviando}>
                     Mandarme el link
                   </Button>
+                  {hayPasskey && (
+                    <>
+                      <div className="lg__o">o</div>
+                      <Button
+                        variant="secondary"
+                        size="lg"
+                        icon="fingerprint"
+                        disabled={passkeyEnCurso}
+                        onClick={entrarConPasskey}
+                      >
+                        Entrar con passkey
+                      </Button>
+                    </>
+                  )}
                 </div>
               </form>
             )}
@@ -257,6 +293,13 @@ export function Login() {
               </Loading>
             )}
           </div>
+
+          <footer className="lg__pie">
+            <Link to="/bienvenida" className="lg__volver">
+              <Icon name="alt-arrow-left" size={16} />
+              Volver a la landing
+            </Link>
+          </footer>
         </section>
 
         <aside className="lg__panel">

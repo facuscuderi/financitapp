@@ -9,6 +9,7 @@ import {
 import { queryClient } from "../data";
 import { sesionActual } from "../data/supabase";
 import { Catalogo } from "./pages/Catalogo";
+import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { PAGINAS } from "./pages/paginas";
 import { Vacia } from "./pages/Vacia";
@@ -20,15 +21,25 @@ const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   notFoundComponent: () => <Vacia titulo="No encontramos esta pantalla" />,
 });
 
+// Sin sesión se entra por la landing; con sesión no tiene sentido verla y va directo al dashboard.
+const landing = createRoute({
+  getParentRoute: () => root,
+  path: "/bienvenida",
+  component: Landing,
+  beforeLoad: async () => {
+    if (await sesionActual()) throw redirect({ to: "/" });
+  },
+});
+
 const login = createRoute({ getParentRoute: () => root, path: "/login", component: Login });
 
-// Todo lo de adentro pide sesión: sin ella, al login.
+// Todo lo de adentro pide sesión: sin ella, a la landing (y de ahí, «Entrar» lleva al login).
 const app = createRoute({
   getParentRoute: () => root,
   id: "app",
   component: Shell,
   beforeLoad: async () => {
-    if (!(await sesionActual())) throw redirect({ to: "/login" });
+    if (!(await sesionActual())) throw redirect({ to: "/bienvenida" });
   },
 });
 
@@ -48,7 +59,7 @@ const pantallas = PANTALLAS.map((p) => {
 const catalogo = createRoute({ getParentRoute: () => app, path: "/ds", component: Catalogo });
 
 export const router = createRouter({
-  routeTree: root.addChildren([login, app.addChildren([...pantallas, catalogo])]),
+  routeTree: root.addChildren([landing, login, app.addChildren([...pantallas, catalogo])]),
   context: { queryClient },
   defaultPreload: "intent",
   // el router no cachea por su cuenta: cada preload le pregunta a la cache de datos, que decide si pide

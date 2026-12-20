@@ -28,9 +28,13 @@ function readPref(): ThemePref {
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
 
+// Color de la barra del sistema (PWA instalada, Safari, Chrome en Android): el fondo de la app en cada tema.
+const BARRA: Record<Theme, string> = { light: "#F6F5F2", dark: "#121110" };
+
 /** Aplica el tema en <html>. Con `from`, el nuevo se abre en círculo desde ese elemento (View Transitions). */
 function applyTheme(next: Theme, from?: HTMLElement | null) {
   const root = document.documentElement;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BARRA[next]);
   if (root.getAttribute("data-theme") === next) return;
   if (!from || !document.startViewTransition || reducedMotion()) {
     root.setAttribute("data-theme", next);

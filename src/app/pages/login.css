@@ -79,11 +79,46 @@
 .lg__campos .fa-notice {
   margin: 0;
 }
+.lg__o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lg__o::before,
+.lg__o::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 .lg__k {
   margin: 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-3);
+}
+.lg__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lg__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.lg__volver:hover {
+  color: var(--ink);
 }
 /* el radius del panel cierra el de la hoja: 16 − 8 = 8 */
 .lg__panel {

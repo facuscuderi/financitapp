@@ -139,7 +139,7 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 ### Fase T1 — Infra + datos _(Carril T, en paralelo a Fases 1–2)_
 
-- [x] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth. _En `supabase/migrations/` (16/12/2026), aplicado en el proyecto `omddarsajjgyhezclhvn`: monedas, perfil (se crea solo al registrarse), personas, medios de pago, cierres de tarjeta, movimientos (daily, únicos, ingresos y "A confirmar", con origen y id externo para no duplicar), fijos con historial de montos (aumento o solo ese mes), planes de cuotas (las cuotas salen del motor), pagos entre personas, clientes y facturas, plataformas, catálogo de activos, operaciones (una venta que retirás genera su ingreso), cotizaciones y precios por día. Plata en `numeric` con su moneda, leída como texto (`monto::text`) para el motor; repartos como en el motor (`reparto` + `reparto_con`). RLS por dueño en todo, permisos explícitos (sin sesión no se ve nada; mercado solo lectura, lo escriben los workers con la service role), probado con dos usuarios. Tipos en `src/data/database.types.ts`. Falta en el panel de Supabase, al armar el login (Fase 5, paso 6): cerrar el registro después de crear tu usuario y activar passkeys._
+- [x] Esquema Supabase + migraciones versionadas en el repo + RLS + Auth. _En `supabase/migrations/` (16/12/2026), aplicado en el proyecto `omddarsajjgyhezclhvn`: monedas, perfil (se crea solo al registrarse), personas, medios de pago, cierres de tarjeta, movimientos (daily, únicos, ingresos y "A confirmar", con origen y id externo para no duplicar), fijos con historial de montos (aumento o solo ese mes), planes de cuotas (las cuotas salen del motor), pagos entre personas, clientes y facturas, plataformas, catálogo de activos, operaciones (una venta que retirás genera su ingreso), cotizaciones y precios por día. Plata en `numeric` con su moneda, leída como texto (`monto::text`) para el motor; repartos como en el motor (`reparto` + `reparto_con`). RLS por dueño en todo, permisos explícitos (sin sesión no se ve nada; mercado solo lectura, lo escriben los workers con la service role), probado con dos usuarios. Tipos en `src/data/database.types.ts`. El registro quedó cerrado y las passkeys activadas (Fase 5, paso 6)._
 - [x] Motor de cálculo en TypeScript puro con tests: mes de impacto, cuotas, repartos, saldos de cuentas compartidas, lotes, P&L, conversión de monedas. _En `src/domain/` (16/12/2026): dinero en enteros (`bigint` en la unidad mínima de cada moneda, redondeo una sola vez, repartos sin perder centavos), fechas como strings ISO sin huso, mes de impacto por cierre de tarjeta (o el calendario del banco cuando lo carga), cuotas 1/N, repartos (todo mío, mitad, todo de otro, entre varios), cuentas compartidas con saldo corrido (el daily de Agos no genera deuda), lotes FIFO, P&L con dividendos, intereses en especie y comisiones, y tablas de cambio por fecha (la del día o la última anterior, inversa o cruzando por USD). 42 tests._
 - [x] Workers de precios + cron + histórico de tipo de cambio. _En `worker/precios/` (16/12/2026): cada 15 min dólar, CEDEARs, acciones y cripto al KV (FCI cada 3 h), endpoints `/api/precios/dolar`, `/api/precios` y `/api/precios/buscar` que leen solo el cache, y un cierre diario a las 20 h que guarda en Supabase las cotizaciones y el precio de cada activo del catálogo. Histórico del dólar desde 2018 ya cargado (16.747 cotizaciones). Si una fuente falla queda el último precio con su hora. 16 tests. El secreto `SUPABASE_SECRET_KEY` quedó cargado en el Worker con wrangler el 19/12/2026 (clave `financitapp_key` de Supabase). Detalle en [docs/data-providers.md](docs/data-providers.md)._
 
@@ -198,6 +198,18 @@ los retoques finos, si hacen falta, después.
 4. Inversiones.
 5. Freelance + Configuración.
 6. Landing + login + PWA.
+   - [x] Landing sin sesión (19/12/2026) en `/bienvenida`, como en `Landing.dc.html`: logo, qué es, el mes que se arma solo y «Entrar».
+     Sin sesión, todo lo de adentro (y Cerrar sesión) cae en la landing; con sesión, la landing va directo al dashboard. En el
+     teléfono, el dibujo arriba a todo el ancho y «Entrar» a todo el ancho. El login suma el pie «Volver a la landing».
+   - [x] Passkey para entrar (19/12/2026): Supabase Auth la soporta como login primario sin mail (supabase-js 2.120,
+     `signInWithPasskey` y `registerPasskey`). Activada por la Management API con rp id `financitapp.facundoscuderi00.workers.dev`
+     y solo el origen de producción: Supabase rechaza `http://localhost:5173` con ese rp id (el origen tiene que ser el dominio o
+     un subdominio), así que en local la passkey no anda y muestra el aviso «No se completó la passkey». En el login, «Entrar con
+     passkey» y el estado de passkey cancelada del canvas.
+   - [ ] Registrar la passkey estando logueado: falta que Facu elija dónde (no está en el canvas).
+   - [x] PWA (19/12/2026) con vite-plugin-pwa: manifest, íconos de iOS y Android exportados del anillo (tinta sobre papel,
+     `node scripts/iconos-pwa.mjs`), instalable, color de la barra según el tema. El service worker guarda solo la app
+     (HTML, JS, CSS, fuentes, íconos) y se actualiza solo en cada deploy; nada de Supabase ni de `/api`.
 
 ### Fase 6 — Automatización
 
