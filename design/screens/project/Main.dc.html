@@ -36,6 +36,10 @@ body{margin:0;background:var(--bg)}
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
 .fila--total{min-height:48px;font-weight:600;border-top:1px solid var(--line-strong) !important}
+/* resumen del mes con la barra de Gasto del mes (propuesta A), en chico: la barra mide lo que entró */
+.mb-barra{display:flex;gap:2px;height:6px;margin:14px 0 12px}
+.mb-barra > span{border-radius:2px}
+.mb-pie{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;column-gap:2px;row-gap:2px;align-items:baseline;font-size:15px;line-height:22px;font-weight:500}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -142,9 +146,22 @@ body{margin:0;background:var(--bg)}
 <span class="k">Diciembre, al día 14 de 31</span>
 <a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
 </div>
+<sc-if value="{{ resumenFilas }}" hint-placeholder-val="{{ true }}">
 <div class="fila"><span style="flex: 1;">Ingresos</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="sm" tabular="{{ true }}"></x-import></div>
 <div class="fila"><span style="flex: 1;">Gasto, tu parte</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
 <div class="fila fila--total"><span style="flex: 1;">Resto</span><span class="k" style="font-weight: 400;">ahorrás el 50 %</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2423094 }}" size="sm" tone="up" tabular="{{ true }}"></x-import></div>
+</sc-if>
+<!-- Tweak resumen = barra: lo mismo que Gasto del mes, en chico (sin número grande: el de esta pantalla es el patrimonio) -->
+<sc-if value="{{ resumenBarra }}" hint-placeholder-val="{{ false }}">
+<div class="fila"><span style="flex: 1;">Ingresos</span><span class="k">Sueldo, SAC y saldo de la app</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ 4927610 }}" size="sm" tabular="{{ true }}"></x-import></div>
+<div class="mb-barra" aria-hidden="true"><span style="flex: 493; background: var(--down);"></span><span style="flex: 507; background: var(--up);"></span></div>
+<div class="mb-pie" style="grid-template-columns: 0.493fr 0.507fr;">
+<span class="k">Gasto, tu parte</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="sm" tone="down"></x-import>
+<span class="k">Resto, ahorrás el 51 %</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2500704 }}" size="sm" tone="up"></x-import>
+</div>
+</sc-if>
 </div>
 </section>
 
@@ -195,7 +212,7 @@ body{margin:0;background:var(--bg)}
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","error"],"default":"datos"},"resumen":{"editor":"enum","options":["filas","barra"],"default":"filas"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -246,6 +263,7 @@ class Component extends DCLogic {
     const vacio = estado === 'vacio', cargando = estado === 'cargando', error = estado === 'error';
     const reintentar = { label: 'Probar de nuevo', onClick: () => {} };
     return {
+      resumenFilas: this.props.resumen !== 'barra', resumenBarra: this.props.resumen === 'barra',
       vacio, cargando, error, hayDatos: !vacio, conTabla: !vacio && !cargando, movsOk: !error,
       reintentar, reintentarBtn: [{ label: 'Probar de nuevo', icon: 'refresh', onClick: () => {} }],
       accionesVacio: [{ label: 'Cargar movimiento', icon: 'add-circle', variant: 'primary', href: 'CargarGasto.dc.html' },

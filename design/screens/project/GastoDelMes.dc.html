@@ -30,6 +30,25 @@ body{margin:0;background:var(--bg)}
 .h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
 .op{font-size:32px;line-height:38px;font-weight:400;color:var(--ink-3);margin-top:22px}
 .det{display:flex;justify-content:space-between;gap:24px;font-size:13px;line-height:18px;color:var(--ink-2)}
+.contents{display:contents}
+.nota{font-size:13px;line-height:18px;color:var(--ink-3)}
+.nota--2{color:var(--ink-2)}
+/* Resumen, propuesta A: la barra. Su ancho es lo que entró; abajo, cada cifra arranca donde arranca su tramo */
+.rb{display:flex;flex-direction:column;padding:8px 0 32px;border-bottom:1px solid var(--line)}
+.rb-ing{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;justify-content:start;align-items:baseline;column-gap:32px;row-gap:4px}
+.rb-ing__sep{grid-row:1 / span 2;align-self:stretch;width:1px;background:var(--line)}
+.rb-ing__parte{font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2)}
+.rb-barra{display:flex;gap:2px;height:8px;margin:24px 0 16px}
+.rb-barra > span{border-radius:2px}
+.rb-pie{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto;column-gap:2px;row-gap:4px;align-items:start}
+.rb-pie__fin{justify-self:end;text-align:right}
+/* Resumen, propuesta B: estado de cuenta (las filas del Dashboard) y el resto al lado */
+.rc{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);gap:40px;padding:8px 0 32px;border-bottom:1px solid var(--line)}
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila--grupo{font-weight:600}
+.fila--det{padding-left:16px;color:var(--ink-2)}
+.rc-resto{display:flex;flex-direction:column;gap:8px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -68,9 +87,9 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="mes" variant="segmented" aria-label="Vista"></x-import>
 <div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="{{ r.ant }}"></x-import>
+<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">{{ r.titulo }}</span>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="{{ r.sig }}"></x-import>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
@@ -79,39 +98,92 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 48px;">
 
-<!-- Ingresos − gasto = resto -->
+<!-- Resumen del mes. Tweak `resumen`: actual (lo que está en producción), barra (propuesta A) o cuenta (propuesta B) -->
+<sc-if value="{{ esActual }}" hint-placeholder-val="{{ true }}">
+<!-- Ingresos − gasto = resto, como está hoy -->
 <section style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 36px; padding: 8px 0 32px; border-bottom: 1px solid var(--line);">
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Ingresos</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 4850000 }}" size="lg"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.ingresos }}" size="lg"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
-<div class="det"><span>Sueldo</span><span class="tnum">$ 4.850.000</span></div>
-<div class="det" style="color: var(--ink-3);"><span>Freelance, sin facturas</span><span class="tnum">$ 0</span></div>
+<sc-for list="{{ r.todos }}" as="p" hint-placeholder-count="3">
+<div class="det"><span>{{ p.nombre }}</span><span class="tnum">{{ p.texto }}</span></div>
+</sc-for>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Gasto, tu parte</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ -2426906 }}" size="lg" tone="down"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.gastoNeg }}" size="lg" tone="down"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
-<div class="det"><span>Al día 14 de 31</span></div>
+<div class="det"><span>{{ r.cuando }}</span></div>
 <div class="det" style="color: var(--ink-3);"><span>De lo compartido, solo lo tuyo</span></div>
 </div>
 </div>
 <span class="op" aria-hidden="true">=</span>
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
 <span class="k">Resto</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ 2423094 }}" size="lg" tone="up"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.resto }}" size="lg" tone="auto"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 6px;">
-<div class="det"><span>Ahorrás el 50 % de lo que entró</span></div>
+<div class="det"><span>{{ r.ahorro }}</span></div>
 </div>
 </div>
 </section>
+</sc-if>
+
+<sc-if value="{{ esBarra }}" hint-placeholder-val="{{ false }}">
+<!-- Propuesta A: arriba lo que entró y de qué; la barra mide eso y se parte en gasto y resto; cada cifra arranca donde arranca su tramo -->
+<section class="rb" aria-label="{{ r.resumenLabel }}">
+<div class="rb-ing">
+<span class="k">Ingresos</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.ingresos }}" size="md"></x-import>
+<span class="rb-ing__sep" aria-hidden="true" style="display: {{ r.sepDisplay }};"></span>
+<sc-for list="{{ r.partes }}" as="p" hint-placeholder-count="3">
+<div class="contents">
+<span class="k">{{ p.nombre }}</span>
+<span class="rb-ing__parte"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.monto }}" size="sm"></x-import></span>
+</div>
+</sc-for>
+<span class="nota" style="grid-row: 2; display: {{ r.soloDisplay }};">{{ r.unoSolo }}</span>
+</div>
+<div class="rb-barra" aria-hidden="true">
+<span style="flex: {{ r.gastoFlex }}; background: var(--down);"></span>
+<span style="flex: {{ r.restoFlex }}; background: var(--up);"></span>
+</div>
+<div class="rb-pie" style="grid-template-columns: {{ r.pieCols }};">
+<span class="k">Gasto, tu parte</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.gastoNeg }}" size="md" tone="down"></x-import>
+<span class="nota">{{ r.cuandoLargo }}</span>
+<span class="k {{ r.finCls }}">Resto</span>
+<span class="{{ r.finCls }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ r.resto }}" size="xl" tone="auto"></x-import></span>
+<span class="nota nota--2 {{ r.finCls }}">{{ r.ahorro }}</span>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ esCuenta }}" hint-placeholder-val="{{ false }}">
+<!-- Propuesta B: a la izquierda la cuenta en filas, como en el Dashboard; a la derecha, lo que queda -->
+<section class="rc">
+<div style="display: flex; flex-direction: column;">
+<div class="fila fila--grupo"><span style="flex: 1;">Ingresos</span><span class="nota" style="font-weight: 400;">{{ r.unoSolo }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ r.ingresos }}" size="sm" tabular="{{ true }}"></x-import></div>
+<sc-for list="{{ r.partes }}" as="p" hint-placeholder-count="3">
+<div class="fila fila--det"><span style="flex: 1;">{{ p.nombre }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.monto }}" size="sm" tabular="{{ true }}"></x-import></div>
+</sc-for>
+<div class="fila fila--grupo"><span style="flex: 1;">Gasto, tu parte</span><span class="nota" style="font-weight: 400;">{{ r.cuando }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ r.gastoNeg }}" size="sm" tone="down" tabular="{{ true }}"></x-import></div>
+<span class="nota" style="margin-top: 8px;">De lo compartido, solo lo tuyo.</span>
+</div>
+<div class="rc-resto">
+<span class="k">Resto de {{ r.nombre }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.resto }}" size="xl" tone="auto"></x-import>
+<span class="nota nota--2">{{ r.ahorro }}</span>
+</div>
+</section>
+</sc-if>
 
 <!-- Conceptos -->
 <section style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px;">
-<h2 class="h2">Gastos de diciembre</h2>
+<h2 class="h2">Gastos de {{ r.nombre }}</h2>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Tipo de gasto"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de {{ r.nombre }} por tipo" columns="{{ cols }}" rows="{{ gastos }}" group-by="{{ porTipo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
 </section>
 
 <!-- Datos y proyección -->
@@ -148,7 +220,7 @@ body{margin:0;background:var(--bg)}
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"resumen":{"editor":"enum","options":["actual","barra","cuenta"],"default":"actual"},"mes":{"editor":"enum","options":["diciembre","agosto","marzo"],"default":"diciembre"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -190,7 +262,45 @@ class Component extends DCLogic {
   // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
+  // el resumen del mes (Ingresos, Gasto y Resto) con datos de muestra de tres meses:
+  // diciembre (sueldo, SAC y saldo de la app), agosto (cinco ingresos, con el bono) y marzo (un solo ingreso y casi nada de resto)
+  resumen() {
+    const MESES = {
+      diciembre: { nombre: 'diciembre', titulo: 'Diciembre 2026', ant: 'Noviembre 2026', sig: 'Enero 2027', cuando: 'Al día 14 de 31',
+        ingresos: [['Sueldo MODO', 3027058], ['SAC MODO', 1630552], ['Saldo app MODO', 270000]], gasto: 2426906 },
+      agosto: { nombre: 'agosto', titulo: 'Agosto 2026', ant: 'Julio 2026', sig: 'Septiembre 2026', cuando: 'Mes cerrado',
+        ingresos: [['Sueldo MODO', 2861430], ['Saldo app MODO', 270000], ['Bono MODO', 1096777], ['Almuerzo bento', 38300], ['Luisito', 21880]], gasto: 2771300 },
+      marzo: { nombre: 'marzo', titulo: 'Marzo 2026', ant: 'Febrero 2026', sig: 'Abril 2026', cuando: 'Mes cerrado',
+        ingresos: [['Sueldo MODO', 2612300]], gasto: 2549800 }
+    };
+    const m = MESES[this.props.mes] || MESES.diciembre;
+    const fmt = (v) => '$ ' + Math.round(v).toLocaleString('es-AR');
+    const ingresos = m.ingresos.reduce((a, x) => a + x[1], 0);
+    const resto = ingresos - m.gasto;
+    const pct = Math.round((resto / ingresos) * 100);
+    const restoFrac = Math.max(resto, 0) / ingresos;
+    // con poco resto (menos de un tercio) el tramo verde no le da lugar a la cifra: va contra el final de la barra
+    const alFinal = restoFrac < 0.34;
+    const todos = m.ingresos.map(([nombre, monto]) => ({ nombre, monto, texto: fmt(monto) }));
+    const varios = todos.length > 1;
+    return {
+      ...m,
+      ingresos, resto, gastoNeg: -m.gasto,
+      todos,
+      partes: varios ? todos : [],
+      varios,
+      unoSolo: varios ? '' : todos[0].nombre,
+      sepDisplay: varios ? 'block' : 'none', soloDisplay: varios ? 'none' : 'inline',
+      cuandoLargo: m.cuando + '. De lo compartido, solo lo tuyo.',
+      ahorro: pct >= 0 ? 'Ahorrás el ' + pct + ' % de lo que entró' : 'Gastás un ' + -pct + ' % más de lo que entró',
+      gastoFlex: Math.round((1 - restoFrac) * 1000), restoFlex: Math.round(restoFrac * 1000),
+      pieCols: alFinal ? 'minmax(0, 1fr) auto' : (1 - restoFrac).toFixed(3) + 'fr ' + restoFrac.toFixed(3) + 'fr',
+      finCls: alFinal ? 'rb-pie__fin' : '',
+      resumenLabel: 'Entraron ' + fmt(ingresos) + ', gastaste ' + fmt(m.gasto) + ' y quedan ' + fmt(resto)
+    };
+  }
   renderVals() {
+    const resumen = this.props.resumen || 'actual';
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const gasto26 = [2412300, 2281950, 2549800, 2618400, 2493100, 2710650, 2948200, 2771300, 2830900, 2896750, 2912400, 2426906];
     const tipoColor = ['var(--gray-800)', 'var(--gray-600)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];
@@ -236,6 +346,8 @@ class Component extends DCLogic {
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
+      r: this.resumen(),
+      esActual: resumen === 'actual', esBarra: resumen === 'barra', esCuenta: resumen === 'cuenta',
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
       sections: [
         { id: 'general', label: null, items: [
