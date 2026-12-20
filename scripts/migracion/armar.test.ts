@@ -6,7 +6,7 @@ import type { FacturaDeArca } from "./formatos/arca";
 import { bloquesDeMeses, COLS_NUEVAS } from "./formatos/bloques";
 import { familia } from "./formatos/familia";
 import { facturasM } from "./formatos/freelance";
-import { grilla } from "./grilla";
+import { type CeldaDePrueba, grilla } from "./grilla";
 import { bi, hojaAncha, type MesDePrueba } from "./hoja-de-prueba";
 
 const ancha = (solapa: string, meses: readonly MesDePrueba[]) =>
@@ -30,7 +30,13 @@ const daily = (encabezado: string): MesDePrueba => ({
 });
 
 /** Cuatro meses de una hoja inventada que pasa por todas las reglas. */
-function hojaDePrueba(freelanceSep: [string, number] = ["Freelance otro", 50]): Hoja {
+function hojaDePrueba(
+  freelanceSep: [string, number] = ["Freelance otro", 50],
+  sueldoNov: readonly [string, CeldaDePrueba] = [
+    "Sueldo MODO + Bono",
+    [2000, { formula: "=1500+300+200" }],
+  ],
+): Hoja {
   return {
     osceara: [],
     brandformance: ancha("Brandformance", [
@@ -74,7 +80,7 @@ function hojaDePrueba(freelanceSep: [string, number] = ["Freelance otro", 50]): 
       },
       {
         encabezado: "Noviembre 2023",
-        ingresos: [["Sueldo MODO + Bono", [2000, { formula: "=1500+300+200" }]]],
+        ingresos: [sueldoNov],
         items: [
           [bi("Spotify"), 120],
           ["Muebles 2/2", 70],
@@ -181,6 +187,29 @@ describe("armar", () => {
     });
     expect(partesDelSueldo({ descripcion: "Sueldo MODO + SAC" })).toBeNull();
     expect(partesDelSueldo({ descripcion: "Sueldo MODO", formula: "=SUM(C3:C4)" })).toBeNull();
+  });
+
+  it("los datos del sueldo que no están en la hoja: el SAC de una celda sin fórmula y el día del bono", () => {
+    const sinFormula = armar(hojaDePrueba(undefined, ["Sueldo MODO + SAC", 2000]), {
+      ...opciones,
+      correccionesDeSueldo: { "2023-11": { sac: 40000n, motivo: "SAC de prueba" } },
+    });
+    const de = (d: string) => sinFormula.fijos.find((f) => f.descripcion === d);
+    expect(de("Sueldo MODO")?.montos).toEqual([{ mes: "2023-11", monto: "1600.00" }]);
+    // Noviembre no es mes de SAC: va suelto, no en el fijo de julio y diciembre.
+    expect(de("SAC MODO")).toBeUndefined();
+    const sac = sinFormula.movimientos.filter((m) => m.descripcion === "SAC MODO");
+    expect(sac.map((m) => [m.tipo, m.mesImpacto, m.monto])).toEqual([
+      ["ingreso", "2023-11", "400.00"],
+    ]);
+    const conFecha = armar(hojaDePrueba(), {
+      ...opciones,
+      correccionesDeSueldo: { "2023-11": { fechaDelBono: "2023-11-18", motivo: "cobrado el 18" } },
+    });
+    expect(conFecha.movimientos.find((m) => m.descripcion === "Bono MODO")).toMatchObject({
+      fecha: "2023-11-18",
+      mesImpacto: "2023-11",
+    });
   });
 
   it("un fijo con meses solo cuenta en esos meses", () => {

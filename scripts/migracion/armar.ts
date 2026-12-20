@@ -25,6 +25,8 @@ import {
 } from "../../src/domain/money";
 import {
   alias,
+  CORRECCIONES_SUELDO_MODO,
+  type CorreccionDeSueldo,
   EXTRAS_DE_FIJO,
   type ExtraDeFijo,
   FIJOS_VIEJOS,
@@ -67,6 +69,8 @@ export interface OpcionesDeArmado {
   readonly fechaMigracion: string;
   /** Los meses en que un fijo trae un gasto extra adentro; por defecto, los del catálogo. */
   readonly extrasDeFijo?: readonly ExtraDeFijo[];
+  /** Datos del sueldo de MODO que no están en la hoja; por defecto, los del catálogo. */
+  readonly correccionesDeSueldo?: Readonly<Record<string, CorreccionDeSueldo>>;
 }
 
 export type TipoDeReparto = "mio" | "mitad" | "otro" | "varios";
@@ -340,8 +344,23 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
       const [sueldo, ...otros] = b.ingresos;
       if (sueldo && b.mes <= hasta) {
         const empresa = fuente.empresa(b);
-        const partes = empresa === "MODO" ? partesDelSueldo(sueldo) : null;
-        if (
+        const correccion =
+          empresa === "MODO"
+            ? (opciones.correccionesDeSueldo ?? CORRECCIONES_SUELDO_MODO)[b.mes]
+            : undefined;
+        let partes = empresa === "MODO" ? partesDelSueldo(sueldo) : null;
+        if (!partes && correccion?.sac !== undefined && correccion.sac < sueldo.centavos) {
+          partes = {
+            sueldo: sueldo.centavos - correccion.sac,
+            saldoApp: 0n,
+            sac: correccion.sac,
+            bono: 0n,
+          };
+          avisos.push(
+            `${sueldo.origen}: «${sueldo.descripcion}» ${pesos(sueldo.centavos)} no tiene fórmula; se separa ` +
+              `con un dato que no está en la hoja: ${correccion.motivo}. Sueldo ${pesos(partes.sueldo)}.`,
+          );
+        } else if (
           empresa === "MODO" &&
           !partes &&
           /\b(sac|bono)\b/.test(normalizar(sueldo.descripcion))
@@ -358,13 +377,32 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         };
         agregar(empresa, partes?.sueldo ?? sueldo.centavos);
         if (partes?.saldoApp) agregar(SALDO_APP_MODO, partes.saldoApp);
-        if (partes?.sac) agregar(SAC_MODO, partes.sac);
+        if (partes?.sac && MESES_DEL_SAC.includes(Number(b.mes.slice(5, 7)))) {
+          agregar(SAC_MODO, partes.sac);
+        } else if (partes?.sac) {
+          // El fijo del SAC solo corre en julio y diciembre: fuera de esos meses va suelto, para no perderlo.
+          movimientos.push({
+            ref: refs.siguiente(`ingreso:${b.mes}:sac-modo`),
+            tipo: "ingreso",
+            descripcion: "SAC MODO",
+            fecha: primerDia(b.mes),
+            monto: dec(partes.sac),
+            reparto: "mio",
+            repartoCon: [],
+            esDaily: false,
+            mesImpacto: b.mes,
+            nota: `En la hoja, dentro de «${sueldo.descripcion}» (${sueldo.origen}).`,
+          });
+          avisos.push(
+            `${sueldo.origen}: SAC en ${b.mes}, fuera de julio y diciembre; va como ingreso suelto.`,
+          );
+        }
         if (partes?.bono) {
           movimientos.push({
             ref: refs.siguiente(`ingreso:${b.mes}:bono-modo`),
             tipo: "ingreso",
             descripcion: "Bono MODO",
-            fecha: primerDia(b.mes),
+            fecha: correccion?.fechaDelBono ?? primerDia(b.mes),
             monto: dec(partes.bono),
             reparto: "mio",
             repartoCon: [],
@@ -372,6 +410,11 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
             mesImpacto: b.mes,
             nota: `En la hoja, dentro de «${sueldo.descripcion}» (${sueldo.origen}).`,
           });
+          if (correccion?.fechaDelBono) {
+            avisos.push(
+              `${sueldo.origen}: Bono MODO con fecha ${correccion.fechaDelBono}: ${correccion.motivo}.`,
+            );
+          }
         }
       }
       if (otros.length > 0 && b.mes <= hasta) {
@@ -583,7 +626,15 @@ export function armar(hoja: Hoja, opciones: OpcionesDeArmado): Carga {
         "ingreso:saldo-app-modo",
       );
     } else if (empresa === SAC_MODO) {
-      armarFijo(empresa, entradas, "ingreso", null, () => "SAC MODO", "ingreso:sac-modo", [7, 12]);
+      armarFijo(
+        empresa,
+        entradas,
+        "ingreso",
+        null,
+        () => "SAC MODO",
+        "ingreso:sac-modo",
+        MESES_DEL_SAC,
+      );
     } else {
       armarFijo(
         empresa,
@@ -871,6 +922,7 @@ function nombradoEn(cliente: string, etiquetas: readonly string[]): boolean {
 
 const SALDO_APP_MODO = "saldo app MODO";
 const SAC_MODO = "SAC MODO";
+const MESES_DEL_SAC = [7, 12];
 
 /**
  * El sueldo de MODO que en la hoja es una suma escrita a mano (`=3027058+270000+1630552`): el primer término es

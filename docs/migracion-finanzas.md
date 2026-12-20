@@ -11,7 +11,7 @@ Reporte generado por `npm run migracion -- reporte` el 2026-12-20, leyendo de vu
 | Personas | 3 |
 | Clientes | 11 |
 | Fijos (gastos y sueldos) | 41 |
-| Montos de fijos | 650 |
+| Montos de fijos | 651 |
 | Planes de cuotas | 202 |
 | Movimientos (únicos, Daily e ingresos sueltos) | 786 |
 | Facturas (C y E, de ARCA) | 69 |
@@ -33,7 +33,7 @@ npm run migracion -- borrar    # saca todo lo migrado (no toca lo cargado a mano
 - Recurrentes: en Gasto global y Vivir solo, los conceptos en negrita + itálica; en Osceara y Brandformance, por nombre (Spotify, OSDE, Edenor, nafta, patente…). Cada uno es un fijo con un monto cada vez que cambia; un hueco de más de 3 meses lo corta en dos períodos.
 - Los fijos llegan hasta 2026-12: los meses posteriores de la hoja son proyecciones y no se migran (el fijo sigue con su último monto). Las cuotas sí van completas, porque el motor las proyecta solo.
 - El sueldo es un fijo de ingreso por empresa (Osceara, Brandformance, Artear, MODO).
-- Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo app MODO». Una celda sin fórmula (julio 2026, con el SAC adentro) queda entera en el sueldo.
+- Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo app MODO». Julio 2026 no tiene fórmula: se separa con datos de Facu que no están en la hoja (SAC proporcional de $ 802.777,78 sobre $ 3.400.000; el resto, $ 2.652.444,22, es el sueldo). El bono de agosto 2026 va con su fecha real, el 18. Ninguno cambia el total del mes.
 - Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.
 - Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su número, fecha, descripción, razón social y CUIT reales. Cada una se cruza con la de la hoja (M antes de junio 2025, Freelance después): de ahí salen el cliente como lo conocés (Fantasy AR, Tiendamia), el mes de cobro y el IIBB (`impuestos`); el ingreso del mes es el neto. Las E van al dólar con que la hoja las contó en pesos (no al oficial que informa ARCA), así el ingreso queda igual. Las que la hoja no tenía como factura (LJYC y Pañalera en junio 2025) van cobradas el día de emisión, con la tasa de IIBB de la hoja ese mes. Lo que la hoja contaba como freelance y no tiene factura (Tiendamia antes de agosto 2024, entre otros) entra como un ingreso «Freelance sin factura».
 - Alquiler de agosto 2026: la hoja tiene $ 1.145.000 («Alquiler (renovación)»), que es el alquiler nuevo de $ 600.000 más $ 545.000 de la renovación. El fijo queda en $ 600.000 (así el gráfico de fijos y el próximo ajuste no ven un salto) y los $ 545.000 van como un gasto único «Renovación del alquiler» del mes. La renovación costó $ 1.320.000 (depósito $ 300.000, honorarios $ 900.000, gastos $ 120.000), pero $ 775.000 de los honorarios se pagaron con dólares y no entran en el gasto en pesos. El total del mes no cambia.
@@ -222,7 +222,8 @@ Lo que no cerró a la primera, fue ambiguo o se interpretó; cada uno dice de qu
 - 📊 Gráfico global!A89: dice 2026-02 pero va después de 2027-01; lo tomo como 2027-02.
 - Brandformance 2023-08 también está en Gasto global; tomo Gasto global (Brandformance dice $ 120.659,68).
 - Gasto global!O39: «Remeras KOTK 1/6» ($ 7.980,00) queda fuera del total del mes en la hoja; igual cuenta para armar su plan de cuotas.
-- Gasto global!C285: «Sueldo MODO + SAC» $ 3.455.222,00 no tiene fórmula; no se puede separar y queda todo en el sueldo.
+- Gasto global!C285: «Sueldo MODO + SAC» $ 3.455.222,00 no tiene fórmula; se separa con un dato que no está en la hoja: SAC proporcional sobre $ 3.400.000: 3.400.000 / 2 × 85 / 180 = $ 802.777,78 (dato de Facu). Sueldo $ 2.652.444,22.
+- Gasto global!F285: Bono MODO con fecha 2026-08-18: el bono se cobró el 18 de agosto (dato de Facu).
 - Vivir solo!F71: «Alquiler (renovación)» $ 1.145.000,00 trae la renovación adentro: el fijo queda en $ 600.000,00 y $ 545.000,00 van como «Renovación del alquiler».
 - Daily track!I120: «Compra a Agus» está en negativo (−$ 11.866,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.
 - Daily track!F160: «Luisito» está en negativo (−$ 21.880,00); lo cargo como ingreso, así que el gasto de ese mes queda más alto que en la hoja.

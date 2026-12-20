@@ -201,7 +201,9 @@ export function reporteMarkdown(d: DatosDelReporte): string {
     "Cuando la celda de «Sueldo MODO» es una suma escrita a mano (`=3027058+270000+1630552`), se separa: el " +
       "primer término es el sueldo; si la etiqueta dice «SAC», el último es el fijo «SAC MODO» (julio y " +
       "diciembre); si dice «Bono», es un ingreso suelto «Bono MODO» del mes; lo del medio es el fijo «Saldo " +
-      "app MODO». Una celda sin fórmula (julio 2026, con el SAC adentro) queda entera en el sueldo.",
+      "app MODO». Julio 2026 no tiene fórmula: se separa con datos de Facu que no están en la hoja (SAC " +
+      "proporcional de $ 802.777,78 sobre $ 3.400.000; el resto, $ 2.652.444,22, es el sueldo). El bono de " +
+      "agosto 2026 va con su fecha real, el 18. Ninguno cambia el total del mes.",
     "Daily: lo que termina en « A» era algo compartido con Agos donde la hoja tenía solo tu parte. Va a " +
       "medias con Agos y el total es el doble, así tu parte queda igual que en la hoja.",
     "Freelance: las facturas son las de ARCA (C en pesos y E de exportación en dólares, a Tiendamia), con su " +

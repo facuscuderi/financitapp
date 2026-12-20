@@ -27,6 +27,28 @@ export function alias(normalizado: string): string {
 export const PAGOS_EN_PARTES: ReadonlySet<string> = new Set(["muebles"]);
 
 /**
+ * Lo que Facu contó del sueldo de MODO y la hoja no dice: el SAC de un mes cuya celda no tiene fórmula
+ * (va del total; el resto es el sueldo) y el día en que se cobró el bono.
+ */
+export interface CorreccionDeSueldo {
+  readonly sac?: bigint;
+  readonly fechaDelBono?: string;
+  readonly motivo: string;
+}
+
+export const CORRECCIONES_SUELDO_MODO: Readonly<Record<string, CorreccionDeSueldo>> = {
+  "2026-07": {
+    sac: 80_277_778n,
+    motivo:
+      "SAC proporcional sobre $ 3.400.000: 3.400.000 / 2 × 85 / 180 = $ 802.777,78 (dato de Facu)",
+  },
+  "2026-08": {
+    fechaDelBono: "2026-08-18",
+    motivo: "el bono se cobró el 18 de agosto (dato de Facu)",
+  },
+};
+
+/**
  * Un mes en que la celda de un fijo trae algo más que su monto: el fijo queda con `centavos` y lo que sobra
  * de la celda va como un gasto único del mes, con su nota.
  */
