@@ -206,7 +206,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"caso":{"editor":"enum","options":["tarjeta","planilla"],"default":"tarjeta"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"caso":{"editor":"enum","options":["tarjeta","planilla","mercadopago"],"default":"tarjeta"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -270,9 +270,14 @@ class Component extends DCLogic {
         { id: 'agustina', nombre: 'Agustina' },
         { id: 'yami', nombre: 'Yami' }],
       // cada tarjeta con su regla: el motor estima todos los cierres; si un resumen trae otra fecha, se corrige ese mes
+      // las tarjetas reales de Facu, con las fechas de sus resúmenes (banco: mes del cierre → [cierre, vencimiento])
       tarjetas: [
-        { value: 'santander', label: 'Visa Santander', hint: 'Cierra el último jueves', ultimo: 4, vence: 12 },
-        { value: 'mp', label: 'Mercado Pago', hint: 'Cierra el 23', cierre: 23, vence: 10 }]
+        { value: 'santander', label: 'Visa Santander', hint: 'Cierra el último jueves', ultimo: 4, vence: 10,
+          banco: { '2026-10': ['2026-10-29', '2026-11-11'], '2026-11': ['2026-11-26', '2026-12-04'], '2026-12': ['2026-12-30', '2027-01-08'] } },
+        { value: 'mp', label: 'Mastercard Mercado Pago', hint: 'Cierra el 12, vence el 18', cierre: 12, vence: 18,
+          banco: { '2027-01': ['2027-01-12', '2027-01-18'] } },
+        { value: 'amex', label: 'Amex Santander', hint: 'Cierra el último jueves', ultimo: 4, vence: 10,
+          banco: { '2026-12': ['2026-12-30', '2027-01-11'] } }]
     };
   }
   nombreDe(id) { const p = this.cat().personas.filter((x) => x.id === id)[0]; return p ? p.nombre : id; }
@@ -284,17 +289,42 @@ class Component extends DCLogic {
     // lo de la planilla trae el mes y no la tarjeta: entra el mes siguiente, como venía
     if (x.quien !== 'vos' || !x.medio) return { desde: m + 1 };
     const t = this.tarjetaDe(x.medio), dia = new Date(x.fecha.getFullYear(), x.fecha.getMonth(), x.fecha.getDate());
-    const este = this.cierreDe(t, m), despues = dia > este;
-    const cierre = despues ? this.cierreDe(t, m + 1) : este;
-    const vence = new Date(cierre.getFullYear(), cierre.getMonth(), cierre.getDate() + t.vence);
-    return { desde: m + (despues ? 2 : 1), cierre: cierre.getDate(), mesCierre: m + (despues ? 1 : 0), cierreF: cierre, venceF: vence };
+    // el resumen que la toma: el que cierra ese día o después; suma en el mes en que vence (como en el motor)
+    const r = dia <= this.cierreDe(t, m).f ? m : m + 1;
+    const c = this.cierreDe(t, r), v = this.venceDe(t, r, c.f);
+    const mesDe = (d) => (d.getFullYear() - 2026) * 12 + d.getMonth();
+    return { desde: mesDe(v.f), cierre: c.f.getDate(), mesCierre: r, cierreF: c.f, venceF: v.f, corrido: c.corrido || v.corrido, banco: c.banco };
   }
-  // el cierre de la tarjeta en el mes m (desde enero de 2026): el último jueves del mes o un día fijo
+  clave(m) { return (2026 + Math.floor(m / 12)) + '-' + String((((m % 12) + 12) % 12) + 1).padStart(2, '0'); }
+  iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  deIso(s) { const [y, mo, d] = s.split('-').map(Number); return new Date(y, mo - 1, d); }
+  // días sin bancos: fines de semana, feriados 2027, Jueves Santo y el 24 y el 31 de diciembre (src/domain/feriados.ts)
+  FERIADOS = new Set(['2026-12-08', '2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-02-08', '2027-02-09',
+    '2027-03-24', '2027-03-25', '2027-03-26', '2027-04-02', '2027-05-01', '2027-05-25', '2027-06-20', '2027-06-21',
+    '2027-07-09', '2027-08-16', '2027-10-11', '2027-11-20', '2027-12-08', '2027-12-24', '2027-12-25', '2027-12-31']);
+  habil(d) { return d.getDay() !== 0 && d.getDay() !== 6 && !this.FERIADOS.has(this.iso(d)); }
+  correr(d, paso) { let x = d; while (!this.habil(x)) x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + paso); return x; }
+  // el cierre del resumen del mes m (desde enero de 2026): el del banco, o la regla (último jueves o un día fijo) en un día hábil
   cierreDe(t, m) {
+    const b = t.banco && t.banco[this.clave(m)];
+    if (b) return { f: this.deIso(b[0]), banco: true };
     const y = 2026 + Math.floor(m / 12), mo = ((m % 12) + 12) % 12, ult = new Date(y, mo + 1, 0);
-    if (t.ultimo == null) return new Date(y, mo, Math.min(t.cierre, ult.getDate()));
-    return new Date(y, mo, ult.getDate() - ((ult.getDay() - t.ultimo + 7) % 7));
+    const regla = t.ultimo == null ? new Date(y, mo, Math.min(t.cierre, ult.getDate()))
+      : new Date(y, mo, ult.getDate() - ((ult.getDay() - t.ultimo + 7) % 7));
+    const f = this.correr(regla, -1);
+    return { f, corrido: f.getTime() !== regla.getTime() ? { de: regla, a: f, que: 'cierra' } : null };
   }
+  // el vencimiento: el del banco, o el día de la tarjeta después del cierre, en un día hábil
+  venceDe(t, m, cierre) {
+    const b = t.banco && t.banco[this.clave(m)];
+    if (b) return { f: this.deIso(b[1]) };
+    const mismo = new Date(cierre.getFullYear(), cierre.getMonth(), t.vence);
+    const regla = mismo > cierre ? mismo : new Date(cierre.getFullYear(), cierre.getMonth() + 1, t.vence);
+    const f = this.correr(regla, 1);
+    return { f, corrido: f.getTime() !== regla.getTime() ? { de: regla, a: f, que: 'vence' } : null };
+  }
+  // «el sábado 12/12», para contar por qué se corrió una fecha
+  diaLargo(d) { return 'el ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
   // «Sáb 3/10», como los días de Configuración
   diaCorto(d) { return ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
   // con quién se divide, sin contarte a vos (igual que en Movimientos). "Todo de otro": lo pagás con tu tarjeta y es entero de esa persona
@@ -322,6 +352,8 @@ class Component extends DCLogic {
       p('santander', 'Zapatillas Nike', new Date(2026, 8, 20), 6, 171000),
       p('mp', 'Notebook', new Date(2026, 0, 10), 12, 1129200),
       p('mp', 'Smart TV Samsung', new Date(2026, 8, 6), 9, 662570.01),
+      // con Mercado Pago cierra el 12 y vence el 18 del mismo mes: lo del 10/12 ya suma en diciembre
+      p('mp', 'Auriculares Sony', new Date(2026, 11, 10), 3, 189000),
       // lo pagó Agustina en 3 y se divide entre los tres hermanos: 11.111,11 por mes
       p(null, 'Regalo de mamá', new Date(2026, 9, 28), 3, 100000, { quien: 'agustina', rep: 'varios', con: ['yami'] })
     ]);
@@ -443,6 +475,14 @@ class Component extends DCLogic {
         { k: 'Cierra', v: this.diaCorto(p1.cierreF), cls: '' },
         { k: 'Vence', v: this.diaCorto(p1.venceF), cls: '' },
         fin];
+      // si la regla cayó sin bancos, se cuenta por qué cambia la fecha; las del resumen no necesitan explicación
+      const x = p1.corrido;
+      if (x) {
+        const dd = x.de.getDate() + '/' + (x.de.getMonth() + 1), dow = x.de.getDay();
+        const por = dow === 6 ? 'es sábado' : dow === 0 ? 'es domingo'
+          : ['24/12', '31/12', '25/3'].indexOf(dd) >= 0 ? 'no abren los bancos' : 'es feriado';
+        nota = 'El ' + dd + ' ' + por + ': ' + x.que + ' ' + this.diaLargo(x.a) + '.';
+      }
     }
     return {
       pasos, nPasos: pasos.length, nota,
@@ -503,8 +543,8 @@ class Component extends DCLogic {
   };
   // la lámina arranca con el vuelo abierto: con tarjeta (compra, cierre, vencimiento) o como vino de la planilla (Tweak caso)
   inicial() {
-    const vuelo = this.base().filter((r) => r.desc === 'Vuelo a Bariloche')[0];
-    return vuelo;
+    const desc = this.props.caso === 'mercadopago' ? 'Auriculares Sony' : 'Vuelo a Bariloche';
+    return this.base().filter((r) => r.desc === desc)[0];
   }
   state = {};
   renderVals() {
