@@ -98,8 +98,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
   uno por mes en Agos) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
   fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
-  `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). Los pagos de Movimientos podrían abrir
-  `PanelSaldar` con `{ persona, pago, moneda, eyebrow }`.
+  `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). Movimientos abre `PanelSaldar` al tocar
+  un pago (sin `datos`: el panel pide lo compartido recién al abrirse).
 - Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
 - Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes

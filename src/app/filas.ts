@@ -32,8 +32,10 @@ export interface FilaMov {
   reparto: string;
   importe: Money;
   moneda: string;
-  /** Lo que abre el panel al tocarla (un pago entre personas no se edita acá). */
+  /** Lo que abre el panel de movimientos al tocarla (null en un pago entre personas). */
   abre: Base | null;
+  /** Un pago entre personas: abre el panel para saldar. */
+  pago?: Fila<"pagos_entre_personas">;
   icon: IconName;
   /** La bajada del panel: de dónde vino. */
   origen: string;
@@ -200,6 +202,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       importe: entra ? monto : neg(monto),
       moneda: p.moneda,
       abre: null,
+      pago: p,
       icon: "users-group-rounded",
       origen: "",
     });

@@ -20,6 +20,7 @@ import { hoy, nombreDelDia, nombreMes } from "../formato";
 import { useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
 import { useAtajo } from "../useAtajo";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -51,6 +52,7 @@ export function Movimientos() {
   const [q, setQ] = useState("");
   const [enAnio, setEnAnio] = useState(false);
   const [apertura, setApertura] = useState<Apertura | null>(null);
+  const [saldar, setSaldar] = useState<AperturaSaldar | null>(null);
 
   // con «Buscar en todo el año» la búsqueda mira los doce meses del año del mes que estás viendo
   const anio = partesDeMes(mes).anio;
@@ -99,6 +101,12 @@ export function Movimientos() {
     });
   }
   function abrir(r: FilaMov) {
+    const persona = r.pago && cat.personas.find((x) => x.id === r.pago?.persona_id);
+    if (r.pago && persona) {
+      vez += 1;
+      setSaldar({ persona, pago: r.pago, moneda, eyebrow: "Movimientos", vez });
+      return;
+    }
     if (!r.abre) return;
     vez += 1;
     setApertura({
@@ -239,7 +247,7 @@ export function Movimientos() {
                   groupBy={(r) => nombreDelDia(r.fecha, hoyF, anual)}
                   groupTotal="importe"
                   onRowClick={abrir}
-                  rowClickable={(r) => !!r.abre}
+                  rowClickable={(r) => !!r.abre || !!r.pago}
                 />
                 <span className="k">
                   Tocá un movimiento para editarlo o borrarlo. Lo compartido muestra solo tu parte.
@@ -259,6 +267,7 @@ export function Movimientos() {
         </div>
       )}
       <PanelMovimiento apertura={apertura} onCerrar={() => setApertura(null)} />
+      <PanelSaldar apertura={saldar} onCerrar={() => setSaldar(null)} />
     </>
   );
 }

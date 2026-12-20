@@ -16,6 +16,7 @@ import {
 } from "../ds";
 import { hoy, MESES, nombreMes } from "../formato";
 import { useCambios } from "../useCambios";
+import { useCompartido } from "../useCompartido";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { aFecha, CUENTAS } from "./formulario";
 import {
@@ -41,7 +42,8 @@ export interface AperturaSaldar {
 interface Props {
   apertura: AperturaSaldar | null;
   onCerrar: () => void;
-  datos: DatosCompartidos | null;
+  /** Lo compartido para «Así queda». Sin esto (Movimientos), el panel lo pide al abrirse. */
+  datos?: DatosCompartidos | null;
 }
 
 /** Panel para saldar: lo que te pasó alguien o lo que le pasaste. El mismo para cargar, editar y borrar. */
@@ -49,7 +51,10 @@ export function PanelSaldar(p: Props) {
   // mientras se cierra sigue mostrando lo último que abrió
   const [ultima, setUltima] = useState(p.apertura);
   if (p.apertura && p.apertura !== ultima) setUltima(p.apertura);
-  if (!ultima || !p.datos) return null;
+  if (!ultima) return null;
+  if (p.datos === undefined)
+    return <ConSusDatos a={ultima} abierto={!!p.apertura} onCerrar={p.onCerrar} />;
+  if (!p.datos) return null;
   return (
     <Formulario
       key={ultima.vez}
@@ -58,6 +63,15 @@ export function PanelSaldar(p: Props) {
       onCerrar={p.onCerrar}
       datos={p.datos}
     />
+  );
+}
+
+/** Las consultas de lo compartido corren recién cuando se abre el panel, no en cada pantalla que lo usa. */
+function ConSusDatos(p: { a: AperturaSaldar; abierto: boolean; onCerrar: () => void }) {
+  const { datos } = useCompartido();
+  if (!datos) return null;
+  return (
+    <Formulario key={p.a.vez} a={p.a} abierto={p.abierto} onCerrar={p.onCerrar} datos={datos} />
   );
 }
 
