@@ -57,6 +57,24 @@ export function categoriaPara(facturado: Money): Categoria | null {
   return CATEGORIAS.find((c) => compare(facturado, tope(c)) <= 0) ?? null;
 }
 
+/** Cuándo te recategorizás: en febrero (por lo facturado de enero a diciembre) o en agosto (de julio a junio). */
+export const mesDeRecategorizar = (mes: number) => (mes >= 2 && mes <= 7 ? "agosto" : "febrero");
+
+/**
+ * Qué pasa en la próxima recategorización con lo facturado: bajás a una categoría más chica, subís (o te pasás
+ * de la última, `a` null) o seguís en la tuya.
+ */
+export function cambioDeCategoria(
+  facturado: Money,
+  actual: Categoria,
+): { cambio: "baja" | "sube" | "queda"; a: Categoria | null } {
+  const a = categoriaPara(facturado);
+  const i = CATEGORIAS.indexOf(actual);
+  if (a === null) return { cambio: "sube", a: null };
+  const j = CATEGORIAS.indexOf(a);
+  return { cambio: j < i ? "baja" : j > i ? "sube" : "queda", a };
+}
+
 export const esCategoria = (s: string | null | undefined): s is Categoria =>
   !!s && (CATEGORIAS as readonly string[]).includes(s);
 

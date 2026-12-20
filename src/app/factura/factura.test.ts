@@ -5,6 +5,7 @@ import type { Lectura } from "./arca";
 import {
   aliasDe,
   asiQueda,
+  cambioDeCategoria,
   cambiosDeEdicion,
   cambiosDeNueva,
   casoDe,
@@ -12,6 +13,7 @@ import {
   clienteDe,
   enMoneda,
   enPesos,
+  mesDeRecategorizar,
   netoEnPesos,
   siguienteNumero,
   tasaIibb,
@@ -321,3 +323,19 @@ function leerFacturaDe(
     },
   };
 }
+
+describe("recategorización", () => {
+  it("es en febrero o en agosto", () => {
+    expect(mesDeRecategorizar(12)).toBe("febrero");
+    expect(mesDeRecategorizar(1)).toBe("febrero");
+    expect(mesDeRecategorizar(2)).toBe("agosto");
+    expect(mesDeRecategorizar(7)).toBe("agosto");
+    expect(mesDeRecategorizar(8)).toBe("febrero");
+  });
+  it("dice si bajás, subís o seguís", () => {
+    expect(cambioDeCategoria(money("7390250", "ARS"), "B")).toEqual({ cambio: "baja", a: "A" });
+    expect(cambioDeCategoria(money("15000000", "ARS"), "B")).toEqual({ cambio: "queda", a: "B" });
+    expect(cambioDeCategoria(money("20000000", "ARS"), "B")).toEqual({ cambio: "sube", a: "C" });
+    expect(cambioDeCategoria(money("200000000", "ARS"), "K")).toEqual({ cambio: "sube", a: null });
+  });
+});

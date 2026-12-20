@@ -17,9 +17,11 @@ import {
 import { useLector } from "../factura/contexto";
 import {
   type Categoria,
+  cambioDeCategoria,
   categoriaPara,
   enMoneda,
   esCategoria,
+  mesDeRecategorizar,
   tope,
   ultimos12,
   usoDelTope,
@@ -231,7 +233,8 @@ function DelAnio(p: {
   const anotada: Categoria | null = esCategoria(p.categoria) ? p.categoria : null;
   const categoria = anotada ?? categoriaPara(ult12);
   const uso = categoria ? usoDelTope(ult12, categoria) : null;
-  const recategoriza = mesHoy <= 6 ? "julio" : "enero";
+  const recategoriza = mesDeRecategorizar(mesHoy);
+  const proxima = categoria ? cambioDeCategoria(ult12, categoria) : null;
 
   const porCliente = new Map<string, FilaFactura[]>();
   for (const r of filas) porCliente.set(r.cliente, [...(porCliente.get(r.cliente) ?? []), r]);
@@ -332,7 +335,11 @@ function DelAnio(p: {
           {categoria && (
             <div className="daily-fila">
               <span className="daily-fila__nombre">Tope anual de la categoría {categoria}</span>
-              <span className="k freelance-k">Recategorizás en {recategoriza}</span>
+              <span className="k freelance-k">
+                {proxima?.cambio === "baja" && proxima.a
+                  ? `En ${recategoriza} podés bajar a la ${proxima.a}`
+                  : `Recategorizás en ${recategoriza}`}
+              </span>
               <span className="daily-fila__monto">
                 <Amount money={tope(categoria)} size="sm" tabular />
               </span>
@@ -389,10 +396,14 @@ function DelAnio(p: {
             {mesesCorridos
               ? `Facturaste en ${conFactura} de los ${mesesCorridos} meses.`
               : `Facturaste en ${conFactura} ${conFactura === 1 ? "mes" : "meses"}.`}{" "}
-            {categoria && uso !== null
-              ? uso > 100
-                ? `Con lo de los últimos 12 meses te pasás del tope: en ${recategoriza} cambiás de categoría.`
-                : `Con lo de los últimos 12 meses usás el ${uso} % del tope, así que en ${recategoriza} seguís en la categoría ${categoria}.`
+            {categoria && uso !== null && proxima
+              ? proxima.cambio === "baja"
+                ? `Con lo de los últimos 12 meses usás el ${uso} % del tope de la ${categoria} y te alcanza la ${proxima.a}: en ${recategoriza} podés bajar.`
+                : proxima.cambio === "sube"
+                  ? proxima.a
+                    ? `Con lo de los últimos 12 meses te pasás del tope de la ${categoria}: en ${recategoriza} pasás a la ${proxima.a}.`
+                    : `Con lo de los últimos 12 meses te pasás del tope de la última categoría del monotributo.`
+                  : `Con lo de los últimos 12 meses usás el ${uso} % del tope, así que en ${recategoriza} seguís en la categoría ${categoria}.`
               : ""}
           </p>
           {categoria && uso !== null && (
