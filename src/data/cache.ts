@@ -57,10 +57,17 @@ export function restaurarCache(tope = 800): Promise<void> {
   return restaurada;
 }
 
-// Al cerrar sesión no queda nada de los datos en el navegador.
-supabase.auth.onAuthStateChange((evento) => {
+// De quién son los datos de la cache. Al cerrar sesión no queda nada en el navegador. Al entrar con otro usuario (o
+// después de haber salido) se tira todo: mientras salías, lo que seguía montado pudo pedir datos sin sesión, y RLS
+// contesta listas vacías que quedarían como si fueran tus datos hasta recargar.
+let usuario: string | null | undefined;
+supabase.auth.onAuthStateChange((evento, sesion) => {
+  const id = sesion?.user.id ?? null;
   if (evento === "SIGNED_OUT") {
     queryClient.clear();
     void persister.removeClient();
+  } else if (usuario !== undefined && id !== usuario) {
+    void queryClient.resetQueries();
   }
+  usuario = id;
 });

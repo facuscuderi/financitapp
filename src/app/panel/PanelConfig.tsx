@@ -430,7 +430,7 @@ function PanelPasskey(p: Comun & { passkey: Passkey }) {
       open={p.abierto}
       onClose={p.onCerrar}
       eyebrow="Acceso"
-      icon="lock-keyhole-minimalistic"
+      icon="passkey"
       title={k.nombre}
       description="Entrás con ella con Face ID o la huella, sin esperar el mail."
       width={480}

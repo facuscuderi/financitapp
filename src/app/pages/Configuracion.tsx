@@ -39,7 +39,7 @@ const SECCIONES: TabItem[] = [
   { value: "cierres", label: "Cierres de tarjetas", icon: "calendar" },
   { value: "personas", label: "Personas", icon: "users-group-rounded" },
   { value: "integ", label: "Integraciones", icon: "plug-circle" },
-  { value: "acceso", label: "Acceso", icon: "lock-keyhole-minimalistic" },
+  { value: "acceso", label: "Acceso", icon: "passkey" },
 ];
 
 const TEMAS: TabItem[] = [
@@ -569,7 +569,7 @@ function CrearPasskey(p: { onFallo: (v: boolean) => void }) {
     <Button
       variant="secondary"
       size="sm"
-      icon="lock-keyhole-minimalistic"
+      icon="passkey"
       onClick={crear}
       disabled={enCurso || !("PublicKeyCredential" in window)}
     >
@@ -597,7 +597,7 @@ function Acceso(p: { fallo: boolean; abrir: (k: Passkey) => void }) {
               {
                 key: "nombre",
                 label: "Passkey",
-                lead: { icon: () => "lock-keyhole-minimalistic" },
+                lead: { icon: () => "passkey" },
               },
               { key: "creadaTxt", label: "Creada", muted: true, width: 240 },
             ]}

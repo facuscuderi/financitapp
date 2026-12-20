@@ -99,8 +99,8 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ enInteg }}" hint-placeholder-val="{{ false }}">
 <a class="lnk" href="AConfirmar.dc.html">Ver A confirmar</a>
 </sc-if>
-<sc-if value="{{ enAcceso }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="lock-keyhole-minimalistic" on-click="{{ crearPasskey }}">Crear passkey</x-import>
+<sc-if value="{{ enAccesoCon }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="passkey" on-click="{{ crearPasskey }}">Crear passkey</x-import>
 </sc-if>
 </div>
 
@@ -142,8 +142,9 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Table" caption="Passkeys con las que entrás a Financitapp" columns="{{ colsPasskeys }}" rows="{{ passkeys }}" on-row-click="{{ editarPasskey }}" animate-rows="{{ true }}"></x-import>
 <span class="k">Entrás con Face ID o la huella, sin esperar el mail. Tocá una para cambiarle el nombre o borrarla.</span>
 </sc-if>
+<!-- Sin passkeys: lo principal de la tab queda vacío, con su dibujo y la acción abajo -->
 <sc-if value="{{ sinPasskeys }}" hint-placeholder-val="{{ false }}">
-<p class="prosa">No tenés passkeys. Creá una para entrar con Face ID o la huella, sin esperar el mail.</p>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="passkey" title="Entrá sin esperar el mail" actions="{{ accionesPasskey }}">Creá una passkey y la próxima vez entrás con Face ID o la huella.</x-import>
 </sc-if>
 <sc-if value="{{ passkeyFallo }}" hint-placeholder-val="{{ false }}">
 <div style="max-width: 460px;"><x-import component-from-global-scope="Financitapp.Notice" tone="error">No se completó la passkey. Probá de nuevo.</x-import></div>
@@ -479,7 +480,7 @@ class Component extends DCLogic {
     if (kind === 'passkey') {
       const p = this.passkeysDe().filter((x) => x.id === s.selId)[0] || {};
       return { ...base,
-        eyebrow: 'Acceso', icon: 'lock-keyhole-minimalistic', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
+        eyebrow: 'Acceso', icon: 'passkey', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
         detalles: [{ label: 'Creada', value: p.creada ? this.fmtLargo(p.creada) : '' }],
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Guardar', this.guardarPasskey)),
         footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPasskey }, 'Borrar')
@@ -631,13 +632,15 @@ class Component extends DCLogic {
         { value: 'cierres', label: 'Cierres de tarjetas', icon: 'calendar' },
         { value: 'personas', label: 'Personas', icon: 'users-group-rounded' },
         { value: 'integ', label: 'Integraciones', icon: 'plug-circle' },
-        { value: 'acceso', label: 'Acceso', icon: 'lock-keyhole-minimalistic' }],
+        { value: 'acceso', label: 'Acceso', icon: 'passkey' }],
       seccion: this.seccion(), setSeccion: (v) => this.setState({ seccion: v }),
       enMedios: this.seccion() === 'medios', enCierres: this.seccion() === 'cierres',
       enPersonas: this.seccion() === 'personas', enInteg: this.seccion() === 'integ', enAcceso: this.seccion() === 'acceso',
+      enAccesoCon: this.seccion() === 'acceso' && this.passkeysDe().length > 0,
+      accionesPasskey: [{ label: 'Crear passkey', icon: 'passkey', variant: 'primary', onClick: this.crearPasskey }],
       crearPasskey: this.crearPasskey,
       colsPasskeys: [
-        { key: 'nombre', label: 'Passkey', lead: { icon: () => 'lock-keyhole-minimalistic' } },
+        { key: 'nombre', label: 'Passkey', lead: { icon: () => 'passkey' } },
         { key: 'creadaTxt', label: 'Creada', muted: true, width: 240 }
       ],
       passkeys: this.passkeysDe().map((p) => ({ id: p.id, nombre: p.nombre, creadaTxt: this.fmt(p.creada) })),

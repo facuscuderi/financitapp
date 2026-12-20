@@ -71,8 +71,31 @@ import { UsersGroupTwoRoundedIcon } from "@solar-icons/react/linear/users-group-
 import { Wallet2Icon } from "@solar-icons/react/linear/wallet-2";
 import { Widget5Icon } from "@solar-icons/react/linear/widget-5";
 import { WineglassIcon } from "@solar-icons/react/linear/wineglass";
-import type { CSSProperties } from "react";
+import type { CSSProperties, SVGProps } from "react";
 import { cx } from "./util";
+
+/** Persona con llave (passkey): no está en Solar, dibujada con su geometría: trazo 1,5 y puntas redondeadas. */
+function PasskeyIcon({
+  size,
+  strokeWidth,
+  ...p
+}: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" {...p}>
+      <g
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={strokeWidth}
+      >
+        <circle cx="9" cy="6.5" r="3.5" />
+        <path d="M2.5 20.5c0-3.31 2.91-6 6.5-6 1.2 0 2.3.3 3.25.8" />
+        <circle cx="18" cy="10.5" r="2.75" />
+        <path d="M18 13.25V21M18 17.5h2M18 19.75h1.5" />
+      </g>
+    </svg>
+  );
+}
 
 const ICONS = {
   "add-circle": AddCircleIcon,
@@ -125,6 +148,7 @@ const ICONS = {
   moon: MoonIcon,
   "music-note-2": MusicNote2Icon,
   pen: PenIcon,
+  passkey: PasskeyIcon,
   "pie-chart-2": PieChart2Icon,
   pills: PillsIcon,
   "plug-circle": PlugCircleIcon,

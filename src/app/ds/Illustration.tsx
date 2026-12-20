@@ -512,6 +512,32 @@ const ILL = {
       d="M183.5 44.5l3.5 3.5 6-6.5"
     />,
   ],
+  // passkey: la llave entra en el marco de Face ID y el link viaja hasta la app, que se arma en el anillo de la marca
+  passkey: () => [
+    <path
+      key="m"
+      className="fa-ill__s fa-ill__in"
+      d="M44.5 58.5v-8a6 6 0 0 1 6-6h8M102.5 44.5h8a6 6 0 0 1 6 6v8M116.5 102.5v8a6 6 0 0 1-6 6h-8M58.5 116.5h-8a6 6 0 0 1-6-6v-8"
+    />,
+    <path
+      key="k"
+      className="fa-ill__s fa-ill__draw"
+      style={dl(250)}
+      pathLength={100}
+      d="M77.5 80.5a11 11 0 1 1-22 0a11 11 0 1 1 22 0H106.5M98.5 80.5v8M104.5 80.5v6"
+    />,
+    <circle key="o" className="fa-ill__a fa-ill__pop" style={dl(900)} cx={66.5} cy={80.5} r={3.5} />,
+    <path key="d" className="fa-ill__dash" d="M128.5 80.5h12" />,
+    <circle
+      key="v"
+      className="fa-ill__dot fa-ill__travel"
+      style={{ "--ill-x": "14px" } as CSSProperties}
+      cx={128.5}
+      cy={80.5}
+      r={2.5}
+    />,
+    illRing("r", 172, 80.5, 22, 4, 6, 1100, 160),
+  ],
   // landing (lienzo propio, 400 × 240): el mes armándose solo; un gasto entra y queda confirmado
   landing: () => [
     <rect key="p" className="fa-ill__panel" x={20.5} y={20.5} width={359} height={199} rx={12} />,
