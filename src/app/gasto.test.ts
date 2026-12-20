@@ -183,6 +183,7 @@ describe("gasto del mes", () => {
     });
     expect(m.conceptos.some((c) => c.desc === "Daily")).toBe(false);
     expect(m.conceptos.find((c) => c.desc === "vuelo")?.pre).toBe("3/3");
+    expect(m.ingresos.some((i) => i.desc === "Freelance")).toBe(false);
   });
 
   it("en dólares: las facturas E que quedaron en dólares", () => {

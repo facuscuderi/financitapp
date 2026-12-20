@@ -397,11 +397,7 @@ function VistaMes(
           <div className="gasto-dets">
             {d.ingresos.map((i) => (
               <div key={i.id} className={i.monto.amount === 0n ? "gasto-det is-nada" : "gasto-det"}>
-                <span>
-                  {i.desc === "Freelance" && i.monto.amount === 0n
-                    ? "Freelance, sin facturas"
-                    : i.desc}
-                </span>
+                <span>{i.desc}</span>
                 <Amount money={i.monto} currency={p.sim} size="sm" />
               </div>
             ))}

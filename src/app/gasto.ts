@@ -208,8 +208,9 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
     .filter((f) => f.fecha_cobro?.startsWith(mes))
     .map((f) => deFactura(f, moneda))
     .filter((m): m is Money => m !== null);
-  if (moneda === "ARS" || facturas.length)
-    ingresos.push({ id: "freelance", desc: "Freelance", monto: sum(facturas, moneda) });
+  const freelance = sum(facturas, moneda);
+  if (freelance.amount !== 0n)
+    ingresos.push({ id: "freelance", desc: "Freelance", monto: freelance });
 
   // lo que es entero de otra persona no es gasto tuyo: vive en su pestaña
   const tuyos = conceptos.filter((c) => c.parte.amount !== 0n);
