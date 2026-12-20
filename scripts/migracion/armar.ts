@@ -847,9 +847,11 @@ function armarCompartido(
       ? { tipo: "mio" }
       : r.reparto === "otro"
         ? { tipo: "otro", de: r.con[0] ?? "" }
-        : r.con[0] === undefined
-          ? { tipo: "mitad" }
-          : { tipo: "mitad", con: r.con[0] };
+        : r.reparto === "varios"
+          ? { tipo: "varios", con: r.con }
+          : r.con[0] === undefined
+            ? { tipo: "mitad" }
+            : { tipo: "mitad", con: r.con[0] };
   /** Cuenta un gasto de `total` en `mes` y devuelve tu parte. */
   const contar = (total: bigint, mes: Mes, r: RepartoDeLaHoja): bigint => {
     const pagador = r.pagadoPor ?? YO;

@@ -476,6 +476,39 @@ describe("armar", () => {
         expect.stringContaining("con Agos en 2024-01 da $ 40,00 y la hoja dice $ 50,00"),
       ]);
     });
+
+    it("entre varios: lo pagó otra persona y tu parte es un tercio (el regalo de mamá)", () => {
+      // la hoja tenía tu tercio del celular (120 por mes): el plan va por el total, 3 × 360
+      const v = armar(hojaDePrueba(), {
+        ...opciones,
+        compartido: {
+          planes: [
+            {
+              descripcion: "celular",
+              primerMes: "2023-08",
+              cuota: 36_000n,
+              pagadoPor: "agustina",
+              reparto: "varios",
+              con: ["yami"],
+            },
+          ],
+          planesNuevos: [],
+          fijos: [],
+          movimientos: [],
+        },
+      });
+      expect(v.planes.find((p) => p.descripcion === "Celular")).toMatchObject({
+        total: "1080.00",
+        pagadoPor: "persona:agustina",
+        reparto: "varios",
+        repartoCon: ["persona:yami"],
+      });
+      // le debés a Agustina tu tercio de cada cuota, y nada a Yami
+      expect(v.pagos.filter((p) => p.ref.startsWith("saldado-antes")).map((p) => p.ref)).toEqual([
+        "saldado-antes:agustina",
+      ]);
+      expect(v.diferencias.filter((d) => /Celular/i.test(d.motivo))).toEqual([]);
+    });
   });
 
   it("cada mes cierra contra la hoja salvo las diferencias conocidas", () => {

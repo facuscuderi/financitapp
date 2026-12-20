@@ -75,8 +75,8 @@ export const EXTRAS_DE_FIJO: readonly ExtraDeFijo[] = [
 /** Quién pagó (clave de persona; null, vos) y de quién es cada parte, como en `src/domain/reparto.ts`. */
 export interface RepartoDeLaHoja {
   readonly pagadoPor: string | null;
-  readonly reparto: "mio" | "mitad" | "otro";
-  /** Claves de personas: con quién es la mitad, o de quién es todo. */
+  readonly reparto: "mio" | "mitad" | "otro" | "varios";
+  /** Claves de personas: con quién es la mitad, de quién es todo o, en `varios`, con quién más se divide. */
   readonly con: readonly string[];
 }
 
@@ -129,12 +129,14 @@ export const COMPARTIDO: CompartidoDeLaHoja = {
       reparto: "mitad",
       con: ["agos"],
     },
+    // lo pagó Agustina y se divide entre los tres hermanos: la hoja tenía tu tercio (15.211 por mes)
     {
       descripcion: "regalo mama",
       primerMes: "2026-11",
+      cuota: 4_563_300n,
       pagadoPor: "agustina",
-      reparto: "mio",
-      con: [],
+      reparto: "varios",
+      con: ["yami"],
     },
   ],
   planesNuevos: [
