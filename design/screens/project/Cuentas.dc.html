@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cuentas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* tu cuenta: el nombre abre un menú con Configuración y Cerrar sesión */
+.yo{box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 5px;border:0;border-radius:var(--radius-full);background:color-mix(in srgb, var(--nav-hover) 50%, transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}
+.yo:hover,.yo[aria-expanded="true"]{background:var(--nav-active)}
+.yo__av{flex:0 0 28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.yo__nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-fondo{position:fixed;inset:0;z-index:40}
+.yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
+.yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
+.yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
+[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.monto{min-width:120px;text-align:right}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.campo{display:flex;flex-direction:column;gap:7px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="cuentas" style="height: 100%;"></x-import>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
+<button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
+<span class="yo__av">F</span>
+<span class="yo__nombre">Facu</span>
+</button>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+<sc-if value="{{ menuAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
+<div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
+<a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Cuentas</h1>
+</div>
+<sc-if value="{{ hayDatos }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ setMoneda }}" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" on-click="{{ nueva }}">Agregar cuenta</x-import>
+</div>
+</sc-if>
+</header>
+
+<!-- Sin cuentas: lo principal de la pantalla vacío, con su dibujo y la acción -->
+<sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="bienvenida" title="Sumá tus bancos y billeteras" actions="{{ accionesVacio }}">Cargá el saldo de cada cuenta y entra en tu patrimonio. Lo actualizás cuando quieras.</x-import>
+</sc-if>
+
+<!-- Cargando: el encabezado y los títulos son reales; cargan los datos, con la misma grilla -->
+<sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando tus cuentas">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">En bancos y billeteras</span>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="amount-xl"></x-import>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 240 }}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;"><span class="k">Por moneda</span></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 2 }}" columns="{{ colsSkMoneda }}"></x-import>
+</div>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">En pesos</h2></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 4 }}" columns="{{ colsSk }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">En dólares</h2></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 1 }}" columns="{{ colsSk }}"></x-import>
+</section>
+</div>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ conDatos }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- 1. Lo que hay en bancos y billeteras: un solo número grande, y cómo se reparte por moneda -->
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">En bancos y billeteras</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" currency="{{ sim }}" size="xl"></x-import>
+<span class="k">{{ totalNota }}</span>
+</div>
+<div style="display: flex; flex-direction: column;">
+<div class="sec__head" style="margin-bottom: 4px;">
+<span class="k">Por moneda</span>
+<a class="lnk" href="Main.dc.html">Ver patrimonio</a>
+</div>
+<div class="fila"><span style="flex: 1;">Pesos</span><span class="k">{{ notaPesos }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ pesos }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">Dólares</span><span class="k">{{ notaDolares }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ dolares }}" currency="US$" size="sm" tabular="{{ true }}"></x-import></span></div>
+</div>
+</section>
+
+<!-- 2. Las cuentas por moneda: cada una con su logo, su tipo, cuándo la actualizaste y su saldo -->
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">En pesos</h2>
+<span class="k">{{ cuantasPesos }}</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Cuentas en pesos, con su saldo" columns="{{ colsPesos }}" rows="{{ filasPesos }}" footer="{{ pieP }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head">
+<h2 class="h2">En dólares</h2>
+<span class="k">{{ cuantasDolares }}</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Cuentas en dólares, con su saldo" columns="{{ colsDolares }}" rows="{{ filasDolares }}" footer="{{ pieD }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Tocá una cuenta para cargar su saldo de hoy o corregir uno. Cada saldo queda guardado y arma la evolución de tu patrimonio.</span>
+</section>
+
+</div>
+</sc-if>
+</x-import>
+</main>
+
+<!-- Panel: cargar o corregir el saldo de una cuenta, o sumar una cuenta nueva -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="Cuentas" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<sc-if value="{{ f.esNueva }}" hint-placeholder-val="{{ false }}">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Galicia" error="{{ f.nombreError }}"></x-import>
+<div class="f2">
+<div class="campo">
+<span class="fa-field__label">Tipo</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Tipo de cuenta"></x-import></div>
+</div>
+<div class="campo">
+<span class="fa-field__label">Moneda</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.monedasCuenta }}" value="{{ f.mon }}" on-change="{{ f.setMon }}" variant="segmented" aria-label="Moneda de la cuenta"></x-import></div>
+</div>
+</div>
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Saldo de hoy" size="md" currency="{{ f.simCuenta }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" hint="Lo que dice la app ahora."></x-import>
+</div>
+</sc-if>
+<sc-if value="{{ f.esSaldo }}" hint-placeholder-val="{{ false }}">
+<div class="form">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Saldo" size="md" currency="{{ f.simCuenta }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0"></x-import>
+<x-import component-from-global-scope="Financitapp.DatePicker" label="Al día" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
+</div>
+</div>
+</sc-if>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
+<sc-if value="{{ f.esSaldo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Section" title="Saldos anteriores">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.historial }}"></x-import>
+</x-import>
+</sc-if>
+</x-import>
+
+<!-- Avisos: guardado y borrado, con Deshacer -->
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando"],"default":"datos"},"panel":{"editor":"enum","options":["no","saldo","nueva"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
+  // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    document.addEventListener('keydown', this.onKey);
+    // Tweak panel: la lámina abre el panel de un saldo (Mercado Pago, con el de hoy ya escrito) o el de una cuenta nueva
+    if (this.props.panel === 'saldo') this.editar(this.cuentas()[1], 598420.5);
+    if (this.props.panel === 'nueva') this.setState({ abierto: true, kind: 'nueva', nombre: 'Galicia', tipo: 'banco', mon: 'ARS', monto: 250000, err: false });
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('keydown', this.onKey);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
+  abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
+  cerrarMenu = () => this.setState({ yoMenu: false });
+  avisar = (message, deshacer) => {
+    const id = 'a' + Date.now() + Math.random();
+    const quitar = () => this.setState((s) => ({ avisos: (s.avisos || []).filter((t) => t.id !== id) }));
+    const t = { id, icon: 'check-circle', message, onClose: quitar };
+    if (deshacer) t.action = { label: 'Deshacer', onClick: () => { deshacer(); quitar(); } };
+    this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
+    setTimeout(quitar, 5000);
+  };
+  // hoy es el lunes 14 de diciembre; el dólar MEP del día, para pasar los dólares a pesos
+  MEP = 1180;
+  dia(d) {
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const hoy = new Date(2026, 11, 14), dias = Math.round((hoy - d) / 864e5);
+    if (dias === 0) return 'Hoy';
+    if (dias < 7) return DIAS[d.getDay()] + ' ' + d.getDate();
+    return d.getDate() + ' ' + M[d.getMonth()];
+  }
+  // cada cuenta con su historial de saldos, el más nuevo primero: el primero es el de hoy
+  cuentas() {
+    const s = this.state || {};
+    if (s.cuentas) return s.cuentas;
+    const f = (m, d) => new Date(2026, m - 1, d);
+    return [
+      { id: 'c1', nombre: 'Santander', tipo: 'banco', mon: 'ARS', saldos: [[f(12, 14), 942310.55], [f(12, 7), 1128400], [f(11, 30), 1384920.8]] },
+      { id: 'c2', nombre: 'Mercado Pago', tipo: 'billetera', mon: 'ARS', saldos: [[f(12, 12), 611870.21], [f(12, 5), 702140], [f(11, 28), 655300.5], [f(11, 21), 590800]] },
+      { id: 'c3', nombre: 'Ualá', tipo: 'billetera', mon: 'ARS', saldos: [[f(12, 9), 148300], [f(11, 25), 96500]] },
+      { id: 'c4', nombre: 'Brubank', tipo: 'banco', mon: 'ARS', saldos: [[f(12, 1), 49199.24], [f(11, 2), 52040]] },
+      { id: 'c5', nombre: 'Santander', tipo: 'banco', mon: 'USD', saldos: [[f(12, 14), 1240], [f(11, 30), 1240], [f(10, 31), 940]] }
+    ];
+  }
+  enPesos(c) { return c.mon === 'USD' ? c.saldos[0][1] * this.MEP : c.saldos[0][1]; }
+  totalPesos(lista) { return Math.round(lista.reduce((t, c) => t + this.enPesos(c), 0) * 100) / 100; }
+  // ---- panel ----
+  cerrar = () => this.setState({ abierto: false });
+  nueva = () => this.setState({ abierto: true, kind: 'nueva', nombre: '', tipo: 'banco', mon: 'ARS', monto: null, err: false });
+  editar = (c, monto) => {
+    this.setState({ abierto: true, kind: 'saldo', selId: c.id, monto: monto != null ? monto : c.saldos[0][1], fecha: new Date(2026, 11, 14), err: false });
+  };
+  guardarSaldo = () => {
+    const s = this.state, antes = this.cuentas();
+    const c = antes.filter((x) => x.id === s.selId)[0];
+    const saldo = [s.fecha || new Date(2026, 11, 14), Number(s.monto) || 0];
+    const saldos = [saldo].concat(c.saldos.filter((x) => x[0].getTime() !== saldo[0].getTime())).sort((a, b) => b[0] - a[0]);
+    this.setState({ abierto: false, cuentas: antes.map((x) => (x.id === c.id ? { ...x, saldos } : x)) });
+    this.avisar('Guardaste el saldo de ' + c.nombre, () => this.setState({ cuentas: antes }));
+  };
+  guardarNueva = () => {
+    const s = this.state, n = (s.nombre || '').trim();
+    if (!n) { this.setState({ err: true }); return; }
+    const antes = this.cuentas();
+    const c = { id: 'c' + Date.now(), nombre: n, tipo: s.tipo, mon: s.mon, saldos: [[new Date(2026, 11, 14), Number(s.monto) || 0]] };
+    this.setState({ abierto: false, cuentas: antes.concat([c]) });
+    this.avisar('Sumaste ' + n + ' a tus cuentas', () => this.setState({ cuentas: antes }));
+  };
+  // borrar saca la cuenta de hoy en adelante; sus saldos anteriores siguen en la evolución del patrimonio
+  borrar = () => {
+    const s = this.state, antes = this.cuentas(), c = antes.filter((x) => x.id === s.selId)[0];
+    this.setState({ abierto: false, cuentas: antes.filter((x) => x.id !== s.selId) });
+    this.avisar('Borraste ' + c.nombre + '. Sus saldos anteriores quedan en la evolución', () => this.setState({ cuentas: antes }));
+  };
+  formVals(lista) {
+    const s = this.state || {};
+    const R = window.React, h = R.createElement, F = window.Financitapp;
+    const btn = (variant, label, onClick) => h(F.Button, { variant, onClick }, label);
+    const frag = (...xs) => h(R.Fragment, null, ...xs);
+    const amt = (v, cur, extra) => h(F.Amount, { value: v || 0, currency: cur || '$', size: 'sm', ...(extra || {}) });
+    const y = (node, txt) => h(R.Fragment, null, node, txt);
+    const base = { abierto: !!s.abierto, cerrar: this.cerrar, esSaldo: s.kind === 'saldo', esNueva: s.kind === 'nueva',
+      monto: s.monto, setMonto: (v) => this.setState({ monto: v }) };
+    if (s.kind === 'nueva') {
+      const usd = s.mon === 'USD', m = Number(s.monto) || 0;
+      const sumado = usd ? m * this.MEP : m;
+      return { ...base,
+        icon: 'wallet-2', titulo: 'Nueva cuenta', desc: 'Un banco o una billetera, con lo que tiene hoy.',
+        nombre: s.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
+        nombreError: s.err && !(s.nombre || '').trim() ? 'Ponele un nombre' : null,
+        tipos: [{ value: 'banco', label: 'Banco', icon: 'buildings-2' }, { value: 'billetera', label: 'Billetera', icon: 'wallet-2' }],
+        tipo: s.tipo, setTipo: (v) => this.setState({ tipo: v }),
+        monedasCuenta: [{ value: 'ARS', label: 'Pesos', icon: 'banknote-2' }, { value: 'USD', label: 'Dólares', icon: 'dollar-minimalistic' }],
+        mon: s.mon, setMon: (v) => this.setState({ mon: v }), simCuenta: usd ? 'US$' : '$',
+        resumen: [
+          { label: 'Va a', value: usd ? 'En dólares' : 'En pesos' },
+          { label: 'Suma a tu patrimonio', value: usd ? y(amt(sumado), ', al MEP del día') : amt(sumado) },
+          { label: 'En bancos y billeteras', value: amt(this.totalPesos(lista) + sumado) }
+        ],
+        footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Agregar', this.guardarNueva)),
+        footerStart: null
+      };
+    }
+    const c = lista.filter((x) => x.id === s.selId)[0] || lista[0];
+    const usd = c.mon === 'USD', cur = usd ? 'US$' : '$';
+    const antes = c.saldos[0], m = Number(s.monto) || 0, dif = Math.round((m - antes[1]) * 100) / 100;
+    const nuevoTotal = this.totalPesos(lista) + (usd ? dif * this.MEP : dif);
+    return { ...base,
+      icon: c.tipo === 'banco' ? 'buildings-2' : 'wallet-2', titulo: c.nombre + (usd ? ' en dólares' : ''),
+      desc: 'Cargá lo que dice la app hoy. El saldo anterior queda guardado.',
+      simCuenta: cur, fecha: s.fecha, setFecha: (d) => this.setState({ fecha: d }),
+      resumen: [
+        { label: 'Antes', value: y(amt(antes[1], cur), this.dia(antes[0]) === 'Hoy' ? ', de hoy' : ', del ' + this.dia(antes[0]).toLowerCase()) },
+        { label: 'Cambia', value: dif ? amt(dif, cur, { sign: 'always', tone: 'auto' }) : 'Nada, queda igual' },
+        { label: 'En bancos y billeteras', value: amt(nuevoTotal) }
+      ],
+      historial: c.saldos.map((x) => ({ label: this.dia(x[0]), value: amt(x[1], cur) })),
+      footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Guardar', this.guardarSaldo)),
+      footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrar }, 'Borrar')
+    };
+  }
+  renderVals() {
+    const estado = this.props.estado || 'datos';
+    const vacio = estado === 'vacio', cargando = estado === 'cargando';
+    const lista = this.cuentas();
+    const moneda = (this.state && this.state.moneda) || 'ars';
+    const pesos = lista.filter((c) => c.mon === 'ARS'), dol = lista.filter((c) => c.mon === 'USD');
+    const sumar = (xs) => Math.round(xs.reduce((t, c) => t + c.saldos[0][1], 0) * 100) / 100;
+    const total = this.totalPesos(lista);
+    const filas = (xs) => xs.slice().sort((a, b) => b.saldos[0][1] - a.saldos[0][1]).map((c) => ({
+      id: c.id, nombre: c.nombre, tipo: c.tipo === 'banco' ? 'Banco' : 'Billetera', cuando: this.dia(c.saldos[0][0]), saldo: c.saldos[0][1], c }));
+    const cols = (cur) => [
+      { key: 'nombre', label: 'Cuenta', lead: { brand: (r) => this.marca(r.nombre) } },
+      { key: 'tipo', label: 'Tipo', tag: true, width: 140 },
+      { key: 'cuando', label: 'Actualizado', muted: true, width: 200 },
+      { key: 'saldo', label: 'Saldo', amount: true, currency: cur, width: 180 }
+    ];
+    const cuantas = (n) => n === 1 ? '1 cuenta' : n + ' cuentas';
+    return {
+      theme: this.tema(), themePref: this.pref(),
+      setTheme: this.setTheme,
+      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      vacio, cargando, hayDatos: !vacio, conDatos: !vacio && !cargando,
+      accionesVacio: [{ label: 'Agregar cuenta', icon: 'add-circle', variant: 'primary', onClick: this.nueva }],
+      colsSkMoneda: ['1fr', 140], colsSk: ['1fr', 140, 200, 180],
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+      moneda, setMoneda: (v) => this.setState({ moneda: v }),
+      // el número grande: todo en la moneda elegida, los dólares al MEP del día
+      total: moneda === 'usd' ? Math.round(total / this.MEP * 100) / 100 : total,
+      sim: moneda === 'usd' ? 'US$' : '$',
+      totalNota: 'El 7 % de tu patrimonio. Los dólares, al MEP del día.',
+      pesos: sumar(pesos), dolares: sumar(dol),
+      notaPesos: cuantas(pesos.length), notaDolares: cuantas(dol.length),
+      cuantasPesos: cuantas(pesos.length), cuantasDolares: cuantas(dol.length),
+      colsPesos: cols('$'), colsDolares: cols('US$'),
+      filasPesos: filas(pesos), filasDolares: filas(dol),
+      pieP: { nombre: 'Total', saldo: sumar(pesos) }, pieD: { nombre: 'Total', saldo: sumar(dol) },
+      editar: (r) => this.editar(r.c),
+      nueva: this.nueva,
+      f: this.formVals(lista),
+      avisos: (this.state && this.state.avisos) || []
+    };
+  }
+}
+</script>
+</body>
+</html>
