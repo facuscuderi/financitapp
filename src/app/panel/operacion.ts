@@ -384,6 +384,7 @@ export function grupoDe(f: FormOp, ctx: Contexto, ids: Ids, original: Op | null)
     origen_ref: null,
     nota: null,
     operacion_id: opId,
+    canal: null,
     created_at: ids.creada,
   });
   /** USDT de una plataforma cripto: la parte que acompaña a una compra o una venta. */
