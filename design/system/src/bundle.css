@@ -14,7 +14,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* foco: solo con teclado. El bundle marca <html data-fa-kbd> al usar Tab o flechas y lo saca al tocar con el mouse.
    Anillo sólido cobalto, 2 px, separado 2 px. Con mouse no aparece nada. */
 [class*="fa-"]:focus, [class*="fa-"]:focus-visible { outline: none; }
-[data-fa-kbd] :is(.fa-btn, .fa-select__trigger, .fa-switch, .fa-theme, .fa-tab, .fa-chip__main, .fa-chip__x, .fa-th-sort,
+[data-fa-kbd] :is(.fa-btn, .fa-switch, .fa-theme, .fa-tab, .fa-chip__main, .fa-chip__x, .fa-th-sort,
 .fa-navitem, .fa-sidebar__search, .fa-toast__action, .fa-toast__x, .fa-cal__day, .fa-cal__quick, .fa-cal__title, .fa-cal__year, .fa-cal__mon):focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -120,7 +120,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   transition: border-color var(--dur-fast) var(--ease-out); }
 .fa-input--lg { height: var(--control-lg); }
 .fa-input:focus-within { border-color: var(--line-control-focus); }
-[data-fa-kbd] .fa-input:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-field.is-error .fa-input, .fa-field.is-error .fa-amountinput, .fa-field.is-error .fa-select__trigger { border-color: var(--down); }
 .fa-input__icon { color: var(--gray-400); flex-shrink: 0; transition: color var(--dur-fast) var(--ease-out); }
 .fa-input:focus-within .fa-input__icon { color: var(--ink-2); }
@@ -137,7 +136,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 [data-theme="dark"] .fa-amountinput--md { box-shadow: none; }
 .fa-amountinput--md .fa-amountinput__cur { font-weight: 400; }
 .fa-amountinput:focus-within { border-color: var(--line-control-focus); }
-[data-fa-kbd] .fa-amountinput:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-amountinput__cur { color: var(--ink-3); font-weight: 500; }
 .fa-amountinput__box { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
 .fa-amountinput__mirror { white-space: pre; pointer-events: none; }
@@ -166,6 +164,11 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-select__chev { color: var(--gray-400); flex-shrink: 0; transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .fa-select__trigger.is-open .fa-select__chev { color: var(--ink-2); }
 .fa-select__trigger.is-open .fa-select__chev { transform: rotate(180deg); }
+/* foco de los campos con teclado: el mismo borde, en cobalto y de 2 px hacia adentro; nada por afuera */
+[data-fa-kbd] :is(.fa-input:focus-within, .fa-amountinput:focus-within, .fa-select__trigger:focus-visible) {
+  border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+[data-fa-kbd] .fa-field.is-error :is(.fa-input:focus-within, .fa-amountinput:focus-within, .fa-select__trigger:focus-visible) {
+  border-color: var(--down); box-shadow: inset 0 0 0 1px var(--down); }
 .fa-pop { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md);
   box-shadow: 0 1px 2px rgba(28, 27, 24, 0.05), 0 12px 32px -8px rgba(28, 27, 24, 0.16);
   transform-origin: top center; animation: fa-pop-in var(--dur-base) var(--ease-out); }
@@ -354,6 +357,9 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-tabs__ind { position: absolute; left: 0; width: 0; pointer-events: none; }
 .fa-tabs--line .fa-tabs__ind { bottom: -1px; height: 2px; background: var(--ink); }
 .fa-tabs--segmented .fa-tabs__ind { top: 2px; bottom: 2px; border-radius: var(--radius-xs); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+/* en paneles y modales ocupa todo el ancho: partes iguales, y la que no entra toma lo que pide su texto */
+:is(.fa-sheet, .fa-modal) .fa-tabs--segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); width: 100%; }
+:is(.fa-sheet, .fa-modal) .fa-tabs--segmented .fa-tab { justify-content: center; padding: 0 var(--space-2); }
 
 .fa-chip { display: inline-flex; align-items: center; height: 28px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--ink-2); transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }

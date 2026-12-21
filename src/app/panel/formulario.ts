@@ -288,7 +288,7 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
 
   const errores: Calculo["errores"] = {};
   if (!total) errores.monto = "Poné cuánto fue";
-  if (!f.nombre.trim()) errores.nombre = "Poné qué fue";
+  if (!f.nombre.trim()) errores.nombre = "Poné un concepto";
   if (!pagadoPor && !medio && !guardado?.sinMedio)
     errores.medio = gasto ? "Elegí con qué pagaste" : "Elegí dónde entró";
   if (gasto && rep !== "mio" && reparto.reparto !== "mitad" && !reparto.reparto_con.length)

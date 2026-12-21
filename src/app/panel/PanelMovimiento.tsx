@@ -219,6 +219,13 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           </div>
         )}
         <div className="panel-form">
+          <TextField
+            label="Concepto"
+            defaultValue={f.nombre}
+            onChange={(e) => set({ nombre: e.target.value })}
+            placeholder={gasto ? "Ej. Verdulería Don Tito" : "Ej. Sueldo"}
+            error={err.nombre}
+          />
           <AmountInput
             label={gasto ? "Monto total" : "Monto"}
             size="md"
@@ -228,13 +235,32 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
             placeholder="0"
             error={err.monto}
           />
-          <TextField
-            label="Qué fue"
-            defaultValue={f.nombre}
-            onChange={(e) => set({ nombre: e.target.value })}
-            placeholder={gasto ? "Ej. Verdulería Don Tito" : "Ej. Sueldo"}
-            error={err.nombre}
-          />
+          <div className="panel-campo">
+            <span className="fa-field__label">Cada cuánto</span>
+            <div>
+              <Tabs
+                items={[
+                  { value: "una", icon: "calendar-mark", label: "Una vez" },
+                  { value: "mensual", icon: "refresh", label: "Todos los meses" },
+                  ...(gasto
+                    ? [{ value: "cuotas", icon: "calendar" as const, label: "En cuotas" }]
+                    : []),
+                ]}
+                value={form.frec}
+                onChange={(v) => set({ frec: v as Form["frec"] })}
+                variant="segmented"
+                aria-label="Cada cuánto"
+              />
+            </div>
+          </div>
+          {gasto && form.frec === "cuotas" && (
+            <Select
+              label="Cuántas cuotas"
+              options={OPCIONES_CUOTAS}
+              value={String(form.cuotas)}
+              onChange={(v) => set({ cuotas: Number(v) })}
+            />
+          )}
           <div className="panel-f2">
             <DatePicker label="Fecha" time value={form.fecha} onChange={(d) => set({ fecha: d })} />
             {gasto ? (
@@ -291,34 +317,6 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
               checked={form.conModo}
               onChange={(on) => set({ conModo: on })}
             />
-          )}
-          <div className="panel-campo">
-            <span className="fa-field__label">Cada cuánto</span>
-            <div>
-              <Tabs
-                items={[
-                  { value: "una", icon: "calendar-mark", label: "Una vez" },
-                  { value: "mensual", icon: "refresh", label: "Todos los meses" },
-                  ...(gasto
-                    ? [{ value: "cuotas", icon: "calendar" as const, label: "En cuotas" }]
-                    : []),
-                ]}
-                value={form.frec}
-                onChange={(v) => set({ frec: v as Form["frec"] })}
-                variant="segmented"
-                aria-label="Cada cuánto"
-              />
-            </div>
-          </div>
-          {gasto && form.frec === "cuotas" && (
-            <div className="panel-f2">
-              <Select
-                label="Cuántas cuotas"
-                options={OPCIONES_CUOTAS}
-                value={String(form.cuotas)}
-                onChange={(v) => set({ cuotas: Number(v) })}
-              />
-            </div>
           )}
         </div>
         {gasto && (

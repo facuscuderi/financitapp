@@ -278,6 +278,9 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch).
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
+- El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
+- En paneles y modales, `Tabs` segmented ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).
+- Cargar un movimiento va en este orden: Concepto, monto, cada cuánto (y cuántas cuotas), y después el resto.
 - Datos de muestra plausibles y en formato argentino; el único dato real usado hasta ahora es el total de Balanz al 11/12/2026 ($ 11.353.028).
 
 ### Criterios de pantalla (ajustados con Facu en Dashboard y Gasto del mes)
