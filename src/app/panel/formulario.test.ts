@@ -12,6 +12,7 @@ import {
   type Medio,
   type Mov,
   type Persona,
+  puedeConModo,
   VOS,
 } from "./formulario";
 
@@ -60,6 +61,7 @@ const base: Form = {
   cuotas: 3,
   rep: "mio",
   con: [],
+  conModo: false,
   nota: "",
 };
 const valor = (c: ReturnType<typeof calcular>, label: string) => {
@@ -182,6 +184,41 @@ describe("panel de carga", () => {
         es_daily: true,
         descripcion: "Verdulería Don Tito",
       },
+    });
+  });
+
+  it("MODO es el canal: se guarda con el medio real y no cambia adónde va", () => {
+    const nuevo = { kind: "nuevo" as const, moneda: "ARS" as const };
+    const fila = (f: Form) => {
+      const x = cambiosDe(f, calcular(f, cat, "ARS"), nuevo)[0];
+      return x?.tipo === "crear" ? x.fila : null;
+    };
+    const visa = { ...base, medio: "visa", conModo: true };
+    expect(calcular(visa, cat, "ARS").va).toBe(
+      calcular({ ...visa, conModo: false }, cat, "ARS").va,
+    );
+    expect(fila(visa)).toMatchObject({ medio_id: "visa", canal: "modo" });
+    expect(fila({ ...visa, frec: "cuotas" })).toMatchObject({ canal: "modo", cantidad: 3 });
+    // si pagó otra persona, es un ingreso o es en efectivo, no hay canal; un fijo no lo guarda
+    expect(fila({ ...visa, quien: "yami" })).toMatchObject({ canal: null });
+    expect(fila({ ...visa, tipo: "ingreso", medio: "mp" })).toMatchObject({ canal: null });
+    expect(fila({ ...visa, frec: "mensual" })).not.toHaveProperty("canal");
+    const conEfectivo = { ...cat, medios: [...cat.medios, medio("efvo", "efectivo")] };
+    const ef = { ...visa, medio: "efvo" };
+    expect(puedeConModo(calcular(ef, conEfectivo, "ARS"), "una")).toBe(false);
+  });
+
+  it("editar un pago con MODO conserva el canal, y se puede sacar", () => {
+    const f0 = { ...base, conModo: true };
+    const alta = cambiosDe(f0, calcular(f0, cat, "ARS"), { kind: "nuevo", moneda: "ARS" })[0];
+    if (alta?.tipo !== "crear") throw new Error("no creó");
+    const b = { kind: "mov" as const, fila: alta.fila as Mov };
+    const f = formDe(b, cat);
+    expect(f.conModo).toBe(true);
+    const c = calcular(f, cat, "ARS");
+    expect(cambiosDe(f, c, b)[0]).toMatchObject({ despues: { canal: "modo" } });
+    expect(cambiosDe({ ...f, conModo: false }, c, b)[0]).toMatchObject({
+      despues: { canal: null },
     });
   });
 

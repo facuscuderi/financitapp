@@ -1,0 +1,10 @@
+/* Cuentas: bancos y billeteras (canvas: Cuentas.dc.html), dentro de `.bancos`. Lo de arriba sale de daily.css
+   (`cuentas.css` es de las cuentas con Familia y Agos) */
+.bancos .sec:last-child {
+  padding-bottom: 48px;
+}
+@media (max-width: 767px) {
+  .bancos .daily-fila__monto {
+    min-width: 0;
+  }
+}

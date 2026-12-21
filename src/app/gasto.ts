@@ -25,7 +25,7 @@ import {
   zero,
 } from "../domain";
 import type { IconName } from "./ds";
-import { textoMedio } from "./filas";
+import { textoMedio, textoPago } from "./filas";
 import type { Base, Catalogo, Fijo, FijoMonto, Mov, Plan } from "./panel/formulario";
 
 export type Tipo = "Fijos" | "Cuotas" | "Únicos del mes";
@@ -139,7 +139,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       tipo: "Únicos del mes",
       clase: "unicos",
       desc: m.descripcion,
-      medio: textoMedio(m, x.cat),
+      medio: textoPago(m, x.cat),
       parte: neg(parte),
       abre: { kind: "mov", fila: m },
     });
@@ -191,7 +191,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       clase: "cuotas",
       desc: p.descripcion,
       pre: etiquetaCuota(c),
-      medio: textoMedio(p, x.cat),
+      medio: textoPago(p, x.cat),
       parte: neg(miParteDe(p, c.monto)),
       abre: { kind: "plan", fila: p },
     });

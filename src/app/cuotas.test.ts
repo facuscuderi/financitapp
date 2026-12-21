@@ -97,6 +97,7 @@ describe("panel de cuotas", () => {
     cuotas: 6,
     rep: "mitad",
     con: ["agos"],
+    conModo: false,
     nota: "",
   };
 

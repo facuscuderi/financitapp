@@ -59,6 +59,9 @@ export function textoReparto(
   return `Con ${con.map((id) => nombreDe(cat, id)).join(" y ")}`;
 }
 
+/** Lo que se suma al nombre del medio si pagaste desde MODO. */
+export const CON_MODO = " con MODO";
+
 /** «Mercado Pago» o «Paga Agustina». */
 export function textoMedio(
   f: { medio_id: string | null; pagado_por: string | null },
@@ -66,6 +69,15 @@ export function textoMedio(
 ) {
   if (f.pagado_por) return `Paga ${nombreDe(cat, f.pagado_por)}`;
   return cat.medios.find((m) => m.id === f.medio_id)?.nombre ?? "Sin medio";
+}
+
+/** Lo mismo con el canal: «Visa Santander con MODO». Para mostrar; para agrupar por medio, `textoMedio`. */
+export function textoPago(
+  f: { medio_id: string | null; pagado_por: string | null; canal: string | null },
+  cat: Catalogo,
+) {
+  const medio = textoMedio(f, cat);
+  return f.canal === "modo" && !f.pagado_por ? `${medio}${CON_MODO}` : medio;
 }
 
 function origenDe(o: string): string {
@@ -130,7 +142,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       descripcion: m.descripcion,
       tipo: grupo,
       grupo,
-      medio: textoMedio(m, cat),
+      medio: textoPago(m, cat),
       reparto: ingreso ? "" : textoReparto(m, cat),
       importe: ingreso ? total : neg(miParteDe(m, total)),
       moneda: m.moneda,
@@ -175,7 +187,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       descripcion: p.descripcion,
       tipo: `${p.cantidad} cuotas`,
       grupo: "Cuotas",
-      medio: textoMedio(p, cat),
+      medio: textoPago(p, cat),
       reparto: textoReparto(p, cat),
       importe: neg(miParteDe(p, total)),
       moneda: p.moneda,

@@ -139,6 +139,13 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   de Nexo del día que vencen con «Term Deposit» en la nota). `tablaDePlazos` pasa los dólares a NEXO al precio de cada
   día. Un activo con plazos (USDT) muestra eso en su detalle en lugar del precio y las compras. Panel: `PanelPlazo`
   (lógica en `panel/plazo.ts`: nuevo, editar y renovar; N meses = N × 30 días con `vencimientoDe` del motor).
+- Cuentas, bancos y billeteras (`src/app/bancos.ts`, pantalla `pages/Cuentas.tsx`, estilos `bancos.css`; `cuentas.css` es de
+  Familia y Agos): `bancosAl` da el último saldo de cada cuenta a una fecha y `totalDeBancos` la suma al MEP (null si falta
+  el dólar). Panel: `PanelCuenta`, con su lógica en `panel/cuenta.ts`: un saldo por día (cargar otro el mismo día lo
+  corrige), una cuenta puede no tener ninguno («Sin saldo») y borrar es `borrada_at`, así sus saldos quedan en la evolución.
+- MODO es el canal del pago (`canal` en movimientos y planes de cuotas), no un medio: `conModo` en el `Form` y `puedeConModo`
+  (no en fijos, efectivo, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
+  `marcaDeMedio`; para agrupar por medio, `textoMedio`.
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).

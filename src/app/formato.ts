@@ -1,4 +1,4 @@
-import { type Fecha, type Mes, partesDeFecha, partesDeMes } from "../domain";
+import { diasEntre, type Fecha, type Mes, partesDeFecha, partesDeMes } from "../domain";
 
 export const MESES = [
   "enero",
@@ -41,6 +41,14 @@ export function nombreDelDia(f: Fecha, hoyF: Fecha, conMes = false): string {
   const semana = DIAS[new Date(anio, mes - 1, dia).getDay()] ?? "";
   const s = `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia}`;
   return conMes ? `${s} de ${MESES[mes - 1]}` : s;
+}
+
+/** Cuándo fue algo sin hora: «Hoy», «Lunes 7» en la última semana, «30 nov» más atrás y «30 nov 2025» si es de otro año. */
+export function diaReciente(f: Fecha, hoyF: Fecha): string {
+  const dias = diasEntre(f, hoyF);
+  if (dias >= 0 && dias < 7) return nombreDelDia(f, hoyF);
+  const { anio } = partesDeFecha(f);
+  return anio === partesDeFecha(hoyF).anio ? fechaCorta(f) : `${fechaCorta(f)} ${anio}`;
 }
 
 /** «9:05» de la hora de la base («09:05:00»). */

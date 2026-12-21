@@ -13,6 +13,7 @@ import {
   Section,
   Select,
   Sheet,
+  Switch,
   type TabItem,
   Tabs,
   TextField,
@@ -33,6 +34,8 @@ import {
   monedaDe,
   nombreDe,
   OPCIONES_CUOTAS,
+  pistaDeModo,
+  puedeConModo,
   type Rep,
   VOS,
 } from "./formulario";
@@ -278,6 +281,14 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
                 icon: "add-circle",
                 onClick: () => setModal({ que: "medio" }),
               }}
+            />
+          )}
+          {puedeConModo(c, form.frec) && (
+            <Switch
+              label="Con MODO"
+              hint={pistaDeModo(c.medio)}
+              checked={form.conModo}
+              onChange={(on) => set({ conModo: on })}
             />
           )}
           <div className="panel-campo">

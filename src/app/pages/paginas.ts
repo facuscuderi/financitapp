@@ -138,6 +138,11 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         ...catalogo,
       ),
   },
+  cuentas: {
+    component: lazyRouteComponent(() => import("./Cuentas"), "Cuentas"),
+    precargar: (qc) =>
+      precargar(qc, consultas.cuentas(), consultas.saldos(), ...consultasDeInversiones()),
+  },
   configuracion: {
     component: lazyRouteComponent(() => import("./Configuracion"), "Configuracion"),
     precargar: (qc) => precargar(qc, ...catalogo),

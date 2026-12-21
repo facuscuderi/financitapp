@@ -171,6 +171,7 @@ export function calcularFijo(
       cuotas: 1,
       rep: f.rep,
       con: f.con,
+      conModo: false,
       nota: "",
     },
     cat,

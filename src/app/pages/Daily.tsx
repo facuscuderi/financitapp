@@ -24,16 +24,15 @@ import {
   ButtonLink,
   EmptyState,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
   Tabs,
 } from "../ds";
-import { textoMedio, textoReparto } from "../filas";
+import { textoMedio, textoPago, textoReparto } from "../filas";
 import { horaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
-import { useCatalogo } from "../panel/catalogo";
+import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import type { Mov } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
@@ -46,7 +45,10 @@ interface Compra {
   fecha: Fecha;
   desc: string;
   hora: string;
+  /** De dónde salió la plata (agrupa «Por medio de pago»). */
   medio: string;
+  /** El medio con su canal («Santander con MODO»), para la tabla. */
+  pago: string;
   reparto: string;
   /** Tu parte, en negativo. */
   parte: Money;
@@ -95,6 +97,7 @@ export function Daily() {
           desc: m.descripcion,
           hora: horaCorta(m.hora),
           medio: textoMedio(m, cat),
+          pago: textoPago(m, cat),
           reparto: textoReparto(m, cat),
           parte: neg(miParteDeMovimiento(m)),
           conRapido: !!rapido && (m.reparto_con.includes(rapido.id) || m.pagado_por === rapido.id),
@@ -298,12 +301,12 @@ function DelMes(p: {
     { key: "desc", label: "Compra", lead: {} },
     { key: "hora", label: "Hora", muted: true, width: 96, mobile: false },
     {
-      key: "medio",
+      key: "pago",
       label: "Medio",
       muted: true,
       width: 200,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.pago),
     },
     { key: "reparto", label: "Reparto", tag: true, width: 200, mobile: false },
     { key: "parte", label: "Tu parte", amount: true, width: 180, currency: sim },

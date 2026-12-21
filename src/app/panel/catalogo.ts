@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { consultas } from "../../data";
 import { marca, type SelectOption } from "../ds";
+import { CON_MODO } from "../filas";
 import type { Catalogo, Medio } from "./formulario";
 
 export const simbolo = (moneda: string) => (moneda === "ARS" ? "$" : `${moneda} `);
@@ -22,6 +23,10 @@ export function useCatalogo(): Catalogo {
     [personas.data, medios.data, cierres.data],
   );
 }
+
+/** El logo de la columna Medio: el del medio, aunque hayas pagado desde MODO; ninguno si pagó otra persona. */
+export const marcaDeMedio = (texto: string) =>
+  texto.startsWith("Paga ") ? null : marca(texto.replace(CON_MODO, ""));
 
 const TIPO_MEDIO: Record<string, string> = {
   debito: "Débito",

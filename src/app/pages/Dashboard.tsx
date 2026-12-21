@@ -19,7 +19,6 @@ import {
   ButtonLink,
   EmptyState,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
@@ -27,7 +26,7 @@ import {
 import { type FilaMov, filasDeMovimientos } from "../filas";
 import { fechaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { gastoDelMes, porcentaje } from "../gasto";
-import { useCatalogo } from "../panel/catalogo";
+import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
@@ -170,7 +169,7 @@ export function Dashboard() {
       muted: true,
       width: 240,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.medio),
     },
     {
       key: "monto",
@@ -191,7 +190,7 @@ export function Dashboard() {
       muted: true,
       width: 240,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.medio),
     },
     {
       key: "importe",

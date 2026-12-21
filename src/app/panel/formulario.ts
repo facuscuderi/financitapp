@@ -68,6 +68,8 @@ export interface Form {
   cuotas: number;
   rep: Rep;
   con: string[];
+  /** Pagaste desde MODO: es el canal, no el medio (la plata sale del medio). */
+  conModo: boolean;
   nota: string;
 }
 
@@ -121,6 +123,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
     cuotas: 3,
     rep: "mio",
     con: [],
+    conModo: false,
     nota: "",
   };
   const reparto = (f: { pagado_por: string | null; reparto: string; reparto_con: string[] }) => ({
@@ -141,6 +144,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
         nombre: m.descripcion,
         fecha: deFecha(m.fecha, m.hora),
         medio: m.medio_id ?? vacio.medio,
+        conModo: m.canal === "modo",
         nota: m.nota ?? "",
       };
     }
@@ -169,6 +173,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
         medio: p.medio_id ?? vacio.medio,
         frec: "cuotas",
         cuotas: p.cantidad,
+        conModo: p.canal === "modo",
         nota: p.nota ?? "",
       };
     }
@@ -384,6 +389,22 @@ export const OPCIONES_CUOTAS = CUOTAS_VALIDAS.map((n) => ({
   label: `${n} cuotas`,
 }));
 
+// ---------- MODO, el canal del pago ----------
+
+/**
+ * Si el pago pudo salir de MODO: un gasto que pagaste vos, una vez o en cuotas (un fijo no guarda canal), con
+ * cualquier medio menos efectivo.
+ */
+export const puedeConModo = (c: Pick<Calculo, "gasto" | "pagadoPor" | "medio">, frec: Frec) =>
+  c.gasto && !c.pagadoPor && frec !== "mensual" && c.medio?.tipo !== "efectivo";
+
+/** De dónde sale la plata, debajo de «Con MODO». */
+export function pistaDeModo(medio: Medio | undefined): string {
+  return medio?.tipo === "credito"
+    ? `Pagaste desde MODO con la ${medio.nombre}: va a su resumen.`
+    : `Pagaste desde MODO: sale de ${medio?.nombre ?? "tu cuenta"}.`;
+}
+
 // ---------- de los números a lo que se guarda ----------
 
 /** Grupo de un fijo cargado desde el panel (se cambia en Recurrentes y fijos): con tarjeta, una suscripción. */
@@ -418,6 +439,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
   const fecha = aFecha(f.fecha);
   const frec: Frec = !c.gasto && f.frec === "cuotas" ? "una" : f.frec;
   const tipo = c.gasto ? "gasto" : "ingreso";
+  const canal = f.conModo && puedeConModo(c, frec) ? "modo" : null;
 
   const movCampos = {
     ...comun,
@@ -430,6 +452,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
     es_daily: c.esDaily,
     mes_impacto: c.mes,
     estado: "confirmado",
+    canal,
     nota,
   };
   const planCampos = {
@@ -440,6 +463,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
     moneda: c.moneda,
     cantidad: c.cuotas,
     primer_mes: c.mes,
+    canal,
     nota,
   };
   const fijoCampos = {
@@ -460,7 +484,6 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
           origen: origen?.origen ?? "manual",
           origen_ref: origen?.origen_ref ?? null,
           operacion_id: null,
-          canal: null,
           created_at: creado,
         }),
       ];
@@ -474,7 +497,6 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
           id: nuevaId(),
           origen: o?.origen ?? "manual",
           origen_ref: o?.origen_ref ?? null,
-          canal: null,
           created_at: creado,
         }),
       ];

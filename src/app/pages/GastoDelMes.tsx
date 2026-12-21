@@ -22,7 +22,6 @@ import {
   Button,
   EmptyState,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
@@ -38,7 +37,7 @@ import {
   porcentaje,
   type Tipo,
 } from "../gasto";
-import { useCatalogo } from "../panel/catalogo";
+import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
@@ -426,7 +425,7 @@ function VistaMes(
       muted: true,
       width: 240,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.medio),
     },
     { key: "parte", label: "Tu parte", amount: true, width: 180, currency: p.sim },
   ];

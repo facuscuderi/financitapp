@@ -19,12 +19,13 @@ import {
   EmptyState,
   Icon,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
 } from "../ds";
+import { textoPago } from "../filas";
 import { cuandoLlego, fechaCorta, nombreMes } from "../formato";
+import { marcaDeMedio } from "../panel/catalogo";
 import type { Calculo } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
@@ -164,7 +165,7 @@ function etiquetaReparto(m: Mov, cat: Catalogo): string {
 
 function medioTexto(m: Mov, cat: Catalogo): string {
   if (m.pagado_por) return `Pagó ${nombreDe(cat, m.pagado_por)}`;
-  return cat.medios.find((x) => x.id === m.medio_id)?.nombre ?? "Sin medio";
+  return textoPago(m, cat);
 }
 
 /** Tu parte con signo: un gasto resta, un ingreso suma. */
@@ -299,7 +300,7 @@ export function AConfirmar() {
       muted: true,
       width: 180,
       mobile: false,
-      brand: (r) => (r.pagado_por ? null : marca(r.medio)),
+      brand: (r) => (r.pagado_por ? null : marcaDeMedio(r.medio)),
     },
     {
       key: "reparto",

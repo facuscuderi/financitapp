@@ -16,3 +16,4 @@ import "./pages/dashboard.css";
 import "./pages/freelance.css";
 import "./pages/gasto.css";
 import "./pages/movimientos.css";
+import "./pages/bancos.css";

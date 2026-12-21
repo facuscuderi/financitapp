@@ -8,7 +8,6 @@ import {
   EmptyState,
   type IconName,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
@@ -17,7 +16,7 @@ import {
 } from "../ds";
 import { type FilaMov, filasDeMovimientos, type Grupo } from "../filas";
 import { hoy, nombreDelDia, nombreMes } from "../formato";
-import { useCatalogo } from "../panel/catalogo";
+import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
@@ -159,7 +158,7 @@ export function Movimientos() {
       muted: true,
       width: 200,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.medio),
     },
     { key: "reparto", label: "Reparto", muted: true, width: 180, mobile: false },
     {
