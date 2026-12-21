@@ -10,6 +10,7 @@ import {
   Details,
   type IconName,
   Modal,
+  NumberField,
   Section,
   Select,
   Sheet,
@@ -521,12 +522,12 @@ function NuevoEnCatalogo(p: {
           </div>
         )}
         {esMedio && credito && (
-          <TextField
+          <NumberField
             label="Día de cierre"
-            inputMode="numeric"
+            decimals={0}
             placeholder="Ej. 25"
             value={cierre}
-            onChange={(e) => setCierre(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            onChange={(v) => setCierre(v.replace(/\D/g, ""))}
             hint="Lo de después del cierre va al resumen siguiente."
             error={errCierre}
           />

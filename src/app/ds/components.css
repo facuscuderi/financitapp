@@ -108,7 +108,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* campos: trazo gris suave, sombra de un pixel, sin anillo con mouse */
 .fa-input, .fa-select__trigger { box-shadow: 0 1px 1px rgba(28, 27, 24, 0.03); }
 [data-theme="dark"] .fa-input, [data-theme="dark"] .fa-select__trigger { box-shadow: none; }
-.fa-input { display: flex; align-items: center; gap: 10px; height: var(--control-md); padding: 0 var(--space-3);
+.fa-input { position: relative; display: flex; align-items: center; gap: 10px; height: var(--control-md); padding: 0 var(--space-3);
   background: var(--surface); border: 1px solid var(--line-control); border-radius: var(--radius-sm);
   transition: border-color var(--dur-fast) var(--ease-out); }
 .fa-input--lg { height: var(--control-lg); }
@@ -122,7 +122,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-input__el::placeholder { color: var(--gray-400); opacity: 1; }
 .fa-input__suffix { font-size: 12px; color: var(--ink-3); padding-left: 10px; border-left: 1px solid var(--line); line-height: 18px; }
 
-.fa-amountinput { display: flex; align-items: baseline; gap: var(--space-2); padding: 0 var(--space-4); height: 64px;
+.fa-amountinput { position: relative; display: flex; align-items: baseline; gap: var(--space-2); padding: 0 var(--space-4); height: 64px;
   align-items: center; background: var(--surface); border: 1px solid var(--line-control); border-radius: var(--radius-md); cursor: text;
   font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; transition: border-color var(--dur-fast) var(--ease-out); }
 .fa-amountinput--md { height: var(--control-md); padding: 0 var(--space-3); gap: 6px; border-radius: var(--radius-sm);
@@ -132,8 +132,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amountinput:focus-within { border-color: var(--line-control-focus); }
 [data-fa-kbd] .fa-amountinput:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-amountinput__cur { color: var(--ink-3); font-weight: 500; }
-.fa-amountinput__box { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
-.fa-amountinput__mirror { white-space: pre; pointer-events: none; }
+.fa-amountinput__box { overflow-x: clip; position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
+.fa-amountinput__mirror { flex-shrink: 0; white-space: pre; pointer-events: none; }
 /* centavos más chicos también mientras escribís, igual que en Amount */
 .fa-amountinput .fa-cents { font-size: .7em; font-weight: 500; letter-spacing: 0; }
 .fa-amountinput--md .fa-cents { font-size: .86em; font-weight: 400; }
@@ -141,10 +141,18 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-amountinput__caret { display: inline-block; width: 2px; height: .92em; margin: 0 -1px; vertical-align: -0.1em; border-radius: 1px;
   background: var(--ink); animation: fa-caret 1.06s steps(1) infinite; }
 @keyframes fa-caret { 50% { opacity: 0; } }
+.fa-amountinput__signo { margin: 0 .18em; font-weight: 400; color: var(--ink-3); }
 .fa-amountinput__ph { color: var(--gray-400); font-weight: 400; }
 .fa-amountinput__el { position: absolute; inset: 0; width: 100%; border: 0; outline: 0; padding: 0; background: transparent;
   font: inherit; letter-spacing: inherit; color: transparent; caret-color: transparent; }
 .fa-amountinput__el::selection { background: transparent; color: transparent; }
+
+/* + − × ÷ =: solo en pantallas táctiles, donde el teclado de números no los trae. Flota para no mover el formulario. */
+.fa-operadores { display: none; position: absolute; top: calc(100% + 4px); right: -1px; z-index: 2; padding: 2px;
+  background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
+.fa-operadores button { width: 44px; height: 40px; padding: 0; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: transparent;
+  font: inherit; font-size: 20px; line-height: 40px; font-weight: 400; letter-spacing: 0; color: var(--ink); touch-action: manipulation; }
+.fa-operadores button:active { background: var(--nav-active); }
 
 .fa-select { position: relative; }
 .fa-select__trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--control-md);
@@ -796,4 +804,5 @@ a.fa-btn { text-decoration: none; }
 /* En pantallas táctiles los campos van a 16 px: menos, y el teléfono hace zoom al tocarlos. */
 @media (pointer: coarse) {
   .fa-input__el, .fa-select__trigger, .fa-select__q, .fa-amountinput--md { font-size: 16px; }
+  .fa-operadores { display: flex; }
 }

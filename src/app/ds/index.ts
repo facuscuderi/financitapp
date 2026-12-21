@@ -16,7 +16,14 @@ export {
 } from "./Chart";
 export { Chip, type ChipProps } from "./Chip";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
-export { AmountInput, type AmountInputProps, TextField, type TextFieldProps } from "./Field";
+export {
+  AmountInput,
+  type AmountInputProps,
+  NumberField,
+  type NumberFieldProps,
+  TextField,
+  type TextFieldProps,
+} from "./Field";
 export { formatAmount, formatCompact, formatEje, parseAmount } from "./format";
 export { Icon, type IconName, iconNames } from "./Icon";
 export { Illustration, type IllustrationName, illustrationNames } from "./Illustration";

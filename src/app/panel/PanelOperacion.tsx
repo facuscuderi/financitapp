@@ -10,6 +10,7 @@ import {
   Details,
   formatAmount,
   marca,
+  NumberField,
   Section,
   Select,
   type SelectOption,
@@ -477,13 +478,12 @@ function Formulario({
         {compraVenta && (
           <>
             <div className="panel-f2">
-              <TextField
+              <NumberField
                 label="Cantidad"
-                defaultValue={f.cantidad}
-                onChange={(e) => set({ cantidad: e.target.value })}
+                value={f.cantidad}
+                onChange={(v) => set({ cantidad: v })}
                 placeholder="0"
                 suffix={tick || undefined}
-                inputMode="decimal"
                 error={err.cantidad}
               />
               <AmountInput

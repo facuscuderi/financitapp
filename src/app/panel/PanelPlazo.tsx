@@ -5,11 +5,11 @@ import {
   Button,
   DatePicker,
   Details,
+  NumberField,
   Section,
   Sheet,
   type TabItem,
   Tabs,
-  TextField,
 } from "../ds";
 import { hoy } from "../formato";
 import type { ActivoF } from "../inversiones";
@@ -191,12 +191,11 @@ function Formulario(
     >
       <div className="panel-form">
         <div className="panel-f2">
-          <TextField
+          <NumberField
             label="Cantidad"
-            defaultValue={f.cantidad}
-            onChange={(e) => set({ cantidad: e.target.value })}
+            value={f.cantidad}
+            onChange={(v) => set({ cantidad: v })}
             placeholder="0"
-            inputMode="decimal"
             suffix={tick}
             hint={cantHint}
             error={err.cantidad}
@@ -220,12 +219,11 @@ function Formulario(
           </div>
         </div>
         <div className="panel-f2">
-          <TextField
+          <NumberField
             label="Tasa anual"
-            defaultValue={f.tasa}
-            onChange={(e) => set({ tasa: e.target.value })}
+            value={f.tasa}
+            onChange={(v) => set({ tasa: v })}
             placeholder="0"
-            inputMode="decimal"
             suffix="%"
             error={err.tasa}
           />

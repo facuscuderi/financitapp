@@ -148,6 +148,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
+- Todo campo de números es calculadora (`ds/cuenta.ts`, con tests; fracciones de bigint, nunca float): plata con `AmountInput`,
+  lo demás (cantidad, tasa, día, número de factura) con `NumberField` (`decimals={0}` si es entero), nunca un `TextField` con
+  `inputMode`. Mientras escribís «2000x3», `onChange` ya da el resultado; queda escrito al salir del campo, con Enter o «=».
+  En pantallas táctiles aparecen los botones + − × ÷ = debajo del campo: el teclado de números del teléfono no los trae.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Automatización (Worker)

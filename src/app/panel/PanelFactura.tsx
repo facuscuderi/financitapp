@@ -9,6 +9,7 @@ import {
   Details,
   Icon,
   Modal,
+  NumberField,
   Section,
   Select,
   type SelectOption,
@@ -373,12 +374,12 @@ function Formulario({
                 action={{ label: "Agregar cliente", onClick: () => setModal({ nombre: "" }) }}
                 error={err("cliente")}
               />
-              <TextField
+              <NumberField
                 label="Número"
-                inputMode="numeric"
+                decimals={0}
                 value={numero ? String(numero) : ""}
-                onChange={(e) => {
-                  const n = Number.parseInt(e.target.value.replace(/\D/g, ""), 10);
+                onChange={(v) => {
+                  const n = Number.parseInt(v.replace(/\D/g, ""), 10);
                   set({ numero: Number.isNaN(n) ? 0 : n });
                 }}
                 hint={

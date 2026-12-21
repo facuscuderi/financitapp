@@ -12,6 +12,7 @@ import {
   partesDeFecha,
   valorar,
 } from "../../domain";
+import { aDecimal } from "../ds/cuenta";
 import { MESES } from "../formato";
 import {
   type ActivoF,
@@ -131,14 +132,10 @@ export const usdtDe = (activos: readonly ActivoF[]) =>
 
 /** «1.234,5» → «1234.5»; null si no es un número. */
 export function leerTexto(s: string): string | null {
-  const t = s.trim().replace(/\s/g, "");
+  const t = s.trim();
   if (!t) return null;
   // «1.234,5» y «1.500» (miles con punto); «0.5» o «2.75» con punto decimal también se entienden
-  const normal = t.includes(",")
-    ? t.replace(/\./g, "").replace(",", ".")
-    : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t)
-      ? t.replace(/\./g, "")
-      : t;
+  const normal = aDecimal(t);
   if (!/^\d+(\.\d+)?$/.test(normal)) return null;
   const [e = "0", d = ""] = normal.split(".");
   return d ? `${e}.${d.slice(0, DECIMALES_CANTIDAD)}` : e;

@@ -12,6 +12,7 @@ import {
   Modal,
   marca,
   Notice,
+  NumberField,
   Panel,
   Section,
   Select,
@@ -93,6 +94,7 @@ export function Catalogo() {
   const [sheet, setSheet] = useState(false);
   const [modal, setModal] = useState(false);
   const [carga, setCarga] = useState(false);
+  const [cantidad, setCantidad] = useState("0,5");
   const { show } = useToast();
 
   return (
@@ -218,6 +220,7 @@ export function Catalogo() {
               ]}
             />
             <AmountInput label="Cuota" size="md" currency="US$" />
+            <NumberField label="Cantidad" value={cantidad} onChange={setCantidad} suffix="BTC" />
             <TextField
               label="Número de factura"
               defaultValue="00003-00000128"

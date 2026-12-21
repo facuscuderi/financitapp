@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { groupInt, MINUS, parseAmount, splitNumber } from "./format";
+import { cursorEn, esCuenta, esOperador, formatear, OPERADORES, resolver } from "./cuenta";
+import { MINUS, parseAmount, splitNumber } from "./format";
 import { Icon, type IconName } from "./Icon";
 import { cx } from "./util";
 
@@ -52,6 +53,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   error?: ReactNode;
   icon?: IconName;
   suffix?: ReactNode;
+  /** Algo que flota debajo del campo. */
+  tools?: ReactNode;
   size?: "md" | "lg";
 }
 
@@ -61,6 +64,7 @@ export function TextField({
   error,
   icon,
   suffix,
+  tools,
   size = "md",
   className,
   style,
@@ -81,26 +85,119 @@ export function TextField({
           {...rest}
         />
         {suffix && <span className="fa-input__suffix">{suffix}</span>}
+        {tools}
       </div>
     </Field>
   );
 }
 
-function formatTyping(raw: string, allowNeg?: boolean): string {
-  const neg = !!allowNeg && /^\s*[-−]/.test(raw);
-  const s = raw.replace(/[^0-9,]/g, "");
-  const ci = s.indexOf(",");
-  let intPart = ci >= 0 ? s.slice(0, ci) : s;
-  const decPart =
-    ci >= 0
-      ? s
-          .slice(ci + 1)
-          .replace(/,/g, "")
-          .slice(0, 2)
-      : null;
-  intPart = intPart.replace(/^0+(?=\d)/, "");
-  if (intPart === "" && decPart !== null) intPart = "0";
-  return (neg ? MINUS : "") + groupInt(intPart) + (decPart !== null ? `,${decPart}` : "");
+/** Los operadores a mano mientras escribís con el teclado numérico del teléfono, que no los trae. */
+function Operadores({ onSigno, onIgual }: { onSigno: (s: string) => void; onIgual: () => void }) {
+  // sin esto el toque saca el foco del campo y se cierra el teclado
+  const quieto = (e: { preventDefault: () => void }) => e.preventDefault();
+  const boton = (signo: string, nombre: string, onClick: () => void) => (
+    <button
+      key={signo}
+      type="button"
+      tabIndex={-1}
+      aria-label={nombre}
+      onPointerDown={quieto}
+      onMouseDown={quieto}
+      onClick={onClick}
+    >
+      {signo}
+    </button>
+  );
+  return (
+    <div className="fa-operadores">
+      {OPERADORES.map((o) => boton(o.signo, o.nombre, () => onSigno(o.signo)))}
+      {boton("=", "Calcular", onIgual)}
+    </div>
+  );
+}
+
+export interface NumberFieldProps
+  extends Omit<TextFieldProps, "value" | "defaultValue" | "onChange" | "type"> {
+  value: string;
+  /** Lo escrito o, si es una cuenta, lo que da hasta ahora (vacío si no da). */
+  onChange: (value: string) => void;
+  /** Con cuántos decimales queda el resultado de una cuenta. */
+  decimals?: number;
+}
+
+/**
+ * Un número que no es plata (una cantidad, una tasa, un día). También es calculadora: «0,5x3» queda en «1,5» al salir
+ * del campo, con Enter o con «=».
+ */
+export function NumberField({ value, onChange, decimals = 8, ...rest }: NumberFieldProps) {
+  const autoId = useId();
+  const id = rest.id || autoId;
+  // la cuenta mientras se escribe; afuera ya viaja el resultado
+  const [cuenta, setCuenta] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const caret = useRef<number | null>(null);
+  const input = () => document.getElementById(id) as HTMLInputElement | null;
+  useLayoutEffect(() => {
+    if (caret.current == null) return;
+    input()?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
+
+  /** Lo que da una cuenta; estos números nunca son negativos, así que si da menos de cero no vale. */
+  function darDe(t: string): string | null {
+    const r = resolver(t, decimals);
+    return r === null || r.startsWith("-") ? null : r.replace(".", ",");
+  }
+  function escribir(raw: string) {
+    const t = raw.replace(/=/g, "");
+    if (!esCuenta(t)) {
+      setCuenta(null);
+      onChange(t);
+      return;
+    }
+    const r = darDe(t);
+    setCuenta(raw !== t && r !== null ? null : t);
+    onChange(r ?? "");
+  }
+  function cerrar() {
+    if (cuenta !== null && darDe(cuenta) !== null) setCuenta(null);
+  }
+
+  return (
+    <TextField
+      inputMode={decimals ? "decimal" : "numeric"}
+      autoComplete="off"
+      {...rest}
+      id={id}
+      value={cuenta ?? value}
+      onChange={(e) => escribir(e.target.value)}
+      onKeyDown={(e) => {
+        if (cuenta !== null && e.key === "Enter") {
+          e.preventDefault();
+          cerrar();
+        }
+      }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => {
+        setFocused(false);
+        cerrar();
+      }}
+      tools={
+        focused && (
+          <Operadores
+            onIgual={cerrar}
+            onSigno={(o) => {
+              const el = input();
+              const t = cuenta ?? value;
+              const a = el?.selectionStart ?? t.length;
+              caret.current = a + 1;
+              escribir(t.slice(0, a) + o + t.slice(el?.selectionEnd ?? a));
+            }}
+          />
+        )
+      }
+    />
+  );
 }
 
 function textFor(value: number | null | undefined): string {
@@ -127,13 +224,15 @@ export interface AmountInputProps {
 
 /**
  * Importe que se formatea mientras escribís. El texto del input es invisible y un espejo dibuja los números,
- * el cursor y la selección, así los centavos van más chicos como en Amount.
+ * el cursor y la selección, así los centavos van más chicos como en Amount. También es calculadora: «2000x3» avisa 6000
+ * mientras escribís y queda en «6.000,00» al salir del campo, con Enter o con «=».
  */
 export function AmountInput(p: AmountInputProps) {
   const autoId = useId();
   const id = p.id || autoId;
   const [text, setText] = useState(() => textFor(p.defaultValue));
   const ref = useRef<HTMLInputElement>(null);
+  const espejo = useRef<HTMLSpanElement>(null);
   const caret = useRef<number | null>(null);
   const [focused, setFocused] = useState(false);
   const [sel, setSel] = useState<[number, number]>([0, 0]);
@@ -153,6 +252,14 @@ export function AmountInput(p: AmountInputProps) {
       caret.current = null;
     }
   });
+  // una cuenta larga no entra: el espejo se corre para que se vea el cursor
+  useLayoutEffect(() => {
+    const el = espejo.current;
+    if (!el?.parentElement) return;
+    const x = el.querySelector<HTMLElement>(".fa-amountinput__caret")?.offsetLeft ?? 0;
+    const sobra = x + 2 - el.parentElement.clientWidth;
+    el.style.transform = sobra > 0 ? `translateX(${-sobra}px)` : "";
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: readSel solo lee el input
   useEffect(() => {
     if (!focused) return;
@@ -160,31 +267,33 @@ export function AmountInput(p: AmountInputProps) {
     return () => document.removeEventListener("selectionchange", readSel);
   }, [focused]);
 
-  function emit(t: string) {
-    p.onChange?.(t === "" || t === MINUS ? null : parseAmount(t));
+  /** Lo que vale lo escrito. Una cuenta que da negativo donde no va no vale nada, como una que divide por cero. */
+  function valorDe(t: string): number | null {
+    if (t === "" || t === MINUS) return null;
+    if (!esCuenta(t)) return parseAmount(t);
+    const r = resolver(t, 2);
+    return r === null || (r.startsWith("-") && !p.allowNegative) ? null : Number.parseFloat(r);
+  }
+  function escribir(raw: string, pos: number) {
+    const t = formatear(raw, p.allowNegative);
+    const n = valorDe(t);
+    const listo = raw.includes("=") && esCuenta(t) && n !== null ? textFor(n) : null;
+    caret.current = listo?.length ?? cursorEn(raw, pos, p.allowNegative);
+    setText(listo ?? t);
+    p.onChange?.(n);
   }
   function onChange(e: ChangeEvent<HTMLInputElement>) {
-    const raw = e.target.value;
-    const pos = e.target.selectionStart ?? raw.length;
-    const sig = raw.slice(0, pos).replace(/[^0-9,]/g, "").length;
-    const t = formatTyping(raw, p.allowNegative);
-    let i = t.charAt(0) === MINUS ? 1 : 0;
-    let seen = 0;
-    while (i < t.length && seen < sig) {
-      if (/[0-9,]/.test(t.charAt(i))) seen++;
-      i++;
-    }
-    caret.current = i;
-    setText(t);
-    emit(t);
+    escribir(e.target.value, e.target.selectionStart ?? e.target.value.length);
   }
-  function onBlur() {
-    if (!text || text === MINUS) return;
-    const n = parseAmount(text);
-    if (n != null) setText(textFor(n));
+  /** Deja el número con sus centavos, o el resultado de la cuenta. */
+  function cerrar() {
+    const n = valorDe(text);
+    if (n === null) return;
+    const t = textFor(n);
+    if (document.activeElement === ref.current) caret.current = t.length;
+    setText(t);
   }
 
-  const ci = text.indexOf(",");
   const a = Math.min(sel[0], sel[1]);
   const b = Math.max(sel[0], sel[1]);
   const caretEl =
@@ -200,16 +309,20 @@ export function AmountInput(p: AmountInputProps) {
       </span>,
     );
   } else {
+    let centavos = false;
     for (let k = 0; k <= text.length; k++) {
       if (k === a && caretEl) mirror.push(caretEl);
       if (k === text.length) break;
       const ch = text.charAt(k);
+      const signo = k > 0 && esOperador(ch);
+      centavos = !signo && (centavos || ch === ",");
       mirror.push(
         <span
           key={k}
           className={
             cx(
-              ci >= 0 && k >= ci && "fa-cents",
+              centavos && "fa-cents",
+              signo && "fa-amountinput__signo",
               ch === "." && "fa-sep",
               focused && k >= a && k < b && "is-sel",
             ) || undefined
@@ -241,7 +354,7 @@ export function AmountInput(p: AmountInputProps) {
       >
         <span className="fa-amountinput__cur">{p.currency || "$"}</span>
         <span className="fa-amountinput__box">
-          <span className="fa-amountinput__mirror" aria-hidden="true">
+          <span ref={espejo} className="fa-amountinput__mirror" aria-hidden="true">
             {mirror}
           </span>
           <input
@@ -261,12 +374,28 @@ export function AmountInput(p: AmountInputProps) {
             }}
             onBlur={() => {
               setFocused(false);
-              onBlur();
+              cerrar();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && esCuenta(text)) {
+                e.preventDefault();
+                cerrar();
+              }
             }}
             aria-invalid={p.error ? true : undefined}
             aria-describedby={describedBy(p, id)}
           />
         </span>
+        {focused && (
+          <Operadores
+            onIgual={cerrar}
+            onSigno={(o) => {
+              const i = ref.current?.selectionStart ?? text.length;
+              const f = ref.current?.selectionEnd ?? i;
+              escribir(text.slice(0, i) + o + text.slice(f), i + 1);
+            }}
+          />
+        )}
       </div>
     </Field>
   );
