@@ -79,6 +79,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Nombre de la copia guardada. Cambiarlo hace que todos la bajen de cero y borra la anterior: es la salida si
+        // quedó algo roto adentro (22/12/2026: un archivo guardado como HTML dejaba la app en blanco al refrescar).
+        cacheId: "financitapp-2",
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         // los decodificadores de pdf.js (JPEG 2000 y JBIG2) solo sirven para PDFs escaneados: se bajan si hacen falta
         globIgnores: ["**/pdfjs-openjpeg*", "**/pdfjs-jbig2*"],

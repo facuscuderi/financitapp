@@ -26,8 +26,10 @@
     "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *", "4-59/10 * * * *"]
   },
   "assets": {
-    // La SPA la sirve Cloudflare directo; el Worker solo corre para /api/*
-    "not_found_handling": "single-page-application",
+    // Los archivos los sirve Cloudflare directo. El Worker corre para /api/* y para lo que no es un archivo: ahí
+    // da la app (worker/app.ts). Con "single-page-application", un archivo que falta respondía 200 con HTML.
+    "binding": "ASSETS",
+    "not_found_handling": "none",
     "run_worker_first": ["/api/*"]
   }
 }

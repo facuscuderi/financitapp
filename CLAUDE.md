@@ -275,6 +275,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de
   correrlo (`set -a; . ./.env.local; set +a`). El deploy no lo necesita: es automático en cada push a `main`.
 - Una sola dirección: `financitapp.com` (dominio propio del Worker, en `wrangler.jsonc`). `workers.dev` y las previews están apagados.
+- Un archivo del build que no está responde 404, nunca la app (`worker/app.ts`): con el 200 de `single-page-application`, el service
+  worker guardaba HTML como JS en medio de un deploy y la app quedaba en blanco al refrescar (con Shift + F5 andaba). Si una copia
+  guardada queda rota, cambiar `cacheId` en `vite.config.ts`: todos la bajan de cero.
 
 ## Entrar en desarrollo (sin mail)
 

@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20261208.1 2026-12-01 nodejs_compat
 interface __BaseEnv_Env {
 	PRECIOS: KVNamespace;
+	ASSETS: Fetcher;
 	SUPABASE_URL: "https://omddarsajjgyhezclhvn.supabase.co";
 	DUENO_ID: "3520fc22-63a2-4fdf-9904-2d5d783479fa";
 }
