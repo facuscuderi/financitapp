@@ -28,12 +28,15 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
   - `GET /api/precios?cedears=META,GOOGL&acciones=YPFD&cripto=bitcoin&fci=Balanz Performance III - Clase A`: solo lo pedido.
   - `GET /api/precios/estado`: cómo salió la última corrida del cron (qué fuente falló y por qué).
   - `GET /api/precios/buscar?q=goo`: tickers de CEDEARs y acciones que empiezan con eso (para el buscador de Cargar operación).
+  - `GET /api/precios/intradia?cedears=META&cripto=bitcoin`: las últimas horas de cada uno, cada 30 minutos (`[ms, precio]`), para el
+    gráfico de 24 h. Va a la fuente (Yahoo `spark` de las dos últimas ruedas, DefiLlama `/chart`) y queda 5 minutos en memoria.
 - Precios como texto decimal, igual que en el motor. FCI: el valor de 1 cuotaparte es `vcp / 1000`.
 - Probar en local: `npm run dev` y `GET /cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*` dispara el cron.
 
 - **Histórico de cada activo**: `scripts/migracion/inversiones/historicos.ts` completa `precios` desde la primera operación
   hasta ayer (Data912 por ticker, Yahoo `.BA` si no está, DefiLlama para cripto, ArgentinaDatos para FCI, que viene salteado).
   Idempotente; `--seco` para ver sin escribir. Corrió el 20/12/2026.
+- **Logos propios**: GLD, SPY, MELI y BRKB en `src/app/activos/` (Parqet da la gestora o el logo con el nombre abajo).
 - **Logos de la app** (`logoDe` en `src/app/inversiones.ts`): Parqet por símbolo para acciones y CEDEARs
   (`ids_proveedor.parqet` si el ticker no coincide) y `logos/crypto/{TICKER}` para cripto. Los que Parqet no tiene (KOC,
   KOFM) dan 404 y quedan en la inicial.

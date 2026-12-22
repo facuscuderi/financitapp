@@ -41,6 +41,7 @@ import {
 } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
 import { useAtajo } from "../useAtajo";
+import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
 import { LineaDePrecios } from "./LineaDePrecios";
@@ -61,7 +62,7 @@ let vez = 0;
 export function Inversiones() {
   const inv = useInversiones();
   const [vista, setVista] = useState<Vista>("total");
-  const [moneda, setMoneda] = useState<Currency>("ARS");
+  const [moneda, setMoneda] = useState<Currency>("USD");
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
 
   function abrir(base: AperturaOperacion["base"]) {
@@ -180,7 +181,7 @@ function Cargando() {
 }
 
 const LEYENDA: Record<Periodo, string> = {
-  "24h": "Invertido ayer al cierre y hoy",
+  "24h": "Invertido cada media hora, últimas 24 horas",
   "7d": "Invertido cada día, última semana",
   "1m": "Invertido cada día, último mes",
   "6m": "Invertido cada semana, últimos 6 meses",
@@ -214,10 +215,16 @@ function Contenido(p: {
     [datos, mercado, vista, moneda, hoyF],
   );
   const deVista = useMemo(() => datosDeVista(datos, vista), [datos, vista]);
-  const puntos = useMemo(() => puntosDe(periodo, hoyF, c.desde), [periodo, hoyF, c.desde]);
+  const tenidos = useMemo(() => {
+    const ids = new Set(c.filas.map((f) => f.activoId));
+    return datos.activos.filter((a) => ids.has(a.id));
+  }, [c.filas, datos.activos]);
+  const horas = useIntradia(tenidos, mercado, periodo === "24h");
+  const porFecha = useMemo(() => puntosDe(periodo, hoyF, c.desde), [periodo, hoyF, c.desde]);
+  const puntos = horas.puntos ?? porFecha;
   const serie = useMemo(
-    () => evolucion(deVista, mercado, puntos, moneda, hoyF),
-    [deVista, mercado, puntos, moneda, hoyF],
+    () => evolucion(deVista, horas.mercado, puntos, moneda, hoyF),
+    [deVista, horas.mercado, puntos, moneda, hoyF],
   );
   const ops = useMemo(
     () =>
@@ -365,15 +372,22 @@ function Contenido(p: {
             aria-label="Período"
           />
         </div>
-        <LineChart
-          data={puntos.map((pt, i) => {
-            const m: Money = { amount: serie[i] ?? 0n, currency: moneda };
-            return { label: pt.label, title: pt.title, value: paraDibujar(m), money: m };
-          })}
-          currency={s}
-          height={240}
-          label={LEYENDA[periodo]}
-        />
+        {horas.cargando ? (
+          <Loading label="Cargando las últimas 24 horas">
+            <Skeleton kind="chart" height={240} />
+          </Loading>
+        ) : (
+          <LineChart
+            data={puntos.map((pt, i) => {
+              const m: Money = { amount: serie[i] ?? 0n, currency: moneda };
+              return { label: pt.label, title: pt.title, value: paraDibujar(m), money: m };
+            })}
+            currency={s}
+            height={240}
+            vsLabel={horas.puntos ? (prev) => `vs. ${prev.label}` : undefined}
+            label={periodo === "24h" && !horas.puntos ? "Invertido ayer y hoy" : LEYENDA[periodo]}
+          />
+        )}
         <div className="inv-ganancias">
           {ganancias.map((g) => (
             <div key={g.nombre} className="inv-dato">

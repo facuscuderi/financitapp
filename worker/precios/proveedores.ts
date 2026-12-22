@@ -68,6 +68,9 @@ export interface ValorFci {
   readonly fecha: string;
 }
 
+/** Precios de las últimas horas, del más viejo al más nuevo: instante (ms) y precio de 1. */
+export type Intradia = [ms: number, precio: string][];
+
 class ErrorDeProveedor extends Error {}
 
 const esNumero = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -147,6 +150,53 @@ export function leerYahoo(json: unknown): Record<string, PrecioByma> {
   return out;
 }
 
+const MEDIA_HORA_MS = 30 * 60_000;
+
+/**
+ * Yahoo `/v7/finance/spark` cada 30 minutos: ticker → sus precios en pesos. Cada vela trae la hora en que
+ * empieza y su cierre: el precio es el de media hora después (el de la última, el del último operado).
+ */
+export function leerYahooIntradia(json: unknown): Record<string, Intradia> {
+  const spark = esObjeto(json) ? json.spark : null;
+  if (!esObjeto(spark)) throw new ErrorDeProveedor("Yahoo: respuesta inválida");
+  const out: Record<string, Intradia> = {};
+  for (const r of lista(spark.result, "Yahoo")) {
+    if (!esObjeto(r) || typeof r.symbol !== "string" || !Array.isArray(r.response)) continue;
+    const x = r.response[0];
+    if (!esObjeto(x) || !esObjeto(x.meta) || x.meta.currency !== "ARS") continue;
+    const quote = esObjeto(x.indicators) ? x.indicators.quote : null;
+    const cierres = Array.isArray(quote) && esObjeto(quote[0]) ? quote[0].close : null;
+    if (!Array.isArray(x.timestamp) || !Array.isArray(cierres)) continue;
+    const fin = esNumero(x.meta.regularMarketTime) ? x.meta.regularMarketTime * 1000 : Infinity;
+    const serie: Intradia = [];
+    x.timestamp.forEach((t: unknown, i: number) => {
+      const c: unknown = cierres[i];
+      if (!esNumero(t) || !esNumero(c) || c <= 0) return;
+      serie.push([Math.max(t * 1000, Math.min(t * 1000 + MEDIA_HORA_MS, fin)), aDecimal(c)]);
+    });
+    if (serie.length) out[r.symbol.replace(/\.BA$/, "")] = serie;
+  }
+  return out;
+}
+
+/** DefiLlama `/chart`: id de CoinGecko → sus precios en dólares. */
+export function leerDefiLlamaIntradia(json: unknown): Record<string, Intradia> {
+  if (!esObjeto(json) || !esObjeto(json.coins)) {
+    throw new ErrorDeProveedor("DefiLlama: respuesta inválida");
+  }
+  const out: Record<string, Intradia> = {};
+  for (const [clave, v] of Object.entries(json.coins)) {
+    if (!esObjeto(v) || !Array.isArray(v.prices)) continue;
+    const serie: Intradia = [];
+    for (const p of v.prices) {
+      if (!esObjeto(p) || !esNumero(p.timestamp) || !esNumero(p.price) || p.price <= 0) continue;
+      serie.push([p.timestamp * 1000, aDecimal(Number(p.price.toFixed(12)))]);
+    }
+    if (serie.length) out[clave.replace(/^coingecko:/, "")] = serie;
+  }
+  return out;
+}
+
 /** Yahoo va unos 20 minutos atrasado: sin un precio nuevo en este rato, la rueda terminó. */
 const SIN_RUEDA_MS = 30 * 60_000;
 
@@ -202,8 +252,8 @@ export function leerFci(json: unknown): Record<string, ValorFci> {
 
 const UA = { "user-agent": "financitapp-precios" };
 
-async function traerJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { accept: "application/json", ...UA } });
+async function traerJson(url: string, signal?: AbortSignal): Promise<unknown> {
+  const res = await fetch(url, { headers: { accept: "application/json", ...UA }, signal });
   if (!res.ok) throw new ErrorDeProveedor(`${new URL(url).host}: HTTP ${res.status}`);
   return res.json();
 }
@@ -244,6 +294,37 @@ export async function traerByma(tickers: readonly string[]): Promise<Record<stri
     );
   }
   return out;
+}
+
+/** Las dos últimas ruedas de estos tickers, cada 30 minutos (de a 20 por pedido, todos a la vez). */
+export async function traerBymaIntradia(
+  tickers: readonly string[],
+  signal?: AbortSignal,
+): Promise<Record<string, Intradia>> {
+  const tandas: string[][] = [];
+  for (let i = 0; i < tickers.length; i += 20) tandas.push(tickers.slice(i, i + 20));
+  const partes = await Promise.all(
+    tandas.map(async (t) => {
+      const symbols = t.map((x) => `${x}.BA`).join(",");
+      const q = new URLSearchParams({ symbols, range: "2d", interval: "30m" });
+      return leerYahooIntradia(
+        await traerJson(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`, signal),
+      );
+    }),
+  );
+  return Object.assign({}, ...partes);
+}
+
+/** Las últimas 25 horas de estas criptos, cada 30 minutos. */
+export async function traerCriptoIntradia(
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<Record<string, Intradia>> {
+  const monedas = ids.map((id) => `coingecko:${id}`).join(",");
+  const q = new URLSearchParams({ span: "50", period: "30m", searchWidth: "900" });
+  return leerDefiLlamaIntradia(
+    await traerJson(`https://coins.llama.fi/chart/${monedas}?${q}`, signal),
+  );
 }
 
 async function traerCoinGecko(ids: readonly string[]): Promise<Record<string, PrecioCripto>> {

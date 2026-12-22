@@ -8,10 +8,12 @@ import {
   evolucion,
   filasDeOps,
   formatoCantidad,
+  juntasPorActivo,
   type Mercado,
   type Op,
   type PlataformaF,
   puntosDe,
+  puntosDelDia,
   tenenciasEn,
 } from "./inversiones";
 
@@ -326,6 +328,84 @@ describe("evolución", () => {
     const h = puntosDe("historico", HOY, "2025-04-16");
     expect(h[0]?.fecha).toBe("2025-04-30");
     expect(h.at(-1)?.fecha).toBe(HOY);
+  });
+});
+
+describe("las últimas 24 horas", () => {
+  const a = (dia: number, h: number, min = 0) => new Date(2026, 11, dia, h, min).getTime();
+
+  it("un punto cada media hora en punto, y ahora", () => {
+    const p = puntosDelDia(a(13, 18, 5));
+    expect(p).toHaveLength(49);
+    expect(p[0]).toMatchObject({ fecha: "2026-12-12", title: "Ayer 18:00", ms: a(12, 18) });
+    expect(p.at(-2)?.title).toBe("Hoy 17:30");
+    expect(p.at(-1)).toEqual({ fecha: "2026-12-13", label: "Ahora", title: "Ahora" });
+  });
+
+  it("hasta que abre la rueda manda el día anterior", () => {
+    const p = puntosDelDia(a(13, 18, 5));
+    expect(p.find((x) => x.title === "Hoy 10:30")?.rueda).toBe("2026-12-12");
+    expect(p.find((x) => x.title === "Hoy 11:00")?.rueda).toBe("2026-12-13");
+  });
+
+  it("valora con el precio de esa hora, y ahora con el vivo", () => {
+    const una: Datos = {
+      plataformas: [NEXO],
+      activos: [NX],
+      operaciones: [
+        op({
+          tipo: "deposito",
+          fecha: "2026-11-01",
+          plataforma_id: "n",
+          activo_id: "nexo",
+          cantidad: "100",
+          monto: "100",
+          moneda: "USD",
+        }),
+      ],
+    };
+    const m: Mercado = {
+      cierres: [],
+      mep: [{ fecha: "2026-12-01", tasa: "1000" }],
+      mepHoy: null,
+      vivos: new Map([["nexo", { precio: "3", moneda: "USD", variacion: null }]]),
+      intradia: new Map([
+        [
+          "nexo",
+          {
+            moneda: "USD",
+            puntos: [
+              [a(12, 17, 50), "1"],
+              [a(13, 9, 10), "2"],
+            ],
+          },
+        ],
+      ]),
+    };
+    const p = puntosDelDia(a(13, 18, 5));
+    const v = evolucion(una, m, p, "USD", "2026-12-13");
+    const en = (t: string) => v[p.findIndex((x) => x.title === t)];
+    expect(en("Ayer 18:00")).toBe(10000n);
+    expect(en("Hoy 9:00")).toBe(10000n);
+    expect(en("Hoy 9:30")).toBe(20000n);
+    expect(en("Ahora")).toBe(30000n);
+  });
+});
+
+describe("criptos juntas", () => {
+  it("suma el mismo activo de dos plataformas en una fila", () => {
+    const { filas } = cartera(datos, mercado, "cripto", "USD", HOY);
+    const usdt = filas.filter((f) => f.ticker === "USDT");
+    expect(usdt).toHaveLength(2);
+    const juntas = juntasPorActivo(filas);
+    expect(juntas.map((f) => f.ticker).sort()).toEqual(["NEXO", "USDT"]);
+    const j = juntas.find((f) => f.ticker === "USDT");
+    const suma = (de: (f: (typeof filas)[number]) => bigint) =>
+      usdt.reduce((s, f) => s + de(f), 0n);
+    expect(j?.cantidad).toBe(suma((f) => f.cantidad));
+    expect(j?.valor.amount).toBe(suma((f) => f.valor.amount));
+    expect(j?.tabla?.inicial?.amount).toBe(suma((f) => f.tabla?.inicial?.amount ?? 0n));
+    expect(j?.tabla?.rendimiento?.amount).toBe(suma((f) => f.tabla?.rendimiento?.amount ?? 0n));
   });
 });
 

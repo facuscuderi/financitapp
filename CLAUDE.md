@@ -143,13 +143,19 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   cae a la inicial). Precios en vivo del Worker y búsqueda en el mercado: `src/data/mercado.ts` (`preciosVivos`, `dolarMep`,
   `buscarEnMercado`, `fuenteDe`); un segmento sin actualizar en 45 min se da por caído (`LineaDePrecios`, «Probar de nuevo»).
   Detalle en `/inversiones/$ticker` (`Activo.tsx`; `Encabezado` con `arriba` para el link de vuelta).
+- Inversiones y el detalle de un activo abren siempre en USD (pedido de Facu, 22/12/2026).
+- Gráfico de 24 h: `useIntradia` (`src/app/useIntradia.ts`) pide los precios de cada media hora recién al elegirlo
+  (`preciosIntradia`, `GET /api/precios/intradia`) y da `puntosDelDia`. Cada punto lleva `ms` (el instante) y `rueda` (el día que
+  manda en el MEP y en los fondos: hasta las 11 h, el anterior). Si no llegan, queda con ayer y hoy.
 - Tenencias (`pages/Tenencias.tsx`): una tabla por tipo de activo (`TABLAS`: CEDEARs, Fondos, Cripto…, nunca «Stable»: es
   Cripto) con las columnas de la cartera de Balanz en su orden, sin la fecha (pedido de Facu, 21/12/2026). Salen de `fila.tabla`:
   en las tradicionales «V. inicial» y PPC van como los cuenta Balanz (sin comisiones y menos los dividendos cobrados; lo comprado
   en dólares difiere hasta un 0,5 % porque Balanz usa su propio dólar). El resto de la app sigue con `costo` (con comisiones).
 - En cripto, lo que vale menos de US$ 1 (el USDT que sobra en Binance) no se muestra ni suma. Los intereses juntos de un mes van
   en su grupo («Todo diciembre, hasta hoy») con lo que sumaron en el activo.
-- Logo de un activo: `marcaDeActivo` (`inversionesUi.ts`), que al token NEXO le pone el de Nexo.
+- La tabla de Cripto va con una fila por activo (`juntasPorActivo`), sin separar por plataforma: eso ya está en «Dónde está».
+- Logo de un activo: `marcaDeActivo` (`inversionesUi.ts`), que al token NEXO le pone el de Nexo. El que Parqet trae mal
+  (GLD, SPY, MELI, BRKB) va en `src/app/activos/<ticker>.webp` (96 px) y le gana.
 - Panel de operaciones (`PanelOperacion`, lógica en `panel/operacion.ts`): compra, venta, cobro y mover plata, y arma solo
   los cambios. Una operación con partes va junta con `parte_de` (id de la principal): una compra cripto es la compra de X
   más la venta de USDT con que se pagó; una venta retirada es la venta, el retiro como parte y un movimiento de ingreso

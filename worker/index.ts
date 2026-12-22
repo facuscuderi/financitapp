@@ -4,6 +4,7 @@ import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
 import { leer, type NombreSegmento } from "./precios/cache";
 import { criptoAlMomento, type GuardadoCripto } from "./precios/cripto";
+import { intradia } from "./precios/intradia";
 import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 
 /** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. */
@@ -97,6 +98,11 @@ export default {
         });
       case "/api/precios":
         return precios(env, url);
+      case "/api/precios/intradia": {
+        const r = await intradia(url.searchParams);
+        // con una fuente caída no se cachea, así el próximo pedido la vuelve a probar
+        return json(r, r.fallas.length ? { headers: { "cache-control": "no-store" } } : undefined);
+      }
       case "/api/precios/buscar":
         return buscar(env, url);
       default:

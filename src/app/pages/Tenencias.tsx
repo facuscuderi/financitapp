@@ -5,6 +5,7 @@ import {
   decimalesDe,
   type FilaTenencia,
   formatoCantidad,
+  juntasPorActivo,
   type PorUnidad,
   TABLAS,
 } from "../inversiones";
@@ -161,14 +162,15 @@ export function Tenencias(p: { filas: readonly FilaTenencia[]; moneda: Currency;
   const { moneda } = p;
   const navigate = useNavigate();
   return TABLAS.map((t) => {
-    const filas = p.filas
-      .filter((f) => (t.clases as readonly string[]).includes(f.clase))
-      .map(filaDe);
+    const deTabla = p.filas.filter((f) => (t.clases as readonly string[]).includes(f.clase));
+    // las criptos, una fila cada una: cuánto hay en cada plataforma ya está en «Dónde está»
+    const cripto = t.id === "cripto";
+    const filas = (cripto ? juntasPorActivo(deTabla) : deTabla).map(filaDe);
     if (!filas.length) return null;
     // en Balanz van por ticker; el efectivo, de mayor a menor (como viene)
     if (t.id !== "efectivo") filas.sort((a, b) => a.ticker.localeCompare(b.ticker, "es"));
     const plataformas = [...new Set(filas.map((f) => f.plataforma))];
-    const unica = plataformas.length === 1 ? plataformas[0] : null;
+    const unica = !cripto && plataformas.length === 1 ? plataformas[0] : null;
     const cols = columnas(t.unidades, moneda);
     const viejo = filas.find((f) => f.f.clase === "fci" && (f.f.tabla?.fecha ?? p.hoyF) < p.hoyF);
     return (
@@ -203,7 +205,7 @@ export function Tenencias(p: { filas: readonly FilaTenencia[]; moneda: Currency;
               : cols
           }
           rows={filas}
-          groupBy={unica ? undefined : (r) => r.plataforma}
+          groupBy={unica || cripto ? undefined : (r) => r.plataforma}
           groupBrand={(k) => marca(k)}
           groupTotal="valor"
           footer={

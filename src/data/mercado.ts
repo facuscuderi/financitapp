@@ -126,6 +126,47 @@ export function preciosVivos(activos: readonly Fila<"activos">[]) {
   });
 }
 
+/** Los precios de las últimas horas de un activo, del más viejo al más nuevo: instante (ms) y precio de 1. */
+export interface SerieIntradia {
+  moneda: Currency;
+  puntos: [ms: number, precio: string][];
+}
+
+/** Las últimas 24 horas cada media hora, por id de activo. Un fondo no tiene: su valor sale una vez por día. */
+export function preciosIntradia(activos: readonly Fila<"activos">[]) {
+  const pedidos = activos.flatMap((a) => {
+    const f = fuenteDe(a);
+    return f && f.segmento !== "fci" ? [{ id: a.id, ...f }] : [];
+  });
+  const params = (["acciones", "cedears", "cripto"] as const)
+    .map((s) => {
+      const claves = new Set(pedidos.filter((p) => p.segmento === s).map((p) => p.clave));
+      return [s, [...claves].sort().join(",")] as const;
+    })
+    .filter(([, claves]) => claves);
+  return queryOptions({
+    queryKey: ["vivo", "intradia", params] as const,
+    enabled: params.length > 0,
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+    queryFn: async ({ signal }): Promise<Record<string, SerieIntradia>> => {
+      const qs = new URLSearchParams(params.map(([s, c]) => [s, c])).toString();
+      const res = await fetch(`/api/precios/intradia?${qs}`, { signal });
+      if (!res.ok) throw new Error(`intradía: ${res.status}`);
+      const { series } = (await res.json()) as {
+        series: Partial<Record<Segmento, Record<string, SerieIntradia["puntos"]>>>;
+      };
+      const out: Record<string, SerieIntradia> = {};
+      for (const p of pedidos) {
+        const puntos = series[p.segmento]?.[p.clave];
+        if (puntos?.length) out[p.id] = { moneda: p.segmento === "cripto" ? "USD" : "ARS", puntos };
+      }
+      if (!Object.keys(out).length) throw new Error("intradía: sin precios");
+      return out;
+    },
+  });
+}
+
 /** El dólar MEP de ahora (venta) y su hora. */
 export function dolarMep() {
   return queryOptions({

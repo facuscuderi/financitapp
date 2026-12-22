@@ -274,13 +274,14 @@ function Formulario({
             hint: n.nombre === n.ticker ? undefined : n.ticker,
             group: GRUPOS_DE_CLASE[n.clase] ?? n.clase,
             keywords: n.ticker,
-            brand: {
-              id: n.ticker,
-              name: n.nombre,
-              src: n.coingecko
-                ? `https://assets.parqet.com/logos/crypto/${n.ticker}?format=png`
-                : `https://assets.parqet.com/logos/symbol/${n.ticker}?format=png`,
-            },
+            brand:
+              marcaDeActivo({
+                ticker: n.ticker,
+                nombre: n.nombre,
+                logo: n.coingecko
+                  ? `https://assets.parqet.com/logos/crypto/${n.ticker}?format=png`
+                  : `https://assets.parqet.com/logos/symbol/${n.ticker}?format=png`,
+              }) ?? undefined,
           }),
         ),
     ];

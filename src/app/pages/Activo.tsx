@@ -59,6 +59,7 @@ import {
   tasaTexto,
 } from "../plazos";
 import { useAtajo } from "../useAtajo";
+import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
 import { LineaDePrecios } from "./LineaDePrecios";
@@ -91,11 +92,9 @@ let vez = 0;
 export function Activo() {
   const { ticker } = useParams({ strict: false }) as { ticker?: string };
   const inv = useInversiones();
-  const [elegida, setMoneda] = useState<Currency | null>(null);
+  const [moneda, setMoneda] = useState<Currency>("USD");
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
   const activo = inv.datos?.activos.find((a) => a.ticker === ticker) ?? null;
-  // un dólar cripto (USDT) se mira en dólares
-  const moneda: Currency = elegida ?? (activo?.clase === "stable" ? "USD" : "ARS");
   const plazosQ = useQuery(consultas.plazosFijos());
   const plazos = useMemo(
     () => (plazosQ.data ?? []).filter((x) => x.activo_id === activo?.id),
@@ -305,7 +304,9 @@ function Detalle(p: {
       signo: true,
     });
 
-  const puntos = useMemo(
+  const soloEste = useMemo(() => [activo], [activo]);
+  const horas = useIntradia(soloEste, mercado, periodo === "24h");
+  const porFecha = useMemo(
     () =>
       puntosDe(
         periodo,
@@ -316,9 +317,10 @@ function Detalle(p: {
       ),
     [periodo, hoyF, datos.operaciones, activo.id],
   );
+  const puntos = horas.puntos ?? porFecha;
   const serie = useMemo(
-    () => serieDeActivo(datos, mercado, activo.id, puntos, moneda, hoyF),
-    [datos, mercado, activo.id, puntos, moneda, hoyF],
+    () => serieDeActivo(datos, horas.mercado, activo.id, puntos, moneda, hoyF),
+    [datos, horas.mercado, activo.id, puntos, moneda, hoyF],
   );
   // el gráfico arranca donde hay precio (un activo nuevo no tiene cierres de antes)
   const desde = Math.max(
@@ -608,24 +610,40 @@ function Detalle(p: {
               aria-label="Período"
             />
           </div>
-          <LineChart
-            data={puntos.slice(desde).map((pt, j) => {
-              const m = serie[desde + j]?.precio ?? null;
-              return {
-                label: pt.label,
-                title: pt.title,
-                value: m ? paraDibujar(m) : 0,
-                money: m ?? undefined,
-              };
-            })}
-            compare={serie.slice(desde).map((x) => (x.costoProm ? paraDibujar(x.costoProm) : null))}
-            seriesLabel="Precio"
-            compareLabel="Tu costo promedio"
-            currency={s}
-            zero={false}
-            height={240}
-            label={`Precio de ${activo.ticker} y tu costo promedio`}
-          />
+          {horas.cargando ? (
+            <Loading label="Cargando las últimas 24 horas">
+              <Skeleton kind="chart" height={240} />
+            </Loading>
+          ) : (
+            <LineChart
+              data={puntos.slice(desde).map((pt, j) => {
+                const m = serie[desde + j]?.precio ?? null;
+                return {
+                  label: pt.label,
+                  title: pt.title,
+                  value: m ? paraDibujar(m) : 0,
+                  money: m ?? undefined,
+                };
+              })}
+              // en 24 h el costo, que suele estar lejos, aplastaría el movimiento del día
+              compare={
+                horas.puntos
+                  ? undefined
+                  : serie.slice(desde).map((x) => (x.costoProm ? paraDibujar(x.costoProm) : null))
+              }
+              seriesLabel="Precio"
+              compareLabel="Tu costo promedio"
+              currency={s}
+              zero={false}
+              height={240}
+              vsLabel={horas.puntos ? (prev) => `vs. ${prev.label}` : undefined}
+              label={
+                horas.puntos
+                  ? `Precio de ${activo.ticker}, últimas 24 horas`
+                  : `Precio de ${activo.ticker} y tu costo promedio`
+              }
+            />
+          )}
         </section>
       )}
 

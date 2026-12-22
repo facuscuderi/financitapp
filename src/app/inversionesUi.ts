@@ -54,11 +54,19 @@ export function decimalesDePrecio(clase: string, p: PorUnidad | null): number {
 /** Activos cuyo logo es el de su plataforma: el token NEXO lleva el mismo de Nexo. */
 const MARCA_PROPIA: Record<string, string> = { NEXO: "nexo" };
 
+/** Los que Parqet no tiene o trae mal (la gestora en GLD y SPY, MELI con el nombre abajo), en `activos/`. */
+const LOGOS = import.meta.glob<string>("./activos/*.webp", {
+  eager: true,
+  query: "?no-inline",
+  import: "default",
+});
+
 /** El logo de un activo para `Table`, `Select` y `Brand`; null si no tiene (va su ícono). */
 export function marcaDeActivo(a: { ticker: string; nombre: string; logo: string | null }) {
   const propia = MARCA_PROPIA[a.ticker];
   if (propia) return { id: propia, name: a.nombre };
-  return a.logo ? { id: a.ticker, name: a.nombre, src: a.logo } : null;
+  const src = LOGOS[`./activos/${a.ticker.toLowerCase()}.webp`] ?? a.logo;
+  return src ? { id: a.ticker, name: a.nombre, src } : null;
 }
 
 /** Lo de la vista: plataformas y operaciones de Tradicional o Cripto. */

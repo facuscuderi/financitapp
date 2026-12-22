@@ -37,7 +37,7 @@ import {
   tablaDeCambio,
   valorar,
 } from "../domain";
-import { MESES } from "./formato";
+import { hoy, MESES } from "./formato";
 
 export type Op = Fila<"operaciones">;
 export type ActivoF = Fila<"activos">;
@@ -67,6 +67,11 @@ export interface Mercado {
   mep: readonly { fecha: Fecha; tasa: string }[];
   /** MEP de ahora; pisa el del día. */
   mepHoy: string | null;
+  /** Precios de las últimas horas, por id de activo; solo para el gráfico de 24 h. */
+  intradia?: ReadonlyMap<
+    string,
+    { moneda: Currency; puntos: readonly (readonly [ms: number, precio: string])[] }
+  >;
 }
 
 export interface Datos {
@@ -308,7 +313,10 @@ export interface PrecioEn {
   fecha: Fecha | null;
 }
 
-/** Busca el precio de cada activo en una fecha: el de ahora para hoy, si no el último cierre de ese día o antes. */
+/**
+ * Busca el precio de cada activo en una fecha: el de ahora para hoy, si no el último cierre de ese día o antes.
+ * Con un instante (`ms`), el último de las últimas horas hasta ahí, si el activo tiene.
+ */
 export function precios(mercado: Mercado, hoyF: Fecha) {
   const series = new Map<string, { fecha: Fecha; precio: string; moneda: Currency }[]>();
   for (const c of mercado.cierres) {
@@ -318,7 +326,11 @@ export function precios(mercado: Mercado, hoyF: Fecha) {
   }
   for (const s of series.values())
     s.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
-  return (activo: string, f: Fecha): PrecioEn | null => {
+  return (activo: string, f: Fecha, ms?: number): PrecioEn | null => {
+    const horas = ms === undefined ? undefined : mercado.intradia?.get(activo);
+    const deEsaHora = horas?.puntos.findLast(([t]) => t <= (ms as number));
+    if (horas && deEsaHora)
+      return { moneda: horas.moneda, porUnidad: limpio(deEsaHora[1]), fecha: f };
     const vivo = mercado.vivos.get(activo);
     if (f >= hoyF && vivo)
       return { moneda: vivo.moneda, porUnidad: limpio(vivo.precio), fecha: null };
@@ -371,6 +383,36 @@ export interface Punto {
   fecha: Fecha;
   label: string;
   title: string;
+  /** El instante, en las últimas 24 horas; sin esto, es el cierre de `fecha` (o ahora, si es hoy). */
+  ms?: number;
+  /** El día que manda en el dólar y en lo que cotiza una vez por día, si no es `fecha`. */
+  rueda?: Fecha;
+}
+
+const MEDIA_HORA = 30 * 60_000;
+/** Hasta que abre la rueda (11 h) rigen el dólar y los cierres del día anterior. */
+const APERTURA = 11 * 60 * 60_000;
+
+/** Las últimas 24 horas, cada media hora en punto, y ahora. */
+export function puntosDelDia(ahora: number): Punto[] {
+  const hoyF = hoy(new Date(ahora));
+  const ultima = Math.floor(ahora / MEDIA_HORA) * MEDIA_HORA;
+  const out: Punto[] = [];
+  for (let i = 48; i > 0; i--) {
+    const ms = ultima - i * MEDIA_HORA;
+    const d = new Date(ms);
+    const fecha = hoy(d);
+    const hora = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    out.push({
+      fecha,
+      label: hora,
+      title: `${fecha === hoyF ? "Hoy" : "Ayer"} ${hora}`,
+      ms,
+      rueda: hoy(new Date(ms - APERTURA)),
+    });
+  }
+  out.push({ fecha: hoyF, label: "Ahora", title: "Ahora" });
+  return out;
 }
 
 function finDeMes(mm: Mes): Fecha {
@@ -447,9 +489,10 @@ export function evolucion(
     puntos.map((p) => p.fecha),
   );
   return fotos.map((foto, i) => {
-    const f = (puntos[i] as Punto).fecha;
+    const { fecha, rueda = fecha, ms } = puntos[i] as Punto;
     let total = 0n;
-    for (const t of foto.values()) total += valorDe(t, f, moneda, precio, tabla);
+    for (const t of foto.values())
+      total += valorDe(t, rueda, moneda, (a, f) => precio(a, f, ms), tabla);
     return total;
   });
 }
@@ -817,6 +860,45 @@ export function cartera(
   };
 }
 
+const sumar = (a: Money | null, b: Money | null): Money | null =>
+  a && b ? { ...a, amount: a.amount + b.amount } : null;
+
+/** Una fila por activo, sumando lo que hay en cada plataforma: tus criptos, estén en Nexo o en Binance. */
+export function juntasPorActivo(filas: readonly FilaTenencia[]): FilaTenencia[] {
+  const out = new Map<string, FilaTenencia>();
+  for (const f of filas) {
+    const clave = f.activoId ?? f.ticker;
+    const a = out.get(clave);
+    if (!a) {
+      out.set(clave, { ...f, id: clave });
+      continue;
+    }
+    const cantidad = a.cantidad + f.cantidad;
+    const valor = { ...a.valor, amount: a.valor.amount + f.valor.amount };
+    const costo = sumar(a.costo, f.costo);
+    const resultado = sumar(a.resultado, f.resultado);
+    const inicial = sumar(a.tabla?.inicial ?? null, f.tabla?.inicial ?? null);
+    const rendimiento = sumar(a.tabla?.rendimiento ?? null, f.tabla?.rendimiento ?? null);
+    out.set(clave, {
+      ...a,
+      plataforma: `${a.plataforma} y ${f.plataforma}`,
+      cantidad,
+      valor,
+      costo,
+      resultado,
+      pct: resultado && costo ? porciento(resultado.amount, costo.amount) : null,
+      tabla: a.tabla && {
+        ...a.tabla,
+        ppc: inicial && { ...inicial, amount: (inicial.amount * MILLON) / cantidad },
+        inicial,
+        rendimiento,
+        pct: rendimiento && inicial ? enPct(rendimiento.amount, inicial.amount) : null,
+      },
+    });
+  }
+  return [...out.values()];
+}
+
 // ---------- operaciones ----------
 
 export const TIPOS_OP: Record<string, string> = {
@@ -1005,9 +1087,10 @@ export function serieDeActivo(
   const ops = datos.operaciones.filter((o) => o.activo_id === activoId);
   return puntos.map((pt) => {
     // antes del primer cierre guardado no hay precio (el buscador devuelve el primero que hay)
-    const pr0 = precio(activoId, pt.fecha);
+    const dia = pt.rueda ?? pt.fecha;
+    const pr0 = precio(activoId, dia, pt.ms);
     const pr = pr0?.fecha && pr0.fecha > pt.fecha ? null : pr0;
-    const unidad = pr ? tabla.convertir(valorar(UNO, pr), moneda, pt.fecha) : null;
+    const unidad = pr ? tabla.convertir(valorar(UNO, pr), moneda, dia) : null;
     let costoProm: Money | null = null;
     try {
       const l = libros(

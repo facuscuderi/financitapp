@@ -308,6 +308,9 @@ export interface LineChartProps {
   className?: string;
 }
 
+/** Lo que ocupa, más o menos, cada letra de las etiquetas de los ejes. */
+const ANCHO_LETRA = 7.2;
+
 /**
  * Evolución en el tiempo: curva suave con un área que se desvanece, el último punto en cobalto y, si hace falta,
  * otra serie punteada para comparar. Al pasar, la línea se recorre y lo que viene después se apaga; el globo va
@@ -320,16 +323,19 @@ export function LineChart(p: LineChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const W = useWidth(ref, 560);
   const uid = `fa${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const L = 56;
   const R = 12;
   const T = 14;
   const B = 28;
-  const iw = Math.max(10, W - L - R);
   const ih = H - T - B;
   const base = T + ih;
   const vals = data.map((d) => d.value);
   for (const v of cmp ?? []) if (v != null) vals.push(v);
   const sc = escala(vals.length ? vals : [0], T, ih, !!p.zero);
+  const ticks = sc.ticks;
+  const ejeY = formatEje(ticks, p.currency);
+  // el margen del eje sale del importe más largo: «US$ 25.400» no entra en los 56 de siempre
+  const L = Math.max(56, Math.ceil(Math.max(0, ...ejeY.map((e) => e.length)) * ANCHO_LETRA) + 12);
+  const iw = Math.max(10, W - L - R);
   const step = iw / Math.max(1, data.length - 1);
   const x = (i: number) => (data.length < 2 ? L + iw / 2 : L + i * step);
   const hi = p.highlight ?? data.length - 1;
@@ -352,8 +358,6 @@ export function LineChart(p: LineChartProps) {
         .map(monotone)
         .join("") || null;
   }
-  const ticks = sc.ticks;
-  const ejeY = formatEje(ticks, p.currency);
   const show = hov;
   const cut = show != null ? x(show) : null;
   const d = show != null ? data[show] : undefined;
@@ -361,8 +365,13 @@ export function LineChart(p: LineChartProps) {
   const pct = d && prev?.value ? ((d.value - prev.value) / Math.abs(prev.value)) * 100 : null;
   // etiquetas del eje: cada `salto` puntos, de atrás para adelante desde la resaltada, sin pisarla
   const salto = Math.max(1, Math.ceil(44 / Math.max(1, step)));
+  // la última va alineada a la derecha y ocupa más hacia adentro («Ahora» pisaba a «14:30»)
+  const pisa = (i: number) =>
+    hi === data.length - 1 &&
+    (hi - i) * step <
+      ((data[hi]?.label.length ?? 0) + (data[i]?.label.length ?? 0) / 2) * ANCHO_LETRA + 6;
   const conEtiqueta = (i: number) =>
-    salto === 1 || i === hi || ((hi - i) % salto === 0 && Math.abs(i - hi) >= salto);
+    salto === 1 || i === hi || ((hi - i) % salto === 0 && Math.abs(i - hi) >= salto && !pisa(i));
   const hilo = data[hi];
   return (
     <div className={cx("fa-chart", "fa-linechart", p.className)}>
