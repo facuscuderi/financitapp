@@ -217,6 +217,16 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
+    "MonthPicker": {"group": "Formularios", "height": 440, "subtitle": "Flechas para un mes, el nombre para saltar lejos", "style": """
+.row { display: flex; flex-wrap: wrap; gap: 24px 80px; align-items: flex-start; min-height: 400px; }
+""", "body": body("""
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.MonthPicker, { defaultValue: '2026-12', defaultOpen: true }),
+    h(F.MonthPicker, { defaultValue: '2026-12', span: 5 }));
+}
+""", "fa-demo fa-demo--col")},
+
     "Toggle": {"group": "Formularios", "height": 220, "subtitle": "Apretalo: la perilla se estira y el color la sigue", "style": """
 .list { display: flex; flex-direction: column; gap: 20px; width: 440px; }
 """, "body": body("""

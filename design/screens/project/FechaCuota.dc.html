@@ -89,11 +89,7 @@ body{margin:0;background:var(--bg)}
 <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Cuotas</h1>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
-<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="{{ mesAntes }}" on-click="{{ irAntes }}"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">{{ mesVista }}</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="{{ mesDespues }}" on-click="{{ irDespues }}"></x-import>
-</div>
+<x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mesFecha }}" on-change="{{ irAMes }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar cuota</x-import>
 </div>
@@ -617,10 +613,9 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      // el mes que ves: las flechas van para atrás y para adelante
-      mesVista: this.may(this.mesLargo(V)),
-      mesAntes: this.may(this.mesLargo(V - 1)), mesDespues: this.may(this.mesLargo(V + 1)),
-      irAntes: () => this.setState({ mes: Math.max(0, V - 1) }), irDespues: () => this.setState({ mes: V + 1 }),
+      // el mes que ves: el selector lleva a cualquiera, desde enero de 2026
+      mesFecha: new Date(2026, V, 1),
+      irAMes: (d) => this.setState({ mes: Math.max(0, (d.getFullYear() - 2026) * 12 + d.getMonth()) }),
       cuotasDe: 'Cuotas de ' + this.nom(V) + ', tu parte',
       // el número grande va sin − y en tinta: se entiende solo que es gasto
       totalGrande: Math.abs(total),

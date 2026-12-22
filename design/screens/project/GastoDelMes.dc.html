@@ -82,11 +82,7 @@ body{margin:0;background:var(--bg)}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="mes" variant="segmented" aria-label="Vista"></x-import>
-<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="{{ r.ant }}"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">{{ r.titulo }}</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="{{ r.sig }}"></x-import>
-</div>
+<x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ r.fecha }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar gasto</x-import>
 </div>
@@ -245,11 +241,11 @@ class Component extends DCLogic {
   // diciembre (sueldo, SAC y saldo de la app), agosto (cinco ingresos, con el bono) y marzo (un solo ingreso y casi nada de resto)
   resumen() {
     const MESES = {
-      diciembre: { nombre: 'diciembre', titulo: 'Diciembre 2026', ant: 'Noviembre 2026', sig: 'Enero 2027', cuando: 'Al día 14 de 31',
+      diciembre: { nombre: 'diciembre', fecha: '2026-12', cuando: 'Al día 14 de 31',
         ingresos: [['Sueldo MODO', 3027058], ['SAC MODO', 1630552], ['Saldo app MODO', 270000]], gasto: 2426906 },
-      agosto: { nombre: 'agosto', titulo: 'Agosto 2026', ant: 'Julio 2026', sig: 'Septiembre 2026', cuando: 'Mes cerrado',
+      agosto: { nombre: 'agosto', fecha: '2026-08', cuando: 'Mes cerrado',
         ingresos: [['Sueldo MODO', 2861430], ['Saldo app MODO', 270000], ['Bono MODO', 1096777], ['Almuerzo bento', 38300], ['Luisito', 21880]], gasto: 2771300 },
-      marzo: { nombre: 'marzo', titulo: 'Marzo 2026', ant: 'Febrero 2026', sig: 'Abril 2026', cuando: 'Mes cerrado',
+      marzo: { nombre: 'marzo', fecha: '2026-03', cuando: 'Mes cerrado',
         ingresos: [['Sueldo MODO', 2612300]], gasto: 2549800 }
     };
     const base = MESES[this.props.mes] || MESES.diciembre;

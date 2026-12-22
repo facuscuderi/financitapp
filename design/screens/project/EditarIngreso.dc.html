@@ -84,11 +84,7 @@ body{margin:0;background:var(--bg)}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" default-value="mes" variant="segmented" aria-label="Vista"></x-import>
-<div style="display: flex; align-items: center; gap: 2px; margin: 0 8px;">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" icon-only="{{ true }}" aria-label="Noviembre 2026"></x-import>
-<span style="min-width: 124px; text-align: center; font-size: 15px; line-height: 20px; font-weight: 500;">Diciembre 2026</span>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-right" icon-only="{{ true }}" aria-label="Enero 2027"></x-import>
-</div>
+<x-import component-from-global-scope="Financitapp.MonthPicker" default-value="2026-12"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar movimiento</x-import>
 </div>

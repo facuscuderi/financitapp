@@ -450,6 +450,71 @@
     return out;
   }
 
+  function nroDeMes(d) { return d.getFullYear() * 12 + d.getMonth(); }
+
+  // Años a la izquierda y los doce meses a la derecha: lo comparten DatePicker y MonthPicker.
+  // `span`: cuántos meses abarca lo elegido; los que siguen van con fondo suave.
+  function YearMonths(p) {
+    var years = useRef(null), months = useRef(null), mounted = useRef(false), move = useRef(!!p.autoFocus);
+    var today = new Date(), year = p.year, off = p.disabled || function () { return false; };
+    var sf = useState((p.value || today).getMonth()), foco = sf[0], setFoco = sf[1];
+    // al abrir, el año elegido queda centrado; después, solo se corre si quedó afuera
+    useLayoutEffect(function () {
+      var list = years.current, el = list && list.querySelector('.is-sel');
+      if (!el) return;
+      var up = el.offsetTop - 24, down = el.offsetTop + el.offsetHeight + 24 - list.clientHeight;
+      if (!mounted.current) list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
+      else if (list.scrollTop > up) list.scrollTop = up;
+      else if (list.scrollTop < down) list.scrollTop = down;
+      mounted.current = true;
+    }, [year]);
+    // el foco se mueve recién cuando el mes ya está dibujado (con flechas se puede cambiar de año)
+    useLayoutEffect(function () {
+      if (!move.current) return;
+      move.current = false;
+      var el = months.current && months.current.querySelector('[tabindex="0"]');
+      if (el) el.focus({ preventScroll: true });
+    }, [year, foco]);
+    function onYearsKey(e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      p.onYear(Math.max(p.yearMin, Math.min(p.yearMax, year + (e.key === 'ArrowDown' ? -1 : 1))));
+      requestAnimationFrame(function () { var el = years.current && years.current.querySelector('.is-sel'); if (el) el.focus({ preventScroll: true }); });
+    }
+    function onMonthsKey(e) {
+      var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3, PageDown: 12, PageUp: -12, Home: -foco, End: 11 - foco }[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      var n = year * 12 + foco + step, y = Math.floor(n / 12), mo = n - y * 12;
+      if (y < p.yearMin || y > p.yearMax || off(y, mo) || step === 0) return;
+      move.current = true; setFoco(mo); p.onYear(y);
+    }
+    var list = [];
+    for (var yy = p.yearMax; yy >= p.yearMin; yy--) list.push(yy);
+    var from = p.value ? nroDeMes(p.value) : null, tab = foco;
+    if (off(year, foco)) { tab = -1; for (var i = 0; i < 12 && tab < 0; i++) if (!off(year, i)) tab = i; }
+    return h('div', { className: 'fa-cal__picker' },
+      h('div', { className: 'fa-cal__years', ref: years, role: 'listbox', tabIndex: -1, 'aria-label': 'Año', onKeyDown: onYearsKey },
+        list.map(function (yr) {
+          return h('button', {
+            key: yr, type: 'button', role: 'option', 'aria-selected': yr === year, tabIndex: yr === year ? 0 : -1,
+            className: cx('fa-cal__year', yr === year && 'is-sel', yr === today.getFullYear() && 'is-now'),
+            onClick: function () { p.onYear(yr); }
+          }, yr);
+        })),
+      h('div', { className: 'fa-cal__months', ref: months, role: 'group', 'aria-label': 'Mes de ' + year, onKeyDown: onMonthsKey },
+        MES_C.map(function (lbl, mo) {
+          var far = from === null ? -1 : year * 12 + mo - from;
+          var now = today.getFullYear() === year && today.getMonth() === mo;
+          return h('button', {
+            key: mo, type: 'button', disabled: off(year, mo), tabIndex: mo === tab ? 0 : -1,
+            'aria-label': cap(MES[mo]) + ' ' + year, 'aria-current': now ? 'date' : undefined, 'aria-pressed': far === 0,
+            className: cx('fa-cal__mon', far === 0 && 'is-sel', far > 0 && far < (p.span || 1) && 'is-in', now && 'is-now'),
+            onFocus: function () { setFoco(mo); }, onClick: function () { p.onPick(year, mo); }
+          }, cap(lbl));
+        })));
+  }
+
   // Rueda de hora: snap al centro, se arrastra, se toca o va con flechas.
   var WH = 32;
   function Wheel(p) {
@@ -509,7 +574,7 @@
     var sm = useState(function () { var b = value || today; return new Date(b.getFullYear(), b.getMonth(), 1); }), view = sm[0], setView = sm[1];
     var sd = useState(0), dir = sd[0], setDir = sd[1];
     var smode = useState('days'), mode = smode[0], setMode = smode[1];
-    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false), yearsRef = useRef(null), pop = useRef(null);
+    var root = useRef(null), btn = useRef(null), grid = useRef(null), kbd = useRef(false), pop = useRef(null);
     useOutside(root, function () { setOpen(false); }, open, pop);
     function emit(d) { setInner(d); if (p.onChange) p.onChange(d); }
     function blocked(d) { return (p.min && day0(d) < day0(p.min)) || (p.max && day0(d) > day0(p.max)); }
@@ -539,12 +604,6 @@
       document.addEventListener('keydown', f);
       return function () { document.removeEventListener('keydown', f); };
     }, [open, mode]);
-    // Al abrir la vista de años, el año elegido queda centrado en la lista.
-    useLayoutEffect(function () {
-      if (mode !== 'months' || !yearsRef.current) return;
-      var el = yearsRef.current.querySelector('.is-sel') || yearsRef.current.querySelector('.is-now');
-      if (el) yearsRef.current.scrollTop = el.offsetTop - yearsRef.current.clientHeight / 2 + el.offsetHeight / 2;
-    }, [mode]);
     useLayoutEffect(function () {
       if (!open || !grid.current) return;
       if (kbd.current || !grid.current.contains(document.activeElement)) {
@@ -565,8 +624,6 @@
     }
     var y = view.getFullYear(), m = view.getMonth(), days = monthDays(y, m);
     var yMin = p.min ? p.min.getFullYear() : today.getFullYear() - 60, yMax = p.max ? p.max.getFullYear() : today.getFullYear() + 10;
-    var YEARS = [];
-    for (var yy = yMax; yy >= yMin; yy--) YEARS.push(yy);
     function monthOff(yr, mo) {
       return (p.min && new Date(yr, mo + 1, 0) < day0(p.min)) || (p.max && new Date(yr, mo, 1) > day0(p.max));
     }
@@ -575,13 +632,6 @@
       setDir(0); setView(new Date(yr, mo, 1)); setFocus(d); setMode('days'); kbd.current = true;
     }
     function stepYear(n) { var ny = Math.max(yMin, Math.min(yMax, y + n)); setView(new Date(ny, m, 1)); }
-    function onYearsKey(e) {
-      var k = e.key;
-      if (k !== 'ArrowDown' && k !== 'ArrowUp') return;
-      e.preventDefault(); stepYear(k === 'ArrowDown' ? -1 : 1);
-      var list = yearsRef.current;
-      requestAnimationFrame(function () { var el = list && list.querySelector('.is-sel'); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } });
-    }
     var hh = value ? value.getHours() : 12, mm = value ? Math.round(value.getMinutes() / step) * step % 60 : 0;
     var HOURS = [], MINS = [];
     for (var i = 0; i < 24; i++) HOURS.push(i);
@@ -622,24 +672,9 @@
                 : h('div', { className: 'fa-cal__nav' },
                   h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-left', 'aria-label': 'Año anterior', disabled: y <= yMin, onClick: function () { stepYear(-1); } }),
                   h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Año siguiente', disabled: y >= yMax, onClick: function () { stepYear(1); } }))),
-              mode === 'months' && h('div', { className: 'fa-cal__picker' },
-                h('div', { className: 'fa-cal__years', ref: yearsRef, role: 'listbox', 'aria-label': 'Año', onKeyDown: onYearsKey },
-                  YEARS.map(function (yr) {
-                    return h('button', {
-                      key: yr, type: 'button', role: 'option', 'aria-selected': yr === y, tabIndex: yr === y ? 0 : -1,
-                      className: cx('fa-cal__year', yr === y && 'is-sel', yr === today.getFullYear() && 'is-now'),
-                      onClick: function () { setView(new Date(yr, m, 1)); }
-                    }, yr);
-                  })),
-                h('div', { className: 'fa-cal__months', role: 'group', 'aria-label': 'Mes de ' + y },
-                  MES_C.map(function (lbl, mo) {
-                    var sel = value && value.getFullYear() === y && value.getMonth() === mo;
-                    var now = today.getFullYear() === y && today.getMonth() === mo;
-                    return h('button', {
-                      key: mo, type: 'button', disabled: monthOff(y, mo), 'aria-label': cap(MES[mo]) + ' ' + y, 'aria-current': now ? 'date' : undefined,
-                      className: cx('fa-cal__mon', sel && 'is-sel', now && 'is-now'), onClick: function () { goMonth(y, mo); }
-                    }, cap(lbl));
-                  }))),
+              mode === 'months' && h(YearMonths, {
+                year: y, onYear: function (yr) { setView(new Date(yr, m, 1)); }, yearMin: yMin, yearMax: yMax, value: value, disabled: monthOff, onPick: goMonth
+              }),
               mode === 'days' && h('div', { className: 'fa-cal__dow', 'aria-hidden': true }, DIA_C.map(function (d) { return h('span', { key: d }, d); })),
               mode === 'days' && h('div', { key: y + '-' + m, ref: grid, role: 'grid', 'aria-label': cap(MES[m]) + ' ' + y, onKeyDown: onGridKey,
                 className: cx('fa-cal__grid', dir > 0 && 'is-next', dir < 0 && 'is-prev') },
@@ -661,6 +696,71 @@
           time && h('div', { className: 'fa-cal__foot' },
             h('span', { className: 'fa-cal__summary' }, value ? fmtLong(value, true) : 'Elegí un día'),
             h(Button, { variant: 'primary', size: 'sm', onClick: function () { setOpen(false); if (btn.current) btn.current.focus(); } }, 'Listo'))))));
+  }
+
+  // Mes de una pantalla: una sola pieza con las flechas a los costados y el mes al medio, que abre los años y los meses.
+  function firstOf(d, n) { return new Date(d.getFullYear(), d.getMonth() + (n || 0), 1); }
+  function monthOf(v) {
+    if (!v) return null;
+    if (typeof v.getMonth === 'function') return firstOf(v);
+    var t = String(v).split('-');
+    return new Date(+t[0], +t[1] - 1, 1);
+  }
+  function monthText(d, span) {
+    if (span <= 1) return cap(MES[d.getMonth()]) + ' ' + d.getFullYear();
+    var end = firstOf(d, span - 1);
+    return cap(MES_C[d.getMonth()]) + (end.getFullYear() === d.getFullYear() ? '' : ' ' + d.getFullYear()) + ' a ' + MES_C[end.getMonth()] + ' ' + end.getFullYear();
+  }
+  function MonthPicker(p) {
+    var today = new Date(), span = p.span || 1;
+    var sv = useState(function () { return monthOf(p.defaultValue) || firstOf(today); }), inner = sv[0], setInner = sv[1];
+    var value = p.value !== undefined ? monthOf(p.value) || firstOf(today) : inner;
+    var so = useState(false), open = so[0], setOpen = so[1];
+    var sy = useState(value.getFullYear()), year = sy[0], setYear = sy[1];
+    var root = useRef(null), btn = useRef(null), pop = useRef(null);
+    // abre después de montar: el popover necesita el ancla
+    useEffect(function () { if (p.defaultOpen) setOpen(true); }, []);
+    useOutside(root, function () { setOpen(false); }, open, pop);
+    // con las flechas se llega a cualquier año: la lista siempre lo incluye
+    var back = p.yearsBack === undefined ? 10 : p.yearsBack, ahead = p.yearsAhead === undefined ? 5 : p.yearsAhead;
+    var yMin = Math.min(today.getFullYear() - back, value.getFullYear()), yMax = Math.max(today.getFullYear() + ahead, value.getFullYear());
+    function emit(d) { setInner(d); if (p.onChange) p.onChange(d); }
+    function close() { setOpen(false); if (btn.current) btn.current.focus(); }
+    function pick(d) { emit(firstOf(d)); close(); }
+    useEffect(function () {
+      if (!open) return undefined;
+      function f(e) { if (e.key === 'Escape') close(); }
+      document.addEventListener('keydown', f);
+      return function () { document.removeEventListener('keydown', f); };
+    }, [open]);
+    function step(n) {
+      var d = firstOf(value, n), t = monthText(d, span);
+      return h('button', { type: 'button', className: 'fa-monthpick__step', 'aria-label': t, title: t, onClick: function () { setOpen(false); emit(d); } },
+        h(Icon, { name: n < 0 ? 'alt-arrow-left' : 'alt-arrow-right', size: 16 }));
+    }
+    return h('div', { className: cx('fa-monthpick', span > 1 && 'is-wide', open && 'is-open', p.className), style: p.style, ref: root, role: 'group', 'aria-label': p['aria-label'] || 'Mes' },
+      step(-1),
+      h('button', {
+        ref: btn, type: 'button', className: 'fa-monthpick__btn', 'aria-haspopup': 'dialog', 'aria-expanded': open,
+        onClick: function () { setYear(value.getFullYear()); setOpen(!open); }
+      },
+        h(Icon, { name: 'calendar', size: 16 }),
+        h('span', { className: 'fa-monthpick__label', 'aria-live': 'polite' }, monthText(value, span)),
+        h(Icon, { name: 'alt-arrow-down', size: 14, className: 'fa-monthpick__chev' })),
+      step(1),
+      open && h(Floating, { anchor: root, popRef: pop },
+        h('div', { className: 'fa-pop fa-cal', role: 'dialog', 'aria-label': 'Elegir mes' },
+          h('div', { className: 'fa-cal__month' },
+            h('div', { className: 'fa-cal__head' },
+              h('span', { className: 'fa-cal__year-now', 'aria-live': 'polite' }, year),
+              h('div', { className: 'fa-cal__nav' },
+                h(Button, { variant: 'ghost', size: 'sm', disabled: nroDeMes(value) === nroDeMes(today) && year === today.getFullYear(), onClick: function () { pick(today); } }, 'Este mes'),
+                h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-left', 'aria-label': 'Año anterior', disabled: year <= yMin, onClick: function () { setYear(year - 1); } }),
+                h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'alt-arrow-right', 'aria-label': 'Año siguiente', disabled: year >= yMax, onClick: function () { setYear(year + 1); } }))),
+            h(YearMonths, {
+              year: year, onYear: setYear, yearMin: yMin, yearMax: yMax, value: value, span: span, autoFocus: true,
+              onPick: function (y, mo) { pick(new Date(y, mo, 1)); }
+            })))));
   }
 
   // Como el de iOS: al apretar la perilla crece como una lente; se puede arrastrar y al soltar va al lado más cercano.
@@ -1922,7 +2022,7 @@
 
   var api = {
     Logo: Logo, Mark: Mark, Icon: Icon, Brand: Brand, Amount: Amount, Stat: Stat, Button: Button,
-    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, Toggle: Toggle, CheckTile: CheckTile, ThemeToggle: ThemeToggle,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, MonthPicker: MonthPicker, Toggle: Toggle, CheckTile: CheckTile, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
     Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Skeleton: Skeleton, Loading: Loading, EmptyState: EmptyState, Notice: Notice, Illustration: Illustration, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,

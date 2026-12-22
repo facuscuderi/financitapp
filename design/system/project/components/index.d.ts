@@ -92,6 +92,19 @@ export interface DatePickerProps {
 }
 export declare function DatePicker(props: DatePickerProps): React.ReactElement;
 
+export interface MonthPickerProps {
+  /** El mes: un `Date` (cualquier día) o `'2026-12'`. */
+  value?: Date | string; defaultValue?: Date | string;
+  /** Recibe el primer día del mes elegido. */
+  onChange?: (date: Date) => void;
+  /** Cuántos meses muestra la pantalla desde el elegido. Las flechas corren siempre uno. */
+  span?: number;
+  /** Años de la lista: 10 para atrás y 5 para adelante. */
+  yearsBack?: number; yearsAhead?: number;
+  defaultOpen?: boolean; 'aria-label'?: string; className?: string; style?: React.CSSProperties;
+}
+export declare function MonthPicker(props: MonthPickerProps): React.ReactElement;
+
 export interface ThemeToggleProps { theme?: 'light' | 'dark'; defaultTheme?: 'light' | 'dark'; onChange?: (theme: 'light' | 'dark') => void; applyToDocument?: boolean }
 export declare function ThemeToggle(props: ThemeToggleProps): React.ReactElement;
 
@@ -251,7 +264,7 @@ declare global {
   interface Window {
     Financitapp: {
       Logo: typeof Logo; Icon: typeof Icon; Amount: typeof Amount; Stat: typeof Stat; Button: typeof Button;
-      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; ThemeToggle: typeof ThemeToggle;
+      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; MonthPicker: typeof MonthPicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
       Toast: typeof Toast; Toaster: typeof Toaster; Skeleton: typeof Skeleton; Loading: typeof Loading; Illustration: typeof Illustration;

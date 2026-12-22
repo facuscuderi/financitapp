@@ -411,8 +411,8 @@
  },
  "lastChange": {
   "by": "Facu",
-  "at": "2026-12-22T00:23:35.000Z",
+  "at": "2026-12-22T01:59:38.000Z",
   "via": "Claude Code",
-  "note": "Paneles de carga: encabezado solo con el título, tabs a todo el ancho, casilla CheckTile, campo partido FieldPair y Select con varias elegidas."
+  "note": "MonthPicker: el mes de una pantalla en una sola pieza, con flechas y años y meses al tocar el nombre."
  }
 }

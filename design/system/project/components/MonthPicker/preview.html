@@ -1,0 +1,27 @@
+<!-- @dsCard group="Formularios" height=440 subtitle="Flechas para un mes, el nombre para saltar lejos" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MonthPicker</title>
+<style>
+.row { display: flex; flex-wrap: wrap; gap: 24px 80px; align-items: flex-start; min-height: 400px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'row' },
+    h(F.MonthPicker, { defaultValue: '2026-12', defaultOpen: true }),
+    h(F.MonthPicker, { defaultValue: '2026-12', span: 5 }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo fa-demo--col' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>
