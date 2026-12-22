@@ -89,6 +89,8 @@ export async function procesarSalidas(
     readonly origen: OrigenDeSalida;
     /** Cómo llamar a una transferencia a alguien que no conocés todavía. */
     readonly nombreDe: (s: Salida) => string | Promise<string>;
+    /** Pagos de antes, que trae la persona: también pueden estar cargados desde la planilla. */
+    readonly deAntes?: boolean;
   },
 ): Promise<Cuenta | null> {
   const mio = `owner_id=eq.${dueno}`;
@@ -104,6 +106,7 @@ export async function procesarSalidas(
   if (!primeraSalida) return null;
 
   const primera = sumarDias(primeraSalida.fecha, -1);
+  const cargadoPor = de.deAntes ? "manual,apple_pay,sheet" : "manual,apple_pay";
   const [reglas, fijos, montos, medios, cierres, movs, planes, nombres] = await Promise.all([
     seleccionar<Regla>(cfg, `mp_reglas?select=clave,nombre,fijo_id,actualiza_monto,ignorar&${mio}`),
     seleccionar<Fila<"fijos">>(cfg, `fijos?select=${selectDe("fijos")}&${mio}&tipo=eq.gasto`),
@@ -121,11 +124,11 @@ export async function procesarSalidas(
     ),
     seleccionarTodo<Cargado>(
       cfg,
-      `movimientos?select=id,fecha,monto::text,moneda&${mio}&tipo=eq.gasto&pagado_por=is.null&origen=in.(manual,apple_pay)&fecha=gte.${primera}&order=id`,
+      `movimientos?select=id,fecha,monto::text,moneda&${mio}&tipo=eq.gasto&pagado_por=is.null&origen=in.(${cargadoPor})&fecha=gte.${primera}&order=id`,
     ),
     seleccionarTodo<Cargado>(
       cfg,
-      `planes_de_cuotas?select=id,fecha:fecha_compra,monto:total::text,moneda&${mio}&pagado_por=is.null&origen=in.(manual,apple_pay)&fecha_compra=gte.${primera}&order=id`,
+      `planes_de_cuotas?select=id,fecha:fecha_compra,monto:total::text,moneda&${mio}&pagado_por=is.null&origen=in.(${cargadoPor})&fecha_compra=gte.${primera}&order=id`,
     ),
     nombresAprendidos(cfg, dueno, vistos),
   ]);

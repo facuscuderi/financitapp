@@ -16,7 +16,7 @@ const AHORA = new Date("2026-12-22T15:00:00Z");
 
 beforeEach(() => {
   tablas = {
-    buzones: [{ owner_id: "agos", clave: CLAVE }],
+    buzones: [{ owner_id: "agos", clave: CLAVE, verificacion_de: "Agos@example.com" }],
     medios_de_pago: [
       { id: "visa", nombre: "Visa Santander", tipo: "credito", banco: "Santander", dia_cierre: 28 },
       { id: "sant", nombre: "Santander", tipo: "debito", banco: "Santander" },
@@ -29,11 +29,14 @@ beforeEach(() => {
     const filas = tablas[tabla];
     if (init?.method !== "POST") {
       const clave = url.searchParams.get("clave")?.replace("eq.", "");
+      const monto = url.searchParams.get("monto")?.replace("eq.", "");
       const origenes = url.searchParams.get("origen")?.match(/[a-z_]+/g);
       return Response.json(
         filas.filter(
           (f) =>
-            (!clave || f.clave === clave) && (!origenes || origenes.includes(String(f.origen))),
+            (!clave || f.clave === clave) &&
+            (!monto || f.monto === monto) &&
+            (!origenes || origenes.includes(String(f.origen))),
         ),
       );
     }
@@ -156,4 +159,80 @@ it("el pedido de Gmail guarda su link y su código, sin confirmarlo", async () =
 it("leerVerificacion solo acepta links de Google", () => {
   expect(leerVerificacion("Hola", "https://mail.google.com.malo.test/mail/vf-x")).toBeNull();
   expect(leerVerificacion("Hola", "http://mail.google.com/mail/vf-x")).toBeNull();
+});
+
+/** Lo que manda Gmail al reenviar desde tu casilla. */
+function reenvio(
+  partes: readonly string[],
+  asunto = "Fwd: Pagaste $12.345,00",
+  de = "agos@example.com",
+) {
+  const crudo = [
+    `From: Agos <${de}>`,
+    `Subject: ${asunto}`,
+    "Message-ID: <reenvio@gmail>",
+    "Date: Tue, 22 Dec 2026 11:59:00 -0300",
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="b"',
+    "",
+    ...partes.flatMap((p) => ["--b", p]),
+    "--b--",
+  ].join("\r\n");
+  return {
+    to: `${CLAVE}@example.com`,
+    raw: new Blob([crudo]).stream() as ReadableStream<Uint8Array>,
+    setReject: vi.fn(),
+  };
+}
+const citado = (cuerpo: string) =>
+  `Content-Type: text/html; charset=utf-8\r\n\r\n<div>---------- Forwarded message ---------<br>De: <b>Aviso Santander</b>
+  &lt;<a href="mailto:mensajesyavisos@mails.santander.com.ar">mensajesyavisos@mails.santander.com.ar</a>&gt;<br>Date: lun, 21 dic 2026 a
+  las 18:33<br>Subject: Pagaste<br></div>${cuerpo.replaceAll("=C3=A9", "é").replaceAll("=\n", "\n")}`;
+const adjunto = (id: string, de = "mensajesyavisos@mails.santander.com.ar") =>
+  [
+    "Content-Type: message/rfc822",
+    'Content-Disposition: attachment; filename="aviso.eml"',
+    "",
+    `From: Aviso Santander <${de}>`,
+    "Subject: Pagaste $12.345,00",
+    `Message-ID: <${id}>`,
+    "Date: Mon, 21 Dec 2026 18:33:10 -0300",
+    "Content-Type: text/html; charset=utf-8",
+    "Content-Transfer-Encoding: quoted-printable",
+    "",
+    HTML,
+  ].join("\r\n");
+
+it("un aviso que reenviás a mano se lee, y no se suma dos veces", async () => {
+  expect(await recibirMail(reenvio([citado(HTML)]), env, AHORA)).toBe("a_confirmar");
+  expect(tablas.movimientos).toMatchObject([
+    { descripcion: "Pan y Vino", monto: "12345.00", fecha: "2026-12-21", medio_id: "visa" },
+  ]);
+  expect(tablas.buzones?.[0]).toMatchObject({ ultimo_at: AHORA.toISOString() });
+  // citado otra vez, y después adjunto con su Message-ID
+  expect(await recibirMail(reenvio([citado(HTML)]), env, AHORA)).toBe("ya_visto");
+  expect(await recibirMail(reenvio([adjunto("uno@santander")]), env, AHORA)).toBe("ya_visto");
+  expect(tablas.movimientos).toHaveLength(1);
+});
+
+it("varios adjuntos en un solo mail: cada uno es un pago", async () => {
+  const m = reenvio([adjunto("uno@santander"), adjunto("dos@santander")]);
+  expect(await recibirMail(m, env, AHORA)).toBe("a_confirmar");
+  expect(tablas.movimientos).toHaveLength(2);
+});
+
+it("uno de antes que ya estaba en la planilla es repetido", async () => {
+  tablas.movimientos = [
+    { id: "m", origen: "sheet", fecha: "2026-12-21", monto: "12345.00", moneda: "ARS" },
+  ];
+  expect(await recibirMail(reenvio([citado(HTML)]), env, AHORA)).toBe("repetido");
+});
+
+it("a mano, solo desde tu casilla y con un aviso de Santander adentro", async () => {
+  const ajeno = reenvio([citado(HTML)], undefined, "x@example.org");
+  expect(await recibirMail(ajeno, env, AHORA)).toBe("otro");
+  const sinAviso = reenvio(["Content-Type: text/html\r\n\r\n" + HTML]);
+  expect(await recibirMail(sinAviso, env, AHORA)).toBe("otro");
+  expect(await recibirMail(reenvio([adjunto("a@b", "x@example.org")]), env, AHORA)).toBe("otro");
+  expect(tablas.movimientos ?? []).toEqual([]);
 });
