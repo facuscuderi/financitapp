@@ -22,7 +22,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Lo que va en la imagen de la cuenta con `persona`, contado desde tu lado. */
 function datosDe(a: AperturaImagen): DatosImagen {
   const { persona } = a;
-  const { filas, saldo } = imagenDe(a.lineas, persona.id, a.mes, a.moneda);
+  const { secciones, saldo } = imagenDe(a.lineas, persona.id, a.mes, a.moneda);
   const hoyF = hoy();
   const { mes: m, dia } = partesDeFecha(hoyF);
   const al =
@@ -31,8 +31,13 @@ function datosDe(a: AperturaImagen): DatosImagen {
     titulo: `Cuentas con ${persona.nombre}`,
     mes: `${cap(nombreMes(a.mes))} ${partesDeMes(a.mes).anio}`,
     al,
-    filas,
-    totalLabel: saldo.amount > 0n ? "Me debés" : saldo.amount < 0n ? "Te debo" : "Estamos a mano",
+    secciones,
+    totalLabel:
+      saldo.amount > 0n
+        ? "En total me debés"
+        : saldo.amount < 0n
+          ? "En total te debo"
+          : "Estamos a mano",
     total: abs(saldo),
     sim: simbolo(a.moneda).trim(),
   };

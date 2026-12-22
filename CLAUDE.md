@@ -113,7 +113,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   del menú, pero su cuenta sigue en su dirección). Una persona nueva arranca visible, también la que se suma desde un panel.
 - Cuentas compartidas (`src/app/compartido.ts`, datos con `useCompartido()`): `lineasDe` da cada gasto, cuota, fijo y pago
   con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
-  uno por mes) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
+  uno por mes) e `imagenDe` (la imagen, partida en «Te debo» y «Me debés» con su subtotal: desde la última vez que quedaron a mano, con lo de antes en una
   fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
   `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). La tabla (`TablaCuenta`)
   muestra solo el mes elegido; lo que venía sin saldar va en una fila y el pie da el saldo. Movimientos abre `PanelSaldar` al tocar

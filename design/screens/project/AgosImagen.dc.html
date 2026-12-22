@@ -16,8 +16,8 @@ body{margin:0;background:var(--bg)}
 .k{font-size:13px;line-height:18px;color:var(--ink-3)}
 /* la imagen sale a 1080×1350 (el doble de esta lámina), lista para pegar en WhatsApp */
 .img{box-sizing:border-box;width:540px;height:675px;display:flex;flex-direction:column;padding:40px;background:var(--surface);color:var(--ink);font-family:var(--font-sans)}
-.fila{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:20px}
-.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.fila{box-sizing:border-box;display:flex;align-items:center;gap:12px;height:36px;font-size:15px;line-height:20px;border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.titulo{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;height:32px;padding-bottom:4px;font-size:15px;line-height:20px;font-weight:600}
 </style>
 </helmet>
 <div data-theme="{{ theme }}">
@@ -30,15 +30,20 @@ body{margin:0;background:var(--bg)}
 <div class="k" style="margin-bottom: 2px;">Diciembre 2026</div>
 <div style="font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em;">Cuentas con Agos</div>
 </div>
-<div style="display: flex; flex-direction: column; margin-top: 24px;">
-<sc-for list="{{ filas }}" as="f" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 18px; margin-top: 24px;">
+<sc-for list="{{ secciones }}" as="s" hint-placeholder-count="2">
+<div>
+<div class="titulo"><span>{{ s.titulo }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ s.subtotal }}" size="sm" tabular="{{ true }}"></x-import></div>
+<sc-for list="{{ s.filas }}" as="f" hint-placeholder-count="3">
 <div class="fila"><span class="fa-tag is-fixed">{{ f.pre }}</span><span style="flex: 1;">{{ f.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ f.monto }}" size="sm" tabular="{{ true }}"></x-import></div>
+</sc-for>
+</div>
 </sc-for>
 </div>
 <div style="flex: 1;"></div>
 <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line);">
 <div style="display: flex; flex-direction: column; gap: 4px;">
-<span class="k">Me debés</span>
+<span class="k">En total me debés</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="lg"></x-import>
 </div>
 </div>
@@ -69,8 +74,13 @@ class Component extends DCLogic {
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
   renderVals() {
-    // lo mismo que la cuenta de Agos, contado desde el lado de ella: su mitad de cada gasto, en tinta
-    const filas = [
+    // la cuenta de Agos contada desde tu lado: lo que pagó ella y es tuyo, y su mitad de lo que pagaste vos. Un pago baja lo que salda
+    const suma = (fs) => fs.reduce((t, f) => t + f.monto, 0);
+    const debo = [
+      { pre: '1/6', desc: 'Zapatillas, diciembre', monto: 46600 },
+      { pre: '4 dic', desc: 'Regalo para Enzo', monto: 18000 }
+    ];
+    const deben = [
       { pre: '1/6', desc: 'Vuelo a Bariloche, noviembre', monto: 59200 },
       { pre: '2/6', desc: 'Vuelo a Bariloche, diciembre', monto: 59200 },
       { pre: '22 nov', desc: 'Cena en Gran Dabbang', monto: 48000 },
@@ -79,8 +89,8 @@ class Component extends DCLogic {
     ];
     return {
       theme: this.tema(), themePref: this.pref(),
-      filas,
-      total: filas.reduce((s, f) => s + f.monto, 0)
+      secciones: [{ titulo: 'Te debo', filas: debo, subtotal: suma(debo) }, { titulo: 'Me debés', filas: deben, subtotal: suma(deben) }],
+      total: suma(deben) - suma(debo)
     };
   }
 }

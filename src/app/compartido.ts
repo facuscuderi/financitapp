@@ -312,76 +312,111 @@ export interface FilaImagen {
   /** La cuota o la fecha («1/6», «22 nov»); vacío en «Lo de antes». */
   pre: string;
   desc: string;
-  /** En el sentido del saldo: lo que suma a lo que se deben va en positivo. */
+  /** En positivo, lo que suma en su sección; un pago va en negativo, porque baja lo que se debía. */
   monto: Money;
 }
 
-/** Cuántas filas entran en la imagen; las más viejas se juntan en una. */
+export interface SeccionImagen {
+  titulo: "Te debo" | "Me debés";
+  filas: FilaImagen[];
+  subtotal: Money;
+}
+
+/** Cuántas filas entran en la imagen entre las dos secciones; las más viejas se juntan. */
 export const FILAS_IMAGEN = 7;
 
 /**
- * La lista de la imagen para `persona` hasta `mes`: lo que arma el saldo de hoy, desde la última vez que quedaron a
- * mano (si están a mano, lo del mes). Contada desde tu lado y en el sentido del saldo: si te debe, sus partes van en
- * positivo y lo que te pasó en negativo; si le debés, al revés.
+ * Lo que va en la imagen para `persona` hasta `mes`: lo que arma el saldo de hoy, desde la última vez que quedaron a
+ * mano (si están a mano, lo del mes), partido en «Te debo» y «Me debés», contado desde tu lado. El saldo es
+ * «Me debés» menos «Te debo». Una sección sin nada no va.
  */
 export function imagenDe(
   lineas: readonly Linea[],
   persona: string,
   mes: Mes,
   moneda: Currency,
-): { filas: FilaImagen[]; saldo: Money } {
+): { secciones: SeccionImagen[]; saldo: Money } {
+  const efecto = (l: Linea) => l.efectos[persona] ?? zero(moneda);
+  const suma = (ls: readonly Linea[]) => sum(ls.map(efecto), moneda);
   const suyas = lineas.filter((l) => l.mes <= mes && l.efectos[persona]).sort(enOrden);
   let saldo = zero(moneda);
   let corte = -1;
   suyas.forEach((l, i) => {
-    saldo = add(saldo, l.efectos[persona] ?? zero(moneda));
+    saldo = add(saldo, efecto(l));
     if (saldo.amount === 0n) corte = i;
   });
-  // desde la última vez que quedaron a mano; si hoy están a mano, lo del mes
+  // desde la última vez que quedaron a mano; si hoy están a mano, lo del mes y, en una fila, lo que venía de antes
   let tramo = suyas.slice(corte + 1);
-  let previas: Linea[] = [];
+  let arrastre = zero(moneda);
   if (!tramo.length) {
     tramo = suyas.filter((l) => l.mes === mes);
-    previas = suyas.filter((l) => l.mes < mes);
+    arrastre = suma(suyas.filter((l) => l.mes < mes));
   }
-  const efecto = (l: Linea) => l.efectos[persona] ?? zero(moneda);
-  const arrastra = sum(previas.map(efecto), moneda).amount !== 0n;
-  if (tramo.length > (arrastra ? FILAS_IMAGEN - 1 : FILAS_IMAGEN)) {
-    const lugar = tramo.length - (FILAS_IMAGEN - 1);
-    previas = [...previas, ...tramo.slice(0, lugar)];
-    tramo = tramo.slice(lugar);
-  }
-  const signo = saldo.amount < 0n ? -1 : 1;
-  const enSentido = (m: Money) => (signo < 0 ? neg(m) : m);
-  const fila = (l: Linea): FilaImagen => {
-    const e = l.efectos[persona] ?? zero(moneda);
-    const pago = l.pagoFila;
-    return {
-      pre: l.pre ?? fechaCorta(l.fecha),
-      desc: pago
-        ? pago.sentido === "me_paso"
-          ? "Me pasaste"
-          : "Te pasé"
-        : l.pre
-          ? `${l.desc}, ${nombreMes(l.mes)}`
-          : l.desc,
-      monto: enSentido(e),
-    };
+
+  // un pago va con lo que salda: lo que te pasó baja lo que te debe; lo que le pasaste, lo que le debés. Si ahí no
+  // hay tanto para bajar (pagó de más), pasa a la otra sección, en positivo
+  const gastos = tramo.filter((l) => !l.pagoFila);
+  const pagos = tramo.filter((l) => l.pagoFila);
+  const conSigno = (s: 1 | -1, m: Money) => (s === 1 ? m : neg(m));
+  const deMas = (s: 1 | -1) => {
+    const suyos = [
+      ...gastos.map(efecto).filter((e) => conSigno(s, e).amount > 0n),
+      ...(conSigno(s, arrastre).amount > 0n ? [arrastre] : []),
+      ...pagos.map(efecto).filter((e) => conSigno(s, e).amount < 0n),
+    ];
+    return conSigno(s, sum(suyos, moneda)).amount < 0n;
   };
-  // lo que venía de antes va en una fila, así la lista suma el saldo
-  const antes = sum(previas.map(efecto), moneda);
-  const desde = tramo[0];
-  const filas = tramo.map(fila);
-  if (antes.amount === 0n) return { filas, saldo };
-  return {
-    filas: [
-      {
-        pre: "",
-        desc: desde ? `Lo de antes del ${fechaCorta(desde.fecha)}` : "Lo de antes",
-        monto: enSentido(antes),
-      },
-      ...filas,
-    ],
-    saldo,
+  const pasa = { 1: deMas(1), [-1]: deMas(-1) } as Record<1 | -1, boolean>;
+  const lado = (l: Linea): 1 | -1 => {
+    const s = efecto(l).amount > 0n ? 1 : -1;
+    if (!l.pagoFila) return s;
+    const salda = s === 1 ? -1 : 1;
+    return pasa[salda] ? s : salda;
   };
+
+  const fila = (l: Linea, s: 1 | -1): FilaImagen => ({
+    pre: l.pre ?? fechaCorta(l.fecha),
+    desc: l.pagoFila
+      ? l.pagoFila.sentido === "me_paso"
+        ? "Me pasaste"
+        : "Te pasé"
+      : l.pre
+        ? `${l.desc}, ${nombreMes(l.mes)}`
+        : l.desc,
+    monto: conSigno(s, efecto(l)),
+  });
+  /** Las secciones con las `n` líneas más nuevas; las demás van juntas en «Lo de antes» de su sección. */
+  const armar = (n: number): SeccionImagen[] => {
+    const viejas = tramo.slice(0, tramo.length - n);
+    const nuevas = tramo.slice(tramo.length - n);
+    const desde = nuevas[0];
+    return ([-1, 1] as const).flatMap((s) => {
+      let antes = conSigno(s, suma(viejas.filter((l) => lado(l) === s)));
+      const venia = conSigno(s, arrastre);
+      if (venia.amount > 0n) antes = add(antes, venia);
+      const filas = nuevas.filter((l) => lado(l) === s).map((l) => fila(l, s));
+      if (antes.amount !== 0n)
+        filas.unshift({
+          pre: "",
+          desc: desde ? `Lo de antes del ${fechaCorta(desde.fecha)}` : "Lo de antes",
+          monto: antes,
+        });
+      if (!filas.length) return [];
+      return [
+        {
+          titulo: s === 1 ? ("Me debés" as const) : ("Te debo" as const),
+          filas,
+          subtotal: sum(
+            filas.map((f) => f.monto),
+            moneda,
+          ),
+        },
+      ];
+    });
+  };
+  let n = tramo.length;
+  let secciones = armar(n);
+  while (n > 0 && secciones.reduce((k, x) => k + x.filas.length, 0) > FILAS_IMAGEN)
+    secciones = armar(--n);
+  return { secciones, saldo };
 }

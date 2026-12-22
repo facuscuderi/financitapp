@@ -142,6 +142,14 @@ const familia: DatosCompartidos = {
   pagos: [pago("yami", "me_paso", "20000", "2026-11-28")],
 };
 
+/** Cada sección de la imagen: título, lo que suma y sus filas. */
+const enTexto = (img: ReturnType<typeof imagenDe>) =>
+  img.secciones.map((x) => [
+    x.titulo,
+    s(x.subtotal),
+    ...x.filas.map((f) => [f.pre, f.desc, s(f.monto)]),
+  ]);
+
 describe("cuenta con la familia", () => {
   const lineas = lineasDe(familia, [agustina, yami], nombre, "2026-12", "ARS");
 
@@ -230,9 +238,13 @@ describe("cuenta con Agos", () => {
 
   it("la imagen arranca desde la última vez que quedaron a mano", () => {
     const img = imagenDe(lineas, "agos", "2026-12", "ARS");
-    expect(img.filas.map((f) => [f.pre, f.desc, s(f.monto)])).toEqual([
-      ["2/6", "Vuelo a Bariloche, diciembre", "50000.00"],
-      ["5 dic", "Uber al aeropuerto", "32310.00"],
+    expect(enTexto(img)).toEqual([
+      [
+        "Me debés",
+        "82310.00",
+        ["2/6", "Vuelo a Bariloche, diciembre", "50000.00"],
+        ["5 dic", "Uber al aeropuerto", "32310.00"],
+      ],
     ]);
     expect(s(img.saldo)).toBe("82310.00");
   });
@@ -250,18 +262,60 @@ describe("cuenta con Agos", () => {
       "2026-11",
       "ARS",
     );
-    expect(img.filas.map((f) => [f.pre, f.desc, s(f.monto)])).toEqual([
-      ["1/6", "Vuelo a Bariloche, noviembre", "50000.00"],
-      ["22 nov", "Cena en Gran Dabbang", "48000.00"],
-      ["30 nov", "Me pasaste", "-60000.00"],
+    expect(enTexto(img)).toEqual([
+      [
+        "Me debés",
+        "38000.00",
+        ["1/6", "Vuelo a Bariloche, noviembre", "50000.00"],
+        ["22 nov", "Cena en Gran Dabbang", "48000.00"],
+        ["30 nov", "Me pasaste", "-60000.00"],
+      ],
     ]);
   });
 
-  it("si le debés, sus partes van en positivo", () => {
+  it("si le debés, sus partes van en «Te debo», en positivo", () => {
     const x = { ...vacio, planes: [hotel] };
     const img = imagenDe(lineasDe(x, [agos], nombre, "2027-02", "ARS"), "agos", "2027-02", "ARS");
-    expect(img.filas.map((f) => s(f.monto))).toEqual(["28000.00"]);
+    expect(enTexto(img).map((x) => x.slice(0, 2))).toEqual([["Te debo", "28000.00"]]);
+    expect(img.secciones[0]?.filas.map((f) => s(f.monto))).toEqual(["28000.00"]);
     expect(s(img.saldo)).toBe("-28000.00");
+  });
+
+  const cruzado = {
+    ...vacio,
+    movimientos: [
+      mov("nike", "9000", { descripcion: "Nike", fecha: "2026-12-02", pagado_por: "agos" }),
+      mov("cena", "50000", {
+        descripcion: "Cena",
+        fecha: "2026-12-03",
+        reparto: "mitad",
+        reparto_con: ["agos"],
+      }),
+    ],
+  };
+
+  it("con gastos de los dos lados, «Te debo» va primero y el total es la diferencia", () => {
+    const img = imagenDe(
+      lineasDe(cruzado, [agos], nombre, "2026-12", "ARS"),
+      "agos",
+      "2026-12",
+      "ARS",
+    );
+    expect(enTexto(img)).toEqual([
+      ["Te debo", "9000.00", ["2 dic", "Nike", "9000.00"]],
+      ["Me debés", "25000.00", ["3 dic", "Cena", "25000.00"]],
+    ]);
+    expect(s(img.saldo)).toBe("16000.00");
+  });
+
+  it("si te pasó de más, ese pago va en «Te debo»", () => {
+    const x = { ...cruzado, pagos: [pago("agos", "me_paso", "30000", "2026-12-10")] };
+    const img = imagenDe(lineasDe(x, [agos], nombre, "2026-12", "ARS"), "agos", "2026-12", "ARS");
+    expect(enTexto(img)).toEqual([
+      ["Te debo", "39000.00", ["2 dic", "Nike", "9000.00"], ["10 dic", "Me pasaste", "30000.00"]],
+      ["Me debés", "25000.00", ["3 dic", "Cena", "25000.00"]],
+    ]);
+    expect(s(img.saldo)).toBe("-14000.00");
   });
 
   it("si hoy están a mano, va lo del mes y lo de antes en una fila, así suma cero", () => {
@@ -285,10 +339,14 @@ describe("cuenta con Agos", () => {
       pagos: [pago("agos", "me_paso", "7000", "2026-12-10")],
     };
     const img = imagenDe(lineasDe(x, [agos], nombre, "2026-12", "ARS"), "agos", "2026-12", "ARS");
-    expect(img.filas.map((f) => [f.pre, f.desc, s(f.monto)])).toEqual([
-      ["", "Lo de antes del 3 dic", "5000.00"],
-      ["3 dic", "Pizza", "2000.00"],
-      ["10 dic", "Me pasaste", "-7000.00"],
+    expect(enTexto(img)).toEqual([
+      [
+        "Me debés",
+        "0.00",
+        ["", "Lo de antes del 3 dic", "5000.00"],
+        ["3 dic", "Pizza", "2000.00"],
+        ["10 dic", "Me pasaste", "-7000.00"],
+      ],
     ]);
     expect(s(img.saldo)).toBe("0.00");
   });
@@ -308,12 +366,32 @@ describe("cuenta con Agos", () => {
       "2026-12",
       "ARS",
     );
-    expect(img.filas).toHaveLength(7);
-    expect([img.filas[0]?.desc, s(img.filas[0]?.monto)]).toEqual([
-      "Lo de antes del 6 dic",
-      "5000.00",
-    ]);
+    const filas = img.secciones[0]?.filas ?? [];
+    expect(filas).toHaveLength(7);
+    expect([filas[0]?.desc, s(filas[0]?.monto)]).toEqual(["Lo de antes del 6 dic", "5000.00"]);
     expect(s(img.saldo)).toBe("11000.00");
+  });
+
+  it("con muchas de los dos lados, cada sección junta las suyas y no pasan de 7 filas", () => {
+    const muchas = Array.from({ length: 12 }, (_, i) =>
+      mov(`m${i}`, "2000", {
+        descripcion: `Gasto ${i}`,
+        fecha: `2026-12-${String(i + 1).padStart(2, "0")}`,
+        ...(i % 3 === 0 ? { pagado_por: "agos" } : { reparto: "mitad", reparto_con: ["agos"] }),
+      }),
+    );
+    const img = imagenDe(
+      lineasDe({ ...vacio, movimientos: muchas }, [agos], nombre, "2026-12", "ARS"),
+      "agos",
+      "2026-12",
+      "ARS",
+    );
+    expect(img.secciones.flatMap((x) => x.filas)).toHaveLength(7);
+    expect(img.secciones.map((x) => [x.titulo, s(x.subtotal), x.filas[0]?.pre])).toEqual([
+      ["Te debo", "8000.00", ""],
+      ["Me debés", "8000.00", ""],
+    ]);
+    expect(s(img.saldo)).toBe("0.00");
   });
 });
 

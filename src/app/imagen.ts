@@ -14,8 +14,13 @@ export interface DatosImagen {
   mes: string;
   /** «Al 14 de diciembre». */
   al: string;
-  filas: readonly { pre: string; desc: string; monto: Money }[];
-  /** «Me debés», «Te debo», «Estamos a mano». */
+  /** «Te debo» y «Me debés», cada una con sus filas y lo que suman. */
+  secciones: readonly {
+    titulo: string;
+    filas: readonly { pre: string; desc: string; monto: Money }[];
+    subtotal: Money;
+  }[];
+  /** «En total me debés», «En total te debo», «Estamos a mano». */
   totalLabel: string;
   total: Money;
   /** «$» o «USD». */
@@ -26,6 +31,10 @@ export const ANCHO = 540;
 export const ALTO = 675;
 export const ESCALA = 2;
 const PAD = 40;
+/** Alto del título de una sección, de una fila y el aire entre secciones: con 7 filas en dos secciones, entra justo. */
+const TITULO = 32;
+const FILA = 36;
+const AIRE = 18;
 
 interface Tokens {
   surface: string;
@@ -172,41 +181,56 @@ export async function dibujarImagen(d: DatosImagen): Promise<Blob> {
   ctx.fillText(cortar(ctx, d.titulo, der - PAD), PAD, base(ctx, y, 34));
   y += 34 + 24;
 
-  // la lista: filas de 44 con divisor, etiqueta de 52 y el monto a la derecha
-  d.filas.forEach((f, i) => {
-    if (i > 0) {
-      ctx.globalAlpha = 0.65;
-      ctx.fillStyle = t.line;
-      ctx.fillRect(PAD, y, der - PAD, 1);
-      ctx.globalAlpha = 1;
-      y += 1;
-    }
-    if (f.pre) {
-      const ty = y + 12;
-      ctx.strokeStyle = t.line;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(PAD + 0.5, ty + 0.5, 51, 19, 4);
-      ctx.stroke();
-      fuente(ctx, t, 500, 12);
-      ctx.fillStyle = t.ink3;
-      ctx.textAlign = "center";
-      ctx.fillText(f.pre, PAD + 26, base(ctx, ty + 2, 16));
-      ctx.textAlign = "left";
-    }
-    // el monto primero, para saber cuánto lugar le queda al nombre
-    const ancho = monto(ctx, t, f.monto, d.sim, der, y + 12, {
+  // «Te debo» y «Me debés»: el título con lo que suma y abajo sus filas, con la etiqueta de 52 y el monto a la derecha
+  const divisor = () => {
+    ctx.globalAlpha = 0.65;
+    ctx.fillStyle = t.line;
+    ctx.fillRect(PAD, y, der - PAD, 1);
+    ctx.globalAlpha = 1;
+    y += 1;
+  };
+  d.secciones.forEach((s, k) => {
+    if (k > 0) y += AIRE;
+    fuente(ctx, t, 600, 15);
+    ctx.fillStyle = t.ink;
+    ctx.fillText(s.titulo, PAD, base(ctx, y + 4, 20));
+    monto(ctx, t, s.subtotal, d.sim, der, y + 4, {
       px: 15,
       alto: 20,
-      peso: 400,
+      peso: 600,
       espaciado: 0,
       centavos: 0.85,
     });
-    fuente(ctx, t, 400, 15);
-    ctx.fillStyle = t.ink;
-    const x = PAD + 52 + 12;
-    ctx.fillText(cortar(ctx, f.desc, der - x - ancho - 12), x, base(ctx, y + 12, 20));
-    y += 44;
+    y += TITULO;
+    for (const f of s.filas) {
+      divisor();
+      if (f.pre) {
+        const ty = y + 8;
+        ctx.strokeStyle = t.line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(PAD + 0.5, ty + 0.5, 51, 19, 4);
+        ctx.stroke();
+        fuente(ctx, t, 500, 12);
+        ctx.fillStyle = t.ink3;
+        ctx.textAlign = "center";
+        ctx.fillText(f.pre, PAD + 26, base(ctx, ty + 2, 16));
+        ctx.textAlign = "left";
+      }
+      // el monto primero, para saber cuánto lugar le queda al nombre
+      const ancho = monto(ctx, t, f.monto, d.sim, der, y + 8, {
+        px: 15,
+        alto: 20,
+        peso: 400,
+        espaciado: 0,
+        centavos: 0.85,
+      });
+      fuente(ctx, t, 400, 15);
+      ctx.fillStyle = t.ink;
+      const x = f.pre ? PAD + 52 + 12 : PAD;
+      ctx.fillText(cortar(ctx, f.desc, der - x - ancho - 12), x, base(ctx, y + 8, 20));
+      y += FILA - 1;
+    }
   });
 
   // abajo: lo que se deben, en grande
