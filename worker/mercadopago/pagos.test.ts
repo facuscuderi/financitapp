@@ -5,6 +5,7 @@ import {
   decidir,
   leerPago,
   leerReporte,
+  leerSaldo,
   limpiarApodo,
   limpiarNombre,
   mesDelPago,
@@ -160,6 +161,17 @@ it("leerReporte: solo las transferencias a otros bancos, con su cuenta", () => {
   expect(leerReporte(csv)).toMatchObject([
     { id: "salida:9", fecha: "2026-12-21", monto: "15700.00", claves: ["cuenta:0000001"] },
   ]);
+});
+
+it("leerSaldo: el del último movimiento, no la fila del total", () => {
+  const csv = [
+    "DATE;DESCRIPTION;NET_CREDIT_AMOUNT;NET_DEBIT_AMOUNT;BALANCE_AMOUNT",
+    "2026-12-20T00:00:00.000-03:00;;1000.00;0.00;1000.00",
+    "2026-12-21T01:32:00.000-03:00;asset_management;1.50;0.00;1001.50",
+    ";total;1001.50;0.00;0.00",
+  ].join("\n");
+  expect(leerSaldo(csv)).toBe("1001.50");
+  expect(leerSaldo("DATE;DESCRIPTION\n2026-12-20T00:00:00.000-03:00;payout")).toBeNull();
 });
 
 describe("mesDelPago", () => {

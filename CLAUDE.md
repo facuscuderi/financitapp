@@ -175,7 +175,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Las reglas van por SQL (todavía sin pantalla): `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
   cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
   prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide cada 12 h y se lee en la
-  pasada siguiente; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta. «Arca» es el VEP
+  pasada siguiente; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta. Ese reporte trae
+  también el saldo (`leerSaldo`, con rendimientos y plata que entró) y pisa el del día en la cuenta «Mercado Pago» de Cuentas;
+  ni los rendimientos ni lo que te transfieren se anotan como ingreso. «Arca» es el VEP
   de IIBB, que ya se descuenta de las facturas: su regla lo ignora y no se anota como gasto (decisión de Facu, 21/12/2026).
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence

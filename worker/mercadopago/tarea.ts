@@ -4,6 +4,7 @@
  *
  * Las transferencias a otros bancos no están en la API de pagos: salen del Reporte de Liquidaciones, que Mercado
  * Pago arma en unos minutos. Se pide dos veces por día en una pasada y se lee en otra (el pedido queda en KV).
+ * Ese reporte trae también el saldo, que va a la cuenta «Mercado Pago» de Cuentas.
  */
 import { type Fila, selectDe } from "../../src/data/tablas";
 import { type Fecha, type Mes, sumarDias } from "../../src/domain";
@@ -23,6 +24,7 @@ import {
   decidir,
   leerPago,
   leerReporte,
+  leerSaldo,
   limpiarApodo,
   movimientoDe,
   nombreAprendido,
@@ -80,16 +82,18 @@ async function pagosRecientes(mp: Llamar, yo: string): Promise<Salida[]> {
   }
 }
 
-/** Las transferencias a otros bancos, si hay un reporte nuevo para leer; si no, lo pide cuando toca. */
-async function salidasDelReporte(
-  mp: Llamar,
-  kv: KVNamespace,
-  ahora: Date,
-): Promise<{ salidas: Salida[]; cerrar: (() => Promise<void>) | null }> {
-  const nada = { salidas: [], cerrar: null };
+interface Reporte {
+  readonly salidas: Salida[];
+  /** El saldo del día en que se pidió. */
+  readonly saldo: { readonly fecha: Fecha; readonly monto: string } | null;
+  readonly cerrar: () => Promise<void>;
+}
+
+/** El reporte nuevo, si ya está para leer; si no, lo pide cuando toca. */
+async function reporteNuevo(mp: Llamar, kv: KVNamespace, ahora: Date): Promise<Reporte | null> {
   const estado = await kv.get<PedidoDeReporte>(CLAVE_REPORTE, "json");
   const hace = estado ? ahora.getTime() - Date.parse(estado.pedido) : Number.POSITIVE_INFINITY;
-  if (estado?.listo && hace < CADA_REPORTE) return nada;
+  if (estado?.listo && hace < CADA_REPORTE) return null;
 
   const { results } = await mp<{ results: { file_name: string | null }[] }>(
     "/v1/account/release_report/search?limit=50",
@@ -100,13 +104,15 @@ async function salidasDelReporte(
     const nuevo = archivos.find((a) => !estado.previos.includes(a));
     if (nuevo) {
       const csv = await mp<string>(`/v1/account/release_report/${encodeURIComponent(nuevo)}`);
+      const monto = leerSaldo(csv);
       return {
         salidas: leerReporte(csv),
-        // recién cuando sus transferencias quedaron guardadas
+        saldo: monto === null ? null : { fecha: fechaAR(new Date(estado.pedido)), monto },
+        // recién cuando sus transferencias y el saldo quedaron guardados
         cerrar: () => kv.put(CLAVE_REPORTE, JSON.stringify({ ...estado, listo: true })),
       };
     }
-    if (hace < ESPERA_REPORTE) return nada;
+    if (hace < ESPERA_REPORTE) return null;
   }
 
   const hoy = fechaAR(ahora);
@@ -119,7 +125,27 @@ async function salidasDelReporte(
   });
   const pedido: PedidoDeReporte = { pedido: ahora.toISOString(), listo: false, previos: archivos };
   await kv.put(CLAVE_REPORTE, JSON.stringify(pedido));
-  return nada;
+  return null;
+}
+
+/** Pone el saldo en la cuenta «Mercado Pago» en pesos, si la tenés. Uno por día: pisa el que haya. */
+async function guardarSaldo(
+  cfg: ConfigSupabase,
+  dueno: string,
+  saldo: NonNullable<Reporte["saldo"]>,
+): Promise<boolean> {
+  const [cuenta] = await seleccionar<{ id: string }>(
+    cfg,
+    `cuentas?select=id&owner_id=eq.${dueno}&nombre=ilike.mercado%20pago&moneda=eq.ARS&borrada_at=is.null&order=orden&limit=1`,
+  );
+  if (!cuenta) return false;
+  await upsert(
+    cfg,
+    "saldos",
+    [{ owner_id: dueno, cuenta_id: cuenta.id, ...saldo }],
+    "cuenta_id,fecha",
+  );
+  return true;
 }
 
 interface Visto {
@@ -171,22 +197,25 @@ export async function mercadoPago(env: Env, ahora = new Date()): Promise<Resulta
   const [pagos, reporte] = await Promise.all([
     pagosRecientes(mp, yo),
     // si falla el reporte, los pagos entran igual
-    salidasDelReporte(mp, env.PRECIOS, ahora).catch((e: unknown) => {
+    reporteNuevo(mp, env.PRECIOS, ahora).catch((e: unknown) => {
       fallas.push(`reporte: ${e instanceof Error ? e.message : String(e)}`);
-      return { salidas: [] as Salida[], cerrar: null };
+      return null;
     }),
   ]);
+  const ok: string[] = [];
+  if (reporte?.saldo && (await guardarSaldo(cfg, dueno, reporte.saldo)))
+    ok.push("mercado pago: saldo al día");
   const vistos = await seleccionarTodo<Visto>(
     cfg,
     `pagos_mp?select=id,clave,resultado,fijo_id,mes,repetido_de&owner_id=eq.${dueno}&order=id`,
   );
   const yaVistos = new Set(vistos.map((v) => v.id));
-  const nuevas = [...pagos, ...reporte.salidas]
+  const nuevas = [...pagos, ...(reporte?.salidas ?? [])]
     .filter((s) => s.fecha >= DESDE && !yaVistos.has(s.id))
     .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
   if (nuevas.length === 0) {
-    await reporte.cerrar?.();
-    return { ok: ["mercado pago: nada nuevo"], fallas };
+    await reporte?.cerrar();
+    return { ok: [...ok, "mercado pago: nada nuevo"], fallas };
   }
 
   const primera = sumarDias(nuevas[0]?.fecha ?? DESDE, -1);
@@ -272,9 +301,10 @@ export async function mercadoPago(env: Env, ahora = new Date()): Promise<Resulta
     );
     cuenta[d.que] += 1;
   }
-  await reporte.cerrar?.();
+  await reporte?.cerrar();
   return {
     ok: [
+      ...ok,
       `mercado pago: ${cuenta.a_confirmar} a confirmar, ${cuenta.fijo} fijos, ${cuenta.repetido} repetidos, ${cuenta.ignorado} ignorados`,
     ],
     fallas,

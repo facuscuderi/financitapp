@@ -21,8 +21,8 @@ const PAGO = {
   collector: { id: 200 },
 };
 const CSV =
-  "DATE;SOURCE_ID;DESCRIPTION;NET_DEBIT_AMOUNT;PAYOUT_BANK_ACCOUNT_NUMBER\n" +
-  "2026-12-22T11:00:00.000-03:00;7;payout;90000.00;0001";
+  "DATE;SOURCE_ID;DESCRIPTION;NET_DEBIT_AMOUNT;PAYOUT_BANK_ACCOUNT_NUMBER;BALANCE_AMOUNT\n" +
+  "2026-12-22T11:00:00.000-03:00;7;payout;90000.00;0001;5000.25";
 
 const env = {
   SUPABASE_URL: "https://base.test",
@@ -40,6 +40,7 @@ beforeEach(() => {
   archivos = ["viejo.csv"];
   pedidos = 0;
   tablas = {
+    cuentas: [{ id: "mp" }],
     mp_reglas: [
       { clave: "cuenta:0001", nombre: null, fijo_id: "seg", actualiza_monto: true, ignorar: false },
     ],
@@ -121,6 +122,9 @@ it("pide el reporte una vez, lo lee cuando está y actualiza el fijo", async () 
     monto: "90000.00",
   });
   expect(tablas.pagos_mp).toHaveLength(2);
+  expect(tablas.saldos).toEqual([
+    { owner_id: "yo", cuenta_id: "mp", fecha: "2026-12-22", monto: "5000.25" },
+  ]);
 
   await mercadoPago(env, new Date("2026-12-22T15:30:00Z"));
   expect(pedidos).toBe(1);

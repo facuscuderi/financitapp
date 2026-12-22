@@ -167,23 +167,28 @@ function celdas(linea: string, sep: string): string[] {
   return out;
 }
 
+/** Las filas del Reporte de Liquidaciones: cada una lee una columna por su nombre. */
+function filasDelReporte(csv: string): ((columna: string) => string)[] {
+  const [cabeza, ...lineas] = csv
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim());
+  if (!cabeza) return [];
+  const sep = cabeza.includes(";") ? ";" : ",";
+  const columnas = celdas(cabeza, sep);
+  return lineas.map((linea) => {
+    const valores = celdas(linea, sep);
+    return (c) => valores[columnas.indexOf(c)]?.trim() ?? "";
+  });
+}
+
 /**
  * Las transferencias a otros bancos o billeteras del Reporte de Liquidaciones (`payout`): la API de pagos no las
  * trae. Vienen con la cuenta de destino, sin nombre.
  */
 export function leerReporte(csv: string): Salida[] {
-  const lineas = csv
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .filter((l) => l.trim());
-  const cabeza = lineas.shift();
-  if (!cabeza) return [];
-  const sep = cabeza.includes(";") ? ";" : ",";
-  const columnas = celdas(cabeza, sep);
   const out: Salida[] = [];
-  for (const linea of lineas) {
-    const valores = celdas(linea, sep);
-    const de = (c: string) => valores[columnas.indexOf(c)]?.trim() ?? "";
+  for (const de of filasDelReporte(csv)) {
     const monto = Math.abs(Number(de("NET_DEBIT_AMOUNT")));
     if (de("DESCRIPTION") !== "payout" || !(monto > 0) || !de("SOURCE_ID")) continue;
     const cuando = leerFecha(de("DATE"), new Date());
@@ -202,6 +207,16 @@ export function leerReporte(csv: string): Salida[] {
     });
   }
   return out;
+}
+
+/**
+ * El saldo con que cierra el reporte ("102316.24"), con los rendimientos y la plata que entró: el de su último
+ * movimiento. La fila del total (sin fecha) no lo trae. Null si el reporte no tiene la columna.
+ */
+export function leerSaldo(csv: string): string | null {
+  const ultima = filasDelReporte(csv).findLast((de) => de("DATE") && de("BALANCE_AMOUNT"));
+  const saldo = ultima?.("BALANCE_AMOUNT") ?? "";
+  return /^-?\d+(\.\d+)?$/.test(saldo) ? saldo : null;
 }
 
 export interface Regla {
