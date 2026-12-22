@@ -23,12 +23,31 @@ function usePresence(open: boolean, ms: number) {
   return { show: open || mounted, closing: !open && mounted };
 }
 
+const CAMPOS = ":is(input, textarea, .fa-select__trigger):not(:disabled)";
+
+/**
+ * Todo panel o modal abre con su primer campo listo para escribir: el cursor va al final del texto que ya tenga y
+ * un número queda seleccionado, así lo que escribís lo pisa (al final de «100.000,00» no entra un dígito más). Las tabs
+ * de arriba no son un campo. Sin campos, el foco queda en el panel.
+ */
+function enfocarPrimero(panel: HTMLElement) {
+  const campo = panel.querySelector<HTMLElement>(CAMPOS);
+  (campo ?? panel).focus({ preventScroll: true });
+  if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement) {
+    const fin = campo.value.length;
+    campo.setSelectionRange(/decimal|numeric/.test(campo.inputMode) ? 0 : fin, fin);
+  } else if (campo) {
+    // una lista o una fecha no tienen cursor: se marca su borde hasta que el foco se va
+    campo.dataset.foco = "";
+    campo.addEventListener("blur", () => delete campo.dataset.foco, { once: true });
+  }
+}
+
 interface LayerProps {
   open: boolean;
   onClose: () => void;
   ms: number;
   place?: "right";
-  autoFocus?: boolean;
   className: string;
   style?: CSSProperties;
   children: (closing: boolean) => ReactNode;
@@ -38,7 +57,7 @@ interface LayerProps {
  * Capa modal sobre Radix Dialog (foco atrapado, Esc, scroll bloqueado, portal), con la animación del design system:
  * entra, y al cerrar se queda montada lo que dura la salida.
  */
-function Layer({ open, onClose, ms, place, autoFocus, className, style, children }: LayerProps) {
+function Layer({ open, onClose, ms, place, className, style, children }: LayerProps) {
   const pr = usePresence(open, ms);
   const content = useRef<HTMLDivElement>(null);
   if (!pr.show) return null;
@@ -61,12 +80,7 @@ function Layer({ open, onClose, ms, place, autoFocus, className, style, children
             aria-describedby={undefined}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
-              const el = content.current;
-              if (!el) return;
-              const first = autoFocus
-                ? el.querySelector<HTMLElement>("[data-autofocus], input, select, textarea")
-                : null;
-              (first || el).focus({ preventScroll: true });
+              if (content.current) enfocarPrimero(content.current);
             }}
             onEscapeKeyDown={(e) => {
               // con una lista abierta, Esc cierra la lista primero
@@ -88,7 +102,6 @@ export interface ModalProps {
   description?: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg";
-  autoFocus?: boolean;
   children?: ReactNode;
 }
 
@@ -99,7 +112,6 @@ export function Modal(p: ModalProps) {
       open={p.open}
       onClose={p.onClose}
       ms={180}
-      autoFocus={p.autoFocus}
       className={cx("fa-modal", `fa-modal--${p.size || "md"}`)}
     >
       {() => (
@@ -139,7 +151,6 @@ export interface SheetProps {
   /** Abajo a la izquierda: Borrar. */
   footerStart?: ReactNode;
   width?: number;
-  autoFocus?: boolean;
   children?: ReactNode;
 }
 
@@ -151,7 +162,6 @@ export function Sheet(p: SheetProps) {
       onClose={p.onClose}
       ms={280}
       place="right"
-      autoFocus={p.autoFocus}
       className="fa-sheet"
       style={p.width ? { width: `${p.width}px` } : undefined}
     >

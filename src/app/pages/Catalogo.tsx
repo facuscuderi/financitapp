@@ -333,7 +333,6 @@ export function Catalogo() {
         onClose={() => setSheet(false)}
         title="Cargar gasto"
         description="Lo pagaste vos, con tu medio."
-        autoFocus
         footerStart={
           <Button
             variant="ghost"

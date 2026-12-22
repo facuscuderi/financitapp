@@ -168,6 +168,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   lo demás (cantidad, tasa, día, número de factura) con `NumberField` (`decimals={0}` si es entero), nunca un `TextField` con
   `inputMode`. Mientras escribís «2000x3», `onChange` ya da el resultado; queda escrito al salir del campo, con Enter o «=».
   En pantallas táctiles aparecen los botones + − × ÷ = debajo del campo: el teclado de números del teléfono no los trae.
+- Todo `Sheet` y `Modal` abre con su primer campo en foco (`enfocarPrimero`, `ds/Overlay.tsx`; las tabs de arriba no cuentan):
+  no hay prop para pedirlo ni para sacarlo.
 - `Floating` (la lista de `Select` y `DatePicker`) se corrige sola cuando la abre algo con `transform` (la entrada del Sheet).
 
 ## Automatización (Worker)

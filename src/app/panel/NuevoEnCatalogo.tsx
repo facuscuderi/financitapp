@@ -91,7 +91,6 @@ export function NuevoEnCatalogo(p: {
       open={!!p.que}
       onClose={cerrar}
       size="sm"
-      autoFocus
       title={esMedio ? "Nuevo medio de pago" : "Nueva persona"}
       description={
         esMedio
