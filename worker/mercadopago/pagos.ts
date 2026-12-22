@@ -63,7 +63,16 @@ export interface Salida {
   /** Como lo entiende `reconocerMedio`. */
   readonly medio: string;
   readonly cuotas: number;
+  readonly canal?: "modo";
+  /** Algo para mirar al confirmar, si la decisión no trae su propia nota. */
+  readonly nota?: string;
 }
+
+/** De dónde llegó: el `origen` del movimiento que queda a confirmar. */
+export type OrigenDeSalida = "mercado_pago" | "mail_santander";
+
+/** La clave de un comercio: la misma si llega por Mercado Pago o por el mail del banco. */
+export const claveDeNombre = (nombre: string) => `nombre:${normalizar(nombre)}`;
 
 const normalizar = (s: string) =>
   s
@@ -133,7 +142,7 @@ export function leerPago(p: PagoApi, yo: string): Salida | null {
     limpiarNombre(item?.title) ??
     limpiarNombre(p.statement_descriptor);
   const claves = [
-    ...(nombre ? [`nombre:${normalizar(nombre)}`] : []),
+    ...(nombre ? [claveDeNombre(nombre)] : []),
     ...(cobra ? [`usuario:${cobra}`] : []),
   ];
   const [primera, ...resto] = claves;
@@ -239,7 +248,7 @@ export interface Contexto {
   readonly reglas: readonly Regla[];
   readonly fijos: readonly Fila<"fijos">[];
   readonly montos: readonly Fila<"fijo_montos">[];
-  /** Movimientos y planes que no vinieron de Mercado Pago, sin los que ya se reconocieron como repetidos. */
+  /** Lo que cargaste vos o llegó por otro lado, sin lo que ya se reconoció como repetido. */
   readonly cargados: readonly Cargado[];
   /** `fijo|mes` que ya puso su importe con otro pago. */
   readonly fijosPagos: ReadonlySet<string>;
@@ -341,6 +350,7 @@ export function movimientoDe(
     cierres: readonly Fila<"cierres_de_tarjeta">[];
   },
   dueno: string,
+  origen: OrigenDeSalida = "mercado_pago",
 ): Record<string, unknown> {
   const medio = reconocerMedio(s.medio, cat.medios);
   return {
@@ -354,8 +364,9 @@ export function movimientoDe(
     medio_id: medio?.id ?? null,
     mes_impacto: mesDeImpactoDe(s.fecha, medio ?? undefined, cat.cierres),
     estado: "a_confirmar",
-    origen: "mercado_pago",
+    origen,
     origen_ref: s.id,
-    nota,
+    canal: s.canal ?? null,
+    nota: nota ?? s.nota ?? null,
   };
 }

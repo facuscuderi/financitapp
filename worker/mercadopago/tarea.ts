@@ -6,32 +6,12 @@
  * Pago arma en unos minutos. Se pide dos veces por día en una pasada y se lee en otra (el pedido queda en KV).
  * Ese reporte trae también el saldo, que va a la cuenta «Mercado Pago» de Cuentas.
  */
-import { type Fila, selectDe } from "../../src/data/tablas";
-import { type Fecha, type Mes, sumarDias } from "../../src/domain";
+import { type Fecha, sumarDias } from "../../src/domain";
 import type { Resultado } from "../precios/tareas";
 import { fechaAR } from "../precios/util";
-import {
-  type ConfigSupabase,
-  configSupabase,
-  insertarNuevas,
-  seleccionar,
-  seleccionarTodo,
-  upsert,
-} from "../supabase";
-import {
-  type Cargado,
-  type Contexto,
-  decidir,
-  leerPago,
-  leerReporte,
-  leerSaldo,
-  limpiarApodo,
-  movimientoDe,
-  nombreAprendido,
-  type PagoApi,
-  type Regla,
-  type Salida,
-} from "./pagos";
+import { procesarSalidas } from "../salidas";
+import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "../supabase";
+import { leerPago, leerReporte, leerSaldo, limpiarApodo, type PagoApi, type Salida } from "./pagos";
 
 /** Lo anterior ya estaba cargado a mano. */
 const DESDE: Fecha = "2026-12-21";
@@ -161,39 +141,6 @@ async function guardarSaldo(
   return true;
 }
 
-interface Visto {
-  id: string;
-  clave: string;
-  resultado: string;
-  fijo_id: string | null;
-  mes: Mes | null;
-  repetido_de: string | null;
-}
-
-/** El último nombre que le diste a cada destinatario: sale del movimiento o plan que dejó su pago anterior. */
-async function nombresAprendidos(
-  cfg: ConfigSupabase,
-  dueno: string,
-  vistos: readonly Visto[],
-): Promise<Map<string, string>> {
-  const claves = new Map(vistos.map((v) => [v.id, v.clave]));
-  const pedir = (tabla: string, fecha: string) =>
-    seleccionarTodo<{ origen_ref: string; descripcion: string }>(
-      cfg,
-      `${tabla}?select=origen_ref,descripcion&owner_id=eq.${dueno}&origen=eq.mercado_pago&order=${fecha},id`,
-    );
-  const filas = await Promise.all([
-    pedir("planes_de_cuotas", "fecha_compra"),
-    pedir("movimientos", "fecha"),
-  ]);
-  const out = new Map<string, string>();
-  for (const f of filas.flat()) {
-    const clave = claves.get(f.origen_ref);
-    if (clave) out.set(clave, nombreAprendido(f.descripcion));
-  }
-  return out;
-}
-
 export async function mercadoPago(env: Env, ahora = new Date()): Promise<Resultado> {
   const cfg = configSupabase(env);
   const token = env.MP_ACCESS_TOKEN;
@@ -218,103 +165,14 @@ export async function mercadoPago(env: Env, ahora = new Date()): Promise<Resulta
   const ok: string[] = [];
   if (reporte?.saldo && (await guardarSaldo(cfg, dueno, reporte.saldo)))
     ok.push("mercado pago: saldo al día");
-  const vistos = await seleccionarTodo<Visto>(
+  const cuenta = await procesarSalidas(
     cfg,
-    `pagos_mp?select=id,clave,resultado,fijo_id,mes,repetido_de&owner_id=eq.${dueno}&order=id`,
+    dueno,
+    [...pagos, ...(reporte?.salidas ?? [])].filter((s) => s.fecha >= DESDE),
+    { origen: "mercado_pago", nombreDe: (s) => nombreDeTransferencia(mp, s) },
   );
-  const yaVistos = new Set(vistos.map((v) => v.id));
-  const nuevas = [...pagos, ...(reporte?.salidas ?? [])]
-    .filter((s) => s.fecha >= DESDE && !yaVistos.has(s.id))
-    .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
-  if (nuevas.length === 0) {
-    await reporte?.cerrar();
-    return { ok: [...ok, "mercado pago: nada nuevo"], fallas };
-  }
-
-  const primera = sumarDias(nuevas[0]?.fecha ?? DESDE, -1);
-  const mio = `owner_id=eq.${dueno}`;
-  const [reglas, fijos, montos, medios, cierres, movs, planes, nombres] = await Promise.all([
-    seleccionar<Regla>(cfg, `mp_reglas?select=clave,nombre,fijo_id,actualiza_monto,ignorar&${mio}`),
-    seleccionar<Fila<"fijos">>(cfg, `fijos?select=${selectDe("fijos")}&${mio}&tipo=eq.gasto`),
-    seleccionarTodo<Fila<"fijo_montos">>(
-      cfg,
-      `fijo_montos?select=${selectDe("fijo_montos")}&${mio}&order=id`,
-    ),
-    seleccionar<Fila<"medios_de_pago">>(
-      cfg,
-      `medios_de_pago?select=${selectDe("medios_de_pago")}&${mio}`,
-    ),
-    seleccionar<Fila<"cierres_de_tarjeta">>(
-      cfg,
-      `cierres_de_tarjeta?select=${selectDe("cierres_de_tarjeta")}&${mio}`,
-    ),
-    seleccionarTodo<Cargado>(
-      cfg,
-      `movimientos?select=id,fecha,monto::text,moneda&${mio}&tipo=eq.gasto&pagado_por=is.null&origen=in.(manual,apple_pay)&fecha=gte.${primera}&order=id`,
-    ),
-    seleccionarTodo<Cargado>(
-      cfg,
-      `planes_de_cuotas?select=id,fecha:fecha_compra,monto:total::text,moneda&${mio}&pagado_por=is.null&origen=in.(manual,apple_pay)&fecha_compra=gte.${primera}&order=id`,
-    ),
-    nombresAprendidos(cfg, dueno, vistos),
-  ]);
-
-  const usados = new Set(vistos.map((v) => v.repetido_de));
-  let cargados = [...movs, ...planes].filter((c) => !usados.has(c.id));
-  const fijosPagos = new Set(
-    vistos.filter((v) => v.resultado === "fijo").map((v) => `${v.fijo_id}|${v.mes}`),
-  );
-  const cuenta = { a_confirmar: 0, fijo: 0, repetido: 0, ignorado: 0 };
-
-  for (const s of nuevas) {
-    const ctx: Contexto = { reglas, fijos, montos, cargados, fijosPagos };
-    const d = decidir(s, ctx);
-    if (d.que === "fijo") {
-      if (d.monto) {
-        const fila = { fijo_id: d.fijo.id, mes: d.mes, ...d.monto };
-        await upsert(
-          cfg,
-          "fijo_montos",
-          [{ ...fila, owner_id: dueno }],
-          "fijo_id,mes,solo_ese_mes",
-        );
-      }
-      fijosPagos.add(`${d.fijo.id}|${d.mes}`);
-    } else if (d.que === "repetido") {
-      cargados = cargados.filter((c) => c.id !== d.de);
-    } else if (d.que === "a_confirmar") {
-      const nombre =
-        d.nombre ?? nombres.get(s.claves[0]) ?? s.nombre ?? (await nombreDeTransferencia(mp, s));
-      await insertarNuevas(
-        cfg,
-        "movimientos",
-        [movimientoDe(s, nombre, d.nota, { medios, cierres }, dueno)],
-        "owner_id,origen,origen_ref",
-      );
-    }
-    // al final: si algo de lo anterior falla, la próxima pasada lo vuelve a intentar sin duplicar
-    await insertarNuevas(
-      cfg,
-      "pagos_mp",
-      [
-        {
-          owner_id: dueno,
-          id: s.id,
-          fecha: s.fecha,
-          monto: s.monto,
-          moneda: s.moneda,
-          clave: s.claves[0],
-          resultado: d.que,
-          fijo_id: d.que === "fijo" ? d.fijo.id : null,
-          mes: d.que === "fijo" ? d.mes : null,
-          repetido_de: d.que === "repetido" ? d.de : null,
-        },
-      ],
-      "owner_id,id",
-    );
-    cuenta[d.que] += 1;
-  }
   await reporte?.cerrar();
+  if (!cuenta) return { ok: [...ok, "mercado pago: nada nuevo"], fallas };
   return {
     ok: [
       ...ok,

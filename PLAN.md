@@ -288,7 +288,13 @@ los retoques finos, si hacen falta, después.
 - [x] Mercado Pago por su API (21/12/2026): los pagos llegan solos a "A confirmar" cada 10 minutos y los de un fijo (luz, gas,
   expensas, Movistar, seguros) le ponen el importe del mes. Cron del Worker en `worker/mercadopago/`.
 - [ ] Conectar Mercado Pago de otros usuarios (OAuth), cuando se abra el registro.
-- [ ] Email Worker (MODO / Santander) → bandeja "A confirmar".
+- [ ] Mails de Santander → «A confirmar». Cada persona reenvía sus avisos a una dirección propia de la app (decisión de Facu,
+  22/12/2026: sirve para más usuarios y no pide acceso a la casilla).
+  - [x] Servidor (22/12/2026): `worker/mails/` lee consumos con tarjeta (también Apple Pay), débitos automáticos y transferencias,
+    reconoce de quién es por la dirección y no duplica lo que también llega por Mercado Pago. Con tests; sin mails reales todavía.
+  - [ ] Dominio (lo compra Facu) en Cloudflare con Email Routing: catch-all al Worker.
+  - [ ] En Configuración, tu dirección, el link de verificación de Gmail y cómo armar el filtro. Primero, en el canvas.
+  - [ ] Ver un aviso real en cuotas (¿total o cada una?) y uno de la Amex.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la
   tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y

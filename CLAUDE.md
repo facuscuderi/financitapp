@@ -194,6 +194,15 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   también el saldo (`leerSaldo`, con rendimientos y plata que entró) y pisa el del día en la cuenta «Mercado Pago» de Cuentas;
   ni los rendimientos ni lo que te transfieren se anotan como ingreso. «Arca» es el VEP
   de IIBB, que ya se descuenta de las facturas: su regla lo ignora y no se anota como gasto (decisión de Facu, 21/12/2026).
+- Mails del banco (`worker/mails/`): cada persona reenvía los avisos de Santander a su dirección, `buzones.clave`@dominio (12 hex al
+  azar, nunca `DUENO_ID`: el dueño sale de la dirección). `recibirMail` (handler `email` del Worker) guarda en `buzones` el link y el
+  código con que Gmail pide verificar el reenvío, y `leerSantander` (`santander.ts`, puro, con tests de mails sintéticos: los reales
+  nunca van al repo) saca el pago. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. **Falta el dominio** con Email
+  Routing (el catch-all solo anda en el dominio principal) y la pantalla en Configuración. Al conectarlo, revisar con un mail real:
+  el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
+- Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
+  misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido
+  (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones

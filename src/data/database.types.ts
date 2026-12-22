@@ -60,6 +60,46 @@ export type Database = {
           },
         ];
       };
+      buzones: {
+        Row: {
+          clave: string;
+          created_at: string;
+          owner_id: string;
+          sin_leer_at: string | null;
+          ultimo_at: string | null;
+          updated_at: string;
+          verificacion_at: string | null;
+          verificacion_codigo: string | null;
+          verificacion_de: string | null;
+          verificacion_link: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          clave?: string;
+          created_at?: string;
+          owner_id?: string;
+          sin_leer_at?: string | null;
+          ultimo_at?: string | null;
+          updated_at?: string;
+          verificacion_at?: string | null;
+          verificacion_codigo?: string | null;
+          verificacion_de?: string | null;
+          verificacion_link?: string | null;
+        };
+        Update: {
+          clave?: string;
+          created_at?: string;
+          owner_id?: string;
+          sin_leer_at?: string | null;
+          ultimo_at?: string | null;
+          updated_at?: string;
+          verificacion_at?: string | null;
+          verificacion_codigo?: string | null;
+          verificacion_de?: string | null;
+          verificacion_link?: string | null;
+        };
+        Relationships: [];
+      };
       cierres_de_tarjeta: {
         Row: {
           cierre: string;
@@ -923,6 +963,7 @@ export type Database = {
           monto: number;
           owner_id: string;
           repetido_de: string | null;
+          repetido_del_pago: string | null;
           resultado: string;
           updated_at: string;
         };
@@ -938,6 +979,7 @@ export type Database = {
           monto: number;
           owner_id?: string;
           repetido_de?: string | null;
+          repetido_del_pago?: string | null;
           resultado: string;
           updated_at?: string;
         };
@@ -952,6 +994,7 @@ export type Database = {
           monto?: number;
           owner_id?: string;
           repetido_de?: string | null;
+          repetido_del_pago?: string | null;
           resultado?: string;
           updated_at?: string;
         };

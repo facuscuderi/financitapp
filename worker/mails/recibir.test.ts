@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { procesarSalidas } from "../salidas";
+import { leerVerificacion, recibirMail } from "./recibir";
+
+/** Supabase de mentira: guarda lo que se inserta y lo devuelve después. */
+type FilaSuelta = Record<string, unknown>;
+let tablas: Record<string, FilaSuelta[]>;
+const CLAVE = "a1b2c3d4e5f6";
+const env = {
+  SUPABASE_URL: "https://base.test",
+  SUPABASE_SECRET_KEY: "sb_secret_x",
+  DUENO_ID: "no-se-usa",
+} as unknown as Env;
+const cfg = { url: "https://base.test", clave: "sb_secret_x" };
+const AHORA = new Date("2026-12-22T15:00:00Z");
+
+beforeEach(() => {
+  tablas = {
+    buzones: [{ owner_id: "agos", clave: CLAVE }],
+    medios_de_pago: [
+      { id: "visa", nombre: "Visa Santander", tipo: "credito", banco: "Santander", dia_cierre: 28 },
+      { id: "sant", nombre: "Santander", tipo: "debito", banco: "Santander" },
+    ],
+  };
+  vi.stubGlobal("fetch", async (entrada: string, init?: RequestInit) => {
+    const url = new URL(entrada);
+    const tabla = url.pathname.split("/").at(-1) ?? "";
+    tablas[tabla] ??= [];
+    const filas = tablas[tabla];
+    if (init?.method !== "POST") {
+      const clave = url.searchParams.get("clave")?.replace("eq.", "");
+      const origenes = url.searchParams.get("origen")?.match(/[a-z_]+/g);
+      return Response.json(
+        filas.filter(
+          (f) =>
+            (!clave || f.clave === clave) && (!origenes || origenes.includes(String(f.origen))),
+        ),
+      );
+    }
+    const nuevas = JSON.parse(String(init.body)) as FilaSuelta[];
+    if (tabla === "buzones") Object.assign(filas[0] ?? {}, nuevas[0]);
+    else filas.push(...nuevas);
+    return Response.json(nuevas, { status: 201 });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const HTML = `<p>Te acercamos el detalle de tu consumo con la <b>Tarjeta Santander Visa Cr=C3=A9dito</b> terminada =
+en <b>0000</b>.</p><table><tr><td>Monto</td><td>$12.345,00</td></tr><tr><td>Cuotas</td><td>1</td></tr>
+<tr><td>Comercio</td><td>PAN Y VINO</td></tr><tr><td>Fecha</td><td>21/12/2026</td></tr>
+<tr><td>Hora</td><td>18:33</td></tr></table>`;
+
+function mensaje(extra: { to?: string; de?: string; asunto?: string; html?: string } = {}) {
+  const crudo = [
+    `From: Aviso Santander <${extra.de ?? "mensajesyavisos@mails.santander.com.ar"}>`,
+    "To: agos@example.com",
+    `Subject: ${extra.asunto ?? "Pagaste $12.345,00"}`,
+    "Message-ID: <uno@santander>",
+    "Date: Mon, 21 Dec 2026 18:33:10 -0300",
+    "MIME-Version: 1.0",
+    "Content-Type: text/html; charset=utf-8",
+    "Content-Transfer-Encoding: quoted-printable",
+    "",
+    extra.html ?? HTML,
+  ].join("\r\n");
+  return {
+    to: extra.to ?? `${CLAVE}@example.com`,
+    raw: new Blob([crudo]).stream() as ReadableStream<Uint8Array>,
+    setReject: vi.fn(),
+  };
+}
+const deMercadoPago = {
+  id: "pago:9",
+  fecha: "2026-12-21",
+  hora: "18:33",
+  monto: "12345.00",
+  moneda: "ARS",
+  claves: ["nombre:pan y vino"],
+  nombre: "Pan y vino",
+  medio: "visa",
+  cuotas: 1,
+} as const;
+const procesarMp = () =>
+  procesarSalidas(cfg, "agos", [deMercadoPago], { origen: "mercado_pago", nombreDe: () => "x" });
+
+it("el pago va a confirmar, a nombre de quien tiene esa dirección, y una sola vez", async () => {
+  expect(await recibirMail(mensaje(), env, AHORA)).toBe("a_confirmar");
+  expect(tablas.movimientos).toMatchObject([
+    {
+      owner_id: "agos",
+      descripcion: "Pan y Vino",
+      monto: "12345.00",
+      medio_id: "visa",
+      estado: "a_confirmar",
+      origen: "mail_santander",
+    },
+  ]);
+  expect(tablas.buzones?.[0]).toMatchObject({ ultimo_at: AHORA.toISOString() });
+  expect(await recibirMail(mensaje(), env, AHORA)).toBe("ya_visto");
+  expect(tablas.movimientos).toHaveLength(1);
+});
+
+it("si el mismo pago llega después por Mercado Pago, es repetido", async () => {
+  await recibirMail(mensaje(), env, AHORA);
+  // aunque ya lo hayas descartado
+  tablas.movimientos = [];
+  expect(await procesarMp()).toMatchObject({ repetido: 1, a_confirmar: 0 });
+  expect(tablas.pagos_mp?.at(-1)).toMatchObject({
+    repetido_de: null,
+    repetido_del_pago: "mail:<uno@santander>",
+  });
+});
+
+it("y al revés; un segundo pago igual ya no se empareja", async () => {
+  await procesarMp();
+  expect(await recibirMail(mensaje(), env, AHORA)).toBe("repetido");
+  const otro = { ...deMercadoPago, id: "mail:<dos@santander>" };
+  expect(
+    await procesarSalidas(cfg, "agos", [otro], { origen: "mail_santander", nombreDe: () => "x" }),
+  ).toMatchObject({ a_confirmar: 1 });
+});
+
+it("una dirección que no existe se rechaza", async () => {
+  for (const to of ["000000000000@example.com", "hola@example.com", `${CLAVE}&x=1@example.com`]) {
+    const m = mensaje({ to });
+    expect(await recibirMail(m, env, AHORA)).toBe("rechazado");
+    expect(m.setReject).toHaveBeenCalledOnce();
+  }
+  expect(tablas.movimientos ?? []).toEqual([]);
+});
+
+it("otro remitente no carga nada aunque copie el mail", async () => {
+  expect(await recibirMail(mensaje({ de: "x@example.org" }), env, AHORA)).toBe("otro");
+  expect(tablas.movimientos ?? []).toEqual([]);
+});
+
+it("un pago que no se entiende queda marcado", async () => {
+  expect(await recibirMail(mensaje({ html: "<p>Nuevo formato</p>" }), env, AHORA)).toBe("sin_leer");
+  expect(tablas.buzones?.[0]).toMatchObject({ sin_leer_at: AHORA.toISOString() });
+});
+
+it("el pedido de Gmail guarda su link y su código, sin confirmarlo", async () => {
+  const m = mensaje({
+    de: "forwarding-noreply@google.com",
+    asunto: "(#123456789) Confirmación - Recibir correo de agos@example.com",
+    html: "https://mail.google.com/mail/uf-no y https://mail.google.com/mail/vf-si",
+  });
+  expect(await recibirMail(m, env, AHORA)).toBe("verificacion");
+  expect(tablas.buzones?.[0]).toMatchObject({
+    verificacion_link: "https://mail.google.com/mail/vf-si",
+    verificacion_codigo: "123456789",
+    verificacion_de: "agos@example.com",
+  });
+});
+
+it("leerVerificacion solo acepta links de Google", () => {
+  expect(leerVerificacion("Hola", "https://mail.google.com.malo.test/mail/vf-x")).toBeNull();
+  expect(leerVerificacion("Hola", "http://mail.google.com/mail/vf-x")).toBeNull();
+});

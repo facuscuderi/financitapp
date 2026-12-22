@@ -1,4 +1,5 @@
 import { recibirAtajo } from "./atajo";
+import { recibirMail } from "./mails/recibir";
 import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
 import { leer, type NombreSegmento } from "./precios/cache";
@@ -101,6 +102,14 @@ export default {
       default:
         return Response.json({ error: "not_found" }, { status: 404 });
     }
+  },
+
+  /** Los avisos del banco que reenvía cada persona a su dirección (Email Routing). */
+  async email(mensaje, env): Promise<void> {
+    const que = await recibirMail(mensaje, env);
+    // sin asunto ni monto: esto va a los logs
+    if (que === "sin_leer") console.warn("mail del banco sin leer: ¿cambió el formato?");
+    else console.log("mail", que);
   },
 
   async scheduled(controller, env, ctx): Promise<void> {
