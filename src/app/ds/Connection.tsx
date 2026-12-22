@@ -77,8 +77,10 @@ export function Connection({ label, nodes, cables, travel, className }: Connecti
       <Cable c={cables[0]} side="a" />
       <Cable c={cables[1]} side="b" />
       {travel && (
-        <div className="fa-conn__travel" aria-hidden="true">
-          <span className={cx(travel.path === "second" && "is-icon")}>{travel.content}</span>
+        <div className="fa-conn__lane" aria-hidden="true">
+          <div className="fa-conn__travel">
+            <span className={cx(travel.path === "second" && "is-icon")}>{travel.content}</span>
+          </div>
         </div>
       )}
       {nodes.map((n) => (

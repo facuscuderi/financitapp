@@ -815,10 +815,96 @@ a.fa-btn { text-decoration: none; }
 .fa-notice__action:hover { color: var(--ink); }
 [data-fa-kbd] .fa-notice__action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
+/* ---------- un dato para copiar ---------- */
+.fa-copy { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 6px 5px 6px 12px; border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm); background: var(--surface); font-size: 14px; line-height: 20px; color: var(--ink); }
+.fa-copy__text { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.fa-copy .is-copied .fa-icon { color: var(--accent); animation: fa-copied var(--dur-base) var(--ease-out); }
+@keyframes fa-copied { from { opacity: 0; transform: scale(0.7); } }
+
+/* ---------- pasos de un trámite: el activo se abre, el hecho se tilda y se pliega, y la línea baja hasta el que sigue ---------- */
+.fa-steps { margin: 0; padding: 0; list-style: none; }
+.fa-step { position: relative; display: flex; gap: 12px; padding-bottom: 20px; }
+.fa-step:last-child { padding-bottom: 0; }
+.fa-step:not(:last-child)::before, .fa-step:not(:last-child)::after { content: ""; position: absolute; left: 9.25px; top: 25px; bottom: 3px; width: 1.5px; border-radius: 1px; background: var(--line); }
+.fa-step:not(:last-child)::after { background: var(--ink); transform: scaleY(0); transform-origin: top; transition: transform 420ms var(--ease-out); }
+.fa-step.is-done:not(:last-child)::after { transform: none; }
+.fa-step__mark { flex: 0 0 20px; height: 20px; margin-top: 1px; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.fa-step__ring { stroke: var(--line-strong); transition: stroke var(--dur-base) var(--ease-out), fill var(--dur-base) var(--ease-out); }
+.fa-step__dot { fill: var(--accent); transform: scale(0); transform-origin: 10px 10px; transition: transform var(--dur-slow) var(--ease-out); }
+.fa-step__arc { stroke: var(--accent); stroke-dasharray: 14 43; transform-origin: 10px 10px; opacity: 0; }
+.fa-step__tick { stroke: var(--surface-raised); stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset var(--dur-slow) var(--ease-out); }
+.fa-step.is-active .fa-step__ring { stroke: var(--accent); }
+.fa-step.is-active .fa-step__dot { transform: none; }
+.fa-step.is-waiting .fa-step__ring { stroke: var(--line-strong); }
+.fa-step.is-waiting .fa-step__arc { opacity: 1; animation: fa-step-spin 1100ms linear infinite; }
+.fa-step.is-done .fa-step__ring { stroke: var(--ink); fill: var(--ink); }
+.fa-step.is-done .fa-step__tick { stroke-dashoffset: 0; transition-delay: 160ms; }
+@keyframes fa-step-spin { to { transform: rotate(360deg); } }
+.fa-step__col { flex: 1; min-width: 0; }
+.fa-step__title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--ink-3); transition: color var(--dur-base) var(--ease-out); }
+.fa-step.is-active .fa-step__title { color: var(--ink); font-weight: 600; }
+.fa-step.is-done .fa-step__title { color: var(--ink-2); }
+.fa-step__fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows 360ms var(--ease-out), opacity var(--dur-base) var(--ease-out), visibility 0s 360ms; }
+.fa-step.is-active .fa-step__fold { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s, 120ms, 0s; }
+/* el aire de los costados deja lugar al foco, que si no lo corta el pliegue */
+.fa-step__clip { min-height: 0; overflow: hidden; margin: 0 -4px; padding: 0 4px; }
+.fa-step__body { display: flex; flex-direction: column; gap: 16px; padding: 6px 0 4px; }
+
+/* ---------- conectar algo de afuera: tres puntas y dos cables que se enchufan. Nada se mueve si no pasa algo ---------- */
+.fa-conn { --punta: 36px; position: relative; flex: none; width: 100%; max-width: 432px; height: 84px; }
+.fa-conn__node { position: absolute; top: 0; z-index: 2; width: 88px; margin-left: -44px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-2); }
+.fa-conn__node { left: var(--punta); }
+.fa-conn__node ~ .fa-conn__node { left: 50%; }
+.fa-conn__node ~ .fa-conn__node ~ .fa-conn__node { left: calc(100% - var(--punta)); }
+.fa-conn__piece { box-sizing: border-box; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--line-strong);
+  border-radius: 28%; background: var(--surface-raised); color: var(--ink); }
+.fa-conn__cable { position: absolute; top: 0; width: calc(50% - var(--punta)); height: 52px; overflow: hidden; }
+.fa-conn__cable--a { left: var(--punta); }
+.fa-conn__cable--b { left: 50%; }
+.fa-cable { color: var(--line-strong); transition: color var(--dur-slow) var(--ease-out); }
+.fa-cable.is-joined { color: var(--ink); }
+.fa-cable.is-active { color: var(--accent); }
+.fa-cable path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fa-cable .fa-cable__plug { fill: var(--surface-raised); }
+.fa-cable__a, .fa-cable__b { transition: transform 420ms var(--ease-sheet); }
+.fa-cable.is-far .fa-cable__a { transform: translateX(-14px); }
+.fa-cable.is-far .fa-cable__b { transform: translateX(14px); }
+.fa-cable.is-near .fa-cable__a { transform: translateX(-6px); }
+.fa-cable.is-near .fa-cable__b { transform: translateX(6px); }
+.fa-cable .fa-cable__signal { stroke-width: 3; stroke-dasharray: 12 80; stroke-dashoffset: 12; opacity: 0; }
+.fa-cable.is-waiting .fa-cable__signal { opacity: 1; animation: fa-cable-signal 1500ms var(--ease-press) infinite; }
+.fa-cable .fa-cable__click { stroke-dasharray: 6 20; stroke-dashoffset: 6; opacity: 0; }
+.fa-cable.is-clicking .fa-cable__click { animation: fa-cable-click 480ms 260ms var(--ease-out) both; }
+/* lo que viaja: el contenedor mide lo que la escena, así el recorrido va en % y sirve a cualquier ancho */
+/* el carril recorta a los costados: si no, lo que viaja ensancha a quien tenga la escena adentro */
+.fa-conn__lane { position: absolute; inset: 0; z-index: 1; overflow-x: clip; pointer-events: none; }
+.fa-conn__travel { position: absolute; left: 0; top: 26px; width: 100%; height: 0; opacity: 0; transform-origin: 0 0; }
+.fa-conn__travel > span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; height: 26px;
+  box-sizing: border-box; padding: 0 9px; border: 1.5px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface-raised); font-size: 14px; color: var(--ink); white-space: nowrap; }
+.fa-conn__travel > .is-icon { padding: 0 5px; color: var(--accent); }
+.fa-conn--second .fa-conn__travel { animation: fa-conn-second 760ms var(--ease-press) both; }
+.fa-conn--second .fa-conn__node:last-child .fa-conn__piece { animation: fa-conn-receive 360ms 620ms var(--ease-out) both; }
+.fa-conn--through .fa-conn__travel { animation: fa-conn-through 1800ms 420ms linear both; }
+.fa-conn--through .fa-conn__node:nth-last-child(2) .fa-conn__piece { animation: fa-conn-receive 360ms 1080ms var(--ease-out) both; }
+.fa-conn--through .fa-conn__node:last-child .fa-conn__piece { animation: fa-conn-receive 360ms 2120ms var(--ease-out) both; }
+@keyframes fa-cable-signal { 0% { stroke-dashoffset: 12; } 60%, 100% { stroke-dashoffset: -62; } }
+@keyframes fa-cable-click { 0% { opacity: 1; stroke-dashoffset: 6; } 55% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -6; } }
+@keyframes fa-conn-second { 0% { opacity: 0; transform: translate(50%, 0); } 15% { opacity: 1; } 50% { transform: translate(70.8%, -14px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(91.7%, 0); } }
+/* se achica para entrar en cada punta y vuelve a crecer al salir */
+@keyframes fa-conn-through {
+  0% { opacity: 0; transform: translateX(10.2%) scale(0.4); } 8% { opacity: 1; } 20% { opacity: 1; transform: translateX(29.2%); } 32% { opacity: 1; }
+  40% { opacity: 0; transform: translateX(48.1%) scale(0.4); } 56% { opacity: 0; transform: translateX(51.9%) scale(0.4); } 64% { opacity: 1; }
+  76% { opacity: 1; transform: translateX(70.8%); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateX(89.8%) scale(0.4); }
+}
+@keyframes fa-conn-receive { 0% { transform: none; } 40% { transform: scale(0.92); border-color: var(--accent); } 100% { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   [class*="fa-"] { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
 /* lo que late o se dibuja en loop queda quieto (el 1 ms de arriba lo haría parpadear) */
 @media (prefers-reduced-motion: reduce) {
-  .fa-skel, .fa-ill * { animation: none !important; }
+  .fa-skel, .fa-ill *, .fa-step__arc, .fa-cable__signal { animation: none !important; }
 }

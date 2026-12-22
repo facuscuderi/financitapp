@@ -82,6 +82,39 @@ export declare function Toggle(props: ToggleProps): React.ReactElement;
 export interface CheckTileProps { label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; checked?: boolean; defaultChecked?: boolean; onChange?: (on: boolean) => void; /** No aplica ahora: se ve apagada, en su lugar. */ disabled?: boolean; className?: string }
 export declare function CheckTile(props: CheckTileProps): React.ReactElement;
 
+/** Copiar al portapapeles; `copied` es lo último copiado, por 1,6 s. `copy` da false si el navegador no deja. */
+export declare function useCopy(): { copied: string | null; copy(text: string): Promise<boolean> };
+export interface CopyFieldProps { label: React.ReactNode; value: string; /** Lo que copia, para lectores de pantalla («Copiar el remitente»). */ copyLabel: string; copied?: boolean; onCopy: () => void }
+/** Un dato para copiar: se lee entero, y si no entra baja de renglón. */
+export declare function CopyField(props: CopyFieldProps): React.ReactElement;
+
+export interface Step { id: string; title: React.ReactNode; /** El título una vez hecho («Email sumado»). */ doneTitle?: React.ReactNode; children?: React.ReactNode }
+export interface StepsProps {
+  items: Step[];
+  /** El paso abierto, desde 0. Los anteriores van tildados; con `items.length`, todos. */
+  current: number;
+  /** El paso abierto espera algo de afuera: su marca gira. */
+  waiting?: boolean; className?: string;
+}
+export declare function Steps(props: StepsProps): React.ReactElement;
+
+export interface ConnectionNode { label: string; /** Una marca, un ícono o, sin ninguno, el anillo de Financitapp. */ brand?: BrandRef; icon?: IconName }
+export interface ConnectionCable {
+  /** Las dos fichas separadas, casi juntas o enchufadas. */
+  state: 'far' | 'near' | 'joined';
+  /** El del paso en curso, en cobalto. */ active?: boolean;
+  /** Una señal corre hasta la ficha y no pasa. */ waiting?: boolean;
+  /** Se acaba de enchufar: destella una vez. */ clicks?: boolean;
+}
+export interface ConnectionProps {
+  /** Qué está conectado con qué, para lectores de pantalla. */
+  label: string;
+  nodes: [ConnectionNode, ConnectionNode, ConnectionNode]; cables: [ConnectionCable, ConnectionCable];
+  /** Lo que viaja: por el segundo cable (`second`, 760 ms) o de punta a punta (`through`, 2,2 s). */
+  travel?: { path: 'second' | 'through'; content: React.ReactNode } | null; className?: string;
+}
+export declare function Connection(props: ConnectionProps): React.ReactElement;
+
 export interface DatePickerProps {
   label?: React.ReactNode; hint?: React.ReactNode; error?: React.ReactNode; placeholder?: string; id?: string;
   value?: Date | null; defaultValue?: Date | null; onChange?: (date: Date) => void;
@@ -264,7 +297,7 @@ declare global {
   interface Window {
     Financitapp: {
       Logo: typeof Logo; Icon: typeof Icon; Amount: typeof Amount; Stat: typeof Stat; Button: typeof Button;
-      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; MonthPicker: typeof MonthPicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; ThemeToggle: typeof ThemeToggle;
+      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; MonthPicker: typeof MonthPicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; CopyField: typeof CopyField; useCopy: typeof useCopy; Steps: typeof Steps; Connection: typeof Connection; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
       Toast: typeof Toast; Toaster: typeof Toaster; Skeleton: typeof Skeleton; Loading: typeof Loading; Illustration: typeof Illustration;

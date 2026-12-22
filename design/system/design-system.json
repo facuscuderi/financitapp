@@ -411,8 +411,8 @@
  },
  "lastChange": {
   "by": "Facu",
-  "at": "2026-12-22T01:59:38.000Z",
+  "at": "2026-12-22T22:21:45.000Z",
   "via": "Claude Code",
-  "note": "MonthPicker: el mes de una pantalla en una sola pieza, con flechas y años y meses al tocar el nombre."
+  "note": "Steps, Connection y CopyField: los pasos, la escena de conexión y el campo para copiar del modal que conecta el banco."
  }
 }

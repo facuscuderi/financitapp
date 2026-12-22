@@ -1,0 +1,35 @@
+<!-- @dsCard group="Conectar" height=400 subtitle="Avanzá y volvé: el hecho se tilda y se pliega" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Steps</title>
+<style>
+.hoja { width: 100%; max-width: 400px; min-height: 310px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.hoja p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.pie { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  var s = useState(1), n = s[0], setN = s[1];
+  return h('div', { className: 'hoja' },
+    h(F.Steps, { current: n, waiting: n === 1, items: [
+      { id: 'banco', title: 'Elegí tu banco', doneTitle: 'Santander', children: h('p', null, 'Por ahora leemos solo los avisos de Santander.') },
+      { id: 'sumar', title: 'Sumá tu email de Financitapp en Gmail', doneTitle: 'Email sumado', children: h('p', null, 'Esperando el pedido de Gmail. Suele tardar un minuto.') },
+      { id: 'confirmar', title: 'Confirmá el reenvío', doneTitle: 'Reenvío confirmado', children: h('p', null, 'Se abre una página de Google y después volvés acá.') }] }),
+    h('div', { className: 'pie' },
+      h(F.Button, { icon: 'alt-arrow-left', disabled: n === 0, onClick: function () { setN(n - 1); } }, 'Volver'),
+      h(F.Button, { variant: 'primary', disabled: n === 3, onClick: function () { setN(n + 1); } }, 'Continuar')));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>

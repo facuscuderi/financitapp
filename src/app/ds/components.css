@@ -881,7 +881,9 @@ a.fa-btn { text-decoration: none; }
 .fa-cable .fa-cable__click { stroke-dasharray: 6 20; stroke-dashoffset: 6; opacity: 0; }
 .fa-cable.is-clicking .fa-cable__click { animation: fa-cable-click 480ms 260ms var(--ease-out) both; }
 /* lo que viaja: el contenedor mide lo que la escena, así el recorrido va en % y sirve a cualquier ancho */
-.fa-conn__travel { position: absolute; left: 0; top: 26px; z-index: 1; width: 100%; height: 0; opacity: 0; transform-origin: 0 0; pointer-events: none; }
+/* el carril recorta a los costados: si no, lo que viaja ensancha a quien tenga la escena adentro */
+.fa-conn__lane { position: absolute; inset: 0; z-index: 1; overflow-x: clip; pointer-events: none; }
+.fa-conn__travel { position: absolute; left: 0; top: 26px; width: 100%; height: 0; opacity: 0; transform-origin: 0 0; }
 .fa-conn__travel > span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; height: 26px;
   box-sizing: border-box; padding: 0 9px; border: 1.5px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface-raised); font-size: 14px; color: var(--ink); white-space: nowrap; }
 .fa-conn__travel > .is-icon { padding: 0 5px; color: var(--accent); }

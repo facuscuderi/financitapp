@@ -304,7 +304,7 @@ los retoques finos, si hacen falta, después.
   - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
   - [x] El modal y el panel en Configuración (22/12/2026): los pasos avanzan solos cuando llega el pedido de Gmail y el primer pago. No
     deja conectar hasta que haya dominio.
-  - [ ] Sumar `Steps`, `Connection` y `CopyField` al design system publicado (`design/system/`): por ahora están solo en la app.
+  - [x] `Steps`, `Connection` y `CopyField` en el design system publicado (22/12/2026).
   - [ ] Ver un aviso real en cuotas (¿total o cada una?) y uno de la Amex.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la

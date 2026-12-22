@@ -249,6 +249,68 @@ function Demo() {
 }
 """)},
 
+    "CopyField": {"group": "Formularios", "height": 230, "subtitle": "Se lee entero y se copia de un toque", "style": """
+.list { display: flex; flex-direction: column; gap: 16px; width: 360px; max-width: 100%; }
+""", "body": body("""
+function Demo() {
+  var c = F.useCopy(), s = useState(null), last = s[0], setLast = s[1];
+  function campo(label, value, copyLabel) {
+    // en la preview el navegador puede no dejar copiar: la confirmación se muestra igual
+    return h(F.CopyField, { label: label, value: value, copyLabel: copyLabel, copied: (c.copied || last) === value,
+      onCopy: function () { c.copy(value); setLast(value); setTimeout(function () { setLast(null); }, 1600); } });
+  }
+  return h('div', { className: 'list' },
+    campo('Tu email de Financitapp', '9f3ac27be401@mails.example.com', 'Copiar tu email de Financitapp'),
+    campo('Código', '482913067', 'Copiar el código'));
+}
+""")},
+
+    "Steps": {"group": "Conectar", "height": 400, "subtitle": "Avanzá y volvé: el hecho se tilda y se pliega", "style": """
+.hoja { width: 100%; max-width: 400px; min-height: 310px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.hoja p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.pie { display: flex; gap: 8px; }
+""", "body": body("""
+function Demo() {
+  var s = useState(1), n = s[0], setN = s[1];
+  return h('div', { className: 'hoja' },
+    h(F.Steps, { current: n, waiting: n === 1, items: [
+      { id: 'banco', title: 'Elegí tu banco', doneTitle: 'Santander', children: h('p', null, 'Por ahora leemos solo los avisos de Santander.') },
+      { id: 'sumar', title: 'Sumá tu email de Financitapp en Gmail', doneTitle: 'Email sumado', children: h('p', null, 'Esperando el pedido de Gmail. Suele tardar un minuto.') },
+      { id: 'confirmar', title: 'Confirmá el reenvío', doneTitle: 'Reenvío confirmado', children: h('p', null, 'Se abre una página de Google y después volvés acá.') }] }),
+    h('div', { className: 'pie' },
+      h(F.Button, { icon: 'alt-arrow-left', disabled: n === 0, onClick: function () { setN(n - 1); } }, 'Volver'),
+      h(F.Button, { variant: 'primary', disabled: n === 3, onClick: function () { setN(n + 1); } }, 'Continuar')));
+}
+""")},
+
+    "Connection": {"group": "Conectar", "height": 420, "subtitle": "Tocá Conectar: llega el pedido y se enchufa", "style": """
+.hoja { width: 100%; max-width: 400px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 28px; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+""", "body": body("""
+var NODOS = [{ label: 'Santander', brand: 'santander' }, { label: 'Tu email', icon: 'letter' }, { label: 'Financitapp' }];
+var LEJOS = { state: 'far' }, UNIDO = { state: 'joined' };
+var ESCENAS = [
+  { label: 'Santander, tu email y Financitapp, sin conectar', cables: [LEJOS, LEJOS] },
+  { label: 'Esperando a tu email', cables: [LEJOS, { state: 'far', active: true, waiting: true }] },
+  { label: 'Llega el pedido', cables: [LEJOS, { state: 'far', active: true }], travel: { path: 'second', content: h(F.Icon, { name: 'letter', size: 16 }) } },
+  { label: 'Falta confirmar', cables: [LEJOS, { state: 'near', active: true }] },
+  { label: 'Tu email conectado con Financitapp', cables: [LEJOS, { state: 'joined', clicks: true }] },
+  { label: 'Los tres conectados', cables: [{ state: 'joined', clicks: true }, UNIDO], travel: { path: 'through', content: h(F.Amount, { value: -14800, size: 'sm' }) } }
+];
+var DURA = [0, 1800, 800, 900, 1000, 0];
+function Demo() {
+  var s = useState(0), n = s[0], setN = s[1];
+  React.useEffect(function () {
+    if (!DURA[n]) return;
+    var t = setTimeout(function () { setN(n + 1); }, DURA[n]);
+    return function () { clearTimeout(t); };
+  }, [n]);
+  return h('div', { className: 'hoja' },
+    h(F.Connection, Object.assign({ nodes: NODOS }, ESCENAS[n])),
+    h(F.Connection, { nodes: NODOS, label: 'Conectado', cables: [UNIDO, UNIDO] }),
+    h(F.Button, { disabled: !!DURA[n], onClick: function () { setN(1); } }, n === 5 ? 'Conectar de nuevo' : 'Conectar'));
+}
+""")},
+
     "ThemeToggle": {"group": "Formularios", "height": 120, "subtitle": "Perilla de vidrio: arrastrala o tocala", "body": body("""
 function Demo(props) {
   var s = useState(props.theme), t = s[0], setT = s[1];

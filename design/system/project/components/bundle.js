@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "FieldPair"}, {"name": "DatePicker"}, {"name": "MonthPicker"}, {"name": "Toggle"}, {"name": "CheckTile"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
+/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "FieldPair"}, {"name": "DatePicker"}, {"name": "MonthPicker"}, {"name": "Toggle"}, {"name": "CheckTile"}, {"name": "CopyField"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Steps"}, {"name": "Connection"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -929,6 +929,86 @@
     }, p.brand ? brandOf(p.brand, 18) : p.icon && h(Icon, { name: p.icon, size: 18 }),
       h('span', { className: 'fa-checktile__label' }, p.label),
       h('span', { className: 'fa-checktile__box', 'aria-hidden': true }, h(Icon, { name: 'check', size: 12 })));
+  }
+
+  // ---------- CopyField ----------
+  // Copiar al portapapeles; `copied` es lo último copiado, por un momento, para confirmarlo en el mismo botón.
+  function useCopy() {
+    var ss = useState(null), copied = ss[0], setCopied = ss[1], timer = useRef(0);
+    useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
+    function copy(text) {
+      return Promise.resolve().then(function () { return navigator.clipboard.writeText(text); }).then(function () {
+        clearTimeout(timer.current);
+        setCopied(text);
+        timer.current = setTimeout(function () { setCopied(null); }, 1600);
+        return true;
+      }, function () { return false; });
+    }
+    return { copied: copied, copy: copy };
+  }
+  // Un dato para copiar (un email, un código): se lee entero, y si no entra baja de renglón en la arroba.
+  function CopyField(p) {
+    var at = p.value.indexOf('@') + 1;
+    return h('div', { className: 'fa-field' },
+      h('span', { className: 'fa-field__label' }, p.label),
+      h('div', { className: 'fa-copy' },
+        h('span', { className: 'fa-copy__text' }, at > 0 ? h(Fragment, null, p.value.slice(0, at), h('wbr'), p.value.slice(at)) : p.value),
+        h(Button, {
+          variant: 'ghost', size: 'sm', iconOnly: true, icon: p.copied ? 'check' : 'copy', className: cx(p.copied && 'is-copied'),
+          'aria-label': p.copyLabel, onClick: p.onCopy
+        })));
+  }
+
+  // ---------- Steps ----------
+  // Un trámite de varios pasos: el activo se abre, el hecho se tilda y se pliega, y la línea baja hasta el que sigue.
+  function Steps(p) {
+    return h('ol', { className: cx('fa-steps', p.className) }, p.items.map(function (it, i) {
+      var done = i < p.current, active = i === p.current;
+      return h('li', {
+        key: it.id, className: cx('fa-step', done && 'is-done', active && 'is-active', active && p.waiting && 'is-waiting'),
+        'aria-current': active ? 'step' : undefined
+      }, h('svg', { className: 'fa-step__mark', viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': true },
+        h('circle', { className: 'fa-step__ring', cx: 10, cy: 10, r: 9 }),
+        h('circle', { className: 'fa-step__arc', cx: 10, cy: 10, r: 9 }),
+        h('circle', { className: 'fa-step__dot', cx: 10, cy: 10, r: 4 }),
+        h('path', { className: 'fa-step__tick', d: 'M6.25 10.25L9 13L13.75 7.5' })),
+        h('div', { className: 'fa-step__col' },
+          h('h3', { className: 'fa-step__title' }, done ? (it.doneTitle != null ? it.doneTitle : it.title) : it.title,
+            done && h('span', { className: 'fa-sr' }, ' (listo)')),
+          h('div', { className: 'fa-step__fold' }, h('div', { className: 'fa-step__clip' }, it.children && h('div', { className: 'fa-step__body' }, it.children)))));
+    }));
+  }
+
+  // ---------- Connection ----------
+  // Conectar algo de afuera: tres puntas unidas por dos cables que se enchufan. Nada se mueve si no pasa algo.
+  function Cable(p) {
+    var c = p.c;
+    // las coordenadas salen del centro de la ficha: el cable se corta solo donde empieza cada punta
+    return h('svg', { className: 'fa-conn__cable fa-conn__cable--' + p.side, 'aria-hidden': true },
+      h('svg', { x: '50%', y: 26, overflow: 'visible' },
+        h('g', { className: cx('fa-cable', 'is-' + c.state, c.active && 'is-active', c.waiting && 'is-waiting', c.clicks && 'is-clicking') },
+          h('g', { className: 'fa-cable__a' },
+            h('path', { d: 'M-120 0H-13' }),
+            h('path', { className: 'fa-cable__signal', d: 'M-62 0H-13' }),
+            h('path', { d: 'M0 -3h6M0 3h6' }),
+            h('path', { className: 'fa-cable__plug', d: 'M0 -7H-6A7 7 0 0 0 -6 7H0Z' })),
+          h('g', { className: 'fa-cable__b' },
+            h('path', { d: 'M13 0H120' }),
+            h('path', { className: 'fa-cable__plug', d: 'M0 -7H6A7 7 0 0 1 6 7H0Z' })),
+          h('path', { className: 'fa-cable__click', d: 'M0 -13V-19M-9 -12L-13 -16.5M9 -12L13 -16.5M0 13V19M-9 12L-13 16.5M9 12L13 16.5' }))));
+  }
+  function Connection(p) {
+    return h('div', { className: cx('fa-conn', p.travel && 'fa-conn--' + p.travel.path, p.className), role: 'img', 'aria-label': p.label },
+      h(Cable, { c: p.cables[0], side: 'a' }),
+      h(Cable, { c: p.cables[1], side: 'b' }),
+      p.travel && h('div', { className: 'fa-conn__lane', 'aria-hidden': true }, h('div', { className: 'fa-conn__travel' },
+        h('span', { className: cx(p.travel.path === 'second' && 'is-icon') }, p.travel.content))),
+      p.nodes.map(function (n) {
+        return h('div', { key: n.label, className: 'fa-conn__node', 'aria-hidden': true },
+          n.brand ? brandOf(n.brand, 52)
+            : h('span', { className: 'fa-conn__piece' }, n.icon ? h(Icon, { name: n.icon, size: 24 }) : h(Mark, { size: 34, decorative: true })),
+          n.label);
+      }));
   }
 
   // ---------- Chip ----------
@@ -2023,7 +2103,8 @@
 
   var api = {
     Logo: Logo, Mark: Mark, Icon: Icon, Brand: Brand, Amount: Amount, Stat: Stat, Button: Button,
-    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, MonthPicker: MonthPicker, Toggle: Toggle, CheckTile: CheckTile, ThemeToggle: ThemeToggle,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, MonthPicker: MonthPicker, Toggle: Toggle, CheckTile: CheckTile, CopyField: CopyField, useCopy: useCopy, ThemeToggle: ThemeToggle,
+    Steps: Steps, Connection: Connection,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
     Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Skeleton: Skeleton, Loading: Loading, EmptyState: EmptyState, Notice: Notice, Illustration: Illustration, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,

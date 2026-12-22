@@ -1,0 +1,45 @@
+<!-- @dsCard group="Conectar" height=420 subtitle="Tocá Conectar: llega el pedido y se enchufa" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Connection</title>
+<style>
+.hoja { width: 100%; max-width: 400px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 28px; padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var NODOS = [{ label: 'Santander', brand: 'santander' }, { label: 'Tu email', icon: 'letter' }, { label: 'Financitapp' }];
+var LEJOS = { state: 'far' }, UNIDO = { state: 'joined' };
+var ESCENAS = [
+  { label: 'Santander, tu email y Financitapp, sin conectar', cables: [LEJOS, LEJOS] },
+  { label: 'Esperando a tu email', cables: [LEJOS, { state: 'far', active: true, waiting: true }] },
+  { label: 'Llega el pedido', cables: [LEJOS, { state: 'far', active: true }], travel: { path: 'second', content: h(F.Icon, { name: 'letter', size: 16 }) } },
+  { label: 'Falta confirmar', cables: [LEJOS, { state: 'near', active: true }] },
+  { label: 'Tu email conectado con Financitapp', cables: [LEJOS, { state: 'joined', clicks: true }] },
+  { label: 'Los tres conectados', cables: [{ state: 'joined', clicks: true }, UNIDO], travel: { path: 'through', content: h(F.Amount, { value: -14800, size: 'sm' }) } }
+];
+var DURA = [0, 1800, 800, 900, 1000, 0];
+function Demo() {
+  var s = useState(0), n = s[0], setN = s[1];
+  React.useEffect(function () {
+    if (!DURA[n]) return;
+    var t = setTimeout(function () { setN(n + 1); }, DURA[n]);
+    return function () { clearTimeout(t); };
+  }, [n]);
+  return h('div', { className: 'hoja' },
+    h(F.Connection, Object.assign({ nodes: NODOS }, ESCENAS[n])),
+    h(F.Connection, { nodes: NODOS, label: 'Conectado', cables: [UNIDO, UNIDO] }),
+    h(F.Button, { disabled: !!DURA[n], onClick: function () { setN(1); } }, n === 5 ? 'Conectar de nuevo' : 'Conectar'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>
