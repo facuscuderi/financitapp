@@ -138,7 +138,7 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Para confirmar</h2>
-<span class="k">Lo de débito y saldo va al daily; lo de crédito, al mes que viene.</span>
+<span class="k">Lo que pagás con saldo va al daily; lo de crédito, al mes que viene.</span>
 </div>
 <sc-if value="{{ hay }}" hint-placeholder-val="{{ true }}">
 <div>
@@ -286,7 +286,7 @@ class Component extends DCLogic {
         { id: 'yami', nombre: 'Yami' }],
       medios: s.medios || [
         { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily' },
-        { value: 'santander', label: 'Santander', hint: 'Débito', clase: 'daily' },
+        { value: 'santander', label: 'Santander', hint: 'Saldo', clase: 'daily' },
         { value: 'visa', label: 'Visa Galicia', hint: 'Crédito', clase: 'credito' },
         { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito' },
         { value: 'transf', label: 'Transferencia', hint: 'Santander', clase: 'otro' },
@@ -315,7 +315,7 @@ class Component extends DCLogic {
     this.setState((s) => ({ avisos: [t].concat(s.avisos || []).slice(0, 3) }));
     setTimeout(quitar, 5000);
   };
-  // a qué parte va, con las reglas de la spec: débito al daily del mes, crédito al mes que viene o en cuotas
+  // a qué parte va, con las reglas de la spec: saldo al daily del mes, crédito al mes que viene o en cuotas
   destino(x) {
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const m0 = x.fecha.getMonth(), y0 = x.fecha.getFullYear();
@@ -336,7 +336,7 @@ class Component extends DCLogic {
     return 'Únicos de ' + mes(0);
   }
   // si el pago pudo salir de MODO
-  puedeModo(s) { return s.tipo === 'gasto' && s.quien === 'vos' && s.frec !== 'mensual' && s.medio !== 'efectivo'; }
+  puedeModo(s) { return s.tipo === 'gasto' && s.quien === 'vos' && s.frec !== 'mensual' && s.medio !== 'efectivo' && s.medio !== 'mp'; }
   // con quién se divide, sin contarte a vos
   conQuien(s) {
     const personas = this.cat().personas;
@@ -481,7 +481,7 @@ class Component extends DCLogic {
       agregarMedio: { label: 'Agregar medio de pago', onClick: () => this.setState({ modal: 'medio', nuevoNombre: '', nuevoTipo: 'daily' }) },
       cuentas: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }, { value: 'efectivo', label: 'Efectivo', icon: 'hand-money' }],
       medio: gasto && st.quien !== 'vos' ? '' : st.medio, setMedio: (v) => this.setState({ medio: v }),
-      // MODO es el canal, no un medio: va en un pago tuyo, una vez o en cuotas, con cualquier medio menos efectivo
+      // MODO es el canal, no un medio: va en un pago tuyo, una vez o en cuotas, con una tarjeta o el saldo del banco (Mercado Pago y efectivo, no)
       conModo: this.puedeModo(st) && !!st.conModo, sinModo: !this.puedeModo(st), setConModo: (v) => this.setState({ conModo: v }),
       // un gasto recurrente no va en cuotas: Cuotas queda en su lugar, apagada, y al sacarlo vuelven las que había
       recurrente: st.frec === 'mensual', setRecurrente: (on) => this.setState((x) => ({ frec: on ? 'mensual' : x.cuotas > 1 ? 'cuotas' : 'una' })),
@@ -504,7 +504,7 @@ class Component extends DCLogic {
       const { medios, personas } = this.cat();
       if (esMedio) {
         const cred = this.state.nuevoTipo === 'credito';
-        this.setState({ modal: null, medio: id, medios: medios.concat([{ value: id, label: n, hint: cred ? 'Crédito' : 'Débito', clase: cred ? 'credito' : 'daily' }]) });
+        this.setState({ modal: null, medio: id, medios: medios.concat([{ value: id, label: n, hint: cred ? 'Crédito' : 'Saldo', clase: cred ? 'credito' : 'daily' }]) });
         this.avisar('Sumaste ' + n + ' a tus medios de pago');
       } else {
         const desde = this.state.modalDesde;
@@ -522,7 +522,7 @@ class Component extends DCLogic {
       desc: esMedio ? 'Queda en tu lista. Lo editás o lo borrás en Configuración.' : 'Para dividir gastos y llevar su cuenta. La editás o la borrás en Configuración.',
       ph: esMedio ? 'Ej. Visa BBVA' : 'Ej. Mamá',
       setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
-      tiposMedio: [{ value: 'daily', label: 'Débito o saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }],
+      tiposMedio: [{ value: 'daily', label: 'Saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }],
       tipoMedio: s.nuevoTipo || 'daily', setTipoMedio: (v) => this.setState({ nuevoTipo: v }),
       footer: h(window.React.Fragment, null,
         h(F.Button, { variant: 'ghost', onClick: () => this.setState({ modal: null }) }, 'Cancelar'),
@@ -671,7 +671,7 @@ class Component extends DCLogic {
       fuentes: [
         { nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', ultimo: 'Hoy 18:25' },
         { nombre: 'MODO', como: 'Mail de cada pago con QR', ultimo: 'Hoy 17:02' },
-        { nombre: 'Santander', como: 'Mail de cada compra con débito', ultimo: 'Sábado 12' },
+        { nombre: 'Santander', como: 'Mail de cada pago con saldo', ultimo: 'Sábado 12' },
         { nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', ultimo: 'Domingo 13' }
       ],
       cols: [

@@ -29,7 +29,8 @@ export const marcaDeMedio = (texto: string) =>
   texto.startsWith("Paga ") ? null : marca(texto.replace(CON_MODO, ""));
 
 const TIPO_MEDIO: Record<string, string> = {
-  debito: "Débito",
+  // en la base, el saldo de un banco es `debito`; se lee «Saldo», igual que el de una billetera
+  debito: "Saldo",
   saldo: "Saldo",
   credito: "Crédito",
   transferencia: "Transferencia",

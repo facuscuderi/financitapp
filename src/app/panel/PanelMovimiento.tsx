@@ -23,9 +23,11 @@ import {
   calcular,
   cambiosDe,
   cambiosDeBorrar,
+  DAILY,
   type Form,
   formDe,
   guardadoDe,
+  medioDelDaily,
   monedaDe,
   nombreDe,
   opcionesDeCuotas,
@@ -43,6 +45,11 @@ export interface Apertura {
   titulo: string;
   desc?: string;
   vez: number;
+  /**
+   * Desde Daily: lo que pagás en el momento con tu saldo. Sin cuotas, recurrente ni crédito, y una carga nueva
+   * arranca con el saldo del banco y MODO.
+   */
+  daily?: boolean;
 }
 
 interface Props {
@@ -71,6 +78,8 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const [f, setF] = useState<Form>(() => ({
     ...formDe(a.base, cat),
     ...(guardado?.sinMedio ? { medio: null } : {}),
+    // el medio sale del catálogo, que puede llegar después
+    ...(a.daily && a.modo === "nuevo" ? { medio: null, conModo: true } : {}),
   }));
   const [intentado, setIntentado] = useState(false);
   // mientras no toques la fecha, el medio, quién pagó, el tipo ni cada cuánto, se respeta lo guardado
@@ -84,14 +93,16 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   };
 
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
+  const paraPagar = a.daily
+    ? activos.filter((m) => DAILY.has(m.tipo) || m.id === f.medio)
+    : activos;
   const cuentas = activos.filter((m) => CUENTAS.has(m.tipo) || m.id === f.medio);
-  // si el catálogo llegó después de abrir, el medio sale del primero de la lista
+  // sin elegir (o si el catálogo llegó después de abrir), el primero de la lista; en Daily, el saldo del banco
+  const primero = a.daily ? medioDelDaily(activos) : f.tipo === "ingreso" ? cuentas[0] : activos[0];
   const sinMedio = !!guardado?.sinMedio && !f.medio && !tocado;
   const form: Form = {
     ...f,
-    medio: sinMedio
-      ? null
-      : (f.medio ?? (f.tipo === "ingreso" ? cuentas[0]?.id : activos[0]?.id) ?? null),
+    medio: sinMedio ? null : (f.medio ?? primero?.id ?? null),
   };
   const c = calcular(form, cat, moneda, tocado ? undefined : guardado);
   const err = intentado ? c.errores : {};
@@ -199,7 +210,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
             placeholder="0"
             error={err.monto}
           />
-          {gasto && (
+          {gasto && !a.daily && (
             <Select
               label="Cuotas"
               options={opcionesDeCuotas(c.total, simbolo(moneda).trim(), true)}
@@ -213,28 +224,34 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
               }
             />
           )}
-          <CheckTile
-            icon="refresh"
-            label="Recurrente"
-            checked={mensual}
-            // al sacarlo vuelven las cuotas que habías elegido
-            onChange={(on) => set({ frec: on ? "mensual" : form.cuotas > 1 ? "cuotas" : "una" })}
-          />
+          {!a.daily && (
+            <CheckTile
+              icon="refresh"
+              label="Recurrente"
+              checked={mensual}
+              // al sacarlo vuelven las cuotas que habías elegido
+              onChange={(on) => set({ frec: on ? "mensual" : form.cuotas > 1 ? "cuotas" : "una" })}
+            />
+          )}
           {gasto ? (
             <Select
               label="Con qué pagaste"
-              options={activos.map(opcionDeMedio)}
+              options={paraPagar.map(opcionDeMedio)}
               // si pagó otra persona no hay medio tuyo: el campo queda en su lugar, apagado
               value={form.quien === VOS ? (form.medio ?? undefined) : ""}
               placeholder={form.quien === VOS ? undefined : `Pagó ${nombreDe(cat, form.quien)}`}
               disabled={form.quien !== VOS}
               onChange={(v) => set({ medio: v })}
               error={err.medio}
-              action={{
-                label: "Agregar medio de pago",
-                icon: "add-circle",
-                onClick: () => setNuevoMedio(true),
-              }}
+              action={
+                a.daily
+                  ? undefined
+                  : {
+                      label: "Agregar medio de pago",
+                      icon: "add-circle",
+                      onClick: () => setNuevoMedio(true),
+                    }
+              }
             />
           ) : (
             <Select

@@ -11,6 +11,7 @@ import {
   guardadoDe,
   type Medio,
   type Mov,
+  medioDelDaily,
   type Persona,
   puedeConModo,
   VOS,
@@ -206,11 +207,23 @@ describe("panel de carga", () => {
     const conEfectivo = { ...cat, medios: [...cat.medios, medio("efvo", "efectivo")] };
     const ef = { ...visa, medio: "efvo" };
     expect(puedeConModo(calcular(ef, conEfectivo, "ARS"), "una")).toBe(false);
+    // el saldo de una billetera tampoco pasa por MODO: aunque quede marcado, no se guarda
+    expect(fila({ ...visa, medio: "mp" })).toMatchObject({ medio_id: "mp", canal: null });
+  });
+
+  it("desde Daily arranca con el saldo del banco, aunque antes haya tarjetas o una billetera", () => {
+    const visa = medio("visa", "credito");
+    const mp = medio("mp", "saldo");
+    const santander = medio("santander", "debito");
+    expect(medioDelDaily([visa, mp, santander])?.id).toBe("santander");
+    expect(medioDelDaily([visa, mp])?.id).toBe("mp");
+    expect(medioDelDaily([visa])).toBeUndefined();
   });
 
   it("editar un pago con MODO conserva el canal, y se puede sacar", () => {
-    const f0 = { ...base, conModo: true };
-    const alta = cambiosDe(f0, calcular(f0, cat, "ARS"), { kind: "nuevo", moneda: "ARS" })[0];
+    const banco = { ...cat, medios: [...cat.medios, medio("santander", "debito")] };
+    const f0 = { ...base, medio: "santander", conModo: true };
+    const alta = cambiosDe(f0, calcular(f0, banco, "ARS"), { kind: "nuevo", moneda: "ARS" })[0];
     if (alta?.tipo !== "crear") throw new Error("no creó");
     const b = { kind: "mov" as const, fila: alta.fila as Mov };
     const f = formDe(b, cat);

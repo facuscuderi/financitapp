@@ -22,7 +22,7 @@ import { nombreDelDia } from "./formato";
 export type Clase = "daily" | "credito" | "otro";
 
 export const CLASES: Record<Clase, string> = {
-  daily: "Débito o saldo",
+  daily: "Saldo",
   credito: "Crédito",
   otro: "Transferencia",
 };
@@ -35,7 +35,7 @@ export function claseDe(tipo: string): Clase {
 
 /**
  * El tipo que se guarda. Si no cambiaste de opción, queda el que tenía (efectivo, débito automático); uno nuevo de
- * débito o saldo es débito si tiene banco y saldo si no (Mercado Pago).
+ * saldo es `debito` si tiene banco y `saldo` si no (Mercado Pago).
  */
 export function tipoDe(clase: Clase, banco: string, anterior?: string): string {
   if (anterior && claseDe(anterior) === clase) return anterior;

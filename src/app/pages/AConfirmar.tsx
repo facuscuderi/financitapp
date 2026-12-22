@@ -44,7 +44,7 @@ const DAILY = new Set(["debito", "saldo", "efectivo"]);
 const FUENTES = [
   { origen: "mercado_pago", nombre: "Mercado Pago", como: "Cada pago y transferencia" },
   { origen: "mail_modo", nombre: "MODO", como: "Mail de cada pago con QR" },
-  { origen: "mail_santander", nombre: "Santander", como: "Mail de cada compra con débito" },
+  { origen: "mail_santander", nombre: "Santander", como: "Mail de cada pago con saldo" },
   { origen: "apple_pay", nombre: "Apple Pay", como: "Atajo del iPhone en cada compra" },
 ];
 
@@ -387,7 +387,7 @@ export function AConfirmar() {
             <div className="sec__head">
               <h2 className="h2">Para confirmar</h2>
               <span className="k conf-regla">
-                Lo de débito y saldo va al daily; lo de crédito, al mes que viene.
+                Lo que pagás con saldo va al daily; lo de crédito, al mes que viene.
               </span>
             </div>
             {filas.length ? (

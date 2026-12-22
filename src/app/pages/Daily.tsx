@@ -73,7 +73,7 @@ function dailyDe(movs: readonly Mov[] | undefined, moneda: Currency): Mov[] {
 
 let vez = 0;
 
-/** Daily: las compras de débito, saldo y transferencia del mes, por día, con lo que llevás y a qué ritmo. */
+/** Daily: lo que pagás en el momento con tu saldo en el mes, por día, con lo que llevás y a qué ritmo. */
 export function Daily() {
   const hoyF = hoy();
   const mesHoy = mesDe(hoyF);
@@ -113,8 +113,9 @@ export function Daily() {
     setApertura({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      titulo: "Nuevo gasto",
+      titulo: "Nuevo movimiento",
       vez,
+      daily: true,
     });
   }
   useAtajo("n", cargar);
@@ -125,6 +126,7 @@ export function Daily() {
       modo: "editar",
       titulo: c.desc,
       vez,
+      daily: true,
     });
   }
 
@@ -192,8 +194,7 @@ export function Daily() {
               { label: "Cargar gasto", icon: "add-circle", variant: "primary", onClick: cargar },
             ]}
           >
-            Lo que pagues con débito, saldo o transferencia entra acá; lo de crédito va al mes que
-            viene.
+            Lo que pagues en el momento con tu saldo entra acá; lo de crédito va al mes que viene.
           </EmptyState>
         </div>
       ) : (
@@ -344,7 +345,7 @@ function DelMes(p: {
         <div className="sec__head">
           <h2 className="h2">Compras de {nombre}</h2>
           <span className="k daily-nota">
-            Débito, saldo y transferencias. Lo de crédito entra el mes que viene.
+            Lo que pagás en el momento con tu saldo. Lo de crédito entra el mes que viene.
           </span>
         </div>
         <Tabs

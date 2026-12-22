@@ -82,10 +82,14 @@ export type Base =
   | { kind: "fijo"; fila: Fijo; mes: Mes; montos: FijoMonto[] }
   | { kind: "plan"; fila: Plan };
 
-/** Medios que van al daily del mes: débito, saldo y efectivo (una transferencia o un débito automático, no). */
+/** Medios que van al daily del mes: el saldo de un banco (`debito`), el de una billetera y efectivo. */
 export const DAILY = new Set(["debito", "saldo", "efectivo"]);
 /** Donde puede entrar un ingreso. */
 export const CUENTAS = new Set(["debito", "saldo", "efectivo"]);
+
+/** Con qué arranca una carga desde Daily: el saldo del banco (Santander); si no hay, el primero que va al daily. */
+export const medioDelDaily = (medios: readonly Medio[]): Medio | undefined =>
+  medios.find((m) => m.tipo === "debito") ?? medios.find((m) => DAILY.has(m.tipo));
 
 // ---------- fechas del navegador ↔ fechas de la base ----------
 
@@ -404,12 +408,14 @@ export function opcionesDeCuotas(total: Money | null, sim: string, una: boolean)
 
 // ---------- MODO, el canal del pago ----------
 
+const SIN_MODO = new Set(["efectivo", "saldo"]);
+
 /**
  * Si el pago pudo salir de MODO: un gasto que pagaste vos, una vez o en cuotas (un fijo no guarda canal), con
- * cualquier medio menos efectivo.
+ * una tarjeta o el saldo de un banco (el de una billetera, como Mercado Pago, y el efectivo no pasan por MODO).
  */
 export const puedeConModo = (c: Pick<Calculo, "gasto" | "pagadoPor" | "medio">, frec: Frec) =>
-  c.gasto && !c.pagadoPor && frec !== "mensual" && c.medio?.tipo !== "efectivo";
+  c.gasto && !c.pagadoPor && frec !== "mensual" && !SIN_MODO.has(c.medio?.tipo ?? "");
 
 // ---------- de los números a lo que se guarda ----------
 

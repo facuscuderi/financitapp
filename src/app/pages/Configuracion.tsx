@@ -273,8 +273,8 @@ function Medios(p: {
         }}
       />
       <span className="k">
-        Tocá uno para editarlo o borrarlo. Lo de débito o saldo va al daily; lo de crédito, al mes
-        en que vence el resumen.
+        Tocá uno para editarlo o borrarlo. Lo de saldo va al daily; lo de crédito, al mes en que
+        vence el resumen.
       </span>
     </>
   );
@@ -438,7 +438,7 @@ const ORIGENES_GASTO: {
     id: "santander",
     origen: "mail_santander",
     nombre: "Santander",
-    como: "Mail de cada compra con débito",
+    como: "Mail de cada pago con saldo",
     texto:
       "Un filtro de Gmail reenvía los mails de Santander. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
   },

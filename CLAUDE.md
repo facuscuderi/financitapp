@@ -154,8 +154,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Familia y Agos): `bancosAl` da el último saldo de cada cuenta a una fecha y `totalDeBancos` la suma al MEP (null si falta
   el dólar). Panel: `PanelCuenta`, con su lógica en `panel/cuenta.ts`: un saldo por día (cargar otro el mismo día lo
   corrige), una cuenta puede no tener ninguno («Sin saldo») y borrar es `borrada_at`, así sus saldos quedan en la evolución.
+- Carga desde Daily (`daily: true` en la `Apertura`): lo que pagás en el momento con tu saldo. Sin cuotas, recurrente ni
+  crédito (también al editar), y una carga nueva arranca con el saldo de Santander y Con MODO (`medioDelDaily`). El saldo de
+  un banco es `debito` en la base, pero se lee siempre «Saldo», nunca «Débito»: Facu no usa la tarjeta de débito.
 - MODO es el canal del pago (`canal` en movimientos y planes de cuotas), no un medio: `conModo` en el `Form` y `puedeConModo`
-  (no en fijos, efectivo, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
+  (no en fijos, efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.

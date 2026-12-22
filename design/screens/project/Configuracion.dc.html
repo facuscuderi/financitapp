@@ -107,7 +107,7 @@ body{margin:0;background:var(--bg)}
 <!-- Medios de pago: se tocan para editarlos o borrarlos -->
 <sc-if value="{{ enMedios }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Table" caption="Medios de pago, con su tipo, banco y días de cierre y vencimiento" columns="{{ colsMedios }}" rows="{{ medios }}" on-row-click="{{ editarMedio }}" animate-rows="{{ true }}"></x-import>
-<span class="k">Tocá uno para editarlo o borrarlo. Lo de débito o saldo va al daily; lo de crédito, al mes en que vence el resumen.</span>
+<span class="k">Tocá uno para editarlo o borrarlo. Lo de saldo va al daily; lo de crédito, al mes en que vence el resumen.</span>
 </sc-if>
 
 <!-- Cierres de tarjetas: el resumen abierto y los 4 que siguen; las fechas del banco pisan a las estimadas -->
@@ -262,7 +262,7 @@ class Component extends DCLogic {
         { id: 'yami', nombre: 'Yami', cuenta: 'familia' }],
       medios: s.medios || [
         { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily', banco: '' },
-        { value: 'santander', label: 'Santander', hint: 'Débito', clase: 'daily', banco: 'Santander' },
+        { value: 'santander', label: 'Santander', hint: 'Saldo', clase: 'daily', banco: 'Santander' },
         { value: 'visa', label: 'Visa Galicia', hint: 'Crédito', clase: 'credito', banco: 'Galicia', cierre: 24, vence: 4 },
         { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito', banco: 'Santander', cierre: 22, vence: 5 },
         { value: 'transf', label: 'Transferencia', hint: 'Santander', clase: 'otro', banco: 'Santander' },
@@ -275,7 +275,7 @@ class Component extends DCLogic {
     return [
       { id: 'mp', grupo: 'Gastos', nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', va: 'A confirmar', ultimo: 'Hoy 18:25', mail: true, medio: 'mp' },
       { id: 'modo', grupo: 'Gastos', nombre: 'MODO', como: 'Mail de cada pago con QR', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true, medio: 'santander', canal: 'MODO' },
-      { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada compra con débito', va: 'A confirmar', ultimo: 'Sábado 12', mail: true, medio: 'santander' },
+      { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada pago con saldo', va: 'A confirmar', ultimo: 'Sábado 12', mail: true, medio: 'santander' },
       { id: 'applepay', grupo: 'Gastos', nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', va: 'A confirmar', ultimo: 'Domingo 13', atajo: true, medio: 'master' },
       { id: 'balanz', grupo: 'Inversiones', nombre: 'Balanz', como: 'Importás las órdenes y los resultados', va: 'Inversiones', ultimo: 'Viernes 11',
         texto: 'Bajá ordenes.xlsx y resultados_por_info_completa.xlsx de Balanz y subilos acá. Lo que ya estaba no se duplica; los precios se actualizan solos.' },
@@ -348,7 +348,7 @@ class Component extends DCLogic {
     return red || (ids.length === 1 ? ids[0] : null);
   }
   abrirInteg = (r) => { this.setState({ abierto: true, kind: 'integ', modo: 'ver', selId: r.id, medioAtajo: null }); };
-  hintDe(clase, banco) { return clase === 'credito' ? 'Crédito' : clase === 'otro' ? (banco || 'Transferencia') : banco ? 'Débito ' + banco : 'Saldo'; }
+  hintDe(clase, banco) { return clase === 'credito' ? 'Crédito' : clase === 'otro' ? (banco || 'Transferencia') : banco ? 'Saldo ' + banco : 'Saldo'; }
   guardarMedio = () => {
     const s = this.state, n = (s.nombre || '').trim();
     if (!n) { this.setState({ err: true }); return; }
@@ -450,7 +450,7 @@ class Component extends DCLogic {
       }
       return { ...base,
         titulo: nuevo ? 'Nuevo medio de pago' : s.titulo0, desc: 'Aparece al cargar un gasto y en A confirmar.',
-        tipos: [{ value: 'daily', label: 'Débito o saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }, { value: 'otro', label: 'Transferencia', icon: 'hand-money' }],
+        tipos: [{ value: 'daily', label: 'Saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }, { value: 'otro', label: 'Transferencia', icon: 'hand-money' }],
         tipo: s.tipo, setTipo: (v) => this.setState({ tipo: v }), esCredito: cred,
         banco: s.banco || '', setBanco: (e) => this.setState({ banco: e.target.value }),
         dias: Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: 'Día ' + (i + 1) })),
@@ -547,7 +547,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state || {};
     const { medios, personas } = this.cat();
-    const TIPO = { daily: 'Débito o saldo', credito: 'Crédito', otro: 'Transferencia' };
+    const TIPO = { daily: 'Saldo', credito: 'Crédito', otro: 'Transferencia' };
     const cierres = [];
     medios.filter((m) => m.clase === 'credito').forEach((m) => this.resumenes(m).forEach((r) => cierres.push({
       id: r.key, key: r.key, tarjeta: m.label, gasto: this.mesDe(r.vence),

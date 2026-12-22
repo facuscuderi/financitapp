@@ -123,7 +123,7 @@ export function NuevoEnCatalogo(p: {
             <div>
               <Tabs
                 items={[
-                  { value: "debito", icon: "wallet-2", label: "Débito o saldo" },
+                  { value: "debito", icon: "wallet-2", label: "Saldo" },
                   { value: "credito", icon: "card", label: "Crédito" },
                 ]}
                 value={credito ? "credito" : "debito"}
