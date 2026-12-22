@@ -272,7 +272,11 @@ function Contenido(p: {
 
   const filasOps: FilaO[] = ops.slice(0, cuantas).map((o) => ({
     ...o,
-    dia: nombreDelDia(o.fecha, hoyF, o.fecha.slice(0, 7) !== hoyF.slice(0, 7)),
+    // los intereses juntos son de todo el mes, no del día del último
+    dia:
+      o.pagos > 1
+        ? `Todo ${MESES[partesDeFecha(o.fecha).mes - 1]}${o.fecha.slice(0, 7) === hoyF.slice(0, 7) ? ", hasta hoy" : ""}`
+        : nombreDelDia(o.fecha, hoyF, o.fecha.slice(0, 7) !== hoyF.slice(0, 7)),
   }));
   const colsOps: TableColumn<FilaO>[] = [
     {

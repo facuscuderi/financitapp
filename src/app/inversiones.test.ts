@@ -266,6 +266,18 @@ describe("cartera", () => {
     ]);
   });
 
+  it("en cripto, lo que vale menos de un dólar no es una tenencia", () => {
+    const vivos = new Map(mercado.vivos).set("usdt", {
+      precio: "0.004",
+      moneda: "USD",
+      variacion: null,
+    });
+    const c = cartera(datos, { ...mercado, vivos }, "cripto", "USD", HOY);
+    // 300 en Nexo valen US$ 1,20 y quedan; los 199 de Binance, US$ 0,80
+    expect(c.filas.filter((f) => f.ticker === "USDT").map((f) => f.plataforma)).toEqual(["Nexo"]);
+    expect(c.plataformas.map((p) => p.nombre)).toEqual(["Nexo"]);
+  });
+
   it("compara con el cierre del mes anterior", () => {
     const c = cartera(datos, mercado, "trad", "ARS", HOY);
     // al 30/11: 4 × 22.000 + 19.600 pesos = 107.600
@@ -385,11 +397,15 @@ describe("operaciones", () => {
     ];
     const filas = conInteresesJuntos(filasDeOps(ops, datos, mercado, "USD", HOY));
     expect(filas.map((f) => [f.tipo, f.desc, f.cantidad])).toEqual([
-      ["Intereses", "Intereses de diciembre", "3 pagos"],
+      ["Intereses", "Intereses de diciembre", ""],
       ["Venta", "Meta Platforms", "1"],
       ["Interés", "NEXO", "3 NEXO"],
     ]);
     expect(filas[0]?.monto?.amount).toBe(366n);
     expect(filas[0]?.op).toBeNull();
+    // con un solo activo, la cantidad es lo que sumó el mes
+    const nexo = ops.filter((o) => o.activo_id === "nexo");
+    const [dic] = conInteresesJuntos(filasDeOps(nexo, datos, mercado, "USD", HOY));
+    expect(dic?.cantidad).toBe("6 NEXO");
   });
 });

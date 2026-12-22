@@ -1,6 +1,12 @@
 import { Notice } from "../ds";
 import type { EstadoDePrecios } from "../useInversiones";
 
+/** «de recién» o «de hace 5 minutos». */
+function hace(hora: string): string {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(hora)) / 60_000));
+  return min < 1 ? "de recién" : `de hace ${min === 1 ? "un minuto" : `${min} minutos`}`;
+}
+
 /** «Precios de hace 5 minutos», o el aviso de que una fuente no responde. */
 export function LineaDePrecios({
   estado,
@@ -11,12 +17,13 @@ export function LineaDePrecios({
 }) {
   if (estado.ok) {
     if (!estado.hora) return null;
-    const min = Math.max(0, Math.round((Date.now() - Date.parse(estado.hora)) / 60_000));
+    const cripto = estado.horaCripto && hace(estado.horaCripto);
+    const resto = estado.horaResto && hace(estado.horaResto);
     return (
       <span className="k">
-        {min < 1
-          ? "Precios de recién"
-          : `Precios de hace ${min === 1 ? "un minuto" : `${min} minutos`}`}
+        {cripto && resto && cripto !== resto
+          ? `Cripto ${cripto}, CEDEARs ${resto}`
+          : `Precios ${hace(estado.hora)}`}
       </span>
     );
   }

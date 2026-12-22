@@ -4,7 +4,7 @@ import type { Fila } from "./tablas";
 
 /**
  * Precios de ahora y dólar del Worker (`/api/precios*`, ver `docs/data-providers.md`). El Worker lee su cache de
- * KV, que el cron refresca cada 15 minutos; acá se piden cada 2 minutos mientras la pantalla está abierta. Como el
+ * KV, que el cron refresca cada 15 minutos, y trae las criptos al momento si pasó más de un minuto; acá se piden cada minuto mientras la pantalla está abierta. Como el
  * resto de la cache, se guardan: sin red se ve el último precio, con su hora.
  */
 
@@ -91,8 +91,8 @@ export function preciosVivos(activos: readonly Fila<"activos">[]) {
   return queryOptions({
     queryKey: ["vivo", "precios", params] as const,
     enabled: params.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 2 * 60_000,
+    staleTime: 45_000,
+    refetchInterval: 60_000,
     queryFn: async ({ signal }): Promise<PreciosVivos> => {
       const qs = new URLSearchParams(params.map(([s, c]) => [s, c])).toString();
       const res = await fetch(`/api/precios?${qs}`, { signal });

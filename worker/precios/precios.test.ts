@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { criptoAlMomento } from "./cripto";
 import {
   conCierreOficial,
   leerCoinGecko,
@@ -155,6 +156,30 @@ describe("Cierre oficial de BYMA (Yahoo)", () => {
   it("con la rueda abierta, o sin Yahoo, queda el último operado", () => {
     expect(conCierreOficial(vivos, byma, new Date((cierre + 1200) * 1000))).toBe(vivos);
     expect(conCierreOficial(vivos, {}, new Date((cierre + 3600) * 1000))).toBe(vivos);
+  });
+});
+
+describe("criptoAlMomento", () => {
+  const t = Date.parse("2026-12-22T02:00:00Z");
+  const de = (usd: string) => ({ bitcoin: { usd, ars: null, var: null } });
+  const guardado = { actualizado: "2026-12-22T01:45:00.000Z", datos: de("44787") };
+
+  it("trae las criptos si pasó más de un minuto y las recuerda; si falla, van las guardadas", async () => {
+    const traer = vi.fn(async () => de("45019"));
+    expect(await criptoAlMomento(null, traer, t)).toBeNull();
+    const nuevo = await criptoAlMomento(guardado, traer, t);
+    expect(nuevo?.datos.bitcoin?.usd).toBe("45019");
+    expect(nuevo?.actualizado).toBe("2026-12-22T02:00:00.000Z");
+    // dentro del minuto no vuelve a llamar
+    expect(await criptoAlMomento(guardado, traer, t + 30_000)).toBe(nuevo);
+    expect(traer).toHaveBeenCalledTimes(1);
+
+    const roto = vi.fn(async () => Promise.reject(new Error("429")));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await criptoAlMomento(guardado, roto, t + 90_000)).toBe(nuevo);
+    // y no insiste enseguida
+    expect(await criptoAlMomento(guardado, roto, t + 95_000)).toBe(nuevo);
+    expect(roto).toHaveBeenCalledTimes(1);
   });
 });
 

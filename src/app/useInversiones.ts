@@ -29,6 +29,10 @@ export interface EstadoDePrecios {
   ok: boolean;
   /** La hora más vieja de los precios que se usan (ISO), o null si nunca llegaron. */
   hora: string | null;
+  /** La de las criptos, que se actualizan cada minuto; null si no tenés. */
+  horaCripto: string | null;
+  /** La más vieja de los demás (CEDEARs y acciones, cada 15 minutos); null si no tenés. */
+  horaResto: string | null;
   /** Las plataformas con algún precio que no se actualiza. */
   caidas: string[];
 }
@@ -100,14 +104,24 @@ export function useInversiones() {
       segmentos.set(f.segmento, s);
     }
     let hora: string | null = null;
+    let horaCripto: string | null = null;
+    let horaResto: string | null = null;
     const ahora = Date.now();
     for (const [seg, nombres] of segmentos) {
       const h = vivos.data?.actualizado[seg] ?? null;
       if (!h || vivos.isError || ahora - Date.parse(h) > CAIDO_MS)
         for (const n of nombres) caidas.add(n);
       if (h && (hora === null || h < hora)) hora = h;
+      if (seg === "cripto") horaCripto = h;
+      else if (h && (horaResto === null || h < horaResto)) horaResto = h;
     }
-    return { ok: caidas.size === 0, hora, caidas: [...caidas].filter(Boolean) };
+    return {
+      ok: caidas.size === 0,
+      hora,
+      horaCripto,
+      horaResto,
+      caidas: [...caidas].filter(Boolean),
+    };
   }, [plataformas.data, operaciones.data, usados, vivos.data, vivos.isError, minuto]);
 
   const listas = [plataformas, activos, operaciones, mep, cierres, mensuales];

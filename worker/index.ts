@@ -2,6 +2,7 @@ import { recibirAtajo } from "./atajo";
 import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
 import { leer, type NombreSegmento } from "./precios/cache";
+import { criptoAlMomento, type GuardadoCripto } from "./precios/cripto";
 import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 
 /** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. */
@@ -25,14 +26,17 @@ const SEGMENTOS_CON_FILTRO: readonly NombreSegmento[] = ["cedears", "acciones", 
 
 /**
  * GET /api/precios?cedears=META,GOOGL&cripto=bitcoin&fci=Balanz Performance III - Clase A
- * Solo lo pedido, de cada segmento con su `actualizado`. Lee del cache: nunca llama a la fuente.
+ * Solo lo pedido, de cada segmento con su `actualizado`. Lee del cache; solo las criptos se traen al momento
+ * si pasó más de un minuto (operan las 24 horas y se mueven rápido).
  */
 async function precios(env: Env, url: URL): Promise<Response> {
   const out: Record<string, unknown> = {};
   for (const segmento of SEGMENTOS_CON_FILTRO) {
     const pedidos = url.searchParams.get(segmento);
     if (!pedidos) continue;
-    const guardado = await leer(env.PRECIOS, segmento);
+    const enCache = await leer(env.PRECIOS, segmento);
+    const guardado =
+      segmento === "cripto" ? await criptoAlMomento(enCache as GuardadoCripto) : enCache;
     const datos: Record<string, unknown> = guardado?.datos ?? {};
     const elegidos = Object.fromEntries(
       pedidos
@@ -43,7 +47,8 @@ async function precios(env: Env, url: URL): Promise<Response> {
     );
     out[segmento] = { actualizado: guardado?.actualizado ?? null, datos: elegidos };
   }
-  return json(out);
+  // el navegador los pide cada minuto: con 60 s de cache recibiría uno repetido
+  return json(out, { headers: { "cache-control": "public, max-age=20" } });
 }
 
 /** GET /api/precios/buscar?q=goo — tickers de CEDEARs y acciones que empiezan con q. */

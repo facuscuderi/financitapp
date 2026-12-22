@@ -653,6 +653,8 @@ export function cartera(
   const cero = (): Money => ({ amount: 0n, currency: moneda });
   const mon = (amount: bigint): Money => ({ amount, currency: moneda });
 
+  const enUsd = (v: Money) => tabla.convertir(v, "USD", hoyF).amount;
+
   const mesAnterior = finDeMes(sumarMeses(mesDe(hoyF), -1));
   const [antes, ahora] = tenenciasEn(ops, plats, [mesAnterior, hoyF]) as [
     Map<string, Tenencia>,
@@ -684,6 +686,8 @@ export function cartera(
       const costo = lib && lib.cantidad > 0n ? mon((lib.costo.amount * c) / total) : null;
       const pr = precio(id, hoyF);
       if (!pr) sinPrecio.push(a.ticker);
+      // el resto que deja un exchange (0,71 USDT en Binance) no es una tenencia, como los centavos de Balanz
+      if (pr && p.tipo === "cripto" && enUsd(valorar(c, pr)) < 100n) continue;
       const valor = pr ? tabla.convertir(valorar(c, pr), moneda, hoyF) : (costo ?? cero());
       const unidad = pr
         ? tabla.convertir(valorar(pow10(DECIMALES_CANTIDAD), pr), moneda, hoyF)
@@ -946,6 +950,7 @@ export interface FilaLista extends Omit<FilaOp, "op"> {
 export function conInteresesJuntos(filas: readonly FilaOp[]): FilaLista[] {
   const out: FilaLista[] = [];
   const juntos = new Map<string, FilaLista>();
+  const cantidades = new Map<FilaLista, Cantidad>();
   for (const f of filas) {
     if (f.op.tipo !== "interes") {
       out.push({ ...f, pagos: 1 });
@@ -957,10 +962,12 @@ export function conInteresesJuntos(filas: readonly FilaOp[]): FilaLista[] {
     if (!fila) {
       const nueva: FilaLista = { ...f, pagos: 1 };
       juntos.set(clave, nueva);
+      cantidades.set(nueva, q(f.op.cantidad));
       out.push(nueva);
       continue;
     }
     fila.pagos += 1;
+    cantidades.set(fila, (cantidades.get(fila) ?? 0n) + q(f.op.cantidad));
     if (fila.monto && f.monto)
       fila.monto = { ...fila.monto, amount: fila.monto.amount + f.monto.amount };
     if (fila.activo?.id !== f.activo?.id) fila.activo = null;
@@ -971,8 +978,11 @@ export function conInteresesJuntos(filas: readonly FilaOp[]): FilaLista[] {
     fila.op = null;
     fila.id = `intereses:${fila.id}`;
     fila.tipo = "Intereses";
-    fila.desc = `Intereses de ${MESES[mes - 1]}${fila.activo ? ` en ${fila.activo.ticker}` : ""}`;
-    fila.cantidad = `${fila.pagos} pagos`;
+    fila.desc = `Intereses de ${MESES[mes - 1]}`;
+    // lo que sumó el mes, no cuántos pagos fueron («42 pagos» no decía nada)
+    const total = cantidades.get(fila) ?? 0n;
+    fila.cantidad =
+      fila.activo && total > 0n ? `${formatoCantidad(total, 2)} ${fila.activo.ticker}` : "";
   }
   return out;
 }

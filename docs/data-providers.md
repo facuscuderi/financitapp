@@ -15,12 +15,15 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
   BYMA, el que muestra Balanz. Con la rueda cerrada (Yahoo sin precios nuevos en 30 min), los CEDEARs y acciones del catálogo toman
   precio y cierre anterior de Yahoo (`/v7/finance/spark`, tickers `.BA`): el 21/12/2026 coincidió en los 12 CEDEARs con Balanz.
   Si Yahoo falla, queda el de Data912 y se anota en `/api/precios/estado`. BYMA Open Data da 403.
+- **Cripto al momento** (`worker/precios/cripto.ts`): si el precio guardado tiene más de un minuto, `GET /api/precios?cripto=…` lo trae de la
+  fuente en el mismo pedido y lo deja en la memoria del Worker (no en KV, por el tope de escrituras). La app pide cada minuto.
 - **Cierre diario** (cron `0 23 * * *`, 20 h de Argentina): en Supabase, `cotizaciones` del dólar de hoy y ayer (ArgentinaDatos por día,
   `tasa` = venta, USD→ARS), cripto contra USD, y en `precios` el cierre de cada activo del catálogo. Necesita el secreto
   `SUPABASE_SECRET_KEY`; sin él, avisa en el log y no escribe.
 - **Histórico del dólar**: cargado una vez el 16/12/2026 desde ArgentinaDatos, de 2018 en adelante (oficial, blue, MEP, CCL, tarjeta y
   cripto; 16.747 filas). El cron lo mantiene al día.
 - **Endpoints** (leen solo el cache, nunca la fuente; 1 min de cache en el navegador):
+  - Excepción: las criptos de `/api/precios` (ver «Cripto al momento»), con 20 s de cache.
   - `GET /api/precios/dolar`: los 6 tipos con compra, venta y hora.
   - `GET /api/precios?cedears=META,GOOGL&acciones=YPFD&cripto=bitcoin&fci=Balanz Performance III - Clase A`: solo lo pedido.
   - `GET /api/precios/estado`: cómo salió la última corrida del cron (qué fuente falló y por qué).

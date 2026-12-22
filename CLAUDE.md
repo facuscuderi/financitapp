@@ -139,6 +139,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Cripto) con las columnas de la cartera de Balanz en su orden, sin la fecha (pedido de Facu, 21/12/2026). Salen de `fila.tabla`:
   en las tradicionales «V. inicial» y PPC van como los cuenta Balanz (sin comisiones y menos los dividendos cobrados; lo comprado
   en dólares difiere hasta un 0,5 % porque Balanz usa su propio dólar). El resto de la app sigue con `costo` (con comisiones).
+- En cripto, lo que vale menos de US$ 1 (el USDT que sobra en Binance) no se muestra ni suma. Los intereses juntos de un mes van
+  en su grupo («Todo diciembre, hasta hoy») con lo que sumaron en el activo.
 - Logo de un activo: `marcaDeActivo` (`inversionesUi.ts`), que al token NEXO le pone el de Nexo.
 - Panel de operaciones (`PanelOperacion`, lógica en `panel/operacion.ts`): compra, venta, cobro y mover plata, y arma solo
   los cambios. Una operación con partes va junta con `parte_de` (id de la principal): una compra cripto es la compra de X
