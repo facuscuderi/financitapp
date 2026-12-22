@@ -307,7 +307,7 @@ los retoques finos, si hacen falta, después.
   - [x] Lee los avisos que reenviás a mano, citados o adjuntos (22/12/2026): `worker/mails/reenviado.ts`.
   - [x] Conectar en tres pasos, con la prueba al final (22/12/2026): conectar tu Gmail, el filtro y reenviar un aviso para ver que se lee.
     Si mandás varios, se listan todos, con lo que ya tenías marcado (`avisos_del_banco`); el panel del banco muestra los últimos 10.
-  - [ ] Página de dirección no encontrada, con su ilustración (22/12/2026, en el canvas: `NoEncontrada`; falta validar. En la app, una línea y el link al Dashboard).
+  - [x] Página de dirección no encontrada, con su ilustración (`perdida`, en el DS): dentro de la app, con el menú (validada y en la app el 22/12/2026).
   - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
   - [x] El modal y el panel en Configuración (22/12/2026): los pasos avanzan solos cuando llega el pedido de Gmail y el primer pago. No
     deja conectar hasta que haya dominio.

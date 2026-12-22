@@ -542,7 +542,7 @@ function Demo() {
     h(F.Notice, { tone: 'error', action: { label: 'Reconectar', onClick: function () {} } }, 'Mercado Pago no responde desde el sábado.'));
 }
 """, "fa-demo fa-demo--col")},
-    "Illustration": {"group": "Estados", "height": 1840, "subtitle": "Todas, en claro y en oscuro: piezas reales de la app, trazo 1,5, un acento", "style": """
+    "Illustration": {"group": "Estados", "height": 2070, "subtitle": "Todas, en claro y en oscuro: piezas reales de la app, trazo 1,5, un acento", "style": """
 .grid { display: grid; grid-template-columns: repeat(2, 240px); gap: 32px 40px; }
 .cell { display: flex; flex-direction: column; gap: 10px; }
 .cell b { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
@@ -560,6 +560,7 @@ var DONDE = {
   conectar: ['conectar', 'Sin bancos ni billeteras conectados'],
   daily: ['daily', 'Daily, todavía sin gastos'],
   error: ['error', 'Una pantalla que no cargó'],
+  perdida: ['perdida', 'Una dirección que no existe'],
   ingresar: ['ingresar', 'Login, el mail y el link que viaja a la app'],
   enviado: ['enviado', 'Login, revisá tu mail'],
   passkey: ['passkey', 'Configuración, sin passkeys'],

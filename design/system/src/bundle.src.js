@@ -1957,6 +1957,18 @@
           h('rect', { className: 'fa-ill__panel', x: 129.5, y: 94.5, width: 20, height: 24, rx: 4 }),
           h('path', { className: 'fa-ill__s', d: 'M133.5 100.5h3M133.5 112.5h3M149.5 106.5C181.5 106.5 183.5 140.5 215.5 140.5' }))];
     },
+    // una dirección que no existe: la dirección mal escrita, subrayada, y el anillo de la marca con una pieza suelta
+    perdida: function () {
+      return [
+        h('rect', { key: 'f', className: 'fa-ill__field', x: 28.5, y: 16.5, width: 183, height: 28, rx: 6 }),
+        h('text', { key: 'u', className: 'fa-ill__t', x: 138, y: 35, textAnchor: 'end' }, 'financitapp.com/'),
+        h('text', { key: 'p', className: 'fa-ill__t', x: 138, y: 35 }, 'gsatos'),
+        h('path', { key: 's', className: 'fa-ill__a fa-ill__draw', style: dl(200), pathLength: 100, d: 'M138.5 39.5h36' }),
+        h('path', { key: 'h', className: 'fa-ill__track', strokeWidth: 8, d: illSeg(112, 106, 30, 6, 0, 7) }),
+        [1, 2, 3, 4, 5].map(function (i) { return h('path', { key: i, className: 'fa-ill__ink fa-ill__in', style: dl(360 + i * 140), strokeWidth: 8, d: illSeg(112, 106, 30, 6, i, 7) }); }),
+        h('g', { key: 'e', className: 'fa-ill__float' },
+          h('path', { className: 'fa-ill__a', style: { strokeWidth: 8, strokeLinecap: 'butt' }, transform: 'rotate(24 160 82)', d: illSeg(142, 100, 30, 6, 0, 7) }))];
+    },
     // login, inicio: el mail que se escribe y el link que viaja hasta la app, que se arma en el anillo de la marca
     ingresar: function () {
       return [

@@ -476,6 +476,41 @@ const ILL = {
       />
     </g>,
   ],
+  // una dirección que no existe: la dirección mal escrita, subrayada, y el anillo de la marca con una pieza suelta
+  perdida: () => [
+    <rect key="f" className="fa-ill__field" x={28.5} y={16.5} width={183} height={28} rx={6} />,
+    <text key="u" className="fa-ill__t" x={138} y={35} textAnchor="end">
+      financitapp.com/
+    </text>,
+    <text key="p" className="fa-ill__t" x={138} y={35}>
+      gsatos
+    </text>,
+    <path
+      key="s"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(200)}
+      pathLength={100}
+      d="M138.5 39.5h36"
+    />,
+    <path key="h" className="fa-ill__track" strokeWidth={8} d={illSeg(112, 106, 30, 6, 0, 7)} />,
+    [1, 2, 3, 4, 5].map((i) => (
+      <path
+        key={i}
+        className="fa-ill__ink fa-ill__in"
+        style={dl(360 + i * 140)}
+        strokeWidth={8}
+        d={illSeg(112, 106, 30, 6, i, 7)}
+      />
+    )),
+    <g key="e" className="fa-ill__float">
+      <path
+        className="fa-ill__a"
+        style={{ strokeWidth: 8, strokeLinecap: "butt" }}
+        transform="rotate(24 160 82)"
+        d={illSeg(142, 100, 30, 6, 0, 7)}
+      />
+    </g>,
+  ],
   // login, inicio: el mail que se escribe y el link que viaja hasta la app, que se arma en el anillo de la marca
   ingresar: () => [
     <text key="l" className="fa-ill__tm" x={24.5} y={56}>

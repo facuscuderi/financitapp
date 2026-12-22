@@ -54,28 +54,11 @@ body{margin:0;background:var(--bg)}
 </div>
 </div>
 
-<!-- Una dirección que no existe: queda el menú para ir a donde ibas. El dibujo es propio (el anillo de la marca, sin una pieza) -->
+<!-- Una dirección que no existe: queda el menú para ir a donde ibas. El dibujo es el del DS -->
 <main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
 <x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
 <div class="no-esta">
-<div class="fa-empty fa-empty--page">
-<svg class="fa-ill is-on" viewBox="0 0 240 160" width="240" height="160" fill="none" aria-hidden="true">
-<rect class="fa-ill__field" x="28.5" y="16.5" width="183" height="28" rx="6"></rect>
-<text class="fa-ill__t" x="138" y="35" text-anchor="end">financitapp.com/</text>
-<text class="fa-ill__t" x="138" y="35">gsatos</text>
-<path class="fa-ill__a fa-ill__draw" style="animation-delay:200ms" pathLength="100" d="M138.5 39.5H174.5"></path>
-<path class="fa-ill__ink fa-ill__in" style="animation-delay:640ms" stroke-width="8" d="M139.62 94.28A30 30 0 0 1 139.62 117.72"></path>
-<path class="fa-ill__ink fa-ill__in" style="animation-delay:780ms" stroke-width="8" d="M135.96 124.05A30 30 0 0 1 115.66 135.78"></path>
-<path class="fa-ill__ink fa-ill__in" style="animation-delay:920ms" stroke-width="8" d="M108.34 135.78A30 30 0 0 1 88.04 124.05"></path>
-<path class="fa-ill__ink fa-ill__in" style="animation-delay:1060ms" stroke-width="8" d="M84.38 117.72A30 30 0 0 1 84.38 94.28"></path>
-<path class="fa-ill__ink fa-ill__in" style="animation-delay:1200ms" stroke-width="8" d="M88.04 87.95A30 30 0 0 1 108.34 76.22"></path>
-<path class="fa-ill__track" stroke-width="8" d="M115.66 76.22A30 30 0 0 1 135.96 87.95"></path>
-<g class="fa-ill__float"><path class="fa-ill__a" style="stroke-width:8;stroke-linecap:butt" transform="rotate(24 160 82)" d="M145.66 70.22A30 30 0 0 1 165.96 81.95"></path></g>
-</svg>
-<h1 class="fa-empty__title">No encontramos esta página</h1>
-<p class="fa-empty__text">El link puede estar viejo o mal escrito.</p>
-<div class="fa-empty__actions"><a class="fa-btn fa-btn--primary fa-btn--md" href="Main.dc.html" data-dc-link>Ir al Dashboard</a></div>
-</div>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="perdida" title="No encontramos esta página" actions="{{ acciones }}">El link puede estar viejo o mal escrito.</x-import>
 </div>
 </x-import>
 </main>
@@ -111,6 +94,7 @@ class Component extends DCLogic {
   cerrarMenu = () => this.setState({ yoMenu: false });
   renderVals() {
     return {
+      acciones: [{ label: 'Ir al Dashboard', variant: 'primary', href: 'Main.dc.html' }],
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,

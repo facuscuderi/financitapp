@@ -267,7 +267,8 @@ export function AConfirmar() {
     empezar(m, "ok", el, etiquetaReparto(hecho, cat));
     despues(700, () =>
       guardar([editar("movimientos", m, confirmado(m, r, cat))], {
-        aviso: `${m.descripcion}, ${adonde(vaA(hecho, cat))}`,
+        // en dólares no se ve en la vista en pesos: el aviso dice dónde quedó
+        aviso: `${m.descripcion}, ${adonde(vaA(hecho, cat))}${m.moneda === "USD" ? ", en dólares" : ""}`,
       }),
     );
   }

@@ -96,11 +96,18 @@ const catalogo = createRoute({
   component: lazyRouteComponent(() => import("./pages/Catalogo"), "Catalogo"),
 });
 
+// Cualquier otra dirección: dentro del Shell, con el menú a mano.
+const noEncontrada = createRoute({
+  getParentRoute: () => app,
+  path: "$",
+  component: NoEncontrada,
+});
+
 export const router = createRouter({
   routeTree: root.addChildren([
     landing,
     login,
-    app.addChildren([...pantallas, activo, persona, ...viejas, catalogo]),
+    app.addChildren([...pantallas, activo, persona, ...viejas, catalogo, noEncontrada]),
   ]),
   context: { queryClient },
   defaultPreload: "intent",

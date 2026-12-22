@@ -247,6 +247,12 @@ body,
   flex-direction: column;
   padding: 0 var(--hoja-pad) 8px;
 }
+/* sin encabezado, en el medio de la hoja */
+.pagina--centro {
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(100dvh - 72px);
+}
 @media (max-width: 767px) {
   .encabezado {
     padding-top: 20px;

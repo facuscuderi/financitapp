@@ -15,16 +15,18 @@ export function Vacia({ titulo }: { titulo: string }) {
   );
 }
 
-/** Una dirección que no existe: un link viejo o mal escrito. */
+/** Una dirección que no existe: queda el menú, para ir a donde ibas. */
 export function NoEncontrada() {
   return (
-    <>
-      <Encabezado titulo="No encontramos esta página" />
-      <div className="pagina">
-        <EmptyState icon="magnifer" actions={[{ label: "Ir al Dashboard", to: "/" }]}>
-          El link puede estar viejo o mal escrito.
-        </EmptyState>
-      </div>
-    </>
+    <div className="pagina pagina--centro">
+      <EmptyState
+        size="page"
+        illustration="perdida"
+        title="No encontramos esta página"
+        actions={[{ label: "Ir al Dashboard", to: "/", variant: "primary" }]}
+      >
+        El link puede estar viejo o mal escrito.
+      </EmptyState>
+    </div>
   );
 }
