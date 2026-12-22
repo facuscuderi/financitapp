@@ -37,6 +37,9 @@ body{margin:0;background:var(--bg)}
 .fila--total{font-weight:500}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
+.clics{display:flex;flex-direction:column;gap:6px;max-width:460px;margin:0;padding:0 0 0 20px;font-size:14px;line-height:22px;color:var(--ink-2)}
+.clics li::marker{color:var(--ink-3)}
+.clics b{font-weight:500;color:var(--ink)}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -357,7 +360,11 @@ body{margin:0;background:var(--bg)}
 <div class="paso__col">
 <h3 class="paso__t">{{ x.p2.titulo }}</h3>
 <div class="paso__cuerpo"><div class="paso__in"><div>
-<p class="prosa">En Gmail, tocá la rueda y Ver toda la configuración. En Reenvío y correo POP/IMAP, tocá Agregar una dirección de reenvío y pegá este email. Es solo tuyo.</p>
+<ol class="clics">
+<li>Tocá la rueda y <b>Ver toda la configuración</b>.</li>
+<li>Entrá en <b>Reenvío y correo POP/IMAP</b>.</li>
+<li>Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.</li>
+</ol>
 <div class="campo"><span class="fa-field__label">Tu email de Financitapp</span>
 <div class="dir"><span class="dir__t">{{ x.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icMail }}" class="{{ x.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ x.copiar }}"></x-import></div></div>
 <sc-if value="{{ x.p2.espera }}" hint-placeholder-val="{{ false }}">
@@ -381,11 +388,12 @@ body{margin:0;background:var(--bg)}
 <div class="paso__col">
 <h3 class="paso__t">{{ x.p4.titulo }}</h3>
 <div class="paso__cuerpo"><div class="paso__in"><div>
-<p class="prosa">En Gmail, creá un filtro con este remitente. Después marcá Reenviar a y elegí tu email de Financitapp.</p>
-<div class="campo"><span class="fa-field__label">De</span>
-<div class="dir"><span class="dir__t">{{ x.remitente }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icRem }}" class="{{ x.clsRem }}" aria-label="Copiar el remitente" on-click="{{ x.copiarRemitente }}"></x-import></div></div>
-<div class="campo"><span class="fa-field__label">Reenviar a</span>
-<div class="dir"><span class="dir__t">{{ x.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icMail }}" class="{{ x.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ x.copiar }}"></x-import></div></div>
+<p class="prosa">Gmail se abre con los mails de {{ x.bancoNombre }} ya buscados.</p>
+<ol class="clics">
+<li>Tocá el ícono de opciones, a la derecha del buscador, y <b>Crear filtro</b>.</li>
+<li>Marcá <b>Reenviar</b> y elegí {{ x.mail }}.</li>
+<li>Tocá <b>Crear filtro</b>.</li>
+</ol>
 <sc-if value="{{ x.p4.espera }}" hint-placeholder-val="{{ false }}">
 <p class="paso__espera" role="status">{{ x.esperaAviso }}</p>
 </sc-if>
@@ -644,7 +652,7 @@ class Component extends DCLogic {
   }
   confirmarReenvio() { this.setState({ mov: 'union' }); this.luego(720, () => this.irASantander('filtro')); }
   esperarAviso() {
-    this.copiar('remitente'); this.setState({ santander: 'aviso', mov: null });
+    this.setState({ santander: 'aviso', mov: null });
     this.luego(3200, () => { this.setState({ mov: 'aviso' }); this.luego(2500, () => this.irASantander('recien')); });
   }
   // copiar se confirma en el mismo botón: el ícono pasa a un tilde por un momento
@@ -659,8 +667,7 @@ class Component extends DCLogic {
   copiaVals() {
     const c = (this.state && this.state.copiado) || null;
     return { ...this.mailDatos(), icMail: c === 'mail' ? 'check' : 'copy', clsMail: c === 'mail' ? 'is-copiado' : '',
-      icRem: c === 'remitente' ? 'check' : 'copy', clsRem: c === 'remitente' ? 'is-copiado' : '',
-      copiar: () => this.copiar('mail'), copiarRemitente: () => this.copiar('remitente') };
+      copiar: () => this.copiar('mail') };
   }
   // el modal de la conexión
   conexionVals() {
@@ -700,8 +707,8 @@ class Component extends DCLogic {
           : e === 'conectar' ? btn('primary', 'Copiar y abrir Gmail', () => this.pedirReenvio())
           : e === 'pedido' ? btn('secondary', 'Abrir Gmail de nuevo', () => this.copiar('mail'))
           : e === 'confirmar' ? btn('primary', 'Confirmar en Gmail', () => { if (!mov) this.confirmarReenvio(); })
-          : e === 'filtro' ? btn('primary', 'Copiar y abrir filtros', () => this.esperarAviso())
-          : btn('secondary', 'Abrir filtros de nuevo', () => this.copiar('remitente'))) };
+          : e === 'filtro' ? btn('primary', 'Abrir Gmail', () => this.esperarAviso())
+          : btn('secondary', 'Abrir Gmail de nuevo', () => {})) };
   }
   // el panel de un banco ya conectado
   santanderVals(base, btn, frag) {
