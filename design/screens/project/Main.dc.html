@@ -322,15 +322,15 @@ class Component extends DCLogic {
       cols: [
         { key: 'desc', label: 'Movimiento', lead: {} },
         { key: 'tipo', label: 'Tipo', tag: true, width: 160 },
-        { key: 'medio', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 240 },
+        { key: 'medio', label: 'Medio', muted: true, brand: (r) => this.marca(String(r.medio || '').replace(' con MODO', '')), width: 240 },
         { key: 'importe', label: 'Tu parte', amount: true, tone: 'auto', sign: 'always', width: 180 }
       ],
       porDia: (r) => r.dia,
       movs: movFactura.concat([
         { id: 1, dia: 'Hoy', desc: 'Fiambrería La Nonna', tipo: 'Daily', medio: 'Mercado Pago', importe: -9800 },
-        { id: 2, dia: 'Hoy', desc: 'Café Tostado', tipo: 'Daily', medio: 'MODO', importe: -4600 },
+        { id: 2, dia: 'Hoy', desc: 'Café Tostado', tipo: 'Daily', medio: 'Santander con MODO', importe: -4600 },
         { id: 3, dia: 'Domingo 13', desc: 'Helado Cadore', tipo: 'Daily', medio: 'Mercado Pago', importe: -6250 },
-        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', tipo: 'Único', medio: 'Visa Galicia', importe: -86400 },
+        { id: 4, dia: 'Domingo 13', desc: 'Cena en Don Julio', tipo: 'Único', medio: 'Visa Galicia con MODO', importe: -86400 },
         { id: 5, dia: 'Sábado 12', desc: 'Coto', tipo: 'Daily', medio: 'Santander', importe: -48210 },
         { id: 6, dia: 'Sábado 12', desc: 'Agos te pasó', tipo: 'Compartido', medio: 'Transferencia', importe: 59200 }
       ])

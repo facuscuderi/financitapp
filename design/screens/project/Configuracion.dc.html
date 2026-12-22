@@ -262,7 +262,6 @@ class Component extends DCLogic {
         { id: 'yami', nombre: 'Yami', cuenta: 'familia' }],
       medios: s.medios || [
         { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily', banco: '' },
-        { value: 'modo', label: 'MODO', hint: 'Débito Santander', clase: 'daily', banco: 'Santander' },
         { value: 'santander', label: 'Santander', hint: 'Débito', clase: 'daily', banco: 'Santander' },
         { value: 'visa', label: 'Visa Galicia', hint: 'Crédito', clase: 'credito', banco: 'Galicia', cierre: 24, vence: 4 },
         { value: 'master', label: 'Master Santander', hint: 'Crédito', clase: 'credito', banco: 'Santander', cierre: 22, vence: 5 },
@@ -275,7 +274,7 @@ class Component extends DCLogic {
   integraciones() {
     return [
       { id: 'mp', grupo: 'Gastos', nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', va: 'A confirmar', ultimo: 'Hoy 18:25', mail: true, medio: 'mp' },
-      { id: 'modo', grupo: 'Gastos', nombre: 'MODO', como: 'Mail de cada pago con QR', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true, medio: 'modo' },
+      { id: 'modo', grupo: 'Gastos', nombre: 'MODO', como: 'Mail de cada pago con QR', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true, medio: 'santander', canal: 'MODO' },
       { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada compra con débito', va: 'A confirmar', ultimo: 'Sábado 12', mail: true, medio: 'santander' },
       { id: 'applepay', grupo: 'Gastos', nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', va: 'A confirmar', ultimo: 'Domingo 13', atajo: true, medio: 'master' },
       { id: 'balanz', grupo: 'Inversiones', nombre: 'Balanz', como: 'Importás las órdenes y los resultados', va: 'Inversiones', ultimo: 'Viernes 11',
@@ -491,7 +490,7 @@ class Component extends DCLogic {
       const medioAtajo = s.medioAtajo || r.medio;
       const nombreMedio = (id) => (medios.filter((m) => m.value === id)[0] || {}).label || '';
       const detalles = [{ label: 'Llega a', value: r.va }];
-      if (gasto) detalles.push({ label: 'Se carga con', value: nombreMedio(r.atajo ? medioAtajo : r.medio) });
+      if (gasto) detalles.push({ label: 'Se carga con', value: nombreMedio(r.atajo ? medioAtajo : r.medio) + (r.canal ? ' con ' + r.canal : '') });
       detalles.push({ label: gasto ? 'Último movimiento' : 'Último import', value: r.off ? 'Desconectada' : r.ultimo });
       const desconectar = () => {
         this.setState({ abierto: false }); this.setInteg(r.id, { off: true });
