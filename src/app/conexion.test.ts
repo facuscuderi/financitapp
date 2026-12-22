@@ -1,13 +1,15 @@
 import { expect, test } from "vitest";
-import type { Fila } from "../data/tablas";
 import {
+  type Aviso,
   type Buzon,
   cablesDe,
+  conPago,
   delAviso,
   estadoDe,
+  etiquetaDe,
   loQueLlego,
-  movimientoDelAviso,
   pasoInicial,
+  quePaso,
   recordado,
   recordar,
   ultimoDe,
@@ -26,6 +28,19 @@ const buzon = (b: Partial<Buzon> = {}): Buzon => ({
   created_at: hace(600),
   ...b,
 });
+
+const aviso = (resultado: string, a: Partial<Aviso> = {}): Aviso => ({
+  id: "a1",
+  llego_at: hace(1),
+  a_mano: true,
+  resultado,
+  nombre: "Pan y Vino",
+  fecha: "2026-12-21",
+  monto: resultado === "otro" ? null : "12345.00",
+  moneda: "ARS",
+  ...a,
+});
+const nada = { pedido: null, aviso: null };
 
 test("sin dirección o sin ningún aviso, falta conectar", () => {
   expect(estadoDe(null, AHORA)).toBe("sin");
@@ -52,36 +67,61 @@ test("abre donde lo dejaste: lo que dice la base y, si confirmaste, lo que recue
   const pedido = buzon({ verificacion_at: hace(5) });
   expect(pasoInicial(pedido, null)).toBe("confirmar");
   expect(pasoInicial(pedido, "pedido")).toBe("confirmar");
-  expect(pasoInicial(pedido, "filtro")).toBe("filtro");
-  expect(pasoInicial(pedido, "aviso")).toBe("aviso");
+  expect(pasoInicial(pedido, "filtrado")).toBe("filtrado");
+  expect(pasoInicial(pedido, "probando")).toBe("probando");
 });
 
 test("lo recordado vale solo para la misma dirección", () => {
   const b = buzon();
-  expect(recordado(b, recordar(b.clave, "aviso"))).toBe("aviso");
-  expect(recordado(buzon({ clave: "000000000000" }), recordar(b.clave, "aviso"))).toBeNull();
-  expect(recordado(null, recordar(b.clave, "aviso"))).toBeNull();
+  expect(recordado(b, recordar(b.clave, "probar"))).toBe("probar");
+  expect(recordado(buzon({ clave: "000000000000" }), recordar(b.clave, "probar"))).toBeNull();
+  expect(recordado(null, recordar(b.clave, "probar"))).toBeNull();
   expect(recordado(b, `${b.clave}:cualquiera`)).toBeNull();
   expect(recordado(b, null)).toBeNull();
 });
 
 test("el pedido de Gmail avanza una vez: al volver atrás no empuja de nuevo, uno nuevo sí", () => {
   const b = buzon({ verificacion_at: hace(5) });
-  expect(loQueLlego(b, "pedido", null)).toBe("pedido");
-  expect(loQueLlego(b, "conectar", null)).toBe("pedido");
-  expect(loQueLlego(b, "conectar", b.verificacion_at)).toBeNull();
-  expect(loQueLlego(buzon({ verificacion_at: hace(1) }), "conectar", b.verificacion_at)).toBe(
-    "pedido",
-  );
-  expect(loQueLlego(b, "filtro", null)).toBeNull();
-  expect(loQueLlego(buzon(), "pedido", null)).toBeNull();
+  const yaVisto = { ...nada, pedido: b.verificacion_at };
+  expect(loQueLlego(b, [], "pedido", nada)).toBe("pedido");
+  expect(loQueLlego(b, [], "conectar", nada)).toBe("pedido");
+  expect(loQueLlego(b, [], "conectar", yaVisto)).toBeNull();
+  expect(loQueLlego(buzon({ verificacion_at: hace(1) }), [], "conectar", yaVisto)).toBe("pedido");
+  expect(loQueLlego(b, [], "filtro", nada)).toBeNull();
+  expect(loQueLlego(buzon(), [], "pedido", nada)).toBeNull();
 });
 
-test("el primer aviso termina la conexión desde cualquier paso, y una sola vez", () => {
+test("el primer pago termina la conexión desde cualquier paso, y una sola vez", () => {
   const b = buzon({ ultimo_at: hace(0) });
-  expect(loQueLlego(b, "aviso", null)).toBe("aviso");
-  expect(loQueLlego(b, "confirmar", null)).toBe("aviso");
-  expect(loQueLlego(b, "recien", null)).toBeNull();
+  expect(loQueLlego(b, [], "probando", nada)).toBe("aviso");
+  expect(loQueLlego(b, [], "confirmar", nada)).toBe("aviso");
+  expect(loQueLlego(b, [aviso("otro")], "probando", nada)).toBe("aviso");
+  expect(loQueLlego(b, [], "recien", nada)).toBeNull();
+});
+
+test("un mail que no es de un pago se dice una vez, y solo mientras probás", () => {
+  const otro = [aviso("otro")];
+  expect(loQueLlego(buzon(), otro, "probando", nada)).toBe("noes");
+  expect(loQueLlego(buzon(), otro, "noes", { ...nada, aviso: "a1" })).toBeNull();
+  expect(loQueLlego(buzon(), otro, "filtrado", nada)).toBeNull();
+});
+
+test("qué pasó con lo que se leyó, de uno o de varios", () => {
+  const nuevo = aviso("a_confirmar");
+  const repetido = aviso("repetido");
+  expect(quePaso([nuevo])).toBe("Quedó en A confirmar.");
+  expect(quePaso([repetido])).toBe("Ya lo tenías cargado: no se suma de nuevo.");
+  expect(quePaso([nuevo, repetido, nuevo])).toBe(
+    "Quedaron 2 en A confirmar. Uno ya lo tenías cargado: no se suma de nuevo.",
+  );
+  expect(quePaso([repetido, repetido])).toBe("2 ya los tenías cargados: no se suman de nuevo.");
+  expect(quePaso([aviso("fijo")])).toBe("");
+  expect(conPago([nuevo, aviso("otro")])).toEqual([nuevo]);
+  expect([nuevo, repetido, aviso("otro")].map(etiquetaDe)).toEqual([
+    null,
+    "Ya estaba",
+    "No es un pago",
+  ]);
 });
 
 test("los cables se acercan y se enchufan con cada paso", () => {
@@ -89,22 +129,13 @@ test("los cables se acercan y se enchufan con cada paso", () => {
   expect(estados("banco", null)).toEqual(["far", "far"]);
   expect(estados("confirmar", null)).toEqual(["far", "near"]);
   expect(estados("confirmar", "union")).toEqual(["far", "joined"]);
-  expect(estados("aviso", null)).toEqual(["near", "joined"]);
-  expect(estados("aviso", "aviso")).toEqual(["joined", "joined"]);
+  expect(estados("filtrado", null)).toEqual(["far", "joined"]);
+  expect(estados("probar", null)).toEqual(["near", "joined"]);
+  expect(estados("probando", "aviso")).toEqual(["joined", "joined"]);
   expect(estados("recien", null)).toEqual(["joined", "joined"]);
   expect(cablesDe("pedido", null)[1].waiting).toBe(true);
   expect(cablesDe("pedido", "pedido")[1].waiting).toBe(false);
-});
-
-test("el primer aviso muestra su movimiento, si dejó uno", () => {
-  const mov = (m: Partial<Fila<"movimientos">>) => m as Fila<"movimientos">;
-  const suyo = mov({ origen: "mail_santander", created_at: hace(0.1) });
-  expect(
-    movimientoDelAviso([mov({ origen: "mercado_pago", created_at: hace(0) }), suyo], hace(0)),
-  ).toBe(suyo);
-  expect(
-    movimientoDelAviso([mov({ origen: "mail_santander", created_at: hace(300) })], hace(0)),
-  ).toBeNull();
+  expect(cablesDe("probando", null)[0].waiting).toBe(true);
 });
 
 test("cuándo llegó, en palabras", () => {

@@ -15,12 +15,13 @@ import { PAGINAS } from "./pages/paginas";
 import { PANTALLAS } from "./shell/nav";
 import { Shell } from "./shell/Shell";
 
-// La pantalla de lo que todavía no existe (o no se encontró): rara vez se ve, baja aparte.
+// Lo que todavía no existe y lo que no se encontró: rara vez se ven, bajan aparte.
 const Vacia = lazyRouteComponent(() => import("./pages/Vacia"), "Vacia");
+const NoEncontrada = lazyRouteComponent(() => import("./pages/Vacia"), "NoEncontrada");
 
 const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
-  notFoundComponent: () => <Vacia titulo="No encontramos esta pantalla" />,
+  notFoundComponent: () => <NoEncontrada />,
 });
 
 // Sin sesión se entra por la landing; con sesión no tiene sentido verla y va directo al dashboard.

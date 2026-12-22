@@ -213,9 +213,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   de financitapp.com manda todo al Worker (el dominio está en `DOMINIO`, `src/app/panel/ConexionBanco.tsx`). Falta revisar con un mail real:
   el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
 - Conectar el banco (Configuración, Integraciones): `ConexionBanco` (`src/app/panel/`), modal con pasos si falta y panel lateral si ya
-  llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Los pasos avanzan solos con lo que
-  el Worker escribe en `buzones` (`consultas.buzon()`, cada 4 s con el modal abierto); que confirmaste el reenvío lo recuerda solo el
-  navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`.
+  llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Son tres pasos: conectar tu Gmail, el
+  filtro y probarlo reenviando un pago. Avanzan solos con lo que el Worker escribe en `buzones` (`consultas.buzon()`) y en `avisos_del_banco`
+  (`consultas.avisosDelBanco()`: qué se leyó de cada mail y qué se hizo, también si ya estaba o no era un pago), cada 4 s con el modal o el
+  panel abierto, que los listan; que confirmaste el reenvío o armaste el filtro lo recuerda solo el navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`.
   Para sumar el reenvío se abre la bandeja de Gmail, nunca `#settings/fwdandpop`: entrando por ese link falta el botón «Agregar una dirección de reenvío».
 - Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
   misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido

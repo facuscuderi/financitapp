@@ -14,3 +14,17 @@ export function Vacia({ titulo }: { titulo: string }) {
     </>
   );
 }
+
+/** Una dirección que no existe: un link viejo o mal escrito. */
+export function NoEncontrada() {
+  return (
+    <>
+      <Encabezado titulo="No encontramos esta página" />
+      <div className="pagina">
+        <EmptyState icon="magnifer" actions={[{ label: "Ir al Dashboard", to: "/" }]}>
+          El link puede estar viejo o mal escrito.
+        </EmptyState>
+      </div>
+    </>
+  );
+}

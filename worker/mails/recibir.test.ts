@@ -219,6 +219,26 @@ it("varios adjuntos en un solo mail: cada uno es un pago", async () => {
   const m = reenvio([adjunto("uno@santander"), adjunto("dos@santander")]);
   expect(await recibirMail(m, env, AHORA)).toBe("a_confirmar");
   expect(tablas.movimientos).toHaveLength(2);
+  expect(tablas.avisos_del_banco).toHaveLength(2);
+});
+
+it("cuenta qué hizo con cada aviso, también si no sumó nada", async () => {
+  const cuentas = () => tablas.avisos_del_banco?.map((a) => [a.resultado, a.nombre, a.a_mano]);
+  await recibirMail(mensaje(), env, AHORA);
+  expect(tablas.avisos_del_banco).toMatchObject([
+    { owner_id: "agos", fecha: "2026-12-21", monto: "12345.00", moneda: "ARS" },
+  ]);
+  // el mismo mail entregado dos veces no se cuenta de nuevo; reenviado por vos, sí
+  await recibirMail(mensaje(), env, AHORA);
+  await recibirMail(reenvio([citado(HTML)]), env, AHORA);
+  await recibirMail(reenvio(["Content-Type: text/html\r\n\r\nHola"]), env, AHORA);
+  await recibirMail(mensaje({ html: "<p>Nuevo formato</p>" }), env, AHORA);
+  expect(cuentas()).toEqual([
+    ["a_confirmar", "Pan y Vino", false],
+    ["repetido", "Pan y Vino", true],
+    ["otro", null, true],
+    ["sin_leer", null, false],
+  ]);
 });
 
 it("uno de antes que ya estaba en la planilla es repetido", async () => {
@@ -231,6 +251,7 @@ it("uno de antes que ya estaba en la planilla es repetido", async () => {
 it("a mano, solo desde tu casilla y con un aviso de Santander adentro", async () => {
   const ajeno = reenvio([citado(HTML)], undefined, "x@example.org");
   expect(await recibirMail(ajeno, env, AHORA)).toBe("otro");
+  expect(tablas.avisos_del_banco ?? []).toEqual([]);
   const sinAviso = reenvio(["Content-Type: text/html\r\n\r\n" + HTML]);
   expect(await recibirMail(sinAviso, env, AHORA)).toBe("otro");
   expect(await recibirMail(reenvio([adjunto("a@b", "x@example.org")]), env, AHORA)).toBe("otro");

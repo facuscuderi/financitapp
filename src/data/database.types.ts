@@ -60,6 +60,51 @@ export type Database = {
           },
         ];
       };
+      avisos_del_banco: {
+        Row: {
+          a_mano: boolean;
+          fecha: string | null;
+          id: string;
+          llego_at: string;
+          moneda: string | null;
+          monto: number | null;
+          nombre: string | null;
+          owner_id: string;
+          resultado: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          a_mano?: boolean;
+          fecha?: string | null;
+          id?: string;
+          llego_at?: string;
+          moneda?: string | null;
+          monto?: number | null;
+          nombre?: string | null;
+          owner_id: string;
+          resultado: string;
+        };
+        Update: {
+          a_mano?: boolean;
+          fecha?: string | null;
+          id?: string;
+          llego_at?: string;
+          moneda?: string | null;
+          monto?: number | null;
+          nombre?: string | null;
+          owner_id?: string;
+          resultado?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "avisos_del_banco_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "buzones";
+            referencedColumns: ["owner_id"];
+          },
+        ];
+      };
       buzones: {
         Row: {
           clave: string;

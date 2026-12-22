@@ -91,6 +91,8 @@ export async function procesarSalidas(
     readonly nombreDe: (s: Salida) => string | Promise<string>;
     /** Pagos de antes, que trae la persona: también pueden estar cargados desde la planilla. */
     readonly deAntes?: boolean;
+    /** Qué se hizo con cada una, y con qué nombre quedó. */
+    readonly alDecidir?: (s: Salida, que: keyof Cuenta, nombre: string | null) => void;
   },
 ): Promise<Cuenta | null> {
   const mio = `owner_id=eq.${dueno}`;
@@ -147,8 +149,10 @@ export async function procesarSalidas(
     const ctx: Contexto = { reglas, fijos, montos, cargados, fijosPagos };
     const d = decidir(s, ctx);
     const repetido = d.que === "repetido" ? d.de : null;
+    let nombre = s.nombre;
     const otroPago = repetido?.startsWith(OTRO_PAGO) ? repetido.slice(OTRO_PAGO.length) : null;
     if (d.que === "fijo") {
+      nombre = d.fijo.descripcion;
       if (d.monto) {
         const fila = { fijo_id: d.fijo.id, mes: d.mes, ...d.monto };
         await upsert(
@@ -162,7 +166,7 @@ export async function procesarSalidas(
     } else if (d.que === "repetido") {
       cargados = cargados.filter((c) => c.id !== d.de);
     } else if (d.que === "a_confirmar") {
-      const nombre = d.nombre ?? nombres.get(s.claves[0]) ?? s.nombre ?? (await de.nombreDe(s));
+      nombre = d.nombre ?? nombres.get(s.claves[0]) ?? s.nombre ?? (await de.nombreDe(s));
       await insertarNuevas(
         cfg,
         "movimientos",
@@ -192,6 +196,7 @@ export async function procesarSalidas(
       "owner_id,id",
     );
     cuenta[d.que] += 1;
+    de.alDecidir?.(s, d.que, nombre);
   }
   return cuenta;
 }

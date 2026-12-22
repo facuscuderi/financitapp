@@ -28,11 +28,13 @@ export type Tabla =
   | "saldos"
   | "precios_mensuales"
   | "plazos_fijos"
-  | "buzones";
+  | "buzones"
+  | "avisos_del_banco";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
   movimientos: "monto";
+  avisos_del_banco: "monto";
   fijo_montos: "monto";
   planes_de_cuotas: "total";
   pagos_entre_personas: "monto";
@@ -263,6 +265,16 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     sin_leer_at: 0,
     created_at: 0,
   },
+  avisos_del_banco: {
+    id: 0,
+    llego_at: 0,
+    a_mano: 0,
+    resultado: 0,
+    nombre: 0,
+    fecha: 0,
+    monto: 1,
+    moneda: 0,
+  },
 };
 
 /** Clave primaria de cada tabla: con qué columnas se identifica una fila para editarla o borrarla. */
@@ -290,6 +302,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   precios_mensuales: ["activo_id", "fecha"],
   plazos_fijos: ["id"],
   buzones: ["clave"],
+  avisos_del_banco: ["id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

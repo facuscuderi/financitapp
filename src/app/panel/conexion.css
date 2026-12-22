@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
-  min-height: 518px;
+  min-height: 460px;
 }
 /* el botón del paso ocupa lo que queda */
 .conexion-pie {
@@ -14,6 +14,11 @@
 }
 .conexion-pie > :last-child {
   flex: 1;
+}
+.conexion-elegir {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 /* los bancos que todavía no se leen se ven, apagados */
 .conexion-bancos {
@@ -77,6 +82,37 @@
   font-weight: 500;
   color: var(--ink);
 }
+/* el ícono que hay que tocar, dibujado en la oración */
+.conexion-ico {
+  display: inline-flex;
+  margin: 0 1px;
+  vertical-align: -3px;
+  color: var(--ink);
+}
+.conexion-nota {
+  margin: 0;
+  max-width: 460px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.conexion-primero .conexion-nota {
+  margin-top: 12px;
+}
+.conexion-lnk {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.conexion-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
 .conexion-espera {
   margin: 0;
   font-size: 13px;
@@ -92,7 +128,6 @@
   align-items: center;
   gap: 12px;
   min-height: 40px;
-  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   line-height: 20px;
@@ -113,6 +148,9 @@
 @media (max-width: 767px) {
   .conexion {
     min-height: 0;
+  }
+  .conexion-fila {
+    gap: 8px;
   }
   .conexion-banco {
     gap: 8px;

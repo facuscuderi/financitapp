@@ -192,6 +192,11 @@ export const consultas = {
   /** Tu dirección para los mails del banco, con lo que fue llegando (una sola, o ninguna). La escribe el Worker:
    *  se vuelve a pedir en cada pantalla que la mira. */
   buzon: () => ({ ...lista("buzones"), staleTime: 0 }),
+  /** Los últimos avisos del banco que se leyeron, con lo que se hizo con cada uno. También los escribe el Worker. */
+  avisosDelBanco: () => ({
+    ...lista("avisos_del_banco", { orden: [["llego_at", "desc"]], limite: 10 }),
+    staleTime: 0,
+  }),
 };
 
 /** Precarga varias listas sin esperarlas (para el loader de una ruta). */

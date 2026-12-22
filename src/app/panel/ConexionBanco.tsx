@@ -1,32 +1,28 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import {
-  borrar,
-  claveDeTabla,
-  consultas,
-  dinero,
-  type Fila,
-  sesionActual,
-  supabase,
-} from "../../data";
+import { borrar, claveDeTabla, consultas, dinero, sesionActual, supabase } from "../../data";
 import { neg } from "../../domain";
 import {
   ANTERIOR,
+  type Aviso,
   BANCOS,
   type Buzon,
   cablesDe,
+  conPago,
   DESPUES,
   delAviso,
   estadoDe,
+  etiquetaDe,
   loQueLlego,
   type Movida,
-  movimientoDelAviso,
   NUMERO,
   type Paso,
   pasoInicial,
+  quePaso,
   recordado,
   recordar,
   SANTANDER,
+  type Visto,
 } from "../conexion";
 import {
   Amount,
@@ -48,7 +44,7 @@ import {
   Steps,
   useCopy,
 } from "../ds";
-import { cuandoLlego } from "../formato";
+import { cuandoLlego, fechaCorta, hoy } from "../formato";
 import { useCambios } from "../useCambios";
 import "./conexion.css";
 
@@ -93,22 +89,33 @@ interface Comun {
  * cada apertura (`key`), así arranca de lo que dice la base.
  */
 export function ConexionBanco(p: Comun & { onCargar: () => void }) {
-  const q = useQuery({
-    ...consultas.buzon(),
-    // se mira seguido, y siempre al volver de la pestaña de Gmail
+  const qc = useQueryClient();
+  // se mira seguido, y siempre al volver de la pestaña de Gmail
+  const seguido = {
     refetchOnWindowFocus: "always",
     refetchInterval: p.abierto ? 4000 : false,
-  });
-  if (!q.data)
+  } as const;
+  const q = useQuery({ ...consultas.buzon(), ...seguido });
+  const avisos = useQuery({ ...consultas.avisosDelBanco(), ...seguido });
+  // cada aviso nuevo puede haber dejado un movimiento
+  const ultimo = avisos.data?.[0]?.id;
+  useEffect(() => {
+    if (ultimo) void qc.invalidateQueries({ queryKey: claveDeTabla("movimientos") });
+  }, [ultimo, qc]);
+  if (!q.data || !avisos.data)
     return (
       <Modal open={p.abierto} onClose={p.onCerrar} title="Conectar tu banco">
-        {q.isError ? (
+        {q.isError || avisos.isError ? (
           <EmptyState
             size="page"
             illustration="error"
             title="No se pudo ver tu conexión"
             actions={[
-              { label: "Probar de nuevo", icon: "refresh", onClick: () => void q.refetch() },
+              {
+                label: "Probar de nuevo",
+                icon: "refresh",
+                onClick: () => void Promise.all([q.refetch(), avisos.refetch()]),
+              },
             ]}
           >
             Revisá internet y probá de nuevo.
@@ -120,10 +127,16 @@ export function ConexionBanco(p: Comun & { onCargar: () => void }) {
         )}
       </Modal>
     );
-  return <Conexion {...p} buzon={q.data[0] ?? null} />;
+  return <Conexion {...p} buzon={q.data[0] ?? null} avisos={avisos.data} />;
 }
 
-function Conexion(p: Comun & { onCargar: () => void; buzon: Buzon | null }) {
+interface Llegado {
+  buzon: Buzon | null;
+  /** Del más nuevo al más viejo. */
+  avisos: readonly Aviso[];
+}
+
+function Conexion(p: Comun & Llegado & { onCargar: () => void }) {
   // al desconectar, el panel sigue mostrando lo que había mientras se cierra
   const [ultimo, setUltimo] = useState(p.buzon);
   if (p.buzon && p.buzon !== ultimo) setUltimo(p.buzon);
@@ -132,13 +145,19 @@ function Conexion(p: Comun & { onCargar: () => void; buzon: Buzon | null }) {
   if (tramite && p.abierto && p.buzon?.sin_leer_at && !p.buzon.ultimo_at) setTramite(false);
   return (
     <>
-      <ModalConexion abierto={p.abierto && tramite} onCerrar={p.onCerrar} buzon={p.buzon} />
+      <ModalConexion
+        abierto={p.abierto && tramite}
+        onCerrar={p.onCerrar}
+        buzon={p.buzon}
+        avisos={p.avisos}
+      />
       {ultimo && !tramite && (
         <PanelConectado
           abierto={p.abierto}
           onCerrar={p.onCerrar}
           onCargar={p.onCargar}
           buzon={ultimo}
+          avisos={p.avisos}
         />
       )}
     </>
@@ -154,16 +173,18 @@ const ESCENA = [
 const COPIAR_EMAIL = "Copiar tu email de Financitapp";
 
 /** Conectar un banco: un modal, porque es un trámite y no una carga. La escena muestra qué se conecta con qué; los pasos, qué hacer. */
-function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | null }) {
+function ModalConexion({ abierto, onCerrar, buzon, avisos }: Comun & Llegado) {
   const qc = useQueryClient();
   const { copied, copy } = useCopy();
   const [paso, setPaso] = useState<Paso>(() => pasoInicial(buzon, leerPaso(buzon)));
   const [mov, setMov] = useState<Movida | null>(null);
-  const [primero, setPrimero] = useState<Fila<"movimientos"> | null>(null);
   const [creando, setCreando] = useState(false);
   const [fallo, setFallo] = useState(false);
-  // el pedido de Gmail que ya se mostró: volver atrás no lo trae de nuevo
-  const visto = useRef(buzon?.verificacion_at ?? null);
+  const visto = useRef<Visto>({
+    pedido: buzon?.verificacion_at ?? null,
+    // si cerraste esperando tu mail, el que llegó mientras tanto todavía no se vio
+    aviso: paso === "probando" ? null : (avisos[0]?.id ?? null),
+  });
   const banco = SANTANDER;
   const clave = buzon?.clave;
   const mail = buzon ? `${buzon.clave}@${DOMINIO}` : "";
@@ -174,28 +195,29 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
   }
 
   // lo que llegó: primero se ve moverse, después pasa al paso que sigue
-  const llego = abierto && !mov ? loQueLlego(buzon, paso, visto.current) : null;
-  const ultimoAt = buzon?.ultimo_at ?? null;
+  const llego = abierto && !mov ? loQueLlego(buzon, avisos, paso, visto.current) : null;
+  const ultimoAviso = avisos[0]?.id ?? null;
   useEffect(() => {
     if (llego === "pedido") {
-      visto.current = buzon?.verificacion_at ?? null;
+      visto.current = { ...visto.current, pedido: buzon?.verificacion_at ?? null };
       setMov("pedido");
-    }
-    if (llego !== "aviso" || !ultimoAt) return;
-    let vigente = true;
-    void qc.invalidateQueries({ queryKey: claveDeTabla("movimientos") });
-    qc.fetchQuery({ ...consultas.ultimosAutomaticos(), staleTime: 0 })
-      .catch(() => [])
-      .then((movs) => {
+    } else if (llego === "noes") {
+      visto.current = { ...visto.current, aviso: ultimoAviso };
+      setPaso("noes");
+      if (clave) guardarPaso(clave, "noes");
+    } else if (llego === "aviso") {
+      // lo que se leyó se escribe antes que la hora del último: se piden de nuevo para tenerlo seguro
+      let vigente = true;
+      void qc.refetchQueries({ queryKey: claveDeTabla("avisos_del_banco") }).then(() => {
         if (!vigente) return;
-        setPrimero(movimientoDelAviso(movs, ultimoAt));
-        setPaso("aviso");
+        setPaso("probando");
         setMov("aviso");
       });
-    return () => {
-      vigente = false;
-    };
-  }, [llego, ultimoAt, buzon?.verificacion_at, qc]);
+      return () => {
+        vigente = false;
+      };
+    }
+  }, [llego, ultimoAviso, buzon?.verificacion_at, clave, qc]);
 
   useEffect(() => {
     if (!mov) return;
@@ -237,16 +259,22 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
   }
   function armarFiltro() {
     abrirPestania(gmailBuscando(banco.remitente));
-    irA("aviso");
+    irA("filtrado");
+  }
+  async function probar() {
+    visto.current = { ...visto.current, aviso: ultimoAviso };
+    await copy(mail);
+    abrirPestania(gmailBuscando(banco.remitente));
+    irA("probando");
   }
 
   const recien = paso === "recien";
   const atras = ANTERIOR[paso];
-  const enlazado = NUMERO[paso] >= 3;
-  const espera = !mov && (paso === "pedido" || paso === "aviso");
-  const pago = primero && dinero(primero.monto, primero.moneda);
-  const resta = pago && primero.tipo === "gasto" ? neg(pago) : pago;
-  const moneda = primero?.moneda === "USD" ? "US$" : undefined;
+  const enlazado = NUMERO[paso] >= 1;
+  const espera = !mov && (paso === "pedido" || paso === "probando");
+  const pagos = conPago(avisos);
+  const [primero] = pagos;
+  const sumoAlgo = pagos.some((a) => a.resultado === "a_confirmar");
 
   const boton: Record<Exclude<Paso, "recien">, { label: string; onClick: () => void }> = {
     banco: { label: "Continuar", onClick: () => void crearDireccion() },
@@ -257,12 +285,29 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
       onClick: confirmar,
     },
     filtro: { label: "Abrir Gmail", onClick: armarFiltro },
-    aviso: { label: "Abrir Gmail de nuevo", onClick: armarFiltro },
+    filtrado: { label: "Ya lo creé", onClick: () => irA("probar") },
+    probar: { label: "Copiar y abrir Gmail", onClick: () => void probar() },
+    noes: { label: "Copiar y abrir Gmail", onClick: () => void probar() },
+    probando: { label: "Abrir Gmail de nuevo", onClick: () => void probar() },
   };
+
+  const campoEmail = (
+    <CopyField
+      label="Tu email de Financitapp"
+      value={mail}
+      copyLabel={COPIAR_EMAIL}
+      copied={copied === mail}
+      onCopy={() => void copy(mail)}
+    />
+  );
 
   const footer = (
     <div className="conexion-pie">
-      {recien ? (
+      {recien && !sumoAlgo ? (
+        <Button size="lg" variant="primary" onClick={onCerrar}>
+          Listo
+        </Button>
+      ) : recien ? (
         <>
           <Button size="lg" onClick={onCerrar}>
             Cerrar
@@ -288,7 +333,7 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
           )}
           <Button
             size="lg"
-            variant={paso === "pedido" || paso === "aviso" ? "secondary" : "primary"}
+            variant={paso === "pedido" || paso === "probando" ? "secondary" : "primary"}
             // mientras algo avanza no hace nada, pero sigue prendido: apagado perdería el foco del teclado
             onClick={() => {
               if (!creando && !mov) boton[paso].onClick();
@@ -313,7 +358,11 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
             : `Conectar ${banco.nombre}`
       }
       description={
-        recien ? "Lo que pagues llega solo a A confirmar." : "Se hace una sola vez, desde la compu."
+        recien
+          ? "Lo que pagues llega solo a A confirmar."
+          : paso === "banco"
+            ? "Son tres pasos en Gmail, desde la compu. Se hace una sola vez."
+            : "Se hace una sola vez, desde la compu."
       }
       footer={footer}
     >
@@ -334,8 +383,8 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
               : mov === "aviso"
                 ? {
                     path: "through",
-                    content: resta ? (
-                      <Amount money={resta} currency={moneda} decimals={0} size="sm" />
+                    content: primero ? (
+                      <MontoDe aviso={primero} decimals={0} />
                     ) : (
                       <Icon name="letter" size={16} />
                     ),
@@ -343,139 +392,172 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
                 : null
           }
         />
-        <Steps
-          current={NUMERO[paso]}
-          waiting={espera}
-          items={[
-            {
-              id: "banco",
-              title: "Elegí tu banco",
-              doneTitle: banco.nombre,
-              children: (
-                <>
-                  <div className="conexion-bancos" role="radiogroup" aria-label="Tu banco">
-                    {BANCOS.map((b) => (
-                      // biome-ignore lint/a11y/useSemanticElements: una opción con logo; el radio nativo no lleva
-                      <button
-                        key={b.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={b.id === banco.id}
-                        disabled={!b.remitente}
-                        className={cx("conexion-banco", b.id === banco.id && "is-elegido")}
-                      >
-                        <Brand id={b.id} size={24} decorative />
-                        {b.nombre}
+        {paso === "banco" ? (
+          <div className="conexion-elegir">
+            <div className="conexion-bancos" role="radiogroup" aria-label="Tu banco">
+              {BANCOS.map((b) => (
+                // biome-ignore lint/a11y/useSemanticElements: una opción con logo; el radio nativo no lleva
+                <button
+                  key={b.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={b.id === banco.id}
+                  disabled={!b.remitente}
+                  className={cx("conexion-banco", b.id === banco.id && "is-elegido")}
+                >
+                  <Brand id={b.id} size={24} decorative />
+                  {b.nombre}
+                </button>
+              ))}
+            </div>
+            <p className="cfg-prosa">Por ahora leemos solo los avisos de Santander.</p>
+            {fallo && <Notice tone="error">No se pudo crear tu email. Probá de nuevo.</Notice>}
+          </div>
+        ) : (
+          <Steps
+            current={NUMERO[paso]}
+            waiting={espera}
+            items={[
+              {
+                id: "conectar",
+                title: paso === "confirmar" ? "Confirmá que es tu Gmail" : "Conectá tu Gmail",
+                doneTitle: "Gmail conectado",
+                children:
+                  paso === "confirmar" ? (
+                    <>
+                      <Details
+                        items={[
+                          ...(buzon?.verificacion_de
+                            ? [{ label: "Tu email", value: buzon.verificacion_de }]
+                            : []),
+                          ...(buzon?.verificacion_codigo
+                            ? [{ label: "Código", value: buzon.verificacion_codigo }]
+                            : []),
+                        ]}
+                      />
+                      <p className="cfg-prosa">
+                        {buzon?.verificacion_link
+                          ? "¿Es el tuyo? Confirmalo en la página de Google y volvé acá."
+                          : "¿Es el tuyo? Pegá el código en Reenvío y correo POP/IMAP, al lado de tu email de Financitapp."}
+                      </p>
+                      {buzon?.verificacion_link && buzon.verificacion_codigo && (
+                        <p className="conexion-nota">El código va solo si Google te lo pide.</p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <ol className="conexion-clics">
+                        <li>
+                          Tocá{" "}
+                          <span className="conexion-ico" role="img" aria-label="la rueda">
+                            <Icon name="settings" size={16} />
+                          </span>{" "}
+                          arriba a la derecha y <b>Ver toda la configuración</b>.
+                        </li>
+                        <li>
+                          Entrá en <b>Reenvío y correo POP/IMAP</b>.
+                        </li>
+                        <li>
+                          Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.
+                        </li>
+                      </ol>
+                      {campoEmail}
+                      {paso === "pedido" && (
+                        <p className="conexion-espera">
+                          {mov
+                            ? "Llegó el pedido de Gmail."
+                            : "Esperando el pedido de Gmail. Suele tardar un minuto."}
+                        </p>
+                      )}
+                    </>
+                  ),
+              },
+              {
+                id: "filtro",
+                title: "Elegí qué mails llegan",
+                doneTitle: `Llegan solo los de ${banco.nombre}`,
+                children: (
+                  <>
+                    <p className="cfg-prosa">
+                      Gmail se abre con los mails de {banco.nombre} ya buscados.
+                    </p>
+                    <ol className="conexion-clics">
+                      <li>
+                        En el buscador, tocá{" "}
+                        <span className="conexion-ico" role="img" aria-label="el ícono de opciones">
+                          <OpcionesDeGmail />
+                        </span>{" "}
+                        y después <b>Crear filtro</b>.
+                      </li>
+                      <li>
+                        Marcá <b>Reenviarlo a</b> y elegí tu email de <b>@{DOMINIO}</b>.
+                      </li>
+                      <li>
+                        Tocá <b>Crear filtro</b> y verificá que sos vos.
+                      </li>
+                    </ol>
+                    {paso === "filtrado" && (
+                      <button type="button" className="lnk conexion-lnk" onClick={armarFiltro}>
+                        Abrir Gmail de nuevo
                       </button>
-                    ))}
-                  </div>
-                  <p className="cfg-prosa">Por ahora leemos solo los avisos de Santander.</p>
-                  {fallo && (
-                    <Notice tone="error">No se pudo crear tu email. Probá de nuevo.</Notice>
-                  )}
-                </>
-              ),
-            },
-            {
-              id: "conectar",
-              title: "Sumá tu email de Financitapp en Gmail",
-              doneTitle: "Email sumado",
-              children: (
-                <>
-                  <ol className="conexion-clics">
-                    <li>
-                      Tocá la rueda y <b>Ver toda la configuración</b>.
-                    </li>
-                    <li>
-                      Entrá en <b>Reenvío y correo POP/IMAP</b>.
-                    </li>
-                    <li>
-                      Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.
-                    </li>
-                  </ol>
-                  <CopyField
-                    label="Tu email de Financitapp"
-                    value={mail}
-                    copyLabel={COPIAR_EMAIL}
-                    copied={copied === mail}
-                    onCopy={() => void copy(mail)}
-                  />
-                  {paso === "pedido" && (
-                    <p className="conexion-espera">
-                      {mov
-                        ? "Llegó el pedido de Gmail."
-                        : "Esperando el pedido de Gmail. Suele tardar un minuto."}
-                    </p>
-                  )}
-                </>
-              ),
-            },
-            {
-              id: "confirmar",
-              title: "Confirmá el reenvío",
-              doneTitle: "Reenvío confirmado",
-              children: (
-                <>
-                  <Details
-                    items={[
-                      ...(buzon?.verificacion_de
-                        ? [{ label: "Tu email", value: buzon.verificacion_de }]
-                        : []),
-                      ...(buzon?.verificacion_codigo
-                        ? [{ label: "Código", value: buzon.verificacion_codigo }]
-                        : []),
-                    ]}
-                  />
-                  <p className="cfg-prosa">
-                    {buzon?.verificacion_link
-                      ? `Si ese email es el tuyo, confirmalo: se abre una página de Google y después volvés acá.${buzon.verificacion_codigo ? " El código va solo si Google te lo pide." : ""}`
-                      : "Si ese email es el tuyo, pegá el código en Reenvío y correo POP/IMAP, al lado de tu email de Financitapp."}
-                  </p>
-                </>
-              ),
-            },
-            {
-              id: "filtro",
-              title: "Elegí qué mails llegan",
-              doneTitle: `Llegan solo los de ${banco.nombre}`,
-              children: (
-                <>
-                  <p className="cfg-prosa">
-                    Gmail se abre con los mails de {banco.nombre} ya buscados.
-                  </p>
-                  <ol className="conexion-clics">
-                    <li>
-                      Tocá el ícono de opciones, a la derecha del buscador, y <b>Crear filtro</b>.
-                    </li>
-                    <li>
-                      Marcá <b>Reenviarlo a</b> y elegí {mail}.
-                    </li>
-                    <li>
-                      Tocá <b>Crear filtro</b>. Google te pide verificar tu identidad.
-                    </li>
-                  </ol>
-                  {paso === "aviso" && (
-                    <p className="conexion-espera">
-                      {mov
-                        ? "Llegó el primer aviso."
-                        : "Esperando tu próximo pago. Mientras, podés cerrar."}
-                    </p>
-                  )}
-                </>
-              ),
-            },
-          ]}
-        />
-        {recien && primero && resta && (
+                    )}
+                  </>
+                ),
+              },
+              {
+                id: "probar",
+                title: "Probalo con un pago que ya hiciste",
+                doneTitle: "Financitapp lee tus avisos",
+                children: (
+                  <>
+                    {paso === "noes" && (
+                      <Notice tone="error">
+                        Llegó tu mail, pero no es un aviso de pago. Probá con uno que diga
+                        «Pagaste».
+                      </Notice>
+                    )}
+                    <ol className="conexion-clics">
+                      <li>
+                        Abrí un mail de {banco.nombre} que diga <b>Pagaste</b>.
+                      </li>
+                      <li>
+                        Tocá <b>Reenviar</b>, pegá este email y envialo.
+                      </li>
+                    </ol>
+                    {campoEmail}
+                    {paso === "probando" ? (
+                      <p className="conexion-espera">
+                        {mov ? "Llegó tu mail." : "Esperando tu mail. Suele tardar un minuto."}
+                      </p>
+                    ) : (
+                      <p className="conexion-nota">
+                        ¿Ahora no? Podés cerrar: se conecta solo con tu próximo pago.
+                      </p>
+                    )}
+                  </>
+                ),
+              },
+            ]}
+          />
+        )}
+        {recien && pagos.length > 0 && (
           <div className="conexion-primero">
-            <Section title="Primer aviso">
-              <div className="conexion-fila">
-                <Brand id={banco.id} size={18} decorative />
-                <span className="conexion-fila__que">{primero.descripcion}</span>
-                <span className="k">{cuandoLlego(primero.created_at)}</span>
-                <Amount money={resta} currency={moneda} size="sm" tabular />
-              </div>
+            <Section
+              title={pagos.length > 1 ? "Lo que leyó de tus mails" : "Lo que leyó de tu mail"}
+            >
+              <ListaDeAvisos avisos={pagos} />
             </Section>
+            <p className="conexion-nota">
+              {[
+                quePaso(pagos),
+                "Si reenviás más, aparecen acá.",
+                // el que llegó por el filtro ya probó que anda
+                pagos.every((a) => a.a_mano) &&
+                  "Tu próximo pago tiene que aparecer solo; si no aparece, revisá el filtro en Gmail.",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
           </div>
         )}
         {/* siempre montado: los lectores de pantalla leen lo que cambia adentro */}
@@ -483,13 +565,68 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
           {mov === "pedido"
             ? "Llegó el pedido de Gmail."
             : mov === "aviso"
-              ? "Llegó el primer aviso."
-              : recien
-                ? `${banco.nombre} conectado`
-                : ""}
+              ? "Llegó tu mail."
+              : paso === "noes"
+                ? "Llegó tu mail, pero no es un aviso de pago."
+                : recien
+                  ? `${banco.nombre} conectado`
+                  : ""}
         </span>
       </div>
     </Modal>
+  );
+}
+
+/** El ícono «Mostrar opciones de búsqueda» del buscador de Gmail, como se ve ahí. */
+function OpcionesDeGmail() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h10M17 6h4M3 12h4M11 12h10M3 18h8M15 18h6M17 3.5v5M7 9.5v5M15 15.5v5" />
+    </svg>
+  );
+}
+
+function MontoDe({ aviso, decimals }: { aviso: Aviso; decimals?: 0 }) {
+  if (!aviso.monto || !aviso.moneda) return null;
+  return (
+    <Amount
+      money={neg(dinero(aviso.monto, aviso.moneda))}
+      currency={aviso.moneda === "USD" ? "US$" : undefined}
+      decimals={decimals}
+      size="sm"
+      tabular={decimals === undefined}
+    />
+  );
+}
+
+/** Lo que se leyó de cada mail. Lo que no fue a A confirmar lleva una etiqueta que dice por qué. */
+function ListaDeAvisos({ avisos }: { avisos: readonly Aviso[] }) {
+  return (
+    <ul className="conexion-lista">
+      {avisos.map((a) => {
+        const etiqueta = etiquetaDe(a);
+        return (
+          <li key={a.id} className="conexion-fila">
+            <Brand id={SANTANDER.id} size={18} decorative />
+            <span className="conexion-fila__que">
+              {a.nombre ?? (a.a_mano ? "Un mail que reenviaste" : `Aviso de ${SANTANDER.nombre}`)}
+            </span>
+            {etiqueta && <span className="fa-tag">{etiqueta}</span>}
+            <span className="k">{fechaCorta(a.fecha ?? hoy(new Date(a.llego_at)))}</span>
+            <MontoDe aviso={a} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -499,7 +636,8 @@ function PanelConectado({
   onCerrar,
   onCargar,
   buzon,
-}: Comun & { onCargar: () => void; buzon: Buzon }) {
+  avisos,
+}: Comun & { onCargar: () => void; buzon: Buzon; avisos: readonly Aviso[] }) {
   const guardar = useCambios();
   const { copied, copy } = useCopy();
   const sinLeer = estadoDe(buzon) === "sin_leer" ? buzon.sin_leer_at : null;
@@ -574,6 +712,15 @@ function PanelConectado({
         copied={copied === mail}
         onCopy={() => void copy(mail)}
       />
+      <p className="conexion-nota">
+        ¿Te falta uno de antes? Reenviá su mail a este email. Para mandar varios juntos, marcalos en
+        Gmail y elegí «Reenviar como archivo adjunto».
+      </p>
+      {avisos.length > 0 && (
+        <Section title="Últimos avisos">
+          <ListaDeAvisos avisos={avisos} />
+        </Section>
+      )}
     </Sheet>
   );
 }

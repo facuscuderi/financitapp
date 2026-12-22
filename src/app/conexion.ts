@@ -7,6 +7,7 @@ import type { Fila } from "../data/tablas";
 import { cuandoLlego } from "./formato";
 
 export type Buzon = Fila<"buzones">;
+export type Aviso = Fila<"avisos_del_banco">;
 
 /** Un banco que se puede elegir. Sin `remitente` se ve apagado: todavía no hay lector de sus mails (`worker/mails/`). */
 export interface Banco {
@@ -31,7 +32,8 @@ export const BANCOS: readonly Banco[] = [
 ];
 
 /**
- * banco → conectar → pedido (esperando a Gmail) → confirmar → filtro → aviso (esperando el primero) → recien.
+ * banco → conectar → pedido (esperando a Gmail) → confirmar → filtro → filtrado (con Gmail abierto) → probar → probando
+ * (esperando el mail que reenviás) → recien. `noes`: ese mail no era de un pago.
  */
 export const PASOS = [
   "banco",
@@ -39,7 +41,10 @@ export const PASOS = [
   "pedido",
   "confirmar",
   "filtro",
-  "aviso",
+  "filtrado",
+  "probar",
+  "noes",
+  "probando",
   "recien",
 ] as const;
 export type Paso = (typeof PASOS)[number];
@@ -58,18 +63,24 @@ export const ANTERIOR: Readonly<Partial<Record<Paso, Paso>>> = {
   pedido: "conectar",
   confirmar: "conectar",
   filtro: "confirmar",
-  aviso: "filtro",
+  filtrado: "confirmar",
+  probar: "filtro",
+  noes: "filtro",
+  probando: "filtro",
 };
 
-/** Cuál de los cuatro pasos de la lista está abierto; 4 = todos hechos. */
+/** Cuál de los tres pasos de la lista está abierto; 3 = todos hechos. Elegir el banco va antes, sin la lista. */
 export const NUMERO: Readonly<Record<Paso, number>> = {
   banco: 0,
-  conectar: 1,
-  pedido: 1,
-  confirmar: 2,
-  filtro: 3,
-  aviso: 3,
-  recien: 4,
+  conectar: 0,
+  pedido: 0,
+  confirmar: 0,
+  filtro: 1,
+  filtrado: 1,
+  probar: 2,
+  noes: 2,
+  probando: 2,
+  recien: 3,
 };
 
 const DOS_DIAS = 48 * 60 * 60 * 1000;
@@ -90,7 +101,7 @@ export function estadoDe(b: Buzon | null, ahora = new Date()): "sin" | "conectad
 /** En qué paso abre el modal, con el paso en que lo dejó este navegador (de esa misma dirección). */
 export function pasoInicial(b: Buzon | null, guardado: Paso | null): Paso {
   if (!b) return "banco";
-  if (guardado === "filtro" || guardado === "aviso") return guardado;
+  if (guardado && NUMERO[guardado] > 0) return guardado === "recien" ? "probar" : guardado;
   if (b.verificacion_at) return "confirmar";
   return guardado === "pedido" ? "pedido" : "conectar";
 }
@@ -103,20 +114,29 @@ export function recordado(b: Buzon | null, texto: string | null): Paso | null {
   return PASOS.find((p) => p === paso) ?? null;
 }
 
-/**
- * Lo que llegó mientras el modal está abierto. `visto` es el pedido de Gmail que ya se mostró: si volviste atrás, ese
- * no te empuja de nuevo; uno más nuevo sí.
- */
-export function loQueLlego(b: Buzon | null, paso: Paso, visto: string | null): Movida | null {
+/** Lo que ya se mostró: volver atrás no lo trae de nuevo, uno más nuevo sí. */
+export interface Visto {
+  /** Cuándo llegó el pedido de Gmail. */
+  readonly pedido: string | null;
+  /** El último aviso que había cuando te pusiste a probar. */
+  readonly aviso: string | null;
+}
+
+/** Lo que llegó mientras el modal está abierto. `avisos` va del más nuevo al más viejo. */
+export function loQueLlego(
+  b: Buzon | null,
+  avisos: readonly Aviso[],
+  paso: Paso,
+  visto: Visto,
+): Movida | "noes" | null {
   if (!b || paso === "recien") return null;
   if (b.ultimo_at) return "aviso";
-  if (
-    (paso === "conectar" || paso === "pedido") &&
-    b.verificacion_at &&
-    b.verificacion_at !== visto
-  )
-    return "pedido";
-  return null;
+  if (NUMERO[paso] === 0 && paso !== "banco" && paso !== "confirmar")
+    return b.verificacion_at && b.verificacion_at !== visto.pedido ? "pedido" : null;
+  const [ultimo] = avisos;
+  return NUMERO[paso] === 2 && ultimo?.resultado === "otro" && ultimo.id !== visto.aviso
+    ? "noes"
+    : null;
 }
 
 export interface Cable {
@@ -134,11 +154,11 @@ export function cablesDe(paso: Paso, mov: Movida | null): readonly [Cable, Cable
       ? { state: "joined" }
       : mov === "aviso"
         ? { state: "joined", clicks: true }
-        : paso === "aviso"
-          ? { state: "near", active: true, waiting: true }
-          : { state: "far", active: paso === "filtro" };
+        : NUMERO[paso] === 2
+          ? { state: "near", active: true, waiting: paso === "probando" }
+          : { state: "far", active: NUMERO[paso] === 1 };
   const app: Cable =
-    NUMERO[paso] >= 3
+    NUMERO[paso] >= 1
       ? { state: "joined" }
       : mov === "union"
         ? { state: "joined", clicks: true }
@@ -148,18 +168,40 @@ export function cablesDe(paso: Paso, mov: Movida | null): readonly [Cable, Cable
   return [banco, app];
 }
 
-/** El movimiento que dejó el aviso de esa hora. Null si no dejó ninguno (era de un fijo, o ya estaba cargado). */
-export function movimientoDelAviso(
-  movs: readonly Fila<"movimientos">[],
-  ultimoAt: string,
-): Fila<"movimientos"> | null {
-  const cuando = Date.parse(ultimoAt);
-  return (
-    movs.find(
-      (m) =>
-        m.origen === "mail_santander" && Math.abs(Date.parse(m.created_at) - cuando) < 5 * 60_000,
-    ) ?? null
-  );
+/** La etiqueta de un aviso en la lista. Sin etiqueta, lo esperable: quedó en A confirmar. */
+export function etiquetaDe(a: Pick<Aviso, "resultado">): string | null {
+  const textos: Record<string, string> = {
+    fijo: "Es un fijo",
+    repetido: "Ya estaba",
+    ignorado: "No se suma",
+    otro: "No es un pago",
+    sin_leer: "Sin leer",
+  };
+  return textos[a.resultado] ?? null;
+}
+
+/** Los avisos con un pago leído: lo que se lista al terminar de conectar. */
+export const conPago = (avisos: readonly Aviso[]) => avisos.filter((a) => a.monto !== null);
+
+/** Qué pasó con lo que se leyó: «Quedó en A confirmar», o cuántos quedaron y cuántos ya tenías. */
+export function quePaso(avisos: readonly Aviso[]): string {
+  const nuevos = avisos.filter((a) => a.resultado === "a_confirmar").length;
+  const repetidos = avisos.filter((a) => a.resultado === "repetido").length;
+  const frases = [
+    nuevos === 1 ? "Quedó uno en A confirmar." : nuevos ? `Quedaron ${nuevos} en A confirmar.` : "",
+    repetidos === 1
+      ? "Uno ya lo tenías cargado: no se suma de nuevo."
+      : repetidos
+        ? `${repetidos} ya los tenías cargados: no se suman de nuevo.`
+        : "",
+  ];
+  if (avisos.length === 1)
+    return nuevos
+      ? "Quedó en A confirmar."
+      : repetidos
+        ? "Ya lo tenías cargado: no se suma de nuevo."
+        : "";
+  return frases.filter(Boolean).join(" ");
 }
 
 /** «El aviso de hoy a las 19:10», «de ayer a las 9:05», «del domingo 13», «del 3 dic». */
