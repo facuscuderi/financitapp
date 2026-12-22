@@ -81,7 +81,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.MonthPicker" default-value="2026-12"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="share" on-click="{{ verImagen }}">Compartir imagen</x-import>
+<a class="fa-btn fa-btn--secondary fa-btn--md" href="AgosImagen.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="share" size="{{ 18 }}"></x-import>Compartir imagen</a>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
 </div>
 </header>
@@ -344,7 +344,6 @@ class Component extends DCLogic {
       total: Math.abs(total),
       saldar: () => this.abrir(this.selVacio('Agos')),
       // abre la imagen para WhatsApp (en la app: vista previa con Copiar y Compartir)
-      verImagen: () => { window.location.href = 'AgosImagen.dc.html'; },
       equipara: [
         { desc: 'Vuelo a Bariloche', que: 'Pagás vos, 6 cuotas hasta abril', saldo: 59200, cls: '' },
         { desc: 'Hotel en Bariloche', que: 'Paga Agos, 6 cuotas desde febrero', saldo: -56000, cls: '' },

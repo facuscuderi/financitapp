@@ -298,7 +298,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Navegación en Play: cada pantalla nueva suma su `href: 'X.dc.html'` al ítem del sidebar en **todas** las pantallas,
   y los "Ver …" van como `<a class="lnk" href="X.dc.html">`. Tabs que cambian de pantalla (Mes / 5 meses) llevan `href` en cada ítem.
 - Un botón que lleva a otra lámina es un `<a class="fa-btn …" href="X.dc.html" data-dc-link>`: con `window.location` el canvas corta
-  la lámina («the preview document navigated itself»).
+  la lámina («the preview document navigated itself»). Una fila de `Table`, con `irA(href)` (`Inversiones`), que hace clic en un link.
 - Tema: claro, oscuro o sistema. La perilla del menú y Configuración guardan la preferencia en `localStorage` (`fa-theme`:
   `light`/`dark`/`system`); `tema()` la resuelve con `prefers-color-scheme`. El Tweak `theme` de cada lámina queda como valor
   inicial. Copiar el bloque de una pantalla existente.

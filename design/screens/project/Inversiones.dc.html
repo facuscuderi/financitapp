@@ -606,6 +606,12 @@ class Component extends DCLogic {
     return { ...r.data, modo: 'editar', titulo: mover ? r.tipo : r.tipo + ' de ' + r.desc,
       desc: r.data.desc || 'Cargada a mano', fila: r };
   }
+  // una fila que lleva a otra lámina: hace clic en un link, porque con window.location el canvas corta la lámina
+  irA(href) {
+    const a = document.createElement('a');
+    a.href = href; a.setAttribute('data-dc-link', ''); a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   renderVals() {
     const num = (x, d) => this.num(x, d);
     const pct = (x) => (x >= 0 ? '+ ' : '− ') + Math.abs(Math.round(x * 100)) + ' %';
@@ -687,7 +693,7 @@ class Component extends DCLogic {
       porPlataforma: (r) => r.plataforma,
       marcaPlataforma: (k) => this.marca(k),
       // cada fila abre el detalle del activo (en el canvas, el de Meta; USDT abre el de Nexo, con el plazo fijo)
-      verActivo: (r) => { window.location.href = r && r.pre === 'USDT' ? 'ActivoUSDT.dc.html' : 'Activo.dc.html'; },
+      verActivo: (r) => this.irA(r && r.pre === 'USDT' ? 'ActivoUSDT.dc.html' : 'Activo.dc.html'),
       colsOps: [
         { key: 'desc', label: 'Activo', lead: {} },
         { key: 'tipo', label: 'Operación', tag: true, width: 130 },
