@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { crear, nuevaId } from "../../data";
 import { Button, Modal, NumberField, Tabs, TextField } from "../ds";
+import { EN_COMPARTIDO } from "../personas";
 import { useCambios } from "../useCambios";
 import type { Catalogo } from "./formulario";
 import "./panel.css";
@@ -66,7 +67,7 @@ export function NuevoEnCatalogo(p: {
           crear("personas", {
             id,
             nombre: n,
-            cuenta: "familia",
+            cuenta: EN_COMPARTIDO,
             daily_suma_a_cuenta: true,
             boton_rapido: false,
             orden,
@@ -95,7 +96,7 @@ export function NuevoEnCatalogo(p: {
       description={
         esMedio
           ? "Queda en tu lista. Lo editás o lo borrás en Configuración."
-          : "Para dividir gastos y llevar su cuenta. La editás o la borrás en Configuración."
+          : "Queda en Compartido, con lo que se deben. La editás o la borrás en Configuración."
       }
       footer={
         <>

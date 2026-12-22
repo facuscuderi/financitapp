@@ -6,9 +6,7 @@ import {
   equiparacion,
   imagenDe,
   lineasDe,
-  mesConAnio,
   type Persona,
-  quienPaga,
   saldoDe,
   seriesDesde,
 } from "./compartido";
@@ -169,11 +167,6 @@ describe("cuenta con la familia", () => {
     expect(s(saldoDe(lineas, ["yami"], "ARS"))).toBe("42000.00");
     expect(s(saldoDe(lineas, ["agustina", "yami"], "ARS"))).toBe("88400.00");
   });
-
-  it("quién paga, en una frase", () => {
-    expect(quienPaga({ pago: "Agustina", reparto: "En 3" })).toBe("Paga Agustina, en 3");
-    expect(quienPaga({ pago: "Vos", reparto: "Mitad" })).toBe("Pagás vos, mitad");
-  });
 });
 
 // Agos: el vuelo lo pagás vos en 6 cuotas desde noviembre; el hotel lo paga Agos desde febrero
@@ -328,6 +321,5 @@ describe("textos", () => {
   it("hasta cuándo cuenta el saldo", () => {
     expect(alDia("2026-12", "2026-12-14")).toBe("Al 14 de diciembre");
     expect(alDia("2026-11", "2026-12-14")).toBe("A fin de noviembre");
-    expect(mesConAnio("2027-01")).toBe("Enero 2027");
   });
 });

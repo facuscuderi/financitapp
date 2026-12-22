@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { consultas, type DatosCompartidos } from "../data";
 
-/** Las consultas de las cuentas compartidas: las mismas que precargan Familia y Agos en `paginas.ts`. */
+/** Las consultas de las cuentas compartidas: las mismas que precarga `persona` en `paginas.ts`. */
 export const consultasCompartidas = () => [
   consultas.movimientosRepartidos(),
   consultas.movimientosQuePagoOtro(),

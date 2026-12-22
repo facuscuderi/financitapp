@@ -58,9 +58,12 @@ function NavGroup(p: NavGroupProps) {
   const suppress = useRef(false);
   const dragOn = !!drag?.on;
 
-  // los badges y textos cambian sin perder el orden
+  // los badges y textos cambian sin perder el orden; los que se suman van al final y los que ya no están salen
   useEffect(() => {
-    setItems((cur) => cur.map((it) => p.items.find((n) => n.id === it.id) ?? it));
+    setItems((cur) => [
+      ...cur.flatMap((it) => p.items.find((n) => n.id === it.id) ?? []),
+      ...p.items.filter((n) => !cur.some((it) => it.id === n.id)),
+    ]);
   }, [p.items]);
   useEffect(() => {
     if (!settle) return;
@@ -225,7 +228,7 @@ export function Sidebar(p: SidebarProps) {
   }).current;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: la pastilla sigue al ítem activo
-  useLayoutEffect(place, [p.active]);
+  useLayoutEffect(place, [p.active, p.sections]);
   useEffect(() => {
     document.fonts?.ready.then(place);
   }, [place]);

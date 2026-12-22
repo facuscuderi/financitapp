@@ -27,6 +27,7 @@ import {
   type Passkey,
   type QueAbrir,
 } from "../panel/PanelConfig";
+import { enCompartido } from "../personas";
 import { type ThemePref, useTheme } from "../theme";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
@@ -358,7 +359,7 @@ interface FilaPersona {
 
 const COLS_PERSONAS: TableColumn<FilaPersona>[] = [
   { key: "nombre", label: "Persona", lead: { icon: () => "user-circle" } },
-  { key: "cuentaTxt", label: "Su cuenta", muted: true, width: 240 },
+  { key: "cuentaTxt", label: "Compartido", muted: true, width: 240 },
   { key: "dailyTxt", label: "Daily compartido", muted: true, width: 240, mobile: false },
 ];
 
@@ -388,7 +389,7 @@ function Personas(p: { personas: Fila<"personas">[]; abrir: (x: Fila<"personas">
         rows={lista.map((x) => ({
           id: x.id,
           nombre: x.nombre,
-          cuentaTxt: x.cuenta === "propia" ? "En su propia pestaña" : "En Familia",
+          cuentaTxt: enCompartido(x) ? "En el menú" : "No está en el menú",
           dailyTxt: x.daily_suma_a_cuenta ? "Suma a su cuenta" : "No suma a su cuenta",
         }))}
         animateRows

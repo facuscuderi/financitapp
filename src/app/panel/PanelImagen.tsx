@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { abs, type Currency, type Mes, mesDe, partesDeFecha, partesDeMes } from "../../domain";
 import { imagenDe, type Linea, type Persona } from "../compartido";
-import { Button, Sheet, Skeleton, Tabs, useToast } from "../ds";
+import { Button, Sheet, Skeleton, useToast } from "../ds";
 import { hoy, MESES, nombreMes } from "../formato";
 import { ALTO, ANCHO, type DatosImagen, dibujarImagen, ESCALA } from "../imagen";
 import { simbolo } from "./catalogo";
 import "./imagen.css";
 
-/** Qué abre la vista previa: la cuenta con una persona (o a elegir entre varias) en un mes. */
+/** Qué abre la vista previa: la cuenta con una persona en un mes. */
 export interface AperturaImagen {
-  personas: readonly Persona[];
-  inicial: string;
+  persona: Persona;
   mes: Mes;
   moneda: Currency;
-  /** Las líneas de la cuenta hasta `mes` con esas personas. */
+  /** Las líneas de la cuenta hasta `mes` con esa persona. */
   lineas: readonly Linea[];
   vez: number;
 }
@@ -21,7 +20,8 @@ export interface AperturaImagen {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Lo que va en la imagen de la cuenta con `persona`, contado desde tu lado. */
-function datosDe(a: AperturaImagen, persona: Persona): DatosImagen {
+function datosDe(a: AperturaImagen): DatosImagen {
+  const { persona } = a;
   const { filas, saldo } = imagenDe(a.lineas, persona.id, a.mes, a.moneda);
   const hoyF = hoy();
   const { mes: m, dia } = partesDeFecha(hoyF);
@@ -69,14 +69,12 @@ function Vista({
   onCerrar: () => void;
 }) {
   const { show } = useToast();
-  const [quien, setQuien] = useState(a.inicial);
-  const persona = a.personas.find((p) => p.id === quien) ?? a.personas[0];
-  const datos = useMemo(() => (persona ? datosDe(a, persona) : null), [a, persona]);
+  const { persona } = a;
+  const datos = useMemo(() => datosDe(a), [a]);
   const [png, setPng] = useState<{ blob: Blob; url: string } | null>(null);
   const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
-    if (!datos) return;
     let vivo = true;
     let url: string | null = null;
     setPng(null);
@@ -95,9 +93,7 @@ function Vista({
     };
   }, [datos]);
 
-  const nombreArchivo = persona
-    ? `cuentas-con-${sinTildes(persona.nombre).replace(/\s+/g, "-")}-${a.mes}.png`
-    : "cuentas.png";
+  const nombreArchivo = `cuentas-con-${sinTildes(persona.nombre).replace(/\s+/g, "-")}-${a.mes}.png`;
   const archivo = png ? new File([png.blob], nombreArchivo, { type: "image/png" }) : null;
   const tactil = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   const comparte = !!archivo && !!navigator.canShare?.({ files: [archivo] });
@@ -149,7 +145,7 @@ function Vista({
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      title={persona ? `Imagen para ${persona.nombre}` : "Imagen"}
+      title={`Imagen para ${persona.nombre}`}
       description={`La lista de ${nombreMes(a.mes)} y lo que se deben. Sale a ${ANCHO * ESCALA} × ${ALTO * ESCALA}, lista para WhatsApp.`}
       width={480}
       footer={
@@ -175,14 +171,6 @@ function Vista({
         </>
       }
     >
-      {a.personas.length > 1 && (
-        <Tabs
-          items={a.personas.map((p) => ({ value: p.id, label: p.nombre, icon: "user-circle" }))}
-          value={persona?.id ?? ""}
-          onChange={setQuien}
-          aria-label="Con quién"
-        />
-      )}
       <div className="imagen-marco">
         {png ? (
           <img
@@ -190,7 +178,7 @@ function Vista({
             src={png.url}
             width={ANCHO}
             height={ALTO}
-            alt={datos ? `${datos.titulo}: ${datos.totalLabel.toLowerCase()}` : ""}
+            alt={`${datos.titulo}: ${datos.totalLabel.toLowerCase()}`}
           />
         ) : fallo ? (
           <p className="k imagen-fallo">No se pudo armar la imagen. Cerrá y probá de nuevo.</p>

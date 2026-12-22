@@ -223,6 +223,8 @@ los retoques finos, si hacen falta, después.
    monto que arranca en lo que se deben, fecha, «Así queda»; también edita y borra un pago). Imagen dibujada en canvas a
    1080 × 1350 con los colores del tema: desde la última vez que quedaron a mano (lo de antes en una fila, así suma el saldo);
    en el celu se comparte con el archivo y en la compu se copia o se descarga. Los gastos se editan en Movimientos.
+   Desde el 22/12/2026 no hay Familia: cada persona tiene su pestaña en Compartido, con la pantalla de Agos, y se elige en
+   Configuración si se muestra (falta pasarlo al canvas).
    Falta: el select de «Dónde entró» aparece recién cuando haya medios que sean cuentas (débito, saldo o efectivo).
 4. [x] Inversiones, Activo, panel de operaciones y estados. _En main el 20/12/2026, probados en claro, oscuro y mobile; las
    operaciones de prueba se borraron._ Inversiones: lo invertido hoy (Total, Tradicional o Cripto, en pesos o dólares al MEP de

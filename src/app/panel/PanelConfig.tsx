@@ -30,6 +30,7 @@ import {
   useToast,
 } from "../ds";
 import { hoy, MESES, nombreDelDia, nombreMes } from "../formato";
+import { EN_COMPARTIDO, enCompartido } from "../personas";
 import { useCambios } from "../useCambios";
 import "./panel.css";
 
@@ -282,18 +283,13 @@ function PanelMedio(
   );
 }
 
-const CUENTAS = [
-  { value: "familia", label: "En Familia" },
-  { value: "propia", label: "En su propia pestaña" },
-];
-
 function PanelPersona(
   p: Comun & { persona: Fila<"personas"> | null; personas: Fila<"personas">[] },
 ) {
   const x = p.persona;
   const guardar = useCambios();
   const [nombre, setNombre] = useState(x?.nombre ?? "");
-  const [cuenta, setCuenta] = useState(x?.cuenta ?? "familia");
+  const [visible, setVisible] = useState(x ? enCompartido(x) : true);
   const [sumaDaily, setSumaDaily] = useState(x?.daily_suma_a_cuenta ?? true);
   const [rapida, setRapida] = useState(x?.boton_rapido ?? false);
   const [intentado, setIntentado] = useState(false);
@@ -305,7 +301,12 @@ function PanelPersona(
       setIntentado(true);
       return;
     }
-    const campos = { nombre: n, cuenta, daily_suma_a_cuenta: sumaDaily, boton_rapido: rapida };
+    const campos = {
+      nombre: n,
+      cuenta: visible ? EN_COMPARTIDO : null,
+      daily_suma_a_cuenta: sumaDaily,
+      boton_rapido: rapida,
+    };
     const id = x?.id ?? nuevaId();
     const antes = rapida ? cambiosDeRapida(p.personas, id) : [];
     const cambio = x
@@ -370,9 +371,14 @@ function PanelPersona(
           placeholder="Ej. Mamá"
           error={intentado && !n ? "Ponele un nombre" : undefined}
         />
-        <Select label="Su cuenta" options={CUENTAS} value={cuenta} onChange={setCuenta} />
       </div>
       <div className="panel-form">
+        <Switch
+          label="Mostrar en Compartido"
+          hint="Tiene su pestaña en el menú, con lo que se deben."
+          checked={visible}
+          onChange={setVisible}
+        />
         <Switch
           label="Su parte del daily suma a su cuenta"
           hint="Apagado, el daily que comparten no genera deuda."

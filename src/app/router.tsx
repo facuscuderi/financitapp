@@ -70,6 +70,25 @@ const activo = createRoute({
   loader: ({ context }) => PAGINAS.inversiones?.precargar?.(context.queryClient),
 });
 
+// La cuenta con cada persona (/compartido/agos): las pestañas salen de las personas, no de `nav.ts`.
+const persona = createRoute({
+  getParentRoute: () => app,
+  path: "/compartido/$persona",
+  component: PAGINAS.persona?.component,
+  loader: ({ context }) => PAGINAS.persona?.precargar?.(context.queryClient),
+});
+
+// Las direcciones de antes, por si quedaron abiertas o guardadas.
+const viejas = ["/familia", "/agos"].map((path) =>
+  createRoute({
+    getParentRoute: () => app,
+    path,
+    beforeLoad: () => {
+      throw redirect({ to: "/" });
+    },
+  }),
+);
+
 const catalogo = createRoute({
   getParentRoute: () => app,
   path: "/ds",
@@ -77,7 +96,11 @@ const catalogo = createRoute({
 });
 
 export const router = createRouter({
-  routeTree: root.addChildren([landing, login, app.addChildren([...pantallas, activo, catalogo])]),
+  routeTree: root.addChildren([
+    landing,
+    login,
+    app.addChildren([...pantallas, activo, persona, ...viejas, catalogo]),
+  ]),
   context: { queryClient },
   defaultPreload: "intent",
   // el router no cachea por su cuenta: cada preload le pregunta a la cache de datos, que decide si pide

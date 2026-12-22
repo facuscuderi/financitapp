@@ -119,12 +119,9 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         consultas.fijoMontos(),
       ),
   },
-  familia: {
-    component: lazyRouteComponent(() => import("./Familia"), "Familia"),
-    precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
-  },
-  agos: {
-    component: lazyRouteComponent(() => import("./Agos"), "Agos"),
+  // la cuenta con cada persona: /compartido/agos
+  persona: {
+    component: lazyRouteComponent(() => import("./ConPersona"), "ConPersona"),
     precargar: (qc) => precargar(qc, ...consultasCompartidas(), ...catalogo),
   },
   inversiones: {

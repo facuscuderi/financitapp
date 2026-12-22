@@ -1,5 +1,5 @@
 /**
- * Cuentas compartidas (Familia y Agos): las líneas de la cuenta con una o varias personas, el saldo corrido, lo que
+ * Cuentas compartidas (una por persona): las líneas de la cuenta con una o varias personas, el saldo corrido, lo que
  * viene, las cuotas y fijos de cada uno y la lista de la imagen para compartir. Todo sale del motor
  * (`efectoDeGasto`, `efectoDePago`) a través de `gastosCompartidosDe` y `pagosDe`: lo que la pantalla muestra
  * cierra con `cuentaAl`.
@@ -17,7 +17,6 @@ import {
   miParte,
   neg,
   partesDeFecha,
-  partesDeMes,
   sum,
   sumarMeses,
   YO,
@@ -196,30 +195,11 @@ export function saldoDe(lineas: readonly Linea[], ids: readonly string[], moneda
   );
 }
 
-/** «Diciembre», y con el año si no es el de `anioHoy` («Diciembre 2025»). */
-export function etiquetaDeMes(m: Mes, anioHoy: number): string {
-  const n = nombreMes(m);
-  const { anio } = partesDeMes(m);
-  return `${n.charAt(0).toUpperCase()}${n.slice(1)}${anio !== anioHoy ? ` ${anio}` : ""}`;
-}
-
-/** «Enero 2027», siempre con el año. */
-export const mesConAnio = (m: Mes) => etiquetaDeMes(m, Number.NaN);
-
 /** «Al 14 de diciembre» (el mes de hoy) o «A fin de noviembre»: hasta cuándo cuenta el saldo. */
 export function alDia(mes: Mes, hoyF: Fecha): string {
   if (mes !== mesDe(hoyF)) return `A fin de ${nombreMes(mes)}`;
   const { mes: m, dia } = partesDeFecha(hoyF);
   return `Al ${dia} de ${MESES[m - 1]}`;
-}
-
-/** «mitad», «en 3»: el reparto dentro de una frase. */
-const enFrase = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
-/** «Paga Agustina, en 3» o «Pagás vos, mitad». */
-export function quienPaga(l: Pick<Linea, "pago" | "reparto">): string {
-  const paga = l.pago === "Vos" ? "Pagás vos" : `Paga ${l.pago}`;
-  return l.reparto ? `${paga}, ${enFrase(l.reparto)}` : paga;
 }
 
 // ---------- cuotas y fijos de cada uno ----------

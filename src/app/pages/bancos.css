@@ -1,5 +1,5 @@
 /* Cuentas: bancos y billeteras (canvas: Cuentas.dc.html), dentro de `.bancos`. Lo de arriba sale de daily.css
-   (`cuentas.css` es de las cuentas con Familia y Agos) */
+   (`cuentas.css` es de las cuentas con cada persona) */
 .bancos .sec:last-child {
   padding-bottom: 48px;
 }

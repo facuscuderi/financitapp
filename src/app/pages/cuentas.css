@@ -1,10 +1,5 @@
-/* Cuentas compartidas: Familia y Agos (canvas: Familia.dc.html, Agos.dc.html), dentro de `.cuentas`.
+/* Cuentas compartidas, una por persona (canvas: Agos.dc.html), dentro de `.cuentas`.
    Lo demás sale de daily.css */
-.cuentas-persona {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .cuentas-que {
   flex: none;
   white-space: nowrap;

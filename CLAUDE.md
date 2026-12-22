@@ -106,10 +106,14 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Lo compartido a futuro (`src/data/compartido.ts`): `cuentaAl(persona, datos, mes, moneda)` da la cuenta con una persona
   hasta cualquier mes, también uno que viene: los fijos compartidos se proyectan mes a mes con el monto que rige
   (Netflix que paga Agustina), las cuotas suman cada una en su mes y lo que la otra persona paga de lo tuyo o un pago
-  bajan el saldo (se compensa solo). `gastosCompartidosDe` da los gastos sueltos. Con tests; para Familia y Agos.
+  bajan el saldo (se compensa solo). `gastosCompartidosDe` da los gastos sueltos. Con tests.
+- Compartido es una pestaña por persona, no hay «Familia» (decisión de Facu, 22/12/2026): `/compartido/<nombre>` (`pages/ConPersona.tsx`,
+  la misma pantalla para todas). Los ítems del menú salen de las personas (`itemsDeCompartido`, `src/app/personas.ts`), no de `nav.ts`:
+  van las que tienen «Mostrar en Compartido» (en la base, `personas.cuenta` = «propia»; «familia» quedó de antes y es como null: fuera
+  del menú, pero su cuenta sigue en su dirección). Una persona nueva arranca visible, también la que se suma desde un panel.
 - Cuentas compartidas (`src/app/compartido.ts`, datos con `useCompartido()`): `lineasDe` da cada gasto, cuota, fijo y pago
   con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
-  uno por mes en Agos) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
+  uno por mes) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
   fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
   `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). La tabla (`TablaCuenta`)
   muestra solo el mes elegido; lo que venía sin saldar va en una fila y el pie da el saldo. Movimientos abre `PanelSaldar` al tocar
@@ -156,8 +160,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   de Nexo del día que vencen con «Term Deposit» en la nota). `tablaDePlazos` pasa los dólares a NEXO al precio de cada
   día. Un activo con plazos (USDT) muestra eso en su detalle en lugar del precio y las compras. Panel: `PanelPlazo`
   (lógica en `panel/plazo.ts`: nuevo, editar y renovar; N meses = N × 30 días con `vencimientoDe` del motor).
-- Cuentas, bancos y billeteras (`src/app/bancos.ts`, pantalla `pages/Cuentas.tsx`, estilos `bancos.css`; `cuentas.css` es de
-  Familia y Agos): `bancosAl` da el último saldo de cada cuenta a una fecha y `totalDeBancos` la suma al MEP (null si falta
+- Cuentas, bancos y billeteras (`src/app/bancos.ts`, pantalla `pages/Cuentas.tsx`, estilos `bancos.css`; `cuentas.css` es de las
+  cuentas con cada persona): `bancosAl` da el último saldo de cada cuenta a una fecha y `totalDeBancos` la suma al MEP (null si falta
   el dólar). Panel: `PanelCuenta`, con su lógica en `panel/cuenta.ts`: un saldo por día (cargar otro el mismo día lo
   corrige), una cuenta puede no tener ninguno («Sin saldo») y borrar es `borrada_at`, así sus saldos quedan en la evolución.
 - Carga desde Daily (`daily: true` en la `Apertura`): lo que pagás en el momento con tu saldo. Sin cuotas, recurrente ni

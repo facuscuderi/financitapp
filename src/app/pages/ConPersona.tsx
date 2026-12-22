@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { type Currency, type Mes, type Money, mesDe, sum, sumarMeses, zero } from "../../domain";
 import {
@@ -18,6 +18,7 @@ import { nombreDe } from "../panel/formulario";
 import { type AperturaImagen, PanelImagen } from "../panel/PanelImagen";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
+import { personaDe } from "../personas";
 import { useAtajo } from "../useAtajo";
 import { useCompartido } from "../useCompartido";
 import { CargandoCuenta, FilaQueViene, SaldoGrande, TablaCuenta } from "./CuentaCompartida";
@@ -35,8 +36,9 @@ const HORIZONTE = 24;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Agos: lo de crédito que comparten (el daily no genera deuda), cómo se equiparan las cuotas y lo que viene. */
-export function Agos() {
+/** La cuenta con una persona (`/compartido/agos`): lo que se deben, cómo se equiparan las cuotas y lo que viene. */
+export function ConPersona() {
+  const { persona: slug = "" } = useParams({ strict: false }) as { persona?: string };
   const hoyF = hoy();
   const mesHoy = mesDe(hoyF);
   const [mes, setMes] = useState<Mes>(mesHoy);
@@ -46,13 +48,8 @@ export function Agos() {
   const [mov, setMov] = useState<Apertura | null>(null);
   const cat = useCatalogo();
   const { datos, cargando, error, reintentar } = useCompartido();
-  // la cuenta propia (la novia); si no hay, la del botón rápido
-  const persona = useMemo(
-    () =>
-      cat.personas.find((p) => p.cuenta === "propia") ?? cat.personas.find((p) => p.boton_rapido),
-    [cat.personas],
-  );
-  const titulo = persona?.nombre ?? "Agos";
+  const persona = useMemo(() => personaDe(cat.personas, slug), [cat.personas, slug]);
+  const titulo = persona?.nombre ?? "Compartido";
 
   function cargar() {
     vez += 1;
@@ -82,7 +79,7 @@ export function Agos() {
   function compartir() {
     if (!persona) return;
     vez += 1;
-    setImagen({ personas: [persona], inicial: persona.id, mes, moneda, lineas: hastaMes, vez });
+    setImagen({ persona, mes, moneda, lineas: hastaMes, vez });
   }
 
   const listo = !!datos && !!persona;
@@ -118,7 +115,9 @@ export function Agos() {
           <EmptyState
             size="page"
             illustration="error"
-            title={`No se pudo traer la cuenta con ${titulo}`}
+            title={
+              persona ? `No se pudo traer la cuenta con ${titulo}` : "No se pudo traer la cuenta"
+            }
             actions={[{ label: "Probar de nuevo", icon: "refresh", onClick: reintentar }]}
           >
             Revisá la conexión y probá de nuevo. Lo que ya cargaste no se perdió.
@@ -129,7 +128,7 @@ export function Agos() {
           <EmptyState
             size="page"
             illustration="movimiento"
-            title="Todavía no hay una cuenta propia"
+            title="No encontramos a esta persona"
             actions={[
               {
                 label: "Ir a Configuración",
@@ -139,7 +138,8 @@ export function Agos() {
               },
             ]}
           >
-            En Configuración, en Personas, elegí a quién es la cuenta propia (la del botón rápido).
+            Puede que la hayas borrado o que ahora tenga otro nombre. Las que tenés están en
+            Configuración, en Personas.
           </EmptyState>
         </div>
       ) : cargando || !listo || !persona ? (
@@ -236,11 +236,15 @@ function Cuenta(p: {
           }
           saldo={total}
           sim={sim}
-          leyenda={`${alDia(mes, p.hoyF)}. El daily compartido no suma acá.`}
+          leyenda={
+            persona.daily_suma_a_cuenta
+              ? alDia(mes, p.hoyF)
+              : `${alDia(mes, p.hoyF)}. El daily compartido no suma acá.`
+          }
         />
         <div className="daily-medios">
           <div className="sec__head daily-medios__head">
-            <span className="k">Cuotas de cada uno, por mes</span>
+            <span className="k">Cuotas y fijos de cada uno, por mes</span>
             <Link to="/cuotas" className="lnk">
               Ver cuotas
             </Link>
@@ -302,7 +306,9 @@ function Cuenta(p: {
           />
         ) : (
           <span className="k">
-            Sin movimientos en {nombreMes(mes)}. Lo de crédito que compartas se carga en{" "}
+            Sin movimientos en {nombreMes(mes)}.{" "}
+            {persona.daily_suma_a_cuenta ? "Lo que compartas" : "Lo de crédito que compartas"} se
+            carga en{" "}
             <Link to="/movimientos" className="lnk">
               Movimientos
             </Link>
@@ -315,7 +321,7 @@ function Cuenta(p: {
         <div className="sec__head">
           <h2 className="h2">Próximos meses</h2>
           <span className="k daily-nota">
-            Lo que ya está en cuotas. Lo que {nombre} te pasa cada mes cancela el anterior.
+            Lo que ya está en cuotas y fijos. Lo que se pasan cada mes cancela el anterior.
           </span>
         </div>
         {enProximos.length ? (

@@ -25,10 +25,8 @@ export const SECTIONS: NavSection[] = [
   {
     id: "compartido",
     label: "Compartido",
-    items: [
-      { id: "familia", label: "Familia", icon: "users-group-rounded", to: "/familia" },
-      { id: "agos", label: "Agos", icon: "user-circle", to: "/agos" },
-    ],
+    // una pestaña por persona: las pone el Shell con `itemsDeCompartido`
+    items: [],
   },
   {
     id: "patrimonio",
@@ -57,14 +55,14 @@ export const PANTALLAS: Pantalla[] = [
 // El orden del menú se puede cambiar arrastrando; se guarda por sección.
 const KEY = "fa-menu";
 
-export function ordenGuardado(): NavSection[] {
+export function ordenGuardado(secciones: NavSection[]): NavSection[] {
   let saved: Record<string, string[]> = {};
   try {
     saved = JSON.parse(localStorage.getItem(KEY) || "{}");
   } catch {
     /* sin orden guardado */
   }
-  return SECTIONS.map((s) => {
+  return secciones.map((s) => {
     const ids = saved[s.id];
     if (!Array.isArray(ids)) return s;
     const pos = (it: NavItem) => {
