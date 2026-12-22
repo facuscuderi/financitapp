@@ -1,0 +1,102 @@
+/* Conectar un banco (canvas: ConfigMail*). La escena y los pasos son del DS (`Connection`, `Steps`) */
+/* alto parejo entre pasos: el modal no salta y el botón queda siempre en el mismo lugar */
+.conexion {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 518px;
+}
+/* el botón del paso ocupa lo que queda */
+.conexion-pie {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.conexion-pie > :last-child {
+  flex: 1;
+}
+/* los bancos que todavía no se leen se ven, apagados */
+.conexion-bancos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.conexion-banco {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.conexion-banco.is-elegido {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 500;
+}
+.conexion-banco:disabled {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-3);
+  cursor: default;
+}
+.conexion-banco:disabled .fa-brand {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+[data-fa-kbd] .conexion-banco:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.conexion-espera {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+  animation: conexion-entra var(--dur-slow) var(--ease-out) both;
+}
+.conexion-primero {
+  animation: conexion-entra var(--dur-slow) var(--ease-out) both;
+}
+.conexion-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.conexion-fila__que {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes conexion-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 767px) {
+  .conexion {
+    min-height: 0;
+  }
+  .conexion-banco {
+    gap: 8px;
+    padding: 0 6px 0 8px;
+    font-size: 13px;
+  }
+}

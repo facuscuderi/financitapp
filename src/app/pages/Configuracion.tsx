@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { consultas, editar, type Fila, supabase } from "../../data";
+import { SANTANDER, ultimoDe } from "../conexion";
 import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe, textoDeCierre } from "../config";
 import {
   Button,
@@ -27,6 +28,7 @@ import {
   type Passkey,
   type QueAbrir,
 } from "../panel/PanelConfig";
+import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { enCompartido } from "../personas";
 import { type ThemePref, useTheme } from "../theme";
 import { useCambios } from "../useCambios";
@@ -72,6 +74,7 @@ export function Configuracion() {
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
   const [resumen, setResumen] = useState<FilaCierre | null>(null);
+  const [mov, setMov] = useState<Apertura | null>(null);
   const [pkFallo, setPkFallo] = useState(false);
   const conPasskeys = (usePasskeys().data ?? []).length > 0;
   const personas = useQuery(consultas.personas());
@@ -201,7 +204,21 @@ export function Configuracion() {
           )}
         </section>
       </div>
-      <PanelConfig apertura={apertura} onCerrar={() => setApertura(null)} {...datos} />
+      <PanelConfig
+        apertura={apertura}
+        onCerrar={() => setApertura(null)}
+        onCargar={() => {
+          setApertura(null);
+          setMov({
+            base: { kind: "nuevo", moneda: "ARS" },
+            modo: "nuevo",
+            titulo: "Nuevo movimiento",
+            vez: ++vez,
+          });
+        }}
+        {...datos}
+      />
+      <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
       <ModalResumen resumen={resumen} cierres={datos.cierres} onCerrar={() => setResumen(null)} />
     </>
   );
@@ -428,20 +445,11 @@ const ORIGENES_GASTO: {
       "Tus pagos se leen solos cada 10 minutos y llegan a A confirmar. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día, y el saldo de Cuentas se actualiza con ellas.",
   },
   {
-    id: "modo",
-    origen: "mail_modo",
-    nombre: "MODO",
-    como: "Mail de cada pago con QR",
-    texto:
-      "Un filtro de Gmail reenvía los mails de MODO. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
-  },
-  {
     id: "santander",
     origen: "mail_santander",
     nombre: "Santander",
-    como: "Mail de cada pago con saldo",
-    texto:
-      "Un filtro de Gmail reenvía los mails de Santander. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
+    como: "Mail de cada pago y transferencia",
+    texto: "",
   },
   {
     id: "applepay",
@@ -478,7 +486,11 @@ const ORIGENES_INV: { origen: string; nombre: string; como: string; texto: strin
 ];
 
 const COLS_INTEG: TableColumn<Integracion & { [k: string]: unknown }>[] = [
-  { key: "nombre", label: "Plataforma", lead: { brand: (r) => marca(r.nombre) } },
+  {
+    key: "nombre",
+    label: "Plataforma",
+    lead: { brand: (r) => marca(r.nombre), icon: () => "letter" },
+  },
   { key: "como", label: "Cómo llega", muted: true, width: 360, mobile: false },
   { key: "va", label: "Va a", muted: true, width: 160, mobile: false },
   { key: "ultimo", label: "Último", muted: true, width: 160 },
@@ -489,6 +501,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
   const balanz = useQuery(consultas.ultimaImportada("balanz"));
   const binance = useQuery(consultas.ultimaImportada("binance"));
   const nexo = useQuery(consultas.ultimaImportada("nexo"));
+  const buzon = useQuery(consultas.buzon());
   const imports: Record<string, string | undefined> = {
     balanz: balanz.data?.[0]?.created_at,
     binance: binance.data?.[0]?.created_at,
@@ -497,14 +510,18 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
   const filas: (Integracion & { [k: string]: unknown })[] = [
     ...ORIGENES_GASTO.map((o) => {
       const ult = auto.data?.find((m) => m.origen === o.origen)?.created_at;
+      const banco = o.id === SANTANDER.id;
+      const mio = buzon.data?.[0] ?? null;
       return {
         id: o.id,
         grupo: "Gastos" as const,
-        nombre: o.nombre,
+        // sin conectar todavía no se sabe qué banco es: se elige en el modal
+        nombre: banco && !mio ? "Tu banco" : o.nombre,
         como: o.como,
         va: "A confirmar",
-        ultimo: ult ? cuandoLlego(ult) : "Sin conectar",
+        ultimo: banco ? (buzon.data ? ultimoDe(mio) : "") : ult ? cuandoLlego(ult) : "Sin conectar",
         texto: o.texto,
+        vacia: !ult,
       };
     }),
     ...ORIGENES_INV.map((o) => {
@@ -517,6 +534,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         va: "Inversiones",
         ultimo: ult ? cuandoLlego(ult) : "Todavía no",
         texto: o.texto,
+        vacia: !ult,
       };
     }),
   ];

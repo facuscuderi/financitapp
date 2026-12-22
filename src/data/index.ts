@@ -16,5 +16,5 @@ export { consultas, precargar } from "./consultas";
 export { claveDeTabla, type Filtro, lista } from "./lista";
 export * from "./mercado";
 export * from "./motor";
-export { supabase } from "./supabase";
+export { sesionActual, supabase } from "./supabase";
 export type { Fila, Tabla } from "./tablas";

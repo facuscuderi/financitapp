@@ -189,6 +189,9 @@ export const consultas = {
       orden: [["created_at", "desc"]],
       limite: 40,
     }),
+  /** Tu dirección para los mails del banco, con lo que fue llegando (una sola, o ninguna). La escribe el Worker:
+   *  se vuelve a pedir en cada pantalla que la mira. */
+  buzon: () => ({ ...lista("buzones"), staleTime: 0 }),
 };
 
 /** Precarga varias listas sin esperarlas (para el loader de una ruta). */

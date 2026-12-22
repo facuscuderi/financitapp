@@ -302,7 +302,9 @@ los retoques finos, si hacen falta, después.
   - [x] Conectar pasa a un modal (22/12/2026): primero elegís el banco (hoy solo se lee Santander; los demás, apagados), «Volver»
     en todos los pasos y el email para copiar a todo el ancho. Ya conectado, sigue en el panel lateral.
   - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
-  - [ ] Codear ese panel en Configuración, cuando Facu lo valide.
+  - [x] El modal y el panel en Configuración (22/12/2026): los pasos avanzan solos cuando llega el pedido de Gmail y el primer pago. No
+    deja conectar hasta que haya dominio.
+  - [ ] Sumar `Steps`, `Connection` y `CopyField` al design system publicado (`design/system/`): por ahora están solo en la app.
   - [ ] Ver un aviso real en cuotas (¿total o cada una?) y uno de la Amex.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la

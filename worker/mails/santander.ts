@@ -6,10 +6,12 @@
  * - Débito automático en la tarjeta: lo mismo, sin cuotas.
  * - Transferencia: CUIT y CBU de destino, importe y comprobante. No trae nombre ni fecha: vale la del mail.
  */
+import { SANTANDER } from "../../src/app/conexion";
 import { leerFecha, leerMonto } from "../atajo";
 import { claveDeNombre, limpiarNombre, type Salida } from "../mercadopago/pagos";
 
-export const REMITENTE = "mensajesyavisos@mails.santander.com.ar";
+/** El mismo que la app pide poner en el filtro de Gmail. */
+export const REMITENTE = SANTANDER.remitente;
 
 export interface Mail {
   /** El Message-ID: no cambia al reenviarlo. */

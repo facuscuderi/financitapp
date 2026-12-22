@@ -203,8 +203,13 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   azar, nunca `DUENO_ID`: el dueño sale de la dirección). `recibirMail` (handler `email` del Worker) guarda en `buzones` el link y el
   código con que Gmail pide verificar el reenvío, y `leerSantander` (`santander.ts`, puro, con tests de mails sintéticos: los reales
   nunca van al repo) saca el pago. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. **Falta el dominio** con Email
-  Routing (el catch-all solo anda en el dominio principal) y la pantalla en Configuración. Al conectarlo, revisar con un mail real:
+  Routing (el catch-all solo anda en el dominio principal): ponerlo en `DOMINIO_PROPIO` (`src/app/panel/ConexionBanco.tsx`); mientras sea
+  null, la app no deja conectar ni muestra ninguna dirección (nunca un dominio de ejemplo: los avisos le llegarían a otro). Al conectarlo, revisar con un mail real:
   el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
+- Conectar el banco (Configuración, Integraciones): `ConexionBanco` (`src/app/panel/`), modal con pasos si falta y panel lateral si ya
+  llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Los pasos avanzan solos con lo que
+  el Worker escribe en `buzones` (`consultas.buzon()`, cada 4 s con el modal abierto); que confirmaste el reenvío lo recuerda solo el
+  navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`. Para verlo en local, `VITE_DOMINIO_MAILS` en `.env.local`.
 - Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
   misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido
   (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.

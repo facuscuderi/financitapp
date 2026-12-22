@@ -32,6 +32,7 @@ import {
 import { hoy, MESES, nombreDelDia, nombreMes } from "../formato";
 import { EN_COMPARTIDO, enCompartido } from "../personas";
 import { useCambios } from "../useCambios";
+import { ConexionBanco } from "./ConexionBanco";
 import "./panel.css";
 
 /** «Sábado 12 de diciembre de 2026». */
@@ -58,6 +59,8 @@ export interface Integracion {
   va: string;
   ultimo: string;
   texto: string;
+  /** Todavía no llegó nada por acá. */
+  vacia: boolean;
 }
 
 export type QueAbrir =
@@ -75,7 +78,9 @@ interface Datos {
 }
 
 /** Panel lateral de Configuración: un medio de pago, una persona, una passkey o una integración. */
-export function PanelConfig(p: { apertura: AperturaConfig | null; onCerrar: () => void } & Datos) {
+export function PanelConfig(
+  p: { apertura: AperturaConfig | null; onCerrar: () => void; onCargar: () => void } & Datos,
+) {
   // mientras se cierra sigue mostrando lo último que abrió
   const [ultima, setUltima] = useState(p.apertura);
   if (p.apertura && p.apertura !== ultima) setUltima(p.apertura);
@@ -98,6 +103,8 @@ export function PanelConfig(p: { apertura: AperturaConfig | null; onCerrar: () =
     );
   if (ultima.kind === "passkey")
     return <PanelPasskey key={ultima.vez} {...comun} passkey={ultima.passkey} />;
+  if (ultima.integ.id === "santander")
+    return <ConexionBanco key={ultima.vez} {...comun} onCargar={p.onCargar} />;
   return <PanelInteg {...comun} integ={ultima.integ} />;
 }
 
@@ -493,11 +500,7 @@ function PanelInteg(p: Comun & { integ: Integracion }) {
         ]}
       />
       <p className="cfg-prosa">{r.texto}</p>
-      {gasto && (
-        <Notice>
-          Todavía no está conectada: llega con la automatización (mails y atajo de Apple Pay).
-        </Notice>
-      )}
+      {gasto && r.vacia && <Notice>Todavía no llegó ningún pago por acá.</Notice>}
     </Sheet>
   );
 }

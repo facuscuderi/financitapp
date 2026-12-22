@@ -27,7 +27,8 @@ export type Tabla =
   | "cuentas"
   | "saldos"
   | "precios_mensuales"
-  | "plazos_fijos";
+  | "plazos_fijos"
+  | "buzones";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -252,6 +253,16 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     nota: 0,
     created_at: 0,
   },
+  buzones: {
+    clave: 0,
+    verificacion_link: 0,
+    verificacion_codigo: 0,
+    verificacion_de: 0,
+    verificacion_at: 0,
+    ultimo_at: 0,
+    sin_leer_at: 0,
+    created_at: 0,
+  },
 };
 
 /** Clave primaria de cada tabla: con qué columnas se identifica una fila para editarla o borrarla. */
@@ -278,6 +289,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   saldos: ["id"],
   precios_mensuales: ["activo_id", "fecha"],
   plazos_fijos: ["id"],
+  buzones: ["clave"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

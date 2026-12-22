@@ -105,7 +105,7 @@ export interface ModalProps {
   children?: ReactNode;
 }
 
-/** Solo para lo irreversible; lo demás va en un Sheet. */
+/** Para lo irreversible, algo corto encima de un panel y conectar algo de afuera; lo demás va en un Sheet. */
 export function Modal(p: ModalProps) {
   return (
     <Layer
