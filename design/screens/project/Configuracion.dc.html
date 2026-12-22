@@ -266,9 +266,9 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ f.esPersona }}" hint-placeholder-val="{{ false }}">
 <div class="form">
 <x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Mamá" error="{{ f.error }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Su cuenta" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
 </div>
 <div class="form">
+<x-import component-from-global-scope="Financitapp.Toggle" label="Mostrar en Compartido" hint="Tiene su pestaña en el menú, con lo que se deben." checked="{{ f.enMenu }}" on-change="{{ f.setEnMenu }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Toggle" label="Su parte del daily suma a su cuenta" hint="Apagado, el daily que comparten no genera deuda." checked="{{ f.sumaDaily }}" on-change="{{ f.setSumaDaily }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Toggle" label="Botón rápido en A confirmar" hint="{{ f.rapidaHint }}" checked="{{ f.rapida }}" on-change="{{ f.setRapida }}" disabled="{{ f.rapidaFija }}"></x-import>
 </div>
@@ -446,15 +446,15 @@ class Component extends DCLogic {
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
   // ---- Configuración ----
-  // Mismos datos de muestra que Movimientos (cat()); acá se suman el banco, los días de cierre y vencimiento y la cuenta de cada persona.
+  // Mismos datos de muestra que Movimientos (cat()); acá se suman el banco, los días de cierre y vencimiento y si cada persona se muestra en Compartido.
   // La primera persona es la de los botones rápidos ("Mitad con …"); dailyNoSuma: su parte del daily no va a su cuenta.
   cat() {
     const s = this.state || {};
     return {
       personas: s.personas || [
-        { id: 'agos', nombre: 'Agos', dailyNoSuma: true, cuenta: 'propia' },
-        { id: 'agustina', nombre: 'Agustina', cuenta: 'familia' },
-        { id: 'yami', nombre: 'Yami', cuenta: 'familia' }],
+        { id: 'agos', nombre: 'Agos', dailyNoSuma: true, enMenu: true },
+        { id: 'agustina', nombre: 'Agustina', enMenu: true },
+        { id: 'yami', nombre: 'Yami', enMenu: false }],
       medios: s.medios || [
         { value: 'mp', label: 'Mercado Pago', hint: 'Saldo', clase: 'daily', banco: '' },
         { value: 'santander', label: 'Santander', hint: 'Saldo', clase: 'daily', banco: 'Santander' },
@@ -528,7 +528,7 @@ class Component extends DCLogic {
   abrirPersona = (p, i) => {
     const nuevo = !p;
     this.setState({ abierto: true, kind: 'persona', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : p.id, err: false, titulo0: nuevo ? null : p.nombre,
-      nombre: nuevo ? '' : p.nombre, cuenta: nuevo ? 'familia' : (p.cuenta || 'familia'), sumaDaily: nuevo ? true : !p.dailyNoSuma, rapida: !nuevo && i === 0 });
+      nombre: nuevo ? '' : p.nombre, enMenu: nuevo ? true : !!p.enMenu, sumaDaily: nuevo ? true : !p.dailyNoSuma, rapida: !nuevo && i === 0 });
   };
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -574,7 +574,7 @@ class Component extends DCLogic {
     const s = this.state, n = (s.nombre || '').trim();
     if (!n) { this.setState({ err: true }); return; }
     const { personas } = this.cat();
-    const p = { id: s.selId || 'p' + Date.now(), nombre: n, cuenta: s.cuenta, dailyNoSuma: !s.sumaDaily };
+    const p = { id: s.selId || 'p' + Date.now(), nombre: n, enMenu: !!s.enMenu, dailyNoSuma: !s.sumaDaily };
     let lista = s.modo === 'nuevo' ? personas.concat([p]) : personas.map((x) => (x.id === p.id ? p : x));
     if (s.rapida) lista = this.alFrente(lista, p.id);
     this.setState({ abierto: false, personas: lista });
@@ -760,8 +760,7 @@ class Component extends DCLogic {
       const fija = !nuevo && primera && primera.id === s.selId;
       return { ...base,
         titulo: nuevo ? 'Nueva persona' : s.titulo0, desc: 'Para dividir gastos y llevar su cuenta.',
-        cuentas: [{ value: 'familia', label: 'En Familia' }, { value: 'propia', label: 'En su propia pestaña' }],
-        cuenta: s.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
+        enMenu: !!s.enMenu, setEnMenu: (v) => this.setState({ enMenu: v }),
         sumaDaily: !!s.sumaDaily, setSumaDaily: (v) => this.setState({ sumaDaily: v }),
         rapida: !!s.rapida, setRapida: (v) => this.setState({ rapida: v }), rapidaFija: fija,
         rapidaHint: fija ? 'Para cambiarla, elegí a otra persona.' : 'El botón dice Mitad con ' + ((s.nombre || '').trim() || '…') + '.',
@@ -858,7 +857,7 @@ class Component extends DCLogic {
           { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
         { id: 'compartido', label: 'Compartido', items: [
-          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
           { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
@@ -895,10 +894,10 @@ class Component extends DCLogic {
       editarPersona: (r) => { const i = personas.findIndex((p) => p.id === r.id); this.abrirPersona(personas[i], i); },
       colsPersonas: [
         { key: 'nombre', label: 'Persona', lead: { icon: () => 'user-circle' } },
-        { key: 'cuentaTxt', label: 'Su cuenta', muted: true, width: 240 },
+        { key: 'cuentaTxt', label: 'Compartido', muted: true, width: 240 },
         { key: 'dailyTxt', label: 'Daily compartido', muted: true, width: 240 }
       ],
-      personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, cuentaTxt: p.cuenta === 'propia' ? 'En su propia pestaña' : 'En Familia',
+      personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, cuentaTxt: p.enMenu ? 'En el menú' : 'No está en el menú',
         dailyTxt: p.dailyNoSuma ? 'No suma a su cuenta' : 'Suma a su cuenta' })),
       hayPersonas: personas.length > 0,
       opcionesRapida: personas.map((p) => ({ value: p.id, label: 'Mitad con ' + p.nombre })),

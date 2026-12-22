@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Familia</title>
+<title>Agustina</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/financitapp/tokens.css">
 <link rel="stylesheet" href="ds/financitapp/components/bundle.css">
@@ -49,7 +49,7 @@ body{margin:0;background:var(--bg)}
 <!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
 <div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
 <div style="flex: 1; min-height: 0; display: flex;">
-<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="familia" style="height: 100%;"></x-import>
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="agustina" style="height: 100%;"></x-import>
 </div>
 <div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
 <button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
@@ -75,11 +75,12 @@ body{margin:0;background:var(--bg)}
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
 <div>
 <div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
-<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Familia</h1>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Agustina</h1>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.MonthPicker" default-value="2026-12"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="share">Compartir imagen</x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
 </div>
@@ -87,46 +88,41 @@ body{margin:0;background:var(--bg)}
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
 
-<!-- 1. El saldo: un solo número grande, y con cada uno -->
+<!-- 1. El saldo: un solo número grande, y cómo se equiparan las cuotas -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">{{ totalLabel }}</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
-<span class="k">Al 14 de diciembre, con lo de los meses anteriores</span>
+<span class="k">Al 14 de diciembre</span>
 </div>
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
-<span class="k">Con cada uno</span>
-<a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
+<span class="k">Cuotas y fijos de cada uno, por mes</span>
+<a class="lnk" href="Cuotas.dc.html">Ver cuotas</a>
 </div>
-<sc-for list="{{ personas }}" as="p" hint-placeholder-count="2">
-<div class="fila"><span style="flex: 1; display: flex; align-items: center; gap: 10px;"><x-import component-from-global-scope="Financitapp.Brand" id="{{ p.marca }}" name="{{ p.nombre }}" size="{{ 20 }}" decorative="{{ true }}"></x-import>{{ p.nombre }}</span><span class="k">{{ p.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.saldo }}" size="sm" tone="auto" tabular="{{ true }}"></x-import></span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon="hand-money" on-click="{{ p.saldar }}" aria-label="{{ p.saldarLabel }}">Saldar</x-import></div>
+<sc-for list="{{ equipara }}" as="e" hint-placeholder-count="3">
+<div class="fila {{ e.cls }}"><span style="flex: 1;">{{ e.desc }}</span><span class="k">{{ e.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ e.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>
 
-<!-- 2. La cuenta: lo que pagó cada uno, mes a mes -->
+<!-- 2. Lo que compartieron en el mes -->
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Movimientos de la cuenta</h2>
-<span class="k">Tu parte también suma en Gasto del mes</span>
+<a class="lnk" href="Daily.dc.html">Ver daily</a>
 </div>
-<x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Con quién"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Movimientos de la cuenta con la familia en diciembre, con tu parte y cuánto mueve el saldo" columns="{{ cols }}" rows="{{ movs }}" footer="{{ pie }}" on-row-click="{{ editar }}" row-clickable="{{ esPago }}" animate-rows="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos compartidos con Agustina en diciembre, con tu parte y cuánto mueve el saldo" columns="{{ cols }}" rows="{{ movs }}" footer="{{ pie }}" on-row-click="{{ editar }}" row-clickable="{{ esPago }}" animate-rows="{{ true }}"></x-import>
 <span class="k">Tocá un pago para editarlo o borrarlo. Los gastos se editan en <a class="lnk" href="Movimientos.dc.html">Movimientos</a>.</span>
 </section>
 
-<!-- 3. Lo que se viene, con monto en cada fila -->
+<!-- 3. El actual y 4 para adelante -->
 <section class="sec" style="padding-bottom: 48px;">
 <div class="sec__head">
-<h2 class="h2">Lo que se viene</h2>
-<span class="k">Enero 2027</span>
+<h2 class="h2">Próximos meses</h2>
+<span class="k">Lo que ya está en cuotas y fijos. Lo que se pasan cada mes cancela el anterior.</span>
 </div>
-<div style="display: flex; flex-direction: column;">
-<sc-for list="{{ proximos }}" as="p" hint-placeholder-count="2">
-<div class="fila"><span class="fa-tag is-fixed">{{ p.fecha }}</span><span style="flex: 1;">{{ p.desc }}</span><span class="k">{{ p.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></span></div>
-</sc-for>
-</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Saldo con Agustina por cuotas, de diciembre a abril" columns="{{ colsMeses }}" rows="{{ filasMeses }}"></x-import>
 </section>
 
 </div>
@@ -154,20 +150,6 @@ body{margin:0;background:var(--bg)}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
-  marca(t) {
-    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
-    if (!s) return null;
-    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
-    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
-      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
-    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
-    const ids = [];
-    for (const k in alias) if (en(k)) ids.push(alias[k]);
-    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
-    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
-    return red || (ids.length === 1 ? ids[0] : null);
-  }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -198,10 +180,10 @@ class Component extends DCLogic {
   MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   // hoy, en el canvas
   HOY = new Date(2026, 11, 14);
-  FAM = ['Agustina', 'Yami'];
+  FAM = ['Agustina'];
   r2(x) { return Math.round(x * 100) / 100; }
   mesDe(d) { const m = this.MESES[d.getMonth()]; return m[0].toUpperCase() + m.slice(1) + (d.getFullYear() !== 2026 ? ' ' + d.getFullYear() : ''); }
-  // movimientos de muestra de la cuenta
+  // movimientos de muestra: lo que comparten entre los tres hermanos; acá va solo lo que mueve la cuenta con Agustina
   base() {
     if (this._base) return this._base;
     let id = 0;
@@ -210,16 +192,14 @@ class Component extends DCLogic {
     const g = (f, desc, pago, monto, en, con, pre) => {
       const parte = r2(monto / en);
       return { id: 'm' + (id++), f, desc, pre: pre || null, pago, con: pago === 'Vos' ? con : [pago],
-        reparto: en === 2 ? 'Mitad' : 'En ' + en, parte: -parte, saldo: pago === 'Vos' ? r2(monto - parte) : -parte,
+        reparto: en === 2 ? 'Mitad' : 'En ' + en, parte: -parte, saldo: pago === 'Vos' ? r2(parte * con.length) : -parte,
         porPersona: pago === 'Vos' ? con.map((c) => [c, parte]) : [[pago, -parte]] };
     };
-    const F = this.FAM;
+    const A = this.FAM;
     return (this._base = [
       g(d(7, 11), 'Netflix', 'Agustina', 23400, 3),
       g(d(5, 11), 'Regalo de mamá', 'Agustina', 33333.33, 3, null, '2/3'),
-      this.pagoDe({ quien: 'Yami', sentido: 'recibi', monto: 20000, fecha: d(28, 10), cuenta: 'mp', nota: '' }, 'm' + (id++)),
-      g(d(21, 10), 'Arreglo del calefón de mamá', 'Yami', 96000, 3),
-      g(d(15, 10), 'Cena por el cumple de papá', 'Vos', 186000, 3, F),
+      g(d(15, 10), 'Cena por el cumple de papá', 'Vos', 186000, 3, A),
       g(d(7, 10), 'Netflix', 'Agustina', 23400, 3),
       g(d(5, 10), 'Regalo de mamá', 'Agustina', 33333.33, 3, null, '1/3')
     ].map((m) => ({ ...m, mes: this.mesDe(m.f), fecha: m.f.getDate() + ' ' + this.MC[m.f.getMonth()] })));
@@ -338,13 +318,14 @@ class Component extends DCLogic {
   selDe(r) { return { ...r.data, modo: 'editar', fila: r }; }
   renderVals() {
     const st = this.state || {};
-    const F = this.FAM, movs = this.lista();
-    const personas = F.map((n) => ({ nombre: n, saldo: this.saldoCon(n) }))
-      .map((p) => ({ ...p, que: Math.abs(p.saldo) < 0.01 ? 'están a mano' : p.saldo > 0 ? 'te debe' : 'le debés',
-        saldar: () => this.abrir(this.selVacio(p.nombre)), saldarLabel: 'Saldar con ' + p.nombre }));
-    const total = this.r2(personas.reduce((s, p) => s + p.saldo, 0));
-    const de = (n) => movs.filter((m) => m.con.includes(n));
-    const filtro = st.filtro && (st.filtro === 'todo' || de(st.filtro).length) ? st.filtro : 'todo';
+    const movs = this.lista(), r2 = (x) => this.r2(x);
+    const total = this.saldoCon('Agustina');
+    // las dos las paga Agustina: Netflix todos los meses y el regalo de mamá hasta enero
+    const K = ['dic', 'ene', 'feb', 'mar', 'abr'];
+    const netflix = [-7800, -7800, -7800, -7800, -7800];
+    const regalo = [-11111.11, -11111.11, null, null, null];
+    const neto = K.map((_, i) => r2((netflix[i] || 0) + (regalo[i] || 0)));
+    const fila = (id, desc, vals, extra) => { const r = { id, desc, ...extra }; K.forEach((k, i) => { r[k] = vals[i]; }); return r; };
     return {
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
@@ -360,7 +341,7 @@ class Component extends DCLogic {
           { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
         { id: 'compartido', label: 'Compartido', items: [
-          { id: 'familia', label: 'Familia', icon: 'users-group-rounded', href: 'Familia.dc.html' },
+          { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
           { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
@@ -368,11 +349,14 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      totalLabel: Math.abs(total) < 0.01 ? 'Con la familia están a mano' : total > 0 ? 'La familia te debe' : 'Le debés a la familia',
+      totalLabel: Math.abs(total) < 0.01 ? 'Con Agustina están a mano' : total > 0 ? 'Agustina te debe' : 'Le debés a Agustina',
       total: Math.abs(total),
-      personas,
-      filtros: [{ value: 'todo', label: 'Todo', count: movs.length, icon: 'list' }].concat(F.map((n) => ({ value: n, label: n, icon: 'user-circle', count: de(n).length }))),
-      filtro, setFiltro: (v) => this.setState({ filtro: v }),
+      saldar: () => this.abrir(this.selVacio('Agustina')),
+      equipara: [
+        { desc: 'Netflix', que: 'Paga Agustina, todos los meses', saldo: -7800, cls: '' },
+        { desc: 'Regalo de mamá', que: 'Paga Agustina, 3 cuotas hasta enero', saldo: -11111.11, cls: '' },
+        { desc: 'De diciembre a enero, por mes', que: 'Le debés', saldo: -18911.11, cls: 'fila--total' }
+      ],
       cols: [
         { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre || null } },
         { key: 'fecha', label: 'Fecha', muted: true, width: 100 },
@@ -381,14 +365,19 @@ class Component extends DCLogic {
         { key: 'parte', label: 'Tu parte', amount: true, width: 160 },
         { key: 'saldo', label: 'Saldo', amount: true, tone: 'auto', sign: 'always', width: 160 }
       ],
-      ...this.delMes(movs, filtro === 'todo' ? F : [filtro]),
+      ...this.delMes(movs, this.FAM),
       esPago: (r) => !!r.esPago,
       editar: (r) => { if (r.esPago) this.abrir(this.selDe(r)); },
       f: this.formVals(),
       avisos: st.avisos || [],
-      proximos: [
-        { fecha: '5 ene', desc: '3/3 Regalo de mamá', que: 'Paga Agustina, en 3', saldo: -11111.11 },
-        { fecha: '7 ene', desc: 'Netflix', que: 'Paga Agustina, en 3', saldo: -7800 }
+      colsMeses: [
+        { key: 'desc', label: 'Concepto', lead: {} },
+        ...K.map((k, i) => ({ key: k, label: ['Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril'][i], amount: true, tone: 'auto', sign: 'always', width: 150, highlight: i === 0 }))
+      ],
+      filasMeses: [
+        fila('n1', 'Netflix, paga Agustina', netflix),
+        fila('r1', 'Regalo de mamá, paga Agustina', regalo),
+        fila('n', 'Saldo del mes', neto, { strong: true })
       ]
     };
   }
