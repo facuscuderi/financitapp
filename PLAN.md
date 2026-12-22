@@ -304,6 +304,9 @@ los retoques finos, si hacen falta, después.
     en todos los pasos y el email para copiar a todo el ancho. Ya conectado, sigue en el panel lateral.
   - [x] Pasos de Gmail más cortos (22/12/2026), en el canvas y en la app: los clics en orden y el filtro sin nada para copiar (Gmail se abre con la
     búsqueda del remitente).
+  - [x] Lee los avisos que reenviás a mano, citados o adjuntos (22/12/2026): `worker/mails/reenviado.ts`.
+  - [ ] Conectar en tres pasos, con la prueba al final (22/12/2026, en el canvas; falta validar y pasarlo a la app): conectar tu Gmail, el filtro y
+    reenviar un aviso para ver que se lee. Dice si el pago se cargó, si ya estaba o si el mail no era de un pago (la base todavía no guarda eso).
   - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
   - [x] El modal y el panel en Configuración (22/12/2026): los pasos avanzan solos cuando llega el pedido de Gmail y el primer pago. No
     deja conectar hasta que haya dominio.

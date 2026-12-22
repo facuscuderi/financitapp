@@ -40,6 +40,10 @@ body{margin:0;background:var(--bg)}
 .clics{display:flex;flex-direction:column;gap:6px;max-width:460px;margin:0;padding:0 0 0 20px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .clics li::marker{color:var(--ink-3)}
 .clics b{font-weight:500;color:var(--ink)}
+/* el ícono que hay que tocar en Gmail, dibujado en la misma oración */
+.clics__ico{display:inline-flex;margin:0 3px;vertical-align:-3px;color:var(--ink)}
+.nota{margin:0;max-width:460px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lnk--btn{align-self:flex-start;padding:0;border:0;background:none;font-family:inherit;cursor:pointer}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -96,7 +100,7 @@ body{margin:0;background:var(--bg)}
 @keyframes cx-recibe{0%{transform:none}40%{transform:scale(.92);border-color:var(--accent)}100%{transform:none}}
 /* los pasos: el activo se abre, el hecho se tilda y se pliega, y la línea baja hasta el que sigue */
 /* alto parejo entre pasos: el modal no salta y el botón queda siempre en el mismo lugar */
-.conexion{display:flex;flex-direction:column;gap:28px;min-height:518px}
+.conexion{display:flex;flex-direction:column;gap:28px;min-height:460px}
 .conexion .cx{margin:0 -1px}
 .pasos{margin:0;padding:0;list-style:none}
 .paso{position:relative;display:flex;gap:12px;padding-bottom:20px}
@@ -127,6 +131,7 @@ body{margin:0;background:var(--bg)}
 .paso__in > div{display:flex;flex-direction:column;gap:16px;padding:6px 0 4px}
 .paso__espera{margin:0;font-size:13px;line-height:18px;color:var(--ink-3);animation:cx-entra var(--dur-slow) var(--ease-out) both}
 .primero{animation:cx-entra var(--dur-slow) var(--ease-out) both}
+.primero .nota{margin-top:12px}
 .primero .fila{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 @keyframes cx-entra{from{opacity:0;transform:translateY(6px)}}
 @keyframes cx-copiado{from{opacity:0;transform:scale(.7)}}
@@ -340,18 +345,40 @@ body{margin:0;background:var(--bg)}
 <div class="cx-nodo" style="left: 216px;"><span class="cx-pieza cx-pieza--trazo cx-pieza--mail"><x-import component-from-global-scope="Financitapp.Icon" name="letter" size="{{ 24 }}"></x-import></span>Tu email</div>
 <div class="cx-nodo" style="left: 396px;"><span class="cx-pieza cx-pieza--trazo cx-pieza--app"><x-import component-from-global-scope="Financitapp.Logo" variant="mark" size="{{ 34 }}" decorative="{{ true }}"></x-import></span>Financitapp</div>
 </div>
-<ol class="pasos">
-<li class="paso {{ x.p1.cls }}" aria-current="{{ x.p1.actual }}">
-<svg class="paso__marca" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle class="paso__aro" cx="10" cy="10" r="9"></circle><circle class="paso__arco" cx="10" cy="10" r="9"></circle><circle class="paso__punto" cx="10" cy="10" r="4"></circle><path class="paso__tilde" d="M6.25 10.25L9 13L13.75 7.5"></path></svg>
-<div class="paso__col">
-<h3 class="paso__t">{{ x.p1.titulo }}</h3>
-<div class="paso__cuerpo"><div class="paso__in"><div>
+<sc-if value="{{ x.eligeBanco }}" hint-placeholder-val="{{ false }}">
+<div class="form">
 <div class="bancos" role="radiogroup" aria-label="Tu banco">
 <sc-for list="{{ x.bancos }}" as="b" hint-placeholder-count="6">
 <button type="button" role="radio" class="banco {{ b.cls }}" aria-checked="{{ b.elegido }}" disabled="{{ b.falta }}" onClick="{{ b.elegir }}"><x-import component-from-global-scope="Financitapp.Brand" id="{{ b.id }}" size="{{ 24 }}" decorative="{{ true }}"></x-import>{{ b.nombre }}</button>
 </sc-for>
 </div>
 <p class="prosa">Por ahora leemos solo los avisos de Santander.</p>
+</div>
+</sc-if>
+<sc-if value="{{ x.conPasos }}" hint-placeholder-val="{{ false }}">
+<ol class="pasos">
+<li class="paso {{ x.p1.cls }}" aria-current="{{ x.p1.actual }}">
+<svg class="paso__marca" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle class="paso__aro" cx="10" cy="10" r="9"></circle><circle class="paso__arco" cx="10" cy="10" r="9"></circle><circle class="paso__punto" cx="10" cy="10" r="4"></circle><path class="paso__tilde" d="M6.25 10.25L9 13L13.75 7.5"></path></svg>
+<div class="paso__col">
+<h3 class="paso__t">{{ x.p1.titulo }}</h3>
+<div class="paso__cuerpo"><div class="paso__in"><div>
+<sc-if value="{{ x.sumar }}" hint-placeholder-val="{{ false }}">
+<ol class="clics">
+<li>Tocá <span class="clics__ico" role="img" aria-label="la rueda"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 16 }}"></x-import></span> arriba a la derecha y <b>Ver toda la configuración</b>.</li>
+<li>Entrá en <b>Reenvío y correo POP/IMAP</b>.</li>
+<li>Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.</li>
+</ol>
+<div class="campo"><span class="fa-field__label">Tu email de Financitapp</span>
+<div class="dir"><span class="dir__t">{{ x.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icMail }}" class="{{ x.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ x.copiar }}"></x-import></div></div>
+<sc-if value="{{ x.p1.espera }}" hint-placeholder-val="{{ false }}">
+<p class="paso__espera" role="status">{{ x.esperaPedido }}</p>
+</sc-if>
+</sc-if>
+<sc-if value="{{ x.confirmar }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ x.pedido }}"></x-import>
+<p class="prosa">¿Es el tuyo? Confirmalo en la página de Google y volvé acá.</p>
+<p class="nota">El código va solo si Google te lo pide.</p>
+</sc-if>
 </div></div></div>
 </div>
 </li>
@@ -360,15 +387,14 @@ body{margin:0;background:var(--bg)}
 <div class="paso__col">
 <h3 class="paso__t">{{ x.p2.titulo }}</h3>
 <div class="paso__cuerpo"><div class="paso__in"><div>
+<p class="prosa">Gmail se abre con los mails de {{ x.bancoNombre }} ya buscados.</p>
 <ol class="clics">
-<li>Tocá la rueda y <b>Ver toda la configuración</b>.</li>
-<li>Entrá en <b>Reenvío y correo POP/IMAP</b>.</li>
-<li>Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.</li>
+<li>En el buscador, tocá <span class="clics__ico" role="img" aria-label="el ícono de opciones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 6h10M17 6h4M3 12h4M11 12h10M3 18h8M15 18h6M17 3.5v5M7 9.5v5M15 15.5v5"></path></svg></span> y después <b>Crear filtro</b>.</li>
+<li>Marcá <b>Reenviarlo a</b> y elegí tu email de <b>@financitapp.com</b>.</li>
+<li>Tocá <b>Crear filtro</b> y verificá que sos vos.</li>
 </ol>
-<div class="campo"><span class="fa-field__label">Tu email de Financitapp</span>
-<div class="dir"><span class="dir__t">{{ x.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icMail }}" class="{{ x.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ x.copiar }}"></x-import></div></div>
-<sc-if value="{{ x.p2.espera }}" hint-placeholder-val="{{ false }}">
-<p class="paso__espera" role="status">{{ x.esperaPedido }}</p>
+<sc-if value="{{ x.filtrado }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="lnk lnk--btn" onClick="{{ x.abrirGmail }}">Abrir Gmail de nuevo</button>
 </sc-if>
 </div></div></div>
 </div>
@@ -378,33 +404,32 @@ body{margin:0;background:var(--bg)}
 <div class="paso__col">
 <h3 class="paso__t">{{ x.p3.titulo }}</h3>
 <div class="paso__cuerpo"><div class="paso__in"><div>
-<x-import component-from-global-scope="Financitapp.Details" items="{{ x.pedido }}"></x-import>
-<p class="prosa">Si ese email es el tuyo, confirmalo: se abre una página de Google y después volvés acá. El código va solo si Google te lo pide.</p>
-</div></div></div>
-</div>
-</li>
-<li class="paso {{ x.p4.cls }}" aria-current="{{ x.p4.actual }}">
-<svg class="paso__marca" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle class="paso__aro" cx="10" cy="10" r="9"></circle><circle class="paso__arco" cx="10" cy="10" r="9"></circle><circle class="paso__punto" cx="10" cy="10" r="4"></circle><path class="paso__tilde" d="M6.25 10.25L9 13L13.75 7.5"></path></svg>
-<div class="paso__col">
-<h3 class="paso__t">{{ x.p4.titulo }}</h3>
-<div class="paso__cuerpo"><div class="paso__in"><div>
-<p class="prosa">Gmail se abre con los mails de {{ x.bancoNombre }} ya buscados.</p>
+<sc-if value="{{ x.noEs }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error">Llegó tu mail, pero no es un aviso de pago. Probá con uno que diga «Pagaste».</x-import>
+</sc-if>
 <ol class="clics">
-<li>Tocá el ícono de opciones, a la derecha del buscador, y <b>Crear filtro</b>.</li>
-<li>Marcá <b>Reenviarlo a</b> y elegí {{ x.mail }}.</li>
-<li>Tocá <b>Crear filtro</b>. Google te pide verificar tu identidad.</li>
+<li>Abrí un mail de {{ x.bancoNombre }} que diga <b>Pagaste</b>.</li>
+<li>Tocá <b>Reenviar</b>, pegá este email y envialo.</li>
 </ol>
-<sc-if value="{{ x.p4.espera }}" hint-placeholder-val="{{ false }}">
-<p class="paso__espera" role="status">{{ x.esperaAviso }}</p>
+<div class="campo"><span class="fa-field__label">Tu email de Financitapp</span>
+<div class="dir"><span class="dir__t">{{ x.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ x.icMail }}" class="{{ x.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ x.copiar }}"></x-import></div></div>
+<sc-if value="{{ x.p3.espera }}" hint-placeholder-val="{{ false }}">
+<p class="paso__espera" role="status">{{ x.esperaPrueba }}</p>
+</sc-if>
+<sc-if value="{{ x.sinApuro }}" hint-placeholder-val="{{ false }}">
+<p class="nota">¿Ahora no? Podés cerrar: se conecta solo con tu próximo pago.</p>
 </sc-if>
 </div></div></div>
 </div>
 </li>
 </ol>
+</sc-if>
 <sc-if value="{{ x.conPrimero }}" hint-placeholder-val="{{ false }}">
-<div class="primero"><x-import component-from-global-scope="Financitapp.Section" title="Primer aviso">
-<div class="fila"><x-import component-from-global-scope="Financitapp.Brand" id="{{ x.banco }}" size="{{ 18 }}" decorative="{{ true }}"></x-import><span style="flex: 1;">Fábrica de Pastas Don Carlo</span><span class="k">Hoy 17:02</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ x.pago }}" size="sm" tabular="{{ true }}"></x-import></div>
-</x-import></div>
+<div class="primero"><x-import component-from-global-scope="Financitapp.Section" title="Lo que leyó de tu mail">
+<div class="fila"><x-import component-from-global-scope="Financitapp.Brand" id="{{ x.banco }}" size="{{ 18 }}" decorative="{{ true }}"></x-import><span style="flex: 1;">Fábrica de Pastas Don Carlo</span><span class="k">Vie 18 dic</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ x.pago }}" size="sm" tabular="{{ true }}"></x-import></div>
+</x-import>
+<p class="nota">{{ x.quePaso }}</p>
+</div>
 </sc-if>
 </div>
 </sc-if>
@@ -422,7 +447,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","aviso","recien","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -631,7 +656,8 @@ class Component extends DCLogic {
     return { ...r, off: !!x.off, ultimo: x.ultimo || r.ultimo, medio: x.medio || r.medio };
   }
   // ---- mails del banco ----
-  // banco → conectar → pedido (esperando a Gmail) → confirmar → filtro → aviso (esperando el primero) → recien → conectada;
+  // banco → conectar → pedido (esperando a Gmail) → confirmar → filtro → filtrado (abriste Gmail) → probar → probando (esperando
+  // el mail que reenviás) → recien (se cargó) o repetido (ya estaba) → conectada; noes: el mail que llegó no era de un pago;
   // sinleer: conectada, con un aviso que no se entendió. mov es lo que se ve moverse entre un estado y otro.
   // El camino es el mismo para cualquier banco: cambian el nombre, el logo y el remitente. Para sumar uno hace falta saber leer sus mails
   bancos() {
@@ -645,14 +671,14 @@ class Component extends DCLogic {
   conectando() { const e = this.santander(); return e !== 'conectada' && e !== 'sinleer'; }
   irASantander = (e) => { clearTimeout(this.espera); this.setState({ mov: null, santander: e }); };
   luego(ms, fn) { clearTimeout(this.espera); this.espera = setTimeout(fn, ms); }
-  // en Play, lo que después llega solo (el pedido de Gmail, el primer aviso) tarda un momento
+  // en Play, lo que después llega solo (el pedido de Gmail, el mail de prueba) tarda un momento
   pedirReenvio() {
     this.copiar('mail'); this.setState({ santander: 'pedido', mov: null });
     this.luego(3200, () => { this.setState({ mov: 'pedido' }); this.luego(900, () => this.irASantander('confirmar')); });
   }
   confirmarReenvio() { this.setState({ mov: 'union' }); this.luego(720, () => this.irASantander('filtro')); }
-  esperarAviso() {
-    this.setState({ santander: 'aviso', mov: null });
+  esperarPrueba() {
+    this.copiar('mail'); this.setState({ santander: 'probando', mov: null });
     this.luego(3200, () => { this.setState({ mov: 'aviso' }); this.luego(2500, () => this.irASantander('recien')); });
   }
   // copiar se confirma en el mismo botón: el ícono pasa a un tilde por un momento
@@ -674,41 +700,48 @@ class Component extends DCLogic {
     const s = this.state || {}, e = this.santander(), mov = s.mov || null, b = this.banco();
     if (!this.conectando()) return { abierto: false, cerrar: this.cerrar, hay: false, titulo: '', footer: null };
     const h = window.React.createElement, F = window.Financitapp;
-    const orden = ['banco', 'conectar', 'pedido', 'confirmar', 'filtro', 'aviso', 'recien'], en = orden.indexOf(e), desde = (x) => en >= orden.indexOf(x);
+    const orden = ['banco', 'conectar', 'pedido', 'confirmar', 'filtro', 'filtrado', 'probar', 'noes', 'probando', 'recien', 'repetido'], en = orden.indexOf(e), desde = (x) => en >= orden.indexOf(x);
     // cada cable: lejos, cerca o enchufado; el del paso en curso va en cobalto
-    const c1 = e === 'recien' ? 'is-unido' : mov === 'aviso' ? 'is-unido is-recien' : e === 'aviso' ? 'is-cerca is-activo is-esperando' : e === 'filtro' ? 'is-lejos is-activo' : 'is-lejos';
+    const c1 = desde('recien') ? 'is-unido' : mov === 'aviso' ? 'is-unido is-recien' : e === 'probando' ? 'is-cerca is-activo is-esperando' : desde('probar') ? 'is-cerca is-activo' : desde('filtro') ? 'is-lejos is-activo' : 'is-lejos';
     const c2 = desde('filtro') ? 'is-unido' : mov === 'union' ? 'is-unido is-recien' : e === 'confirmar' ? 'is-cerca is-activo' : e === 'banco' ? 'is-lejos' : 'is-lejos is-activo' + (e === 'pedido' && !mov ? ' is-esperando' : '');
     const paso = (a, z, pendiente, hecho) => {
-      const listo = en > orden.indexOf(z), activo = desde(a) && !listo, espera = (e === 'pedido' || e === 'aviso') && activo;
+      const listo = en > orden.indexOf(z), activo = desde(a) && !listo, espera = (e === 'pedido' || e === 'probando') && activo;
       return { titulo: listo ? hecho : pendiente, espera, actual: activo ? 'step' : undefined,
         cls: listo ? 'is-hecho' : activo ? 'is-activo' + (espera ? ' is-esperando' : '') : '' };
     };
     // el botón del paso ocupa el ancho; Volver va siempre a su izquierda y retrocede un paso, también mientras espera
     const btn = (variant, label, onClick, extra) => h(F.Button, { key: label, variant, size: 'lg', onClick, ...(extra || {}) }, label);
     const pie = (...xs) => h('div', { className: 'pie' }, ...xs);
-    const atras = { conectar: 'banco', pedido: 'conectar', confirmar: 'conectar', filtro: 'confirmar', aviso: 'filtro' }[e];
+    const atras = { conectar: 'banco', pedido: 'conectar', confirmar: 'conectar', filtro: 'confirmar', filtrado: 'confirmar', probar: 'filtro', probando: 'filtro', noes: 'filtro' }[e];
     const volver = atras ? btn('secondary', 'Volver', () => this.irASantander(atras), { icon: 'alt-arrow-left' }) : null;
     const listo = () => { this.setState({ abierto: false }); this.luego(320, () => this.irASantander('conectada')); };
-    const recien = e === 'recien';
+    const recien = desde('recien');
     return { ...this.copiaVals(), hay: true, abierto: !!s.abierto && s.kind === 'integ' && s.selId === 'santander', cerrar: recien ? listo : this.cerrar,
       titulo: recien ? b.nombre + ' conectado' : e === 'banco' ? 'Conectar tu banco' : 'Conectar ' + b.nombre,
-      desc: recien ? 'Lo que pagues llega solo a A confirmar.' : 'Se hace una sola vez, desde la compu.',
+      desc: recien ? 'Lo que pagues llega solo a A confirmar.' : e === 'banco' ? 'Son tres pasos en Gmail, desde la compu. Se hace una sola vez.' : 'Se hace una sola vez, desde la compu.',
       banco: b.id, bancoNombre: b.nombre, bancos: this.bancos().map((x) => ({ ...x, falta: !x.remitente, elegido: x.id === b.id, cls: x.id === b.id ? 'is-elegido' : '',
         elegir: () => this.setState({ bancoId: x.id }) })),
       escena: mov ? 'cx--' + mov : '', cable1: c1, cable2: c2, pago: -14800, conPrimero: recien,
       escenaTxt: recien ? b.nombre + ', tu email y Financitapp están conectados' : desde('filtro') ? 'Tu email ya está conectado con Financitapp. Falta ' + b.nombre : 'Falta conectar ' + b.nombre + ', tu email y Financitapp',
-      p1: paso('banco', 'banco', 'Elegí tu banco', b.nombre), p2: paso('conectar', 'pedido', 'Sumá tu email de Financitapp en Gmail', 'Email sumado'),
-      p3: paso('confirmar', 'confirmar', 'Confirmá el reenvío', 'Reenvío confirmado'), p4: paso('filtro', 'aviso', 'Elegí qué mails llegan', 'Llegan solo los de ' + b.nombre),
+      eligeBanco: e === 'banco', conPasos: e !== 'banco', sumar: e !== 'confirmar', confirmar: e === 'confirmar', filtrado: e === 'filtrado',
+      noEs: e === 'noes', sinApuro: e === 'probar' || e === 'noes', abrirGmail: () => {},
+      p1: paso('conectar', 'confirmar', e === 'confirmar' ? 'Confirmá que es tu Gmail' : 'Conectá tu Gmail', 'Gmail conectado'),
+      p2: paso('filtro', 'filtrado', 'Elegí qué mails llegan', 'Llegan solo los de ' + b.nombre),
+      p3: paso('probar', 'probando', 'Probalo con un pago que ya hiciste', 'Financitapp lee tus avisos'),
       esperaPedido: mov ? 'Llegó el pedido de Gmail.' : 'Esperando el pedido de Gmail. Suele tardar un minuto.',
-      esperaAviso: mov ? 'Llegó el primer aviso.' : 'Esperando tu próximo pago. Mientras, podés cerrar.',
+      esperaPrueba: mov ? 'Llegó tu mail.' : 'Esperando tu mail. Suele tardar un minuto.',
+      quePaso: (e === 'repetido' ? 'Ya lo tenías cargado: no se suma de nuevo.' : 'Quedó en A confirmar.') + ' Tu próximo pago tiene que aparecer solo; si no aparece, revisá el filtro en Gmail.',
       pedido: [{ label: 'Tu email', value: 'facu@gmail.com' }, { label: 'Código', value: '482913067' }],
-      footer: recien ? pie(btn('secondary', 'Cerrar', listo), this.irA('AConfirmar.dc.html', 'Ver en A confirmar', 'lg'))
+      footer: e === 'repetido' ? pie(btn('primary', 'Listo', listo))
+        : recien ? pie(btn('secondary', 'Cerrar', listo), this.irA('AConfirmar.dc.html', 'Ver en A confirmar', 'lg'))
         : pie(volver, e === 'banco' ? btn('primary', 'Continuar', () => this.irASantander('conectar'))
           : e === 'conectar' ? btn('primary', 'Copiar y abrir Gmail', () => this.pedirReenvio())
           : e === 'pedido' ? btn('secondary', 'Abrir Gmail de nuevo', () => this.copiar('mail'))
           : e === 'confirmar' ? btn('primary', 'Confirmar en Gmail', () => { if (!mov) this.confirmarReenvio(); })
-          : e === 'filtro' ? btn('primary', 'Abrir Gmail', () => this.esperarAviso())
-          : btn('secondary', 'Abrir Gmail de nuevo', () => {})) };
+          : e === 'filtro' ? btn('primary', 'Abrir Gmail', () => this.irASantander('filtrado'))
+          : e === 'filtrado' ? btn('primary', 'Ya lo creé', () => this.irASantander('probar'))
+          : e === 'probando' ? btn('secondary', 'Abrir Gmail de nuevo', () => this.copiar('mail'))
+          : btn('primary', 'Copiar y abrir Gmail', () => this.esperarPrueba())) };
   }
   // el panel de un banco ya conectado
   santanderVals(base, btn, frag) {
@@ -917,7 +950,7 @@ class Component extends DCLogic {
       ],
       integ: this.integraciones().map((r) => {
         const x = this.estadoInteg(r), e = r.mail ? this.santander() : null;
-        return { ...x, nombre: e === 'banco' ? 'Tu banco' : x.nombre, ultimoTxt: e === 'sinleer' ? 'Un aviso sin leer' : e && e !== 'conectada' && e !== 'recien' ? (e === 'banco' ? 'Sin conectar' : 'Falta terminar') : x.off ? 'Desconectada' : x.ultimo };
+        return { ...x, nombre: e === 'banco' ? 'Tu banco' : x.nombre, ultimoTxt: e === 'sinleer' ? 'Un aviso sin leer' : e && e !== 'conectada' && e !== 'recien' && e !== 'repetido' ? (e === 'banco' ? 'Sin conectar' : /^(prob|noes)/.test(e) ? 'Falta probarlo' : 'Falta terminar') : x.off ? 'Desconectada' : x.ultimo };
       }),
       porGrupo: (r) => r.grupo,
       abrirInteg: this.abrirInteg,
