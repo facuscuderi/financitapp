@@ -1,15 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import {
-  type Currency,
-  type Mes,
-  type Money,
-  mesDe,
-  partesDeMes,
-  sum,
-  sumarMeses,
-  zero,
-} from "../../domain";
+import { type Currency, type Mes, type Money, mesDe, sum, sumarMeses, zero } from "../../domain";
 import {
   alDia,
   equiparacion,
@@ -37,8 +28,7 @@ import "./cuentas.css";
 
 let vez = 0;
 
-/** Cuántos meses muestra la tabla de movimientos (el elegido y los anteriores) y la de próximos meses. */
-const MESES_TABLA = 3;
+/** Cuántos meses muestra la tabla de próximos meses. */
 const MESES_PROXIMOS = 5;
 /** Hasta dónde se miran las cuotas: un plan llega a 24. */
 const HORIZONTE = 24;
@@ -188,12 +178,15 @@ function Cuenta(p: {
   onPago: (l: Linea) => void;
 }) {
   const { persona, lineas, hastaMes, mes, moneda } = p;
-  const mesHoy = mesDe(p.hoyF);
   const sim = simbolo(moneda).trim();
   const nombre = persona.nombre;
   const total = saldoDe(hastaMes, [persona.id], moneda);
-  const desde = sumarMeses(mes, -(MESES_TABLA - 1));
-  const enTabla = hastaMes.filter((l) => l.mes >= desde);
+  const enTabla = hastaMes.filter((l) => l.mes === mes);
+  const antes = saldoDe(
+    hastaMes.filter((l) => l.mes < mes),
+    [persona.id],
+    moneda,
+  );
   const series = seriesDesde(lineas, persona.id, mes, moneda);
   const eq = equiparacion(series, mes, moneda);
   const meses = Array.from({ length: MESES_PROXIMOS }, (_, k) => sumarMeses(mes, k));
@@ -296,20 +289,20 @@ function Cuenta(p: {
             Ver daily
           </Link>
         </div>
-        {enTabla.length ? (
+        {enTabla.length || antes.amount !== 0n ? (
           <TablaCuenta
             lineas={enTabla}
+            antes={antes}
+            mes={mes}
             ids={[persona.id]}
             moneda={moneda}
             sim={sim}
-            anioHoy={partesDeMes(mesHoy).anio}
-            caption={`Gastos compartidos con ${nombre} por mes, con tu parte y cuánto mueve el saldo`}
+            caption={`Gastos compartidos con ${nombre} en ${nombreMes(mes)}, con tu parte y cuánto mueve el saldo`}
             onPago={p.onPago}
           />
         ) : (
           <span className="k">
-            Sin movimientos de {nombreMes(desde)} a {nombreMes(mes)}. Lo de crédito que compartas se
-            carga en{" "}
+            Sin movimientos en {nombreMes(mes)}. Lo de crédito que compartas se carga en{" "}
             <Link to="/movimientos" className="lnk">
               Movimientos
             </Link>

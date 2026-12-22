@@ -112,7 +112,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Tu parte también suma en Gasto del mes</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" value="{{ filtro }}" on-change="{{ setFiltro }}" variant="line" aria-label="Con quién"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Movimientos de la cuenta con la familia por mes, con tu parte y cuánto mueve el saldo" columns="{{ cols }}" rows="{{ movs }}" group-by="{{ porMes }}" group-total="saldo" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" row-clickable="{{ esPago }}" animate-rows="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Movimientos de la cuenta con la familia en diciembre, con tu parte y cuánto mueve el saldo" columns="{{ cols }}" rows="{{ movs }}" footer="{{ pie }}" on-row-click="{{ editar }}" row-clickable="{{ esPago }}" animate-rows="{{ true }}"></x-import>
 <span class="k">Tocá un pago para editarlo o borrarlo. Los gastos se editan en <a class="lnk" href="Movimientos.dc.html">Movimientos</a>.</span>
 </section>
 
@@ -237,6 +237,15 @@ class Component extends DCLogic {
     const borrados = s.borrados || {}, editados = s.editados || {};
     return (s.nuevos || []).concat(this.base()).filter((r) => !borrados[r.id]).map((r) => editados[r.id] || r)
       .map((r, i) => ({ r, i })).sort((a, b) => b.r.f - a.r.f || a.i - b.i).map((x) => x.r);
+  }
+  // la tabla: solo el mes elegido; lo que quedó sin saldar de antes, en una fila, y al pie el saldo de arriba
+  delMes(todos, quienes) {
+    const ini = new Date(this.HOY.getFullYear(), this.HOY.getMonth(), 1);
+    const con = todos.filter((m) => m.porPersona.some((x) => quienes.includes(x[0])));
+    const suma = (rs) => this.r2(rs.reduce((s, m) => s + m.porPersona.filter((x) => quienes.includes(x[0])).reduce((t, x) => t + x[1], 0), 0));
+    const antes = suma(con.filter((m) => m.f < ini)), movs = con.filter((m) => m.f >= ini);
+    if (Math.abs(antes) >= 0.01) movs.push({ id: 'antes', desc: 'Lo que venía de noviembre', pre: null, fecha: '', pago: '', reparto: null, parte: null, saldo: antes });
+    return { movs, pie: { desc: 'Saldo', saldo: suma(con) } };
   }
   saldoCon(quien, sin) {
     return this.r2(this.lista().filter((m) => !sin || m.id !== sin)
@@ -372,9 +381,7 @@ class Component extends DCLogic {
         { key: 'parte', label: 'Tu parte', amount: true, width: 160 },
         { key: 'saldo', label: 'Saldo', amount: true, tone: 'auto', sign: 'always', width: 160 }
       ],
-      porMes: (r) => r.mes,
-      tonoGrupo: () => 'auto',
-      movs: filtro === 'todo' ? movs : de(filtro),
+      ...this.delMes(movs, filtro === 'todo' ? F : [filtro]),
       esPago: (r) => !!r.esPago,
       editar: (r) => { if (r.esPago) this.abrir(this.selDe(r)); },
       f: this.formVals(),

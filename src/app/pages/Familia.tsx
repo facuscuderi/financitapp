@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { type Currency, type Mes, mesDe, partesDeMes, sumarMeses } from "../../domain";
+import { type Currency, type Mes, mesDe, sumarMeses } from "../../domain";
 import {
   alDia,
   efectoEn,
@@ -27,9 +27,6 @@ import "./daily.css";
 import "./cuentas.css";
 
 let vez = 0;
-
-/** Cuántos meses muestra la tabla: el elegido y los dos anteriores. */
-const MESES_TABLA = 3;
 
 /** Familia: el saldo corrido con Agustina y Yami, quién le debe a quién, la cuenta mes a mes y lo que viene. */
 export function Familia() {
@@ -175,10 +172,15 @@ function Cuenta(p: {
   const ids = familia.map((x) => x.id);
   const [filtro, setFiltro] = useState<string>("todo");
   const total = saldoDe(hastaMes, ids, moneda);
-  const desde = sumarMeses(mes, -(MESES_TABLA - 1));
-  const enTabla = hastaMes.filter((l) => l.mes >= desde);
+  const enTabla = hastaMes.filter((l) => l.mes === mes);
   const de = (id: string) => enTabla.filter((l) => l.efectos[id]);
   const elegido = filtro !== "todo" && familia.some((x) => x.id === filtro) ? filtro : "todo";
+  const idsTabla = elegido === "todo" ? ids : [elegido];
+  const antes = saldoDe(
+    hastaMes.filter((l) => l.mes < mes),
+    idsTabla,
+    moneda,
+  );
   const sig = sumarMeses(mes, 1);
   // de la más cercana a la más lejana
   const proximos = lineas.filter((l) => l.mes === sig && l.fuente.kind !== "pago").reverse();
@@ -254,19 +256,20 @@ function Cuenta(p: {
           variant="line"
           aria-label="Con quién"
         />
-        {enTabla.length ? (
+        {enTabla.length || antes.amount !== 0n ? (
           <TablaCuenta
             lineas={elegido === "todo" ? enTabla : de(elegido)}
-            ids={elegido === "todo" ? ids : [elegido]}
+            antes={antes}
+            mes={mes}
+            ids={idsTabla}
             moneda={moneda}
             sim={sim}
-            anioHoy={partesDeMes(mesHoy).anio}
-            caption="Movimientos de la cuenta con la familia por mes, con tu parte y cuánto mueve el saldo"
+            caption={`Movimientos de la cuenta con la familia en ${nombreMes(mes)}, con tu parte y cuánto mueve el saldo`}
             onPago={p.onPago}
           />
         ) : (
           <span className="k">
-            Sin movimientos de {nombreMes(desde)} a {nombreMes(mes)}. Lo que compartas se carga en{" "}
+            Sin movimientos en {nombreMes(mes)}. Lo que compartas se carga en{" "}
             <Link to="/movimientos" className="lnk">
               Movimientos
             </Link>

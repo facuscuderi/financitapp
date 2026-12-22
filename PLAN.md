@@ -205,8 +205,8 @@ los retoques finos, si hacen falta, después.
      de hoy y lo compara con el mes anterior, la barra por tipo y el gráfico de los últimos 12 meses. Vista de 5 meses con
      ingresos, gasto, resto y cada concepto mes a mes. Tocar un concepto abre el panel; el Daily lleva a su pantalla.
      Freelance sale de las facturas cobradas en el mes. BarChart portado.
-   - [x] Daily (19/12/2026): tu parte del daily del mes como número grande, por medio de pago, las compras por día con hora,
-     medio y reparto (filtros Todo, Solo tuyas y Con Agos), y cómo viene el mes: proyección al ritmo de hoy contra el mes
+   - [x] Daily (19/12/2026): tu parte del daily del mes como número grande, por medio de pago, las compras en una sola tabla con día,
+     hora, medio y reparto (sin títulos por día, 22/12/2026; filtros Todo, Solo tuyas y Con Agos), y cómo viene el mes: proyección al ritmo de hoy contra el mes
      anterior, promedio por día, día más alto y el gráfico por día. «A confirmar» aparece en el encabezado cuando hay pendientes.
    - [x] Recurrentes y fijos + panel de fijos (19/12/2026): lo que se va por mes con el % del sueldo, lo que falta pagar,
      Vivir solo y Recurrentes por grupo con cuándo se pagan y su último aumento (de `fijo_montos`), y cómo vienen en el año.
@@ -217,8 +217,8 @@ los retoques finos, si hacen falta, después.
      primera y última cuota, reparto y lo que falta, y cómo bajan los próximos 12 meses. El panel carga, edita y borra, con la
      primera cuota según el cierre de la tarjeta.
 3. [x] Cuentas compartidas + imagen para WhatsApp. _En main el 20/12/2026, probadas en claro, oscuro y mobile; el pago de prueba se borró._
-   Familia (Agustina y Yami): lo que se deben como número grande, el saldo con cada uno y «Saldar», la tabla de los últimos
-   3 meses con el saldo corrido (por persona en tabs) y lo que se viene el mes que sigue. Agos: el daily no suma, las cuotas
+   Familia (Agustina y Yami): lo que se deben como número grande, el saldo con cada uno y «Saldar», la tabla del mes
+   elegido (lo que venía sin saldar, en una fila; por persona en tabs) y lo que se viene el mes que sigue. Agos: el daily no suma, las cuotas
    de cada uno por mes y desde cuándo se equiparan, la tabla y los próximos 5 meses. Panel para saldar (te pasó o le pasaste,
    monto que arranca en lo que se deben, fecha, «Así queda»; también edita y borra un pago). Imagen dibujada en canvas a
    1080 × 1350 con los colores del tema: desde la última vez que quedaron a mano (lo de antes en una fila, así suma el saldo);

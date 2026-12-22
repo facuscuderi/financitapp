@@ -82,7 +82,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   (`consultas.movimientosDeMeses(desde, hasta)`), facturas por fecha de cobro (`consultas.facturasCobradas`). Lo compartido
   entero de otra persona no entra. Con tests. Mes y ARS/USD del encabezado: `MesNav` (el `MonthPicker` del DS: flechas y, al tocar el nombre, años y meses; `meses={5}` para la vista de 5) y `MonedaTabs` (`pages/MesNav.tsx`).
   Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`). Grupos por día de una tabla: `nombreDelDia(fecha, hoy)` («Hoy»,
-  «Domingo 13»); hora de la base para mostrar: `horaCorta` (`formato.ts`).
+  «Domingo 13»), y en una columna `diaCorto` («Dom 13», Daily); hora de la base para mostrar: `horaCorta` (`formato.ts`).
 - Fijos (`src/app/fijos.ts`): `fijosDelMes(fijos, montos, mes, moneda, hoy)` da las filas de Recurrentes y fijos (tu parte, «Pagado el 1»,
   «Subió 14 % en septiembre»), con `sueldoDelMes`, `fijosPorMes` y `mayorSalto`; `GRUPOS`/`esCasa` dicen qué es Vivir solo.
   Panel de fijos: `PanelFijo` (`src/app/panel/`), con su lógica en `fijo.ts` (monto «solo este mes» o «de acá en adelante»,
@@ -111,7 +111,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
   uno por mes en Agos) e `imagenDe` (la lista de la imagen: desde la última vez que quedaron a mano, con lo de antes en una
   fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
-  `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). Movimientos abre `PanelSaldar` al tocar
+  `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). La tabla (`TablaCuenta`)
+  muestra solo el mes elegido; lo que venía sin saldar va en una fila y el pie da el saldo. Movimientos abre `PanelSaldar` al tocar
   un pago (sin `datos`: el panel pide lo compartido recién al abrirse).
 - Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.

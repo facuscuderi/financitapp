@@ -43,6 +43,13 @@ export function nombreDelDia(f: Fecha, hoyF: Fecha, conMes = false): string {
   return conMes ? `${s} de ${MESES[mes - 1]}` : s;
 }
 
+/** El día en una columna de tabla, dentro de un mes: «Hoy», «Dom 13». */
+export function diaCorto(f: Fecha, hoyF: Fecha): string {
+  if (f === hoyF) return "Hoy";
+  const [semana = "", dia] = nombreDelDia(f, "").split(" ");
+  return `${semana.slice(0, 3)} ${dia}`;
+}
+
 /** Cuándo fue algo sin hora: «Hoy», «Lunes 7» en la última semana, «30 nov» más atrás y «30 nov 2025» si es de otro año. */
 export function diaReciente(f: Fecha, hoyF: Fecha): string {
   const dias = diasEntre(f, hoyF);

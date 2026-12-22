@@ -133,7 +133,8 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
           (m, t) => Math.max(m, Math.ceil(t.getBoundingClientRect().width)),
           0,
         );
-        for (const t of tags) t.style.width = `${max}px`;
+        // en mobile la columna está oculta y mide 0: ahí no se fija, así vuelve bien al agrandar la ventana
+        if (max) for (const t of tags) t.style.width = `${max}px`;
       }
     }
     ajustar();

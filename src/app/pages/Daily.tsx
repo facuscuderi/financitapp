@@ -30,7 +30,7 @@ import {
   Tabs,
 } from "../ds";
 import { textoMedio, textoPago, textoReparto } from "../filas";
-import { horaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
+import { diaCorto, horaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import type { Mov } from "../panel/formulario";
@@ -296,6 +296,13 @@ function DelMes(p: {
   );
   const cols: TableColumn<Compra>[] = [
     { key: "desc", label: "Compra", lead: {} },
+    {
+      key: "fecha",
+      label: "Día",
+      muted: true,
+      width: 88,
+      render: (_, r) => diaCorto(r.fecha, p.hoyF),
+    },
     { key: "hora", label: "Hora", muted: true, width: 96, mobile: false },
     {
       key: "pago",
@@ -374,12 +381,9 @@ function DelMes(p: {
           aria-label="Con quién"
         />
         <Table
-          caption={`Compras del daily de ${nombre} por día, con tu parte de cada una`}
+          caption={`Compras del daily de ${nombre}, de la más nueva a la más vieja, con tu parte de cada una`}
           columns={cols}
           rows={filas}
-          groupBy={(r) => nombreDelDia(r.fecha, p.hoyF)}
-          groupTotal="parte"
-          groupTone={() => "down"}
           onRowClick={p.abrir}
         />
       </section>

@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { abs, type Currency, type Money } from "../../domain";
-import { efectoEn, etiquetaDeMes, type Linea } from "../compartido";
+import { abs, add, type Currency, type Mes, type Money, sumarMeses } from "../../domain";
+import { efectoEn, type Linea, saldoDe } from "../compartido";
 import { Amount, Loading, Skeleton, Table, type TableColumn } from "../ds";
-import { fechaCorta } from "../formato";
+import { fechaCorta, nombreMes } from "../formato";
 
 /** Mientras llega la cuenta: el número grande, lo de al lado y la tabla en gris. */
 export function CargandoCuenta() {
@@ -48,20 +48,24 @@ interface FilaTabla extends Record<string, unknown> {
   reparto: string;
   parte: Money | null;
   saldo: Money;
-  mesLabel: string;
-  linea: Linea;
+  /** `null` en la fila de lo que venía del mes anterior. */
+  linea: Linea | null;
 }
 
 /**
- * La tabla de la cuenta agrupada por mes: concepto (con la cuota), fecha, quién pagó, reparto, tu parte y cuánto
- * mueve el saldo con `ids`. Los pagos se tocan para editarlos; los gastos se editan en Movimientos.
+ * La tabla de la cuenta en `mes`: concepto (con la cuota), fecha, quién pagó, reparto, tu parte y cuánto mueve el
+ * saldo con `ids`. Si quedó algo sin saldar de los meses anteriores va en una sola fila, así el pie da el saldo de
+ * arriba. Los pagos se tocan para editarlos; los gastos se editan en Movimientos.
  */
 export function TablaCuenta(p: {
+  /** Las de `mes`. */
   lineas: readonly Linea[];
+  /** El saldo con que cerró el mes anterior. */
+  antes: Money;
+  mes: Mes;
   ids: readonly string[];
   moneda: Currency;
   sim: string;
-  anioHoy: number;
   caption: string;
   onPago: (l: Linea) => void;
 }) {
@@ -75,9 +79,20 @@ export function TablaCuenta(p: {
     reparto: l.reparto,
     parte: l.parte,
     saldo: efectoEn(l, p.ids, moneda),
-    mesLabel: etiquetaDeMes(l.mes, p.anioHoy),
     linea: l,
   }));
+  if (p.antes.amount !== 0n)
+    filas.push({
+      id: "antes",
+      desc: `Lo que venía de ${nombreMes(sumarMeses(p.mes, -1))}`,
+      pre: null,
+      fecha: "",
+      pago: "",
+      reparto: "",
+      parte: null,
+      saldo: p.antes,
+      linea: null,
+    });
   const cols: TableColumn<FilaTabla>[] = [
     { key: "desc", label: "Concepto", lead: { pre: (r) => r.pre } },
     { key: "fecha", label: "Fecha", muted: true, width: 100, mobile: false },
@@ -100,11 +115,9 @@ export function TablaCuenta(p: {
         caption={p.caption}
         columns={cols}
         rows={filas}
-        groupBy={(r) => r.mesLabel}
-        groupTotal="saldo"
-        groupTone={() => "auto"}
-        onRowClick={(r) => p.onPago(r.linea)}
-        rowClickable={(r) => !!r.linea.pagoFila}
+        footer={{ desc: "Saldo", saldo: add(p.antes, saldoDe(p.lineas, p.ids, moneda)) }}
+        onRowClick={(r) => r.linea && p.onPago(r.linea)}
+        rowClickable={(r) => !!r.linea?.pagoFila}
         animateRows
       />
       <span className="k">

@@ -113,7 +113,7 @@ body{margin:0;background:var(--bg)}
 <span class="k">Lo que pagás en el momento con tu saldo. Lo de crédito entra el mes que viene.</span>
 </div>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ filtros }}" default-value="todo" variant="line" aria-label="Con quién"></x-import>
-<x-import component-from-global-scope="Financitapp.Table" caption="Compras del daily de diciembre por día, con tu parte de cada una" columns="{{ cols }}" rows="{{ compras }}" group-by="{{ porDia }}" group-total="parte" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Table" caption="Compras del daily de diciembre, de la más nueva a la más vieja, con tu parte de cada una" columns="{{ cols }}" rows="{{ compras }}" on-row-click="{{ editar }}"></x-import>
 </section>
 
 <!-- 3. Proyección y ritmo, abajo -->
@@ -374,10 +374,11 @@ class Component extends DCLogic {
     const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     const HOY = 14;
     const nombreDia = (d) => (d === HOY ? 'Hoy' : DIAS[(d + 1) % 7] + ' ' + d);
+    const diaCorto = (d) => (d === HOY ? 'Hoy' : DIAS[(d + 1) % 7].slice(0, 3) + ' ' + d);
     const A = 'Mitad con Agos', MP = 'Mercado Pago', SA = 'Santander', SM = 'Santander con MODO';
     let n = 0;
     // MODO es el canal del pago, no un medio: se lee en la tabla y «Por medio de pago» lo suma a su cuenta
-    const c = (d, hora, desc, pago, parte, reparto) => ({ id: 'c' + (n++), d, dia: nombreDia(d), hora, desc, pago, medio: pago.replace(' con MODO', ''), reparto: reparto || null, parte: -parte });
+    const c = (d, hora, desc, pago, parte, reparto) => ({ id: 'c' + (n++), d, dia: diaCorto(d), hora, desc, pago, medio: pago.replace(' con MODO', ''), reparto: reparto || null, parte: -parte });
     const muestra = [
       c(14, '13:10', 'Fiambrería La Nonna', MP, 9800, A),
       c(14, '9:05', 'Café Tostado', SM, 4600),
@@ -423,7 +424,7 @@ class Component extends DCLogic {
     ];
     // lo que cargaste, editaste o borraste en el panel, sobre la muestra
     const cambios = (this.state && this.state.cambios) || {}, min = (r) => Number(r.hora.split(':')[0]) * 60 + Number(r.hora.split(':')[1]);
-    const base = muestra.filter((r) => !(r.id in cambios)).concat(Object.values(cambios).filter(Boolean).map((r) => ({ ...r, dia: nombreDia(r.d) })))
+    const base = muestra.filter((r) => !(r.id in cambios)).concat(Object.values(cambios).filter(Boolean).map((r) => ({ ...r, dia: diaCorto(r.d) })))
       .sort((a, b) => b.d - a.d || min(b) - min(a));
     const r2 = (x) => Math.round(x * 100) / 100;
     const suma = (rows) => r2(rows.reduce((s, r) => s + r.parte, 0));
@@ -474,13 +475,12 @@ class Component extends DCLogic {
       ],
       cols: [
         { key: 'desc', label: 'Compra', lead: {} },
+        { key: 'dia', label: 'Día', muted: true, width: 88 },
         { key: 'hora', label: 'Hora', muted: true, width: 96 },
         { key: 'pago', label: 'Medio', muted: true, brand: (r) => this.marca(r.medio), width: 200 },
         { key: 'reparto', label: 'Reparto', tag: true, width: 200 },
         { key: 'parte', label: 'Tu parte', amount: true, width: 180 }
       ],
-      porDia: (r) => r.dia,
-      tonoGrupo: () => 'down',
       compras: base,
       promedio: -Math.abs(promedio),
       proyeccion: -proyeccion,
