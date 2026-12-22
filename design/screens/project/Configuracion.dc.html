@@ -653,6 +653,8 @@ class Component extends DCLogic {
     clearTimeout(this.copiado); this.setState({ copiado: que });
     this.copiado = setTimeout(() => this.setState({ copiado: null }), 1600);
   }
+  // botón que lleva a otra lámina: un link con data-dc-link, como los del menú. Cambiar window.location corta la lámina
+  irA(href, label, size) { return window.React.createElement('a', { key: label, href, 'data-dc-link': '', className: 'fa-btn fa-btn--primary fa-btn--' + size }, label); }
   mailDatos() { return { mail: '9f3ac27be401@financitapp.com', remitente: this.banco().remitente }; }
   copiaVals() {
     const c = (this.state && this.state.copiado) || null;
@@ -693,7 +695,7 @@ class Component extends DCLogic {
       esperaPedido: mov ? 'Llegó el pedido de Gmail.' : 'Esperando el pedido de Gmail. Suele tardar un minuto.',
       esperaAviso: mov ? 'Llegó el primer aviso.' : 'Esperando tu próximo pago. Mientras, podés cerrar.',
       pedido: [{ label: 'Tu email', value: 'facu@gmail.com' }, { label: 'Código', value: '482913067' }],
-      footer: recien ? pie(btn('secondary', 'Cerrar', listo), btn('primary', 'Ver en A confirmar', () => { window.location.href = 'AConfirmar.dc.html'; }))
+      footer: recien ? pie(btn('secondary', 'Cerrar', listo), this.irA('AConfirmar.dc.html', 'Ver en A confirmar', 'lg'))
         : pie(volver, e === 'banco' ? btn('primary', 'Continuar', () => this.irASantander('conectar'))
           : e === 'conectar' ? btn('primary', 'Copiar y abrir Gmail', () => this.pedirReenvio())
           : e === 'pedido' ? btn('secondary', 'Abrir Gmail de nuevo', () => this.copiar('mail'))
@@ -713,7 +715,7 @@ class Component extends DCLogic {
       conMail: true,
       conFalla: sinLeer, falla: 'El aviso de hoy a las 19:10 no se pudo leer. Cargalo a mano; los demás siguen entrando.',
       footer: sinLeer
-        ? frag(btn('ghost', 'Cerrar', this.cerrar), btn('primary', 'Cargar movimiento', () => { window.location.href = 'CargarGasto.dc.html'; }))
+        ? frag(btn('ghost', 'Cerrar', this.cerrar), this.irA('CargarGasto.dc.html', 'Cargar movimiento', 'md'))
         : btn('primary', 'Listo', this.cerrar),
       footerStart: btn('ghost', 'Desconectar', desconectar, { destructive: true }) };
   }
