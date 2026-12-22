@@ -293,7 +293,9 @@ los retoques finos, si hacen falta, después.
   - [x] Servidor (22/12/2026): `worker/mails/` lee consumos con tarjeta (también Apple Pay), débitos automáticos y transferencias,
     reconoce de quién es por la dirección y no duplica lo que también llega por Mercado Pago. Con tests; sin mails reales todavía.
   - [ ] Dominio (lo compra Facu) en Cloudflare con Email Routing: catch-all al Worker.
-  - [ ] En Configuración, tu dirección, el link de verificación de Gmail y cómo armar el filtro. Primero, en el canvas.
+  - [x] Diseño en el canvas (22/12/2026): panel de Santander en Integraciones, con tres pasos (tu dirección, confirmar en Gmail y el
+    filtro), conectado y un aviso sin leer (`ConfigMail*`). MODO deja de ser una fila: sus pagos llegan por el mail de Santander.
+  - [ ] Codear ese panel en Configuración, cuando Facu lo valide.
   - [ ] Ver un aviso real en cuotas (¿total o cada una?) y uno de la Amex.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la

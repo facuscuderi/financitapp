@@ -193,13 +193,28 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
 </sc-if>
 <sc-if value="{{ f.esInteg }}" hint-placeholder-val="{{ false }}">
+<!-- Mails del banco: conectar es una sola cosa por vez (sumar la dirección, confirmar el pedido, elegir los mails) -->
+<sc-if value="{{ f.conFalla }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error">{{ f.falla }}</x-import>
+</sc-if>
+<sc-if value="{{ f.conDetalles }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
+</sc-if>
 <p class="prosa">{{ f.como }}</p>
+<sc-if value="{{ f.conRemitente }}" hint-placeholder-val="{{ false }}">
+<div class="copia">
+<x-import component-from-global-scope="Financitapp.TextField" label="De" value="{{ f.remitente }}" read-only="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="copy" on-click="{{ f.copiarRemitente }}">Copiar</x-import>
+</div>
+</sc-if>
 <sc-if value="{{ f.conMail }}" hint-placeholder-val="{{ false }}">
 <div class="copia">
-<x-import component-from-global-scope="Financitapp.TextField" label="Reenviá los mails a" value="{{ f.mail }}" read-only="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="{{ f.mailLabel }}" value="{{ f.mail }}" read-only="{{ true }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="copy" on-click="{{ f.copiar }}">Copiar</x-import>
 </div>
+</sc-if>
+<sc-if value="{{ f.conAviso }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" icon="clock-circle">{{ f.aviso }}</x-import>
 </sc-if>
 <sc-if value="{{ f.conAtajo }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Select" label="Las compras se cargan con" options="{{ f.mediosAtajo }}" value="{{ f.medioAtajo }}" on-change="{{ f.setMedioAtajo }}"></x-import>
@@ -222,7 +237,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["conectada","conectar","confirmar","filtro","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -239,8 +254,11 @@ class Component extends DCLogic {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
     this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
     document.addEventListener('keydown', this.onKey);
+    // Tweak panel: la lámina abre el panel de Santander en el estado de la conexión
+    if (this.props.panel === 'santander') this.abrirInteg({ id: 'santander' });
   }
   componentWillUnmount() {
+    clearTimeout(this.espera);
     window.removeEventListener('storage', this.onStorage);
     if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
     document.removeEventListener('keydown', this.onKey);
@@ -270,13 +288,15 @@ class Component extends DCLogic {
         { value: 'efectivo', label: 'Efectivo', clase: 'daily', banco: '' }]
     };
   }
-  // integraciones: los gastos llegan por mail o por el atajo de Apple Pay; las inversiones, por archivo
+  // integraciones: Mercado Pago llega por su API; Santander, por mail (ahí viene también lo que pagás con MODO, que no manda uno propio);
+  // Apple Pay, por el atajo del iPhone (una compra que llega por los dos lados se carga una vez); las inversiones, por archivo
   integraciones() {
     return [
-      { id: 'mp', grupo: 'Gastos', nombre: 'Mercado Pago', como: 'Mail de cada pago y transferencia', va: 'A confirmar', ultimo: 'Hoy 18:25', mail: true, medio: 'mp' },
-      { id: 'modo', grupo: 'Gastos', nombre: 'MODO', como: 'Mail de cada pago con QR', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true, medio: 'santander', canal: 'MODO' },
-      { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada pago con saldo', va: 'A confirmar', ultimo: 'Sábado 12', mail: true, medio: 'santander' },
-      { id: 'applepay', grupo: 'Gastos', nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', va: 'A confirmar', ultimo: 'Domingo 13', atajo: true, medio: 'master' },
+      { id: 'mp', grupo: 'Gastos', nombre: 'Mercado Pago', como: 'Cada pago y transferencia de tu cuenta', va: 'A confirmar', ultimo: 'Hoy 18:25',
+        texto: 'Tus pagos se leen solos cada 10 minutos. Los de un fijo, como la luz o las expensas, le ponen el importe del mes.' },
+      { id: 'santander', grupo: 'Gastos', nombre: 'Santander', como: 'Mail de cada pago y transferencia', va: 'A confirmar', ultimo: 'Hoy 17:02', mail: true },
+      { id: 'applepay', grupo: 'Gastos', nombre: 'Apple Pay', como: 'Atajo del iPhone en cada compra', va: 'A confirmar', ultimo: 'Domingo 13', atajo: true, medio: 'visa',
+        texto: 'En el iPhone, sumá en Atajos la automatización Transacción con tus tarjetas de Wallet. Si la compra también llega por el mail del banco, se carga una sola vez.' },
       { id: 'balanz', grupo: 'Inversiones', nombre: 'Balanz', como: 'Importás las órdenes y los resultados', va: 'Inversiones', ultimo: 'Viernes 11',
         texto: 'Bajá ordenes.xlsx y resultados_por_info_completa.xlsx de Balanz y subilos acá. Lo que ya estaba no se duplica; los precios se actualizan solos.' },
       { id: 'binance', grupo: 'Inversiones', nombre: 'Binance', como: 'Importás el PDF de órdenes', va: 'Inversiones', ultimo: 'Viernes 11', api: true,
@@ -425,6 +445,54 @@ class Component extends DCLogic {
     const x = ((this.state && this.state.integ) || {})[r.id] || {};
     return { ...r, off: !!x.off, ultimo: x.ultimo || r.ultimo, medio: x.medio || r.medio };
   }
+  // ---- mails de Santander ----
+  // conectar → confirmar → filtro → conectada; sinleer: conectada, con un aviso que no se entendió
+  santander() { return (this.state && this.state.santander) || this.props.santander || 'conectada'; }
+  // en Play, lo que después llega solo (el pedido de Gmail, el primer aviso) tarda un momento
+  esperar(sigue, despues) {
+    clearTimeout(this.espera);
+    this.setState({ esperando: true });
+    this.espera = setTimeout(() => { this.setState({ esperando: false, santander: sigue }); if (despues) despues(); }, 2600);
+  }
+  irASantander = (e) => { clearTimeout(this.espera); this.setState({ esperando: false, santander: e }); };
+  copiar(texto, aviso) { try { navigator.clipboard.writeText(texto); } catch (e) {} this.avisar(aviso); }
+  santanderVals(base, btn, frag) {
+    const s = this.state || {}, e = this.santander(), espera = !!s.esperando;
+    const mail = '9f3ac27be401@financitapp.com', remitente = 'mensajesyavisos@mails.santander.com.ar';
+    const comun = { ...base, titulo: 'Santander', mail, remitente, conApi: false, conDetalles: false, conMail: false, conRemitente: false, conAviso: false, conFalla: false,
+      copiar: () => this.copiar(mail, 'Copiaste tu dirección'), copiarRemitente: () => this.copiar(remitente, 'Copiaste el remitente') };
+    const cerrar = btn('ghost', 'Cerrar', this.cerrar), volver = (a) => btn('ghost', 'Volver', () => this.irASantander(a), { icon: 'alt-arrow-left' });
+    if (e === 'conectar') return { ...comun,
+      titulo: 'Conectar Santander', desc: 'Paso 1 de 3. Se hace una sola vez, desde la compu.',
+      como: 'Los avisos de Santander te llegan por mail. En Gmail, abrí Reenvío y correo POP/IMAP, tocá Agregar una dirección de reenvío y pegá esta.',
+      conMail: true, mailLabel: 'Tu dirección',
+      conAviso: espera, aviso: 'Esperando el pedido de Gmail. Suele tardar un minuto.',
+      footer: frag(cerrar, btn('primary', 'Copiar y abrir Gmail', () => { this.copiar(mail, 'Copiaste tu dirección'); this.esperar('confirmar'); })), footerStart: null };
+    if (e === 'confirmar') return { ...comun,
+      titulo: 'Conectar Santander', desc: 'Paso 2 de 3. Gmail quiere saber si aceptás el reenvío.',
+      conDetalles: true, detalles: [{ label: 'Tu mail', value: 'facu@gmail.com' }, { label: 'Código', value: '482913067' }],
+      como: 'Si ese mail es el tuyo, confirmalo: se abre una página de Google y después volvés acá. El código va solo si Google te lo pide.',
+      footer: frag(cerrar, btn('primary', 'Confirmar en Gmail', () => this.irASantander('filtro'))), footerStart: volver('conectar') };
+    if (e === 'filtro') return { ...comun,
+      titulo: 'Conectar Santander', desc: 'Paso 3 de 3. Solo llegan los avisos de Santander.',
+      como: 'En Gmail, creá un filtro con este remitente. En el paso que sigue, marcá Reenviar a y elegí tu dirección.',
+      conRemitente: true, conMail: true, mailLabel: 'Reenviar a',
+      conAviso: espera, aviso: 'Esperando el primer aviso. Llega con tu próximo pago.',
+      footer: frag(cerrar, btn('primary', 'Copiar y abrir filtros', () => { this.copiar(remitente, 'Copiaste el remitente');
+        this.esperar('conectada', () => this.avisar('Conectaste Santander')); })), footerStart: volver('confirmar') };
+    // borra la dirección: no se deshace, para volver a conectar se arma con una nueva
+    const desconectar = () => { this.setState({ abierto: false, santander: 'conectar' }); this.avisar('Desconectaste Santander. Ya podés borrar el filtro en Gmail'); };
+    const sinLeer = e === 'sinleer';
+    return { ...comun, desc: 'Mail de cada pago y transferencia',
+      conDetalles: true, detalles: [{ label: 'Llega a', value: 'A confirmar' }, { label: 'Desde', value: 'facu@gmail.com' }, { label: 'Último aviso', value: 'Hoy 17:02' }],
+      como: 'Entran tus compras con tarjeta, los débitos automáticos y las transferencias, también lo que pagás con MODO o Apple Pay.',
+      conMail: true, mailLabel: 'Tu dirección',
+      conFalla: sinLeer, falla: 'El aviso de hoy a las 19:10 no se pudo leer. Cargalo a mano; los demás siguen entrando.',
+      footer: sinLeer
+        ? frag(cerrar, btn('primary', 'Cargar movimiento', () => { window.location.href = 'CargarGasto.dc.html'; }))
+        : btn('primary', 'Listo', this.cerrar),
+      footerStart: btn('ghost', 'Desconectar', desconectar, { destructive: true }) };
+  }
   setInteg(id, cambio) { this.setState((s) => ({ integ: { ...(s.integ || {}), [id]: { ...((s.integ || {})[id] || {}), ...cambio } } })); }
   formVals() {
     const s = this.state || {};
@@ -486,39 +554,33 @@ class Component extends DCLogic {
     }
     if (kind === 'integ') {
       const r = this.estadoInteg(this.integraciones().filter((x) => x.id === s.selId)[0]);
+      if (r.id === 'santander') return this.santanderVals(base, btn, frag);
       const gasto = r.grupo === 'Gastos';
       const medioAtajo = s.medioAtajo || r.medio;
       const nombreMedio = (id) => (medios.filter((m) => m.value === id)[0] || {}).label || '';
-      const detalles = [{ label: 'Llega a', value: r.va }];
-      if (gasto) detalles.push({ label: 'Se carga con', value: nombreMedio(r.atajo ? medioAtajo : r.medio) + (r.canal ? ' con ' + r.canal : '') });
-      detalles.push({ label: gasto ? 'Último movimiento' : 'Último import', value: r.off ? 'Desconectada' : r.ultimo });
+      const listo = () => {
+        this.setState({ abierto: false });
+        if (r.atajo && medioAtajo !== r.medio) { this.setInteg(r.id, { medio: medioAtajo }); this.avisar('Apple Pay se carga con ' + nombreMedio(medioAtajo)); }
+      };
+      const detalles = [{ label: 'Llega a', value: r.va }, { label: gasto ? 'Último movimiento' : 'Último import', value: r.off ? 'Desconectada' : r.ultimo }];
       const desconectar = () => {
         this.setState({ abierto: false }); this.setInteg(r.id, { off: true });
         this.avisar('Desconectaste ' + r.nombre, () => this.setInteg(r.id, { off: false }));
       };
       const conectar = () => { this.setState({ abierto: false }); this.setInteg(r.id, { off: false }); this.avisar('Conectaste ' + r.nombre); };
-      const listo = () => {
-        this.setState({ abierto: false });
-        if (r.atajo && medioAtajo !== r.medio) { this.setInteg(r.id, { medio: medioAtajo }); this.avisar('Apple Pay se carga con ' + nombreMedio(medioAtajo)); }
-      };
       const importar = () => {
         this.setState({ abierto: false }); this.setInteg(r.id, { ultimo: 'Hoy 19:40' });
         this.avisar('Importaste lo nuevo de ' + r.nombre, () => this.setInteg(r.id, { ultimo: null }));
       };
       return { ...base,
         titulo: r.nombre, desc: r.como,
-        detalles,
-        como: r.mail ? 'Un filtro de Gmail reenvía a esta dirección los mails de ' + r.nombre + '. Cada uno llega a A confirmar con el monto, el comercio y la hora.'
-          : r.atajo ? 'En el iPhone, sumá en Atajos la automatización Transacción con tus tarjetas de Wallet. Cada compra con el iPhone llega a A confirmar.'
-          : r.texto,
-        conMail: !!r.mail, mail: 'facu.gastos@entrantes.financitapp.app',
-        copiar: () => { try { navigator.clipboard.writeText('facu.gastos@entrantes.financitapp.app'); } catch (e) {} this.avisar('Copiaste la dirección'); },
+        conDetalles: true, detalles, como: r.texto,
         conAtajo: !!r.atajo, mediosAtajo: medios.filter((m) => m.clase !== 'otro' && m.value !== 'efectivo').map((m) => ({ value: m.value, label: m.label, hint: m.hint, brand: this.marca(m.label) })),
         medioAtajo, setMedioAtajo: (v) => this.setState({ medioAtajo: v }),
         conApi: !!r.api,
         footer: !gasto ? frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Importar archivo', importar, { icon: 'download-minimalistic' }))
           : r.off ? frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Conectar', conectar)) : btn('primary', 'Listo', listo),
-        footerStart: gasto && !r.off ? btn('ghost', 'Desconectar', desconectar) : null
+        footerStart: gasto && !r.off ? btn('ghost', 'Desconectar', desconectar, { destructive: true }) : null
       };
     }
     return { ...base, footer: null, footerStart: null };
@@ -621,7 +683,10 @@ class Component extends DCLogic {
         { key: 'va', label: 'Va a', muted: true, width: 160 },
         { key: 'ultimoTxt', label: 'Último', muted: true, width: 160 }
       ],
-      integ: this.integraciones().map((r) => { const x = this.estadoInteg(r); return { ...x, ultimoTxt: x.off ? 'Desconectada' : x.ultimo }; }),
+      integ: this.integraciones().map((r) => {
+        const x = this.estadoInteg(r), e = r.mail ? this.santander() : null;
+        return { ...x, ultimoTxt: e === 'sinleer' ? 'Un aviso sin leer' : e && e !== 'conectada' ? (e === 'conectar' ? 'Sin conectar' : 'Falta terminar') : x.off ? 'Desconectada' : x.ultimo };
+      }),
       porGrupo: (r) => r.grupo,
       abrirInteg: this.abrirInteg,
       // secciones en tabs: la del Tweak al abrir, después la que toques
