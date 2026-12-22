@@ -40,7 +40,6 @@ body{margin:0;background:var(--bg)}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .campo{display:flex;flex-direction:column;gap:7px}
-.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 /* Vivir solo: el contrato del alquiler, lo que lo separa de un recurrente común */
 .contrato{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:40px;padding-bottom:8px}
 .dato{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -176,12 +175,9 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel de fijos: el mismo para cargar uno nuevo, cambiarle el monto y borrarlo -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <div class="form">
-<div class="f2">
-<x-import component-from-global-scope="Financitapp.TextField" label="Qué es" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Gimnasio" error="{{ f.nombreError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Grupo" options="{{ f.grupos }}" value="{{ f.grupo }}" on-change="{{ f.setGrupo }}"></x-import>
-</div>
+<x-import component-from-global-scope="Financitapp.TextField" label="Concepto" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Gimnasio" error="{{ f.nombreError }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Select" label="Se cobra en" options="{{ f.monedas }}" value="{{ f.moneda }}" on-change="{{ f.setMoneda }}"></x-import>
@@ -192,25 +188,16 @@ body{margin:0;background:var(--bg)}
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.riges }}" value="{{ f.rige }}" on-change="{{ f.setRige }}" variant="segmented" aria-label="Cuándo cambia el monto"></x-import></div>
 </div>
 </sc-if>
+<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagás" options="{{ f.medios }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" placeholder="{{ f.medioPh }}" disabled="{{ f.sinMedio }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.Select" label="Día de pago" options="{{ f.dias }}" value="{{ f.dia }}" on-change="{{ f.setDia }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Quién lo paga" options="{{ f.personasPago }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Grupo" options="{{ f.grupos }}" value="{{ f.grupo }}" on-change="{{ f.setGrupo }}"></x-import>
 </div>
-<sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagás" options="{{ f.medios }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}"></x-import>
-</sc-if>
-</div>
-<x-import component-from-global-scope="Financitapp.Section" title="De quién es">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="De quién es"></x-import></div>
-<sc-if value="{{ f.conChips }}" hint-placeholder-val="{{ false }}">
-<div class="chips">
-<span class="k">Con</span>
-<sc-for list="{{ f.personas }}" as="p" hint-placeholder-count="3">
-<x-import component-from-global-scope="Financitapp.Chip" label="{{ p.label }}" selected="{{ p.on }}" on-toggle="{{ p.toggle }}"></x-import>
-</sc-for>
-</div>
-</sc-if>
+<x-import component-from-global-scope="Financitapp.FieldPair">
+<x-import component-from-global-scope="Financitapp.Select" label="Quién paga" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="De quién es" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
 </x-import>
+</div>
 <x-import component-from-global-scope="Financitapp.Section" title="Así queda">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
 </x-import>
@@ -285,7 +272,6 @@ class Component extends DCLogic {
         { id: 'yami', nombre: 'Yami' }],
       medios: [
         { value: 'mp', label: 'Mercado Pago', hint: 'Saldo' },
-        { value: 'modo', label: 'MODO', hint: 'Débito Santander' },
         { value: 'santander', label: 'Santander', hint: 'Débito' },
         { value: 'visa', label: 'Visa Galicia', hint: 'Crédito' },
         { value: 'master', label: 'Master Santander', hint: 'Crédito' },
@@ -304,6 +290,63 @@ class Component extends DCLogic {
     if (s.rep === 'mitad') return [s.quien === 'vos' ? primera : s.quien];
     const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
+  }
+  // «De quién es» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
+  // y tres o más van en partes iguales. Estas pasan de esa lista a rep y con, y al revés (como panel/quien.ts en la app)
+  esDe(s) {
+    if (s.rep === 'mio') return ['vos'];
+    const con = this.conQuien(s);
+    return s.rep === 'otro' && s.quien === 'vos' ? con : ['vos'].concat(con);
+  }
+  repartoDe(quien, xs) {
+    const otras = xs.filter((p) => p !== 'vos');
+    if (!otras.length) return { quien, rep: 'mio', con: [] };
+    if (quien !== 'vos') {
+      const con = otras.filter((p) => p !== quien);
+      return con.length ? { quien, rep: 'varios', con } : { quien, rep: 'mitad', con: [] };
+    }
+    if (otras.length > 1) return { quien, rep: 'varios', con: otras };
+    return { quien, rep: xs.indexOf('vos') >= 0 ? 'mitad' : 'otro', con: otras };
+  }
+  // cambia quién pagó: una mitad pasa a ser con esa persona y, entre varios, entra en el reparto
+  pagadoPor(s, quien) {
+    const xs = this.esDe(s);
+    if (quien === 'vos') return this.repartoDe('vos', xs);
+    const otras = xs.indexOf('vos') >= 0 ? xs.filter((p) => p !== 'vos') : [];
+    if (!otras.length) return this.repartoDe(quien, ['vos']);
+    if (otras.length === 1) return this.repartoDe(quien, ['vos', quien]);
+    return this.repartoDe(quien, ['vos', quien].concat(otras.filter((p) => p !== quien)));
+  }
+  // tu parte no se saca si es lo único que hay, si lo pagó otra persona, si es entre varios o en un fijo (siempreYo)
+  miParteFija(s, siempreYo) {
+    const xs = this.esDe(s);
+    return xs.indexOf('vos') >= 0 && (!!siempreYo || s.quien !== 'vos' || xs.length !== 2);
+  }
+  alternar(s, id, siempreYo) {
+    const xs = this.esDe(s), igual = { quien: s.quien, rep: s.rep, con: s.con };
+    if (xs.indexOf(id) >= 0) {
+      if (id === 'vos' && this.miParteFija(s, siempreYo)) return igual;
+      const quedan = id === s.quien && id !== 'vos' ? [] : xs.filter((p) => p !== id);
+      return this.repartoDe(s.quien, quedan.length ? quedan : ['vos']);
+    }
+    let suma = xs.concat([id]);
+    if (s.quien !== 'vos' && suma.indexOf(s.quien) < 0) suma.push(s.quien);
+    if (suma.filter((p) => p !== 'vos').length > 1 && suma.indexOf('vos') < 0) suma = ['vos'].concat(suma);
+    return this.repartoDe(s.quien, suma);
+  }
+  // los dos campos unidos: quién pagó y de quién es
+  quienVals(st, siempreYo) {
+    const xs = this.esDe(st), otras = xs.filter((p) => p !== 'vos');
+    const gente = [{ id: 'vos', nombre: 'Yo' }].concat(this.cat().personas);
+    const parte = xs.length === 1 ? 'Todo' : xs.length === 2 ? 'Mitad' : '1/' + xs.length;
+    return {
+      quienes: gente.map((p) => ({ value: p.id, label: p.nombre })),
+      quien: st.quien, setQuien: (v) => { if (v !== st.quien) this.setState((x) => this.pagadoPor(x, v)); },
+      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : 'De ' + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
+        locked: p.id === 'vos' && this.miParteFija(st, siempreYo) })),
+      de: xs, setDe: (v) => this.setState((x) => this.alternar(x, v, siempreYo)),
+      textoDe: !otras.length ? 'Mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
+    };
   }
   // fijos de muestra: mismos montos que la fila Fijos de Gasto del mes, vivir solo 980.000 y recurrentes 191.286 (con el monotributo).
   // monto es el total en pesos; de lo compartido, tu parte sale del reparto
@@ -427,17 +470,13 @@ class Component extends DCLogic {
       ? h(F.Button, { variant: 'ghost', icon: 'undo-left', onClick: () => this.volver(sel) }, 'Volver a sumar')
       : h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => this.darDeBaja(sel) }, 'Borrar');
     const r = sel.fila;
-    const single = st.rep === 'mitad';
-    const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
-      eyebrow: editar ? 'Editar fijo' : 'Recurrentes y fijos',
-      icon: this.esCasa(st.grupo) ? 'home-smile' : 'refresh',
       titulo: editar ? r.desc : 'Nuevo fijo',
       desc: !editar ? null : deBaja ? 'Lo borraste: diciembre es el último mes'
         : r.dia <= this.HOY ? 'El de diciembre ya se pagó, el ' + r.dia : 'El de diciembre vence el ' + r.dia,
       nombre: sel.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
-      nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta el nombre' : null,
+      nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta el concepto' : null,
       grupos: this.GRUPOS, grupo: st.grupo, setGrupo: (v) => this.setState({ grupo: v }),
       montoLabel: c.con.length ? 'Monto total' : 'Monto',
       mon: c.usd ? 'US$' : '$',
@@ -450,24 +489,11 @@ class Component extends DCLogic {
       rige: st.rige, setRige: (v) => this.setState({ rige: v }),
       dias: Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: 'El ' + (i + 1) })),
       dia: String(st.dia), setDia: (v) => this.setState({ dia: Number(v) }),
-      personasPago: [{ value: 'vos', label: 'Vos' }].concat(personas.map((p) => ({ value: p.id, label: p.nombre }))),
-      quien: st.quien, setQuien: (v) => this.setState({ quien: v }),
-      conMedio: st.quien === 'vos',
+      // si paga otra persona no hay medio tuyo: el campo queda en su lugar, apagado
+      ...this.quienVals(st, true), sinMedio: st.quien !== 'vos', medioPh: st.quien === 'vos' ? undefined : 'Paga ' + this.nombreDe(st.quien),
       medios: medios.map((m) => ({ value: m.value, label: m.label, hint: m.hint, brand: this.marca(m.label),
         icon: this.marca(m.label) ? null : ({ efectivo: 'hand-money', debauto: 'refresh' })[m.value] || 'wallet-2' })),
-      medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
-      repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
-        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
-      rep: st.rep, setRep: (v) => this.setState({ rep: v }),
-      conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
-      personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
-        label: p.nombre,
-        on: single ? elegida === p.id : (st.con || []).indexOf(p.id) >= 0,
-        toggle: (on) => this.setState((x) => ({
-          con: single ? [p.id] : on ? (x.con || []).concat([p.id]) : (x.con || []).filter((q) => q !== p.id)
-        }))
-      })),
+      medio: st.quien !== 'vos' ? '' : st.medio, setMedio: (v) => this.setState({ medio: v }),
       resumen
     };
   }

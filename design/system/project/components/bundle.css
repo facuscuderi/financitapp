@@ -14,7 +14,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* foco: solo con teclado. El bundle marca <html data-fa-kbd> al usar Tab o flechas y lo saca al tocar con el mouse.
    Anillo sólido cobalto, 2 px, separado 2 px. Con mouse no aparece nada. */
 [class*="fa-"]:focus, [class*="fa-"]:focus-visible { outline: none; }
-[data-fa-kbd] :is(.fa-btn, .fa-select__trigger, .fa-switch, .fa-theme, .fa-tab, .fa-chip__main, .fa-chip__x, .fa-th-sort,
+[data-fa-kbd] :is(.fa-btn, .fa-switch, .fa-theme, .fa-tab, .fa-checktile, .fa-chip__main, .fa-chip__x, .fa-th-sort,
 .fa-navitem, .fa-sidebar__search, .fa-toast__action, .fa-toast__x, .fa-cal__day, .fa-cal__quick, .fa-cal__title, .fa-cal__year, .fa-cal__mon):focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -120,7 +120,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   transition: border-color var(--dur-fast) var(--ease-out); }
 .fa-input--lg { height: var(--control-lg); }
 .fa-input:focus-within { border-color: var(--line-control-focus); }
-[data-fa-kbd] .fa-input:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-field.is-error .fa-input, .fa-field.is-error .fa-amountinput, .fa-field.is-error .fa-select__trigger { border-color: var(--down); }
 .fa-input__icon { color: var(--gray-400); flex-shrink: 0; transition: color var(--dur-fast) var(--ease-out); }
 .fa-input:focus-within .fa-input__icon { color: var(--ink-2); }
@@ -137,7 +136,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 [data-theme="dark"] .fa-amountinput--md { box-shadow: none; }
 .fa-amountinput--md .fa-amountinput__cur { font-weight: 400; }
 .fa-amountinput:focus-within { border-color: var(--line-control-focus); }
-[data-fa-kbd] .fa-amountinput:focus-within { border-color: var(--accent); outline: 2px solid var(--focus); outline-offset: 1px; }
 .fa-amountinput__cur { color: var(--ink-3); font-weight: 500; }
 .fa-amountinput__box { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; }
 .fa-amountinput__mirror { white-space: pre; pointer-events: none; }
@@ -158,6 +156,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   padding: 0 10px 0 var(--space-3); background: var(--surface); color: var(--ink); border: 1px solid var(--line-control);
   border-radius: var(--radius-sm); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out); }
+.fa-select__trigger:disabled { background: var(--sunken); border-color: var(--line); box-shadow: none; cursor: not-allowed; }
+.fa-select__trigger:disabled .fa-select__value { color: var(--ink-3); }
 .fa-select__trigger.is-open { border-color: var(--line-control-focus); }
 .fa-select__trigger > .fa-icon:first-child { color: var(--ink-2); flex-shrink: 0; }
 .fa-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -166,6 +166,11 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-select__chev { color: var(--gray-400); flex-shrink: 0; transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .fa-select__trigger.is-open .fa-select__chev { color: var(--ink-2); }
 .fa-select__trigger.is-open .fa-select__chev { transform: rotate(180deg); }
+/* foco de los campos con teclado: el mismo borde, en cobalto y de 2 px hacia adentro; nada por afuera */
+[data-fa-kbd] :is(.fa-input:focus-within, .fa-amountinput:focus-within, .fa-select__trigger:focus-visible) {
+  border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+[data-fa-kbd] .fa-field.is-error :is(.fa-input:focus-within, .fa-amountinput:focus-within, .fa-select__trigger:focus-visible) {
+  border-color: var(--down); box-shadow: inset 0 0 0 1px var(--down); }
 .fa-pop { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md);
   box-shadow: 0 1px 2px rgba(28, 27, 24, 0.05), 0 12px 32px -8px rgba(28, 27, 24, 0.16);
   transform-origin: top center; animation: fa-pop-in var(--dur-base) var(--ease-out); }
@@ -175,7 +180,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* listas y calendarios van en una capa flotante (portal), por encima de paneles y modales */
 .fa-float { position: fixed; z-index: 80; top: 0; left: 0; }
 .fa-float.is-up > .fa-pop { transform-origin: bottom center; }
-.fa-select__list { width: 100%; max-height: 280px; }
+/* entran ocho opciones sin scroll (todas las cuotas) */
+.fa-select__list { width: 100%; max-height: min(328px, calc(100dvh - 16px)); }
 /* con buscador: el campo arriba y la lista debajo, en la misma capa */
 .fa-select__pop { display: flex; flex-direction: column; width: 100%; max-height: 324px; overflow: hidden; }
 .fa-select__search { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-3) 0 15px; border-bottom: 1px solid var(--line); }
@@ -202,6 +208,13 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-option__hint { font-size: 12px; color: var(--ink-3); font-weight: 400; font-feature-settings: "tnum" 1; }
 .fa-option__check { width: 16px; display: flex; }
 .fa-option__check .fa-icon, .fa-option.is-sel .fa-option__check .fa-icon { color: var(--accent); }
+.fa-option.is-locked { cursor: default; }
+.fa-option.is-sel.is-locked .fa-option__check .fa-icon { color: var(--gray-400); }
+/* dos campos en uno: comparten el borde del medio */
+.fa-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fa-pair > :first-child .fa-select__trigger { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.fa-pair > :last-child .fa-select__trigger { width: calc(100% + 1px); margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.fa-pair .fa-select__trigger:is(.is-open, :focus-visible) { position: relative; z-index: 1; }
 
 /* ---------- date picker ---------- */
 .fa-cal { display: flex; flex-direction: column; overflow: hidden; }
@@ -354,6 +367,25 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-tabs__ind { position: absolute; left: 0; width: 0; pointer-events: none; }
 .fa-tabs--line .fa-tabs__ind { bottom: -1px; height: 2px; background: var(--ink); }
 .fa-tabs--segmented .fa-tabs__ind { top: 2px; bottom: 2px; border-radius: var(--radius-xs); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+/* en paneles y modales ocupan todo el ancho: partes iguales, y la que no entra toma lo que pide su texto */
+:is(.fa-sheet, .fa-modal) .fa-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); width: 100%; }
+:is(.fa-sheet, .fa-modal) .fa-tabs--line { gap: 0; }
+:is(.fa-sheet, .fa-modal) .fa-tab { justify-content: center; padding: 0 var(--space-2); }
+
+/* casilla del alto de un campo: un sí o no que se toca entero */
+.fa-checktile { display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-md); padding: 0 10px 0 var(--space-3);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-control); border-radius: var(--radius-sm); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.fa-checktile > .fa-icon { flex-shrink: 0; color: var(--ink-2); }
+.fa-checktile__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-checktile__box { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--radius-xs); color: var(--on-accent);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong); transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.fa-checktile__box .fa-icon { opacity: 0; transform: scale(.6); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.fa-checktile.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.fa-checktile.is-on .fa-checktile__box { background: var(--accent-fill); box-shadow: none; }
+.fa-checktile.is-on .fa-checktile__box .fa-icon { opacity: 1; transform: none; }
+.fa-checktile:disabled { background: var(--sunken); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+.fa-checktile:disabled > :is(.fa-brand, .fa-icon, .fa-checktile__box) { opacity: .45; }
 
 .fa-chip { display: inline-flex; align-items: center; height: 28px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--ink-2); transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
@@ -513,8 +545,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-modal--sm { max-width: 400px; }
 .fa-modal--lg { max-width: 640px; }
 .fa-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-5) 0 var(--space-6); }
-.fa-modal__title, .fa-sheet__title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
-.fa-sheet__title { font-size: 20px; line-height: 26px; }
+.fa-modal__title, .fa-sheet__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
+.fa-sheet__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fa-modal__desc { margin: var(--space-1) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-modal__scroll, .fa-sheet__scroll { flex: 1 1 auto; min-height: 0; }
 .fa-modal__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
@@ -523,14 +555,14 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); animation: fa-sheet-in 520ms var(--ease-sheet, cubic-bezier(0.32, 0.72, 0, 1)) both; }
 /* el panel entra entero desde el borde, con todo adentro, en una curva larga y suave. Sale más rápido de lo que entra. */
 .fa-overlay.is-closing .fa-sheet { animation: fa-sheet-out 280ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
-.fa-sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 52px; padding: 0 var(--space-3) 0 var(--space-6); }
-.fa-sheet__eyebrow { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
+/* encabezado de una línea: el título a la altura de la cruz, sin ícono ni nada arriba */
+.fa-sheet__bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 56px; padding: 0 var(--space-3) 0 var(--space-6); }
+.fa-sheet__desc { flex-shrink: 0; margin: -10px 0 0; padding: 0 var(--space-6) var(--space-3); font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-sheet__body { padding: var(--space-1) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
-.fa-sheet__head { display: flex; align-items: center; gap: var(--space-4); }
-.fa-sheet__icon { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-lg); background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
-.fa-sheet__titles { min-width: 0; }
-.fa-sheet__desc { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+/* nada se achica para entrar: si no alcanza el alto, scrollea */
+.fa-sheet__body > * { flex-shrink: 0; }
+/* las tabs que eligen qué se carga cierran el encabezado: su línea va de borde a borde */
+.fa-sheet__body > .fa-tabs--line { width: auto; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)) 0; }
 .fa-sheet__foot.has-start { justify-content: space-between; }
 .fa-sheet__footend { display: flex; gap: var(--space-2); margin-left: auto; }
 /* Borrar, abajo a la izquierda: se corre para que su ícono quede a ras del contenido del panel */
@@ -757,7 +789,7 @@ a.fa-btn { text-decoration: none; }
 .fa-notice { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-notice__icon { flex: none; color: var(--icon); }
 .fa-notice.is-error .fa-notice__icon { color: var(--down); }
-.fa-notice__action { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
+.fa-notice__action { flex: none; white-space: nowrap; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ink-2); cursor: pointer; transition: color var(--dur-fast) var(--ease-out); }
 .fa-notice__action:hover { color: var(--ink); }
 [data-fa-kbd] .fa-notice__action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 

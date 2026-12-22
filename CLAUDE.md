@@ -252,6 +252,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 
 - Instalado con el DS: `project/ds/financitapp/` tiene `tokens.css` (generado por nosotros, está en el repo),
   y `tokens.json`, `components/bundle.js|css` y `fonts/` copiados del DS con `copy_file`.
+- Paneles de carga: `CheckTile` va en un `<div class="casilla">`, las `Tabs` de línea en un `<div class="tabs-panel">` (el margen
+  del DS no llega por el `div` que las envuelve) y el par es `FieldPair` con dos `Select`; `quienVals()` repite `panel/quien.ts`.
 - Cada pantalla monta los componentes reales: `<x-import component-from-global-scope="Financitapp.Panel" …>`.
   Datos de muestra en `renderVals()`; el layout y los textos, en markup.
 - Una pantalla = un `.dc.html` con su entrada en `boards` y `order` de `canvas.json`. Frames de escritorio a 1440 de ancho, `expand: "fill"`.

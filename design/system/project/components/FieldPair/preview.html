@@ -1,0 +1,37 @@
+<!-- @dsCard group="Formularios" height=330 subtitle="En el segundo se marcan una o más personas" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FieldPair</title>
+<style>
+.row { width: 432px; min-height: 270px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var GENTE = [['yo', 'Yo', 'Mío'], ['agos', 'Agos', 'De Agos'], ['agustina', 'Agustina', 'De Agustina'], ['yami', 'Yami', 'De Yami']];
+function nombre(id) { return GENTE.filter(function (g) { return g[0] === id; })[0]; }
+function Demo() {
+  var a = useState('yo'), quien = a[0], setQuien = a[1];
+  var b = useState(['yo', 'agos']), de = b[0], setDe = b[1];
+  function tocar(id) { var x = de.indexOf(id) >= 0 ? de.filter(function (y) { return y !== id; }) : de.concat([id]); if (x.length) setDe(x); }
+  var otros = de.filter(function (x) { return x !== 'yo'; });
+  var text = de.length > 2 ? 'Entre ' + de.length : de.length === 1 ? nombre(de[0])[2] : otros.length === 1 ? 'Mitad con ' + nombre(otros[0])[1] : 'Entre 2';
+  var parte = de.length === 1 ? 'Todo' : de.length === 2 ? 'Mitad' : '1/' + de.length;
+  var action = { label: 'Agregar persona', onClick: function () {} };
+  return h('div', { className: 'row' }, h(F.FieldPair, null,
+    h(F.Select, { label: 'Quién pagó', value: quien, onChange: setQuien, action: action, options: GENTE.map(function (g) { return { value: g[0], label: g[1] }; }) }),
+    h(F.Select, { label: 'De quién es', values: de, text: text, onChange: tocar, action: action, defaultOpen: true,
+      options: GENTE.map(function (g) { return { value: g[0], label: g[2], hint: de.indexOf(g[0]) >= 0 ? parte : undefined }; }) })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo fa-demo--col' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>

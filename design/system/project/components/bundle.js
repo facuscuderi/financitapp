@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "DatePicker"}, {"name": "Toggle"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
+/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "FieldPair"}, {"name": "DatePicker"}, {"name": "Toggle"}, {"name": "CheckTile"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -312,7 +312,8 @@
       if (!node || !anc) return undefined;
       function place() {
         var r = anc.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, gap = 6;
-        if (p.match) node.style.width = r.width + 'px';
+        // la mitad de un par es angosta: la lista toma lo que necesita
+        if (p.match) node.style.width = (anc.closest('.fa-pair') ? Math.max(r.width, 208) : r.width) + 'px';
         var w = node.offsetWidth, hh = node.offsetHeight;
         var left = p.align === 'right' ? r.right - w : r.left;
         left = Math.max(8, Math.min(left, vw - w - 8));
@@ -325,7 +326,8 @@
       window.addEventListener('scroll', place, true);
       window.addEventListener('resize', place);
       var ro = window.ResizeObserver ? new window.ResizeObserver(place) : null;
-      if (ro) ro.observe(node);
+      // también lo que la contiene: si la página se acomoda (carga la fuente, cambia el ancho), la lista sigue al campo
+      if (ro) { ro.observe(node); if (host) ro.observe(host); }
       return function () { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); if (ro) ro.disconnect(); };
     }, []);
     function setRef(n) { el.current = n; if (p.popRef) p.popRef.current = n; }
@@ -340,7 +342,9 @@
     var autoId = useId(), id = p.id || autoId, all = p.options || [];
     var sv = useState(p.defaultValue != null ? p.defaultValue : null), inner = sv[0], setInner = sv[1];
     var value = p.value !== undefined ? p.value : inner;
-    var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
+    var so = useState(false), open = so[0], setOpen = so[1];
+    // abre después de montar: la lista necesita el campo para saber en qué tema va
+    useEffect(function () { if (p.defaultOpen) setOpen(true); }, []);
     var sq = useState(''), q = sq[0], setQ = sq[1];
     // Con `search`, un campo arriba de la lista filtra por nombre, hint (el ticker) y `keywords`.
     var qq = plain(q).trim();
@@ -349,17 +353,24 @@
     var root = useRef(null), btn = useRef(null), pop = useRef(null), inp = useRef(null);
     useOutside(root, function () { setOpen(false); }, open, pop);
     useEffect(function () { if (open && p.search && inp.current) inp.current.focus({ preventScroll: true }); }, [open]);
-    var sel = all.filter(function (o) { return o.value === value; })[0];
-    function choose(o) { if (!o) return; setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus(); }
+    // Con `values` hay varias elegidas: onChange avisa cuál se tocó y la lista queda abierta.
+    function picked(o) { return p.values ? p.values.indexOf(o.value) >= 0 : o.value === value; }
+    var sel = all.filter(picked)[0];
+    function choose(o) {
+      if (!o || o.locked) return;
+      if (p.values) { if (p.onChange) p.onChange(o.value); return; }
+      setInner(o.value); if (p.onChange) p.onChange(o.value); setOpen(false); if (btn.current) btn.current.focus();
+    }
+    function doAction() { setOpen(false); p.action.onClick(); }
     function openList() { var i = all.indexOf(sel); setQ(''); setAct(i < 0 ? 0 : i); setOpen(true); }
     function onKey(e) {
       if (!open) {
         if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openList(); }
         return;
       }
-      if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(opts.length - 1, act + 1)); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setAct(Math.min(opts.length - (p.action ? 0 : 1), act + 1)); } // la acción es la última fila
       else if (e.key === 'ArrowUp') { e.preventDefault(); setAct(Math.max(0, act - 1)); }
-      else if (e.key === 'Enter' || (e.key === ' ' && !p.search)) { e.preventDefault(); choose(opts[act]); }
+      else if (e.key === 'Enter' || (e.key === ' ' && !p.search)) { e.preventDefault(); if (p.action && act === opts.length) doAction(); else choose(opts[act]); }
       else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); if (btn.current) btn.current.focus(); }
       else if (e.key === 'Tab') setOpen(false);
     }
@@ -368,33 +379,33 @@
       if (o.group && o.group !== lastGroup) items.push(h('li', { key: '__g' + o.group, role: 'presentation', className: 'fa-option-group' }, o.group));
       lastGroup = o.group;
       items.push(h('li', {
-        key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': o.value === value,
-        className: cx('fa-option', i === act && 'is-active', o.value === value && 'is-sel'),
+        key: o.value, id: id + '-o' + i, role: 'option', 'aria-selected': picked(o), 'aria-disabled': o.locked || undefined,
+        className: cx('fa-option', i === act && 'is-active', picked(o) && 'is-sel', o.locked && 'is-locked'),
         onPointerEnter: function () { setAct(i); }, onClick: function () { choose(o); }
       }, o.brand ? brandOf(o.brand, 18) : o.icon && h(Icon, { name: o.icon, size: 18 }),
         h('span', { className: 'fa-option__label' }, o.label),
         o.hint && h('span', { className: 'fa-option__hint' }, o.hint),
-        h('span', { className: 'fa-option__check' }, o.value === value && h(Icon, { name: 'check', size: 16 }))));
+        h('span', { className: 'fa-option__check' }, picked(o) && h(Icon, { name: 'check', size: 16 }))));
     });
     if (p.search && !opts.length) items.push(h('li', { key: '__empty', role: 'presentation', className: 'fa-option-empty' }, 'Sin resultados para «' + q.trim() + '»'));
     if (p.action) items.push(h('li', {
-      key: '__action', role: 'presentation', className: 'fa-option fa-option--action',
-      onClick: function () { setOpen(false); p.action.onClick(); }
+      key: '__action', id: id + '-o' + opts.length, role: 'option', 'aria-selected': false, className: cx('fa-option fa-option--action', act === opts.length && 'is-active'),
+      onPointerEnter: function () { setAct(opts.length); }, onClick: doAction
     }, h(Icon, { name: p.action.icon || 'add-circle', size: 18 }), h('span', { className: 'fa-option__label' }, p.action.label)));
-    var list = h(ScrollArea, { className: p.search ? 'fa-select__scroll' : 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox' } }, items);
+    var list = h(ScrollArea, { className: p.search ? 'fa-select__scroll' : 'fa-pop fa-select__list', viewportAs: 'ul', viewportClassName: 'fa-select__ul', viewportProps: { id: id + '-list', role: 'listbox', 'aria-multiselectable': p.values ? true : undefined } }, items);
     return h(Field, { id: id, label: p.label, hint: p.hint, error: p.error, className: p.className, style: p.style },
       h('div', { className: 'fa-select', ref: root },
         h('button', {
-          id: id, ref: btn, type: 'button', className: cx('fa-select__trigger', open && 'is-open'),
+          id: id, ref: btn, type: 'button', disabled: p.disabled, className: cx('fa-select__trigger', open && 'is-open'),
           'aria-haspopup': 'listbox', 'aria-expanded': open, 'aria-controls': id + '-list',
           'aria-activedescendant': open ? id + '-o' + act : undefined, 'aria-describedby': describedBy(p, id),
           onClick: function () { if (open) setOpen(false); else openList(); }, onKeyDown: onKey
         },
           sel && sel.brand ? brandOf(sel.brand, 18) : sel && sel.icon && h(Icon, { name: sel.icon, size: 18 }),
-          h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, sel ? sel.label : (p.placeholder || 'Elegí una opción')),
+          h('span', { className: cx('fa-select__value', !sel && 'is-placeholder') }, p.text != null ? p.text : sel ? sel.label : (p.placeholder || 'Elegí una opción')),
           sel && sel.hint && p.showHint && h('span', { className: 'fa-select__hint' }, sel.hint),
           h(Icon, { name: 'alt-arrow-down', size: 16, className: 'fa-select__chev' })),
-        open && h(Floating, { anchor: btn, popRef: pop, match: true },
+        open && h(Floating, { anchor: btn, popRef: pop, match: true, align: p.values ? 'right' : undefined },
           p.search ? h('div', { className: 'fa-pop fa-select__pop' },
             h('div', { className: 'fa-select__search' },
               h(Icon, { name: 'magnifer', size: 16 }),
@@ -406,6 +417,9 @@
               })),
             list) : list)));
   }
+
+  // Dos campos que se leen juntos, unidos con una línea al medio (Quién pagó / De quién es).
+  function FieldPair(p) { return h('div', { className: cx('fa-pair', p.className) }, p.children); }
 
   // ---------- DatePicker (calendario y hora a medida) ----------
   var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -488,7 +502,9 @@
     var autoId = useId(), id = p.id || autoId, time = !!p.time, step = p.minuteStep || 5;
     var sv = useState(p.defaultValue || null), inner = sv[0], setInner = sv[1];
     var value = p.value !== undefined ? p.value : inner;
-    var so = useState(!!p.defaultOpen), open = so[0], setOpen = so[1];
+    var so = useState(false), open = so[0], setOpen = so[1];
+    // abre después de montar: la lista necesita el campo para saber en qué tema va
+    useEffect(function () { if (p.defaultOpen) setOpen(true); }, []);
     var today = day0(new Date());
     var sf = useState(function () { return day0(value || today); }), focus = sf[0], setFocus = sf[1];
     var sm = useState(function () { var b = value || today; return new Date(b.getFullYear(), b.getMonth(), 1); }), view = sm[0], setView = sm[1];
@@ -800,6 +816,19 @@
           h('span', { className: 'fa-tab__label', 'data-label': it.label }, it.label),
           it.count != null && h('span', { className: 'fa-tab__count' }, it.count));
       }));
+  }
+
+  // ---------- CheckTile ----------
+  // Casilla del alto de un campo, para un sí o no de un formulario. Se toca entera.
+  function CheckTile(p) {
+    var ss = useState(!!p.defaultChecked), inner = ss[0], setInner = ss[1];
+    var on = p.checked !== undefined ? !!p.checked : inner;
+    return h('button', {
+      type: 'button', role: 'checkbox', 'aria-checked': on, disabled: p.disabled, className: cx('fa-checktile', on && 'is-on', p.className),
+      onClick: function () { setInner(!on); if (p.onChange) p.onChange(!on); }
+    }, p.brand ? brandOf(p.brand, 18) : p.icon && h(Icon, { name: p.icon, size: 18 }),
+      h('span', { className: 'fa-checktile__label' }, p.label),
+      h('span', { className: 'fa-checktile__box', 'aria-hidden': true }, h(Icon, { name: 'check', size: 12 })));
   }
 
   // ---------- Chip ----------
@@ -1269,7 +1298,8 @@
     useEffect(function () {
       if (!open) return undefined;
       // con una lista o un calendario abiertos, Esc cierra eso primero
-      function f(e) { if (e.key === 'Escape' && onClose && !document.querySelector('.fa-float')) onClose(); }
+      // si Escape ya cerró una lista de adentro, el panel queda abierto
+      function f(e) { if (e.key === 'Escape' && onClose && !e.defaultPrevented && !document.querySelector('.fa-float')) onClose(); }
       document.addEventListener('keydown', f);
       return function () { document.removeEventListener('keydown', f); };
     }, [open, onClose]);
@@ -1310,15 +1340,10 @@
     return h(Overlay, { contained: p.contained, onClose: p.onClose, place: 'right', closing: pr.closing },
       h('div', { className: 'fa-sheet', role: 'dialog', 'aria-modal': true, 'aria-labelledby': id, ref: panel, style: p.width ? { width: p.width + 'px' } : undefined },
         h('div', { className: 'fa-sheet__bar' },
-          p.eyebrow ? h('div', { className: 'fa-sheet__eyebrow' }, p.eyebrow) : h('span', null),
+          h('h2', { className: 'fa-sheet__title', id: id }, p.title),
           h(Button, { variant: 'ghost', size: 'sm', iconOnly: true, icon: 'close', 'aria-label': 'Cerrar', onClick: p.onClose })),
-        h(ScrollArea, { className: 'fa-sheet__scroll', viewportClassName: 'fa-sheet__body' },
-          h('div', { className: 'fa-sheet__head' },
-            p.icon && h('span', { className: 'fa-sheet__icon' }, h(Icon, { name: p.icon, size: 22 })),
-            h('div', { className: 'fa-sheet__titles' },
-              h('h2', { className: 'fa-sheet__title', id: id }, p.title),
-              p.description && h('p', { className: 'fa-sheet__desc' }, p.description))),
-          p.children),
+        p.description && h('p', { className: 'fa-sheet__desc' }, p.description),
+        h(ScrollArea, { className: 'fa-sheet__scroll', viewportClassName: 'fa-sheet__body' }, p.children),
         (p.footer || p.footerStart) && h('div', { className: cx('fa-sheet__foot', p.footerStart && 'has-start') },
           p.footerStart && h('div', { className: 'fa-sheet__footstart' }, p.footerStart),
           h('div', { className: 'fa-sheet__footend' }, p.footer))));
@@ -1898,7 +1923,7 @@
 
   var api = {
     Logo: Logo, Mark: Mark, Icon: Icon, Brand: Brand, Amount: Amount, Stat: Stat, Button: Button,
-    TextField: TextField, AmountInput: AmountInput, Select: Select, DatePicker: DatePicker, Toggle: Toggle, ThemeToggle: ThemeToggle,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, Toggle: Toggle, CheckTile: CheckTile, ThemeToggle: ThemeToggle,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,
     Modal: Modal, Sheet: Sheet, Section: Section, Details: Details, Toast: Toast, Toaster: Toaster, Skeleton: Skeleton, Loading: Loading, EmptyState: EmptyState, Notice: Notice, Illustration: Illustration, Panel: Panel, ScrollArea: ScrollArea, AppShell: AppShell,

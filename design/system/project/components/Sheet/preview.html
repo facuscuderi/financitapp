@@ -1,40 +1,45 @@
-<!-- @dsCard group="Superposiciones" height=690 -->
+<!-- @dsCard group="Superposiciones" height=830 -->
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <title>Sheet</title>
 <style>
-.fa-demo__stage { width: 100%; height: 640px; background: var(--bg); }
-.hero { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; border-radius: var(--radius-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
-.hero__meta { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.fa-demo__stage { width: 100%; height: 780px; background: var(--bg); }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form > .fa-checktile { margin-top: -4px; }
 </style>
 </head>
 <body>
 <div id="root" class="fa-demo-themes"></div>
 <script>
 var F = window.Financitapp, h = React.createElement, useState = React.useState;
+var CUOTAS = ['1', '2', '3', '6', '9', '12', '18', '24'].map(function (n) { return { value: n, label: n, hint: n === '1' ? 'Una vez' : undefined }; });
 function Demo() {
   var s = useState(true), open = s[0], setOpen = s[1];
   return h('div', { className: 'fa-demo__stage' },
     !open && h('div', { className: 'fa-demo' }, h(F.Button, { onClick: function () { setOpen(true); } }, 'Abrir de nuevo')),
     h(F.Sheet, {
-      open: open, contained: true, onClose: function () { setOpen(false); },
-      eyebrow: 'Movimiento', icon: 'cart-large-minimalistic', title: 'Coto', description: 'Sábado 12 de diciembre, 18:42',
-      footerStart: h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento' }),
+      open: open, contained: true, onClose: function () { setOpen(false); }, title: 'Editar movimiento',
+      footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic' }, 'Borrar'),
       footer: h(React.Fragment, null,
         h(F.Button, { variant: 'ghost', onClick: function () { setOpen(false); } }, 'Cancelar'),
         h(F.Button, { variant: 'primary' }, 'Guardar'))
     },
-      h('div', { className: 'hero' },
-        h(F.Amount, { value: -48210, size: 'lg' }),
-        h('div', { className: 'hero__meta' }, h('span', { className: 'fa-tag' }, 'Supermercado'), 'Débito en Mercado Pago')),
-      h(F.Section, { title: 'Detalle' }, h(F.Details, { items: [
-        { label: 'Cuenta', icon: 'wallet-2', value: 'Mercado Pago' },
-        { label: 'Cuotas', icon: 'calendar', value: 'Sin cuotas' },
-        { label: 'Nota', icon: 'document-text', value: 'La compra del mes' }] })),
-      h(F.Section, { title: 'Compartir' },
-        h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' }))));
+      h(F.Tabs, { 'aria-label': 'Qué cargás', items: [{ value: 'gasto', label: 'Gasto', icon: 'arrow-right-up' }, { value: 'ingreso', label: 'Ingreso', icon: 'arrow-left-down' }] }),
+      h('div', { className: 'form' },
+        h(F.TextField, { label: 'Concepto', defaultValue: 'Coto' }),
+        h(F.AmountInput, { label: 'Monto', size: 'md', defaultValue: 48210 }),
+        h(F.Select, { label: 'Cuotas', options: CUOTAS, defaultValue: '1', showHint: true }),
+        h(F.CheckTile, { label: 'Recurrente', icon: 'refresh' }),
+        h(F.Select, { label: 'Con qué pagaste', defaultValue: 'santander', options: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }] }),
+        h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
+        h(F.FieldPair, null,
+          h(F.Select, { label: 'Quién pagó', defaultValue: 'yo', options: [{ value: 'yo', label: 'Yo' }, { value: 'agos', label: 'Agos' }] }),
+          h(F.Select, { label: 'De quién es', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'De Agos', hint: 'Mitad' }] }))),
+      h(F.Section, { title: 'Así queda' }, h(F.Details, { items: [
+        { label: 'Tu parte', value: h(F.Amount, { value: -24105, size: 'sm' }) },
+        { label: 'Va a', value: 'Daily de diciembre' }] }))));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
   return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },

@@ -119,7 +119,7 @@ tokens = {
             {"name": "Cifras y títulos", "family": "sans", "styles": [
                 {"name": "figure-xl", "fontSize": "48px", "lineHeight": "52px", "fontWeight": 600, "letterSpacing": "-0.03em", "sample": "$ 1.210.777,32", "usage": "La cifra protagonista de una pantalla. Una sola."},
                 {"name": "title", "fontSize": "32px", "lineHeight": "38px", "fontWeight": 600, "letterSpacing": "-0.02em", "sample": "Resumen de diciembre", "usage": "Título de pantalla y cifras de tarjetas (Stat)."},
-                {"name": "section", "fontSize": "22px", "lineHeight": "28px", "fontWeight": 600, "letterSpacing": "-0.01em", "sample": "Cuotas que vienen", "usage": "Título de modal, sheet o sección; cifra mediana."},
+                {"name": "section", "fontSize": "22px", "lineHeight": "28px", "fontWeight": 600, "letterSpacing": "-0.01em", "sample": "Cuotas que vienen", "usage": "Título de sección; cifra mediana."},
             ]},
             {"name": "Texto", "family": "sans", "styles": [
                 {"name": "body", "fontSize": "15px", "lineHeight": "23px", "fontWeight": 400, "sample": "Agos te debe $ 8.984,87 de la cena del sábado.", "usage": "Texto corrido, ítems de navegación, valores de inputs."},
@@ -214,7 +214,7 @@ for fn in sorted(os.listdir(ICON_DIR)):
     inner = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
     icons[fn[:-4]] = inner
 
-COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "DatePicker", "Toggle", "ThemeToggle",
+COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "FieldPair", "DatePicker", "Toggle", "CheckTile", "ThemeToggle",
               "Chip", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
               "Modal", "Sheet", "Toast", "Skeleton", "EmptyState", "Notice", "Illustration", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()

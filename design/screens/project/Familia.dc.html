@@ -40,6 +40,8 @@ body{margin:0;background:var(--bg)}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+/* lo que se carga (Gasto o Ingreso) va primero, de borde a borde del panel */
+.tabs-panel{margin:-8px -24px 0}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -135,8 +137,8 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel para saldar: lo que te pasó alguien o lo que le pasaste. El mismo para cargar, editar y borrar -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="hand-money" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.sentidos }}" value="{{ f.sentido }}" on-change="{{ f.setSentido }}" variant="segmented" aria-label="Quién le pasó a quién"></x-import></div>
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<div class="tabs-panel"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.sentidos }}" value="{{ f.sentido }}" on-change="{{ f.setSentido }}" variant="line" aria-label="Quién le pasó a quién"></x-import></div>
 <div class="form">
 <x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
 <div class="f2">
@@ -291,7 +293,6 @@ class Component extends DCLogic {
     const cuenta = this.cuentas().filter((c) => c.value === sel.cuenta)[0];
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
-      eyebrow: sel.modo === 'editar' ? 'Editar pago' : 'Familia',
       titulo: sel.modo === 'editar' ? sel.fila.desc : 'Saldar con ' + quien,
       desc: sel.modo === 'editar' ? sel.fecha.getDate() + ' de ' + this.MESES[sel.fecha.getMonth()] + ', en ' + (cuenta ? cuenta.label : '') : null,
       sentidos: [{ value: 'recibi', label: quien + ' te pasó', icon: 'arrow-left-down' }, { value: 'pague', label: 'Le pasaste a ' + quien, icon: 'arrow-right-up' }],

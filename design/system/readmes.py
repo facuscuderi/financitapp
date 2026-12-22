@@ -107,15 +107,28 @@ Campo de importe grande que formatea mientras escribís (`128.450,50`) con los c
 
 Lista desplegable con el mismo trazo que `TextField`. Menú flotante con sombra suave, opción activa en `sunken` y la elegida con una tilde cobalto.
 
-**Qué le pasás:** `label`, `options` (`{ value, label, icon?, brand?, hint?, group?, keywords? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`, `action` (`{ label, icon?, onClick }`: una última fila separada, por ejemplo «Agregar medio de pago»), `search` (`true` o el placeholder: un buscador arriba de la lista) y `showHint` (el hint de la elegida también en el campo).
+**Qué le pasás:** `label`, `options` (`{ value, label, icon?, brand?, hint?, group?, keywords? }`), `value` o `defaultValue`, `onChange`, `placeholder`, `hint`, `error`, `disabled`, `action` (`{ label, icon?, onClick }`: una última fila separada, por ejemplo «Agregar medio de pago»), `search` (`true` o el placeholder: un buscador arriba de la lista) y `showHint` (el hint de la elegida también en el campo).
 
 - Con `search`, al abrir el foco va al buscador; filtra por nombre, hint y `keywords`, sin importar tildes ni mayúsculas. Si no hay coincidencias lo dice. Sirve para listas largas: los tickers del mercado, con los que ya tenés primero.
 - `group` titula bloques de opciones seguidas (Lo que tenés, CEDEARs, Cripto) con un rótulo chico en gris.
 
-- Con teclado: flechas, Enter y Esc.
+- Varias elegidas: `values` con las marcadas y `text` con lo que dice el campo. `onChange` avisa cuál se tocó, la lista queda abierta y una opción con `locked` queda marcada sin poder sacarse.
+- `disabled` cuando el dato no aplica ahora: queda en su lugar, apagado, para que los demás campos no salten.
+- Con teclado: flechas, Enter y Esc. La acción es la última fila.
 - El `hint` de cada opción va a la derecha en números tabulares (saldo de una cuenta, por ejemplo).
-- La lista scrollea con `ScrollArea` si no entra.
+- Entran ocho opciones sin scroll; si son más, scrollea con `ScrollArea`.
 - La lista (y el calendario de `DatePicker`) va en una capa flotante sobre todo, así no la recorta un `Sheet` ni una tabla con scroll. Si abajo no entra, abre para arriba.
+""",
+"FieldPair": """
+# FieldPair
+
+Dos `Select` que se leen juntos, unidos en un solo campo con una línea al medio.
+
+**Qué le pasás:** dos `Select` como `children`, cada uno con su `label`.
+
+- Es para una sola pregunta partida en dos: «Quién pagó» y «De quién es». Dos datos sueltos van en campos separados.
+- En «Quién pagó» vos sos «Yo»; en «De quién es», lo tuyo es «Mío» y lo de otra persona, «De Agos». El segundo usa `values` y dice el reparto en palabras: «Mitad con Agos», «Entre 3».
+- La lista de una mitad mide 208 px como mínimo y la del segundo campo se alinea a la derecha.
 """,
 "DatePicker": """
 # DatePicker
@@ -141,7 +154,18 @@ Switch de encendido con perilla de vidrio, con el gesto del de iOS: al apretar, 
 
 - 52 × 32 px, perilla de 26. Riel `track` apagado, `accent-fill` prendido y siguiendo a la perilla mientras la arrastrás; perilla `glass-knob`, que apretada pasa a `glass-lens`.
 - Movimiento con `ease-press`, sin rebote. Con movimiento reducido, cambia directo.
-- Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón.
+- Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón. Dentro de un formulario, un sí o no va con `CheckTile`.
+""",
+"CheckTile": """
+# CheckTile
+
+Casilla del alto de un campo para un sí o no de un formulario. Se toca entera.
+
+**Qué le pasás:** `label`, `icon` o `brand` (un logo), `checked` o `defaultChecked`, `onChange(valor)`, `disabled`.
+
+- Va pegada al campo que completa: «Recurrente» debajo de Cuotas, «Con MODO» debajo de Con qué pagaste.
+- Apagada es un campo más; prendida toma borde `accent` y fondo `accent-soft`.
+- La etiqueta alcanza: sin bajada que la explique. Si no aplica, `disabled` y queda en su lugar.
 """,
 "ThemeToggle": """
 # ThemeToggle
@@ -179,6 +203,7 @@ Pestañas para cambiar de vista dentro de una pantalla. La activa suma su ícono
 - El ancho del texto se reserva en negrita, así las demás pestañas no saltan.
 - El conteo es un dato, no un aviso: no lo pintes.
 - Las flechas izquierda y derecha mueven entre pestañas.
+- Dentro de un `Sheet` o un `Modal` las dos variantes ocupan todo el ancho, con las opciones repartidas en partes iguales. La de línea va primera, de borde a borde, y elige qué se carga (Gasto o Ingreso); `segmented` es para una opción de un campo.
 """,
 "Sidebar": """
 # Sidebar
@@ -264,7 +289,7 @@ Distribución en el anillo segmentado de la marca: grises del más oscuro al má
 
 Diálogo centrado para una tarea corta que interrumpe: dividir un gasto, confirmar un borrado.
 
-**Qué le pasás:** `open`, `onClose`, `title`, `description`, `footer` (botones), `size` (`sm`, `md`, `lg`), `autoFocus`, `contained`.
+**Qué le pasás:** `open`, `onClose`, `title`, `description` (solo si suma algo que el título no dice), `footer` (botones), `size` (`sm`, `md`, `lg`), `autoFocus`, `contained`.
 
 - Se cierra con Esc, con la cruz simple (`close`) o tocando el velo.
 - El pie lleva la acción principal a la derecha y «Cancelar» en `ghost` a su izquierda.
@@ -275,11 +300,12 @@ Diálogo centrado para una tarea corta que interrumpe: dividir un gasto, confirm
 
 Panel lateral para ver o editar un elemento sin perder la pantalla de atrás.
 
-**Qué le pasás:** `open`, `onClose`, `eyebrow`, `icon`, `title`, `description`, `footer` (acciones a la derecha), `footerStart` (una acción a la izquierda, por ejemplo borrar), `width`, `children`.
+**Qué le pasás:** `open`, `onClose`, `title`, `description` (solo si suma algo que el título no dice), `footer` (acciones a la derecha), `footerStart` (una acción a la izquierda, por ejemplo borrar), `width`, `children`.
 
-- Jerarquía: barra chica con el eyebrow y la cruz; cabecera con ícono, título y bajada; un bloque destacado con la cifra; después secciones.
+- Encabezado: el título en 16 px bold, a la altura de la cruz, y nada más. Sin ícono ni texto chico arriba.
+- Para cargar algo: primero las `Tabs` de línea si hay que elegir qué se carga, después «Concepto», el monto y el resto de los campos a todo el ancho.
 - Adentro usá `Section` (`title`, `action`) para cada bloque y `Details` (`items: [{ label, value, icon? }]`) para pares de dato.
-- Borrar va como ícono suelto a la izquierda del pie, no compite con Guardar.
+- Borrar va a la izquierda del pie: botón `ghost` con `trash-bin-minimalistic`, `destructive` y el texto «Borrar».
 - Se cierra con Esc, con la cruz o tocando el velo. Con una lista abierta adentro, Esc cierra primero la lista.
 - Movimiento: el velo aparece en 320 ms; el panel entra entero desde el borde en 520 ms con `ease-sheet` (arranque decidido, llegada larga y suave), con todo el contenido adentro (no se anima aparte). Sale en 280 ms con `ease-in`, más rápido de lo que entra. Sin rebotes.
 """,

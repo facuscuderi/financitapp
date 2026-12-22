@@ -125,7 +125,7 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel del plazo fijo: el mismo para crear uno, editar el vigente y renovarlo -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ p.abierto }}" on-close="{{ p.cerrar }}" eyebrow="Plazo fijo" icon="lock-keyhole-minimalistic" title="{{ p.titulo }}" description="{{ p.desc }}" footer="{{ p.footer }}" footer-start="{{ p.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ p.abierto }}" on-close="{{ p.cerrar }}" title="{{ p.titulo }}" description="{{ p.desc }}" footer="{{ p.footer }}" footer-start="{{ p.footerStart }}" width="{{ 480 }}">
 <div class="form">
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.TextField" label="Cantidad" default-value="{{ p.cantTxt }}" on-change="{{ p.setCant }}" placeholder="0" suffix="USDT" hint="{{ p.cantHint }}" error="{{ p.cantError }}"></x-import>

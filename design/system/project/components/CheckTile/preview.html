@@ -1,0 +1,28 @@
+<!-- @dsCard group="Formularios" height=210 subtitle="Se toca entera" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CheckTile</title>
+<style>
+.list { display: flex; flex-direction: column; gap: 12px; width: 360px; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'list' },
+    h(F.CheckTile, { label: 'Recurrente', icon: 'refresh' }),
+    h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
+    h(F.CheckTile, { label: 'Con MODO', brand: 'modo', disabled: true }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>

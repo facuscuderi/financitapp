@@ -55,10 +55,16 @@ export declare function AmountInput(props: AmountInputProps): React.ReactElement
 
 /** Marca para Table y Select: un id de `Financitapp.brands` o una imagen propia. */
 type BrandRef = BrandId | { id?: BrandId; name?: string; src?: string };
-export interface SelectOption { value: string; label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; hint?: string; /** Título del bloque: las opciones seguidas con el mismo group van juntas. */ group?: string; /** Más texto para el buscador. */ keywords?: string }
+export interface SelectOption { value: string; label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; hint?: string; /** Título del bloque: las opciones seguidas con el mismo group van juntas. */ group?: string; /** Más texto para el buscador. */ keywords?: string; /** Marcada y fija: no se puede sacar (lista con `values`). */ locked?: boolean }
 export interface SelectProps {
   label?: React.ReactNode; options: SelectOption[]; value?: string; defaultValue?: string; onChange?: (value: string) => void;
   placeholder?: string; hint?: React.ReactNode; error?: React.ReactNode; id?: string; defaultOpen?: boolean;
+  /** Varias elegidas: `onChange` avisa cuál se tocó y la lista queda abierta. Va con `text`. */
+  values?: readonly string[];
+  /** Lo que dice el campo con varias elegidas («Mitad con Agustina»). */
+  text?: string;
+  /** No aplica ahora: se ve apagado y no abre. */
+  disabled?: boolean;
   /** Última fila de la lista, separada: «Agregar medio de pago». */
   action?: { label: string; icon?: IconName; onClick: () => void };
   /** Campo de búsqueda arriba de la lista (el texto es el placeholder): para listas largas, como los tickers del mercado. */
@@ -67,9 +73,14 @@ export interface SelectProps {
   showHint?: boolean;
 }
 export declare function Select(props: SelectProps): React.ReactElement;
+/** Dos `Select` que se leen juntos, unidos con una línea al medio. */
+export declare function FieldPair(props: { children: React.ReactNode; className?: string }): React.ReactElement;
 
 export interface ToggleProps { label?: React.ReactNode; hint?: React.ReactNode; checked?: boolean; defaultChecked?: boolean; onChange?: (on: boolean) => void; disabled?: boolean; 'aria-label'?: string }
 export declare function Toggle(props: ToggleProps): React.ReactElement;
+
+export interface CheckTileProps { label: string; icon?: IconName; /** Logo en vez de ícono. */ brand?: BrandRef; checked?: boolean; defaultChecked?: boolean; onChange?: (on: boolean) => void; /** No aplica ahora: se ve apagada, en su lugar. */ disabled?: boolean; className?: string }
+export declare function CheckTile(props: CheckTileProps): React.ReactElement;
 
 export interface DatePickerProps {
   label?: React.ReactNode; hint?: React.ReactNode; error?: React.ReactNode; placeholder?: string; id?: string;
@@ -159,7 +170,7 @@ export declare function RingChart(props: RingChartProps): React.ReactElement;
 export interface ModalProps { open: boolean; onClose: () => void; title: React.ReactNode; description?: React.ReactNode; footer?: React.ReactNode; size?: 'sm' | 'md' | 'lg'; autoFocus?: boolean; contained?: boolean; children?: React.ReactNode }
 export declare function Modal(props: ModalProps): React.ReactElement | null;
 export interface SheetProps {
-  open: boolean; onClose: () => void; title: React.ReactNode; eyebrow?: React.ReactNode; description?: React.ReactNode; icon?: string;
+  open: boolean; onClose: () => void; title: React.ReactNode; /** Solo si dice algo que el título no dice. */ description?: React.ReactNode;
   footer?: React.ReactNode; footerStart?: React.ReactNode; width?: number; autoFocus?: boolean; contained?: boolean; children?: React.ReactNode;
 }
 export declare function Sheet(props: SheetProps): React.ReactElement | null;
@@ -240,7 +251,7 @@ declare global {
   interface Window {
     Financitapp: {
       Logo: typeof Logo; Icon: typeof Icon; Amount: typeof Amount; Stat: typeof Stat; Button: typeof Button;
-      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; DatePicker: typeof DatePicker; Toggle: typeof Toggle; ThemeToggle: typeof ThemeToggle;
+      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
       Toast: typeof Toast; Toaster: typeof Toaster; Skeleton: typeof Skeleton; Loading: typeof Loading; Illustration: typeof Illustration;

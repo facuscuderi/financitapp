@@ -58,6 +58,8 @@ body{margin:0;background:var(--bg)}
 .form--lee > :nth-child(2){animation-delay:90ms}.form--lee > :nth-child(3){animation-delay:180ms}.form--lee > :nth-child(4){animation-delay:270ms}.form--lee > :nth-child(5){animation-delay:360ms}
 @keyframes campo{from{opacity:0;transform:translateY(4px)}}
 @media (prefers-reduced-motion: reduce){.vuelo,.tope > span{transition:none}.form--lee > *{animation:none}}
+/* lo que se carga (Gasto o Ingreso) va primero, de borde a borde del panel */
+.tabs-panel{margin:-8px -24px 0}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -171,7 +173,8 @@ body{margin:0;background:var(--bg)}
 </div>
 </sc-for>
 <!-- Panel de factura: el mismo para cargar, editar y borrar -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<div class="tabs-panel"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="line" aria-label="Tipo de factura"></x-import></div>
 <sc-if value="{{ f.conSoltar }}" hint-placeholder-val="{{ false }}">
 <div class="{{ f.soltarClase }}">
 <x-import component-from-global-scope="Financitapp.Icon" name="document-text" size="{{ 18 }}"></x-import>
@@ -179,11 +182,10 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" on-click="{{ f.elegirPdf }}">{{ f.elegirLabel }}</x-import>
 </div>
 </sc-if>
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="segmented" aria-label="Tipo de factura"></x-import></div>
 <sc-if value="{{ f.formVivo }}" hint-placeholder-val="{{ true }}">
 <div class="{{ f.formClase }}">
+<x-import component-from-global-scope="Financitapp.TextField" label="Concepto" default-value="{{ f.concepto }}" on-change="{{ f.setConcepto }}" placeholder="Ej. Diseño de la landing" error="{{ f.conceptoError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" hint="{{ f.montoHint }}" error="{{ f.montoError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.TextField" label="Qué facturaste" default-value="{{ f.concepto }}" on-change="{{ f.setConcepto }}" placeholder="Ej. Diseño de la landing" error="{{ f.conceptoError }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.Select" label="Cliente" options="{{ f.clientes }}" value="{{ f.cliente }}" on-change="{{ f.setCliente }}" placeholder="Elegí un cliente" action="{{ f.agregarCliente }}" error="{{ f.clienteError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.TextField" label="Número" value="{{ f.numero }}" on-change="{{ f.setNumero }}" hint="{{ f.numeroHint }}" error="{{ f.numeroError }}"></x-import>
@@ -345,7 +347,7 @@ class Component extends DCLogic {
   // C y E llevan cada una su numeración
   siguiente(tipo) { return this.lista().filter((r) => r.data.tipo === tipo).reduce((n, r) => Math.max(n, r.data.num), 0) + 1; }
   selVacio() {
-    return { modo: 'nuevo', eyebrow: 'Freelance', titulo: 'Nueva factura', icon: 'add-circle', tipo: 'C', monto: null, concepto: '', cliente: null,
+    return { modo: 'nuevo', titulo: 'Nueva factura', tipo: 'C', monto: null, concepto: '', cliente: null,
       fecha: this.HOY, cobro: this.HOY, num: this.siguiente('C'), cuenta: 'santander', dolar: null, nota: '' };
   }
   estadoDe(sel) {
@@ -407,7 +409,7 @@ class Component extends DCLogic {
     const anterior = this.lista().filter((r) => r.data.tipo === st.tipo && (!sel.fila || r.id !== sel.fila.id) && r.data.num < (st.num || Infinity))[0];
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
-      eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
+      titulo: sel.titulo, desc: sel.desc || null,
       tipos: [{ value: 'C', label: 'Factura C', icon: 'document-text' }, { value: 'E', label: 'Factura E, al exterior', icon: 'global' }],
       tipo: st.tipo,
       // al cambiar de tipo, el número pasa al que sigue de ese tipo (o vuelve al suyo, si estás editando)
@@ -589,7 +591,7 @@ class Component extends DCLogic {
   // fila de la tabla → datos del panel
   selDe(r) {
     const d = r.data;
-    return { ...d, modo: 'editar', eyebrow: 'Editar factura', icon: 'document-text', titulo: 'Factura ' + r.pre,
+    return { ...d, modo: 'editar', titulo: 'Factura ' + r.pre,
       desc: d.cliente + ', ' + d.fecha.getDate() + ' de ' + this.MESES[d.fecha.getMonth()], fila: r };
   }
   renderVals() {

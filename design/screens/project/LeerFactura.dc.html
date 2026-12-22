@@ -254,7 +254,7 @@ class Component extends DCLogic {
       fila('comprobante', 'Comprobante', 'Factura ' + x.tipo + ' ' + x.num, 'Punto de venta ' + x.pv),
       fila('fecha', 'Fecha', x.fecha),
       x.cliente ? fila('cliente', 'Cliente', x.cliente, x.meta) : falta('cliente', 'Cliente'),
-      fila('concepto', 'Qué facturaste', x.concepto),
+      fila('concepto', 'Concepto', x.concepto),
       fila('monto', 'Monto', '', '', { esTexto: false, esMonto: true, monto: x.monto, mon })
     ];
     // títulos: mientras lee, y lo que encontró

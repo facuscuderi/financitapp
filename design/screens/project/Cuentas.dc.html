@@ -156,7 +156,7 @@ body{margin:0;background:var(--bg)}
 </main>
 
 <!-- Panel: cargar o corregir el saldo de una cuenta, o sumar una cuenta nueva -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="Cuentas" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <sc-if value="{{ f.esNueva }}" hint-placeholder-val="{{ false }}">
 <div class="form">
 <x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Galicia" error="{{ f.nombreError }}"></x-import>
@@ -312,7 +312,7 @@ class Component extends DCLogic {
       const usd = s.mon === 'USD', m = Number(s.monto) || 0;
       const sumado = usd ? m * this.MEP : m;
       return { ...base,
-        icon: 'wallet-2', titulo: 'Nueva cuenta', desc: 'Un banco o una billetera, con lo que tiene hoy.',
+        titulo: 'Nueva cuenta', desc: 'Un banco o una billetera, con lo que tiene hoy.',
         nombre: s.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
         nombreError: s.err && !(s.nombre || '').trim() ? 'Ponele un nombre' : null,
         tipos: [{ value: 'banco', label: 'Banco', icon: 'buildings-2' }, { value: 'billetera', label: 'Billetera', icon: 'wallet-2' }],
@@ -333,7 +333,7 @@ class Component extends DCLogic {
     const antes = c.saldos[0], m = Number(s.monto) || 0, dif = Math.round((m - antes[1]) * 100) / 100;
     const nuevoTotal = this.totalPesos(lista) + (usd ? dif * this.MEP : dif);
     return { ...base,
-      icon: c.tipo === 'banco' ? 'buildings-2' : 'wallet-2', titulo: c.nombre + (usd ? ' en dólares' : ''),
+      titulo: c.nombre + (usd ? ' en dólares' : ''),
       desc: 'Cargá lo que dice la app hoy. El saldo anterior queda guardado.',
       simCuenta: cur, fecha: s.fecha, setFecha: (d) => this.setState({ fecha: d }),
       resumen: [

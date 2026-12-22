@@ -6,4 +6,4 @@ Switch de encendido con perilla de vidrio, con el gesto del de iOS: al apretar, 
 
 - 52 × 32 px, perilla de 26. Riel `track` apagado, `accent-fill` prendido y siguiendo a la perilla mientras la arrastrás; perilla `glass-knob`, que apretada pasa a `glass-lens`.
 - Movimiento con `ease-press`, sin rebote. Con movimiento reducido, cambia directo.
-- Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón.
+- Para preferencias que se aplican al instante. Si hace falta confirmar, usá un botón. Dentro de un formulario, un sí o no va con `CheckTile`.

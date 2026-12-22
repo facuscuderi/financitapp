@@ -411,8 +411,8 @@
  },
  "lastChange": {
   "by": "Facu",
-  "at": "2026-12-14T13:46:53.000Z",
+  "at": "2026-12-22T00:23:35.000Z",
   "via": "Claude Code",
-  "note": "Ronda 4: campos sin hover y placeholder liviano, DatePicker con vista de años y meses, switch tipo iOS (lente de vidrio que se arrastra), tabla sin íconos y con divisores rectos, divisores del detalle más suaves, terciario a ras del contenido."
+  "note": "Paneles de carga: encabezado solo con el título, tabs a todo el ancho, casilla CheckTile, campo partido FieldPair y Select con varias elegidas."
  }
 }

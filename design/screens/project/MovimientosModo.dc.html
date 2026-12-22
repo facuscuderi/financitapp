@@ -15,8 +15,8 @@
 body{margin:0}
 </style>
 </helmet>
-<!-- Propuesta para validar: MODO no es un medio sino el canal. La columna Medio dice de dónde salió la plata, «con MODO», y el panel suma «Con MODO». Es la pantalla real con el Tweak canal; lo demás se cambia en Movimientos.dc.html -->
-<dc-import name="Movimientos" canal="modo" panel="modo" theme="{{ theme }}" hint-size="100%,100vh"></dc-import>
+<!-- Lámina de caso: MODO no es un medio sino el canal. La columna Medio dice de dónde salió la plata, «con MODO», y el panel suma «Con MODO». Es la pantalla real con el panel abierto; lo demás se cambia en Movimientos.dc.html -->
+<dc-import name="Movimientos" panel="modo" theme="{{ theme }}" hint-size="100%,100vh"></dc-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {

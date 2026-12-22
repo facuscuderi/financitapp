@@ -41,7 +41,6 @@ body{margin:0;background:var(--bg)}
 /* panel de cuotas */
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 /* de la compra al resumen: los pasos en una línea, el último (el mes en que suma) en tinta */
 .pasos{position:relative;display:grid;grid-template-columns:repeat(var(--n), minmax(0, 1fr));gap:8px;margin:0;padding:0;list-style:none}
 .pasos::before{content:"";position:absolute;top:3px;left:4px;right:calc((100% - (var(--n) - 1) * 8px) / var(--n) - 4px);height:1px;background:var(--line-strong)}
@@ -52,6 +51,8 @@ body{margin:0;background:var(--bg)}
 .paso.es-fin::before{background:var(--ink);box-shadow:none}
 .paso.es-fin .paso__v{color:var(--ink);font-weight:500}
 .pasos__nota{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+/* una casilla va pegada al campo que completa */
+.casilla{display:grid;margin-top:-4px}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -160,32 +161,19 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel de cuotas: el mismo para cargar una compra en cuotas, cambiarla y borrarla -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="calendar" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <div class="form">
-<div class="f2">
+<x-import component-from-global-scope="Financitapp.TextField" label="Concepto" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Heladera" error="{{ f.nombreError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.AmountInput" label="Monto total" size="md" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Cuántas cuotas" options="{{ f.opcionesCuotas }}" value="{{ f.cuotas }}" on-change="{{ f.setCuotas }}"></x-import>
-</div>
-<x-import component-from-global-scope="Financitapp.TextField" label="Qué compraste" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Heladera" error="{{ f.nombreError }}"></x-import>
-<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Cuotas" options="{{ f.opcionesCuotas }}" value="{{ f.cuotas }}" on-change="{{ f.setCuotas }}" show-hint="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.tarjetas }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" placeholder="{{ f.medioPh }}" disabled="{{ f.sinMedio }}"></x-import>
+<div class="casilla"><x-import component-from-global-scope="Financitapp.CheckTile" label="Con MODO" brand="modo" checked="{{ f.conModo }}" on-change="{{ f.setConModo }}" disabled="{{ f.sinModo }}"></x-import></div>
 <x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha de compra" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.personasPago }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
-</div>
-<sc-if value="{{ f.conMedio }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Con qué pagaste" options="{{ f.tarjetas }}" value="{{ f.medio }}" on-change="{{ f.setMedio }}" placeholder="Elegí la tarjeta"></x-import>
-</sc-if>
-</div>
-<x-import component-from-global-scope="Financitapp.Section" title="De quién es">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.repartos }}" value="{{ f.rep }}" on-change="{{ f.setRep }}" variant="segmented" aria-label="De quién es"></x-import></div>
-<sc-if value="{{ f.conChips }}" hint-placeholder-val="{{ false }}">
-<div class="chips">
-<span class="k">{{ f.chipsLabel }}</span>
-<sc-for list="{{ f.personas }}" as="p" hint-placeholder-count="3">
-<x-import component-from-global-scope="Financitapp.Chip" label="{{ p.label }}" selected="{{ p.on }}" on-toggle="{{ p.toggle }}"></x-import>
-</sc-for>
-</div>
-</sc-if>
+<x-import component-from-global-scope="Financitapp.FieldPair">
+<x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="De quién es" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
 </x-import>
+</div>
 <!-- de la compra al mes en que suma: la fecha de compra, el cierre y el vencimiento del resumen que la toma -->
 <x-import component-from-global-scope="Financitapp.Section" title="Cuándo entra">
 <ol class="pasos" style="--n: {{ f.nPasos }};" aria-label="De la compra al mes en que suma">
@@ -253,7 +241,6 @@ class Component extends DCLogic {
   // meses contados desde enero 2026 (0); hoy es el lunes 14 de diciembre de 2026 (11). Las flechas cambian el mes que ves
   DIC = 11;
   HOY = new Date(2026, 11, 14);
-  CUOTAS = [2, 3, 6, 9, 12, 18, 24];
   MC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   NOMBRE = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   vista() { const m = this.state && this.state.mes; return m == null ? this.DIC : m; }
@@ -337,6 +324,63 @@ class Component extends DCLogic {
     const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
   }
+  // «De quién es» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
+  // y tres o más van en partes iguales. Estas pasan de esa lista a rep y con, y al revés (como panel/quien.ts en la app)
+  esDe(s) {
+    if (s.rep === 'mio') return ['vos'];
+    const con = this.conQuien(s);
+    return s.rep === 'otro' && s.quien === 'vos' ? con : ['vos'].concat(con);
+  }
+  repartoDe(quien, xs) {
+    const otras = xs.filter((p) => p !== 'vos');
+    if (!otras.length) return { quien, rep: 'mio', con: [] };
+    if (quien !== 'vos') {
+      const con = otras.filter((p) => p !== quien);
+      return con.length ? { quien, rep: 'varios', con } : { quien, rep: 'mitad', con: [] };
+    }
+    if (otras.length > 1) return { quien, rep: 'varios', con: otras };
+    return { quien, rep: xs.indexOf('vos') >= 0 ? 'mitad' : 'otro', con: otras };
+  }
+  // cambia quién pagó: una mitad pasa a ser con esa persona y, entre varios, entra en el reparto
+  pagadoPor(s, quien) {
+    const xs = this.esDe(s);
+    if (quien === 'vos') return this.repartoDe('vos', xs);
+    const otras = xs.indexOf('vos') >= 0 ? xs.filter((p) => p !== 'vos') : [];
+    if (!otras.length) return this.repartoDe(quien, ['vos']);
+    if (otras.length === 1) return this.repartoDe(quien, ['vos', quien]);
+    return this.repartoDe(quien, ['vos', quien].concat(otras.filter((p) => p !== quien)));
+  }
+  // tu parte no se saca si es lo único que hay, si lo pagó otra persona, si es entre varios o en un fijo (siempreYo)
+  miParteFija(s, siempreYo) {
+    const xs = this.esDe(s);
+    return xs.indexOf('vos') >= 0 && (!!siempreYo || s.quien !== 'vos' || xs.length !== 2);
+  }
+  alternar(s, id, siempreYo) {
+    const xs = this.esDe(s), igual = { quien: s.quien, rep: s.rep, con: s.con };
+    if (xs.indexOf(id) >= 0) {
+      if (id === 'vos' && this.miParteFija(s, siempreYo)) return igual;
+      const quedan = id === s.quien && id !== 'vos' ? [] : xs.filter((p) => p !== id);
+      return this.repartoDe(s.quien, quedan.length ? quedan : ['vos']);
+    }
+    let suma = xs.concat([id]);
+    if (s.quien !== 'vos' && suma.indexOf(s.quien) < 0) suma.push(s.quien);
+    if (suma.filter((p) => p !== 'vos').length > 1 && suma.indexOf('vos') < 0) suma = ['vos'].concat(suma);
+    return this.repartoDe(s.quien, suma);
+  }
+  // los dos campos unidos: quién pagó y de quién es
+  quienVals(st, siempreYo) {
+    const xs = this.esDe(st), otras = xs.filter((p) => p !== 'vos');
+    const gente = [{ id: 'vos', nombre: 'Yo' }].concat(this.cat().personas);
+    const parte = xs.length === 1 ? 'Todo' : xs.length === 2 ? 'Mitad' : '1/' + xs.length;
+    return {
+      quienes: gente.map((p) => ({ value: p.id, label: p.nombre })),
+      quien: st.quien, setQuien: (v) => { if (v !== st.quien) this.setState((x) => this.pagadoPor(x, v)); },
+      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : 'De ' + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
+        locked: p.id === 'vos' && this.miParteFija(st, siempreYo) })),
+      de: xs, setDe: (v) => this.setState((x) => this.alternar(x, v, siempreYo)),
+      textoDe: !otras.length ? 'Mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
+    };
+  }
   deOtro(s) { return s.quien === 'vos' && s.rep === 'otro'; }
   // mismas cuotas que Gasto del mes: suman 412.780 en diciembre. monto es el total de la compra; tu parte sale del reparto
   base() {
@@ -394,13 +438,13 @@ class Component extends DCLogic {
     return { modo: 'nuevo', nombre: '', monto: null, cuotas: 6, fecha: this.HOY, quien: 'vos', medio: 'santander', rep: 'mio', con: [] };
   }
   selDe(r) {
-    return { modo: 'editar', fila: r, nombre: r.desc, monto: r.monto, cuotas: r.de, fecha: r.fecha, quien: r.quien, medio: r.medio === undefined ? 'santander' : r.medio, rep: r.rep, con: r.con };
+    return { modo: 'editar', fila: r, nombre: r.desc, monto: r.monto, cuotas: r.de, fecha: r.fecha, quien: r.quien, medio: r.medio === undefined ? 'santander' : r.medio, rep: r.rep, con: r.con, conModo: !!r.modo };
   }
   // cambios: lo que ya escribiste en el panel (la lámina arranca con una compra cargada a medias)
   estadoDe(sel, cambios) {
     const x = { ...sel, ...(cambios || {}) };
     return { abierto: true, intento: false, sel, nombreIni: x.nombre, montoIni: x.monto, fechaIni: x.fecha,
-      nombre: x.nombre, monto: x.monto, cuotas: x.cuotas, fecha: x.fecha, quien: x.quien, medio: x.medio, rep: x.rep, con: x.con };
+      nombre: x.nombre, monto: x.monto, cuotas: x.cuotas, fecha: x.fecha, quien: x.quien, medio: x.medio, rep: x.rep, con: x.con, conModo: !!x.conModo };
   }
   abrir = (sel) => { this.setState(this.estadoDe(sel)); };
   cerrar = () => { this.setState({ abierto: false }); };
@@ -416,7 +460,7 @@ class Component extends DCLogic {
   datos(st) {
     const uno = st.rep === 'mitad' || st.rep === 'otro';
     return { desc: (st.nombre || '').trim(), quien: st.quien, medio: st.quien === 'vos' ? st.medio : null, fecha: st.fecha, de: st.cuotas,
-      monto: st.monto || 0, rep: st.rep, con: uno ? this.conQuien(st).filter((p) => p !== st.quien) : st.rep === 'mio' ? [] : (st.con || []) };
+      monto: st.monto || 0, rep: st.rep, con: uno ? this.conQuien(st).filter((p) => p !== st.quien) : st.rep === 'mio' ? [] : (st.con || []), modo: st.quien === 'vos' && !!st.conModo };
   }
   // los números del panel, para guardar y para "Así queda", vistos desde el mes que estás mirando
   calculo(st, sel) {
@@ -458,8 +502,6 @@ class Component extends DCLogic {
       h(F.Button, { variant: 'primary', onClick: this.guardar }, 'Guardar'));
     const footerStart = editar ? h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => this.borrar(sel) }, 'Borrar') : null;
     const fila = editar ? this.plan(sel.fila, V) : null;
-    const single = st.rep === 'mitad' || st.rep === 'otro';
-    const elegida = (st.con && st.con[0]) || (personas[0] && personas[0].id);
     // de la compra al mes en que suma
     const p1 = c.p1, fin = { k: 'Primera cuota', v: this.may(this.nom(pl.desde)), cls: 'es-fin' };
     let pasos, nota = null;
@@ -487,36 +529,24 @@ class Component extends DCLogic {
     return {
       pasos, nPasos: pasos.length, nota,
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
-      eyebrow: editar ? 'Editar cuota' : 'Cuotas',
       titulo: editar ? sel.fila.desc : 'Nueva compra en cuotas',
       desc: !editar ? null : fila.n < 1 ? 'Empieza en ' + this.mesLargo(fila.desde)
         : 'En ' + this.nom(V) + ' va la ' + fila.n + ' de ' + fila.de + ', termina en ' + this.mesLargo(fila.hasta),
       monto: s.montoIni == null ? undefined : s.montoIni, setMonto: (v) => this.setState({ monto: v }),
       montoError: s.intento && !(st.monto > 0) ? 'Falta el monto' : null,
-      opcionesCuotas: this.CUOTAS.map((n) => ({ value: String(n), label: n + ' cuotas' })),
+      // con el monto cargado, cada opción dice cuánto sale por mes
+      opcionesCuotas: [2, 3, 6, 9, 12, 18, 24].map((n) => ({ value: String(n), label: String(n), hint: st.monto > 0 ? F.formatAmount(Math.round(st.monto / n * 100) / 100) + ' por mes' : undefined })),
       cuotas: String(st.cuotas), setCuotas: (v) => this.setState({ cuotas: Number(v) }),
       nombre: s.nombreIni || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
-      nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta qué compraste' : null,
+      nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta el concepto' : null,
       fecha: s.fechaIni || this.HOY, setFecha: (d) => this.setState({ fecha: d }),
-      personasPago: [{ value: 'vos', label: 'Vos' }].concat(personas.map((p) => ({ value: p.id, label: p.nombre }))),
-      quien: st.quien, setQuien: (v) => this.setState((x) => ({ quien: v, rep: v !== 'vos' && x.rep === 'otro' ? 'mio' : x.rep })),
-      conMedio: st.quien === 'vos',
+      // si pagó otra persona no hay medio tuyo: el campo queda en su lugar, apagado
+      ...this.quienVals(st), sinMedio: st.quien !== 'vos', medioPh: st.quien === 'vos' ? 'Elegí la tarjeta' : 'Pagó ' + this.nombreDe(st.quien),
+      // MODO es el canal del pago, no un medio
+      conModo: st.quien === 'vos' && !!st.conModo, sinModo: st.quien !== 'vos', setConModo: (v) => this.setState({ conModo: v }),
       tarjetas: tarjetas.map((t) => ({ value: t.value, label: t.label, hint: t.hint, brand: this.marca(t.label), icon: this.marca(t.label) ? null : 'wallet-2' })),
-      medio: st.medio, setMedio: (v) => this.setState({ medio: v }),
+      medio: st.quien !== 'vos' ? '' : st.medio, setMedio: (v) => this.setState({ medio: v }),
       // mismo vocabulario que Movimientos: "Todo de otro" es lo que pagás vos y es entero de otra persona
-      repartos: st.quien === 'vos'
-        ? [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad', icon: 'users-group-two-rounded' }, { value: 'otro', label: 'Todo de otro', icon: 'user-hand-up' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }]
-        : [{ value: 'mio', label: 'Todo mío', icon: 'user-circle' }, { value: 'mitad', label: 'Mitad con ' + this.nombreDe(st.quien), icon: 'users-group-two-rounded' }, { value: 'varios', label: 'Entre varios', icon: 'users-group-rounded' }],
-      rep: st.rep, setRep: (v) => this.setState({ rep: v }),
-      conChips: (st.quien === 'vos' && st.rep !== 'mio') || st.rep === 'varios',
-      chipsLabel: st.rep === 'otro' ? 'De' : 'Con',
-      personas: personas.filter((p) => p.id !== st.quien).map((p) => ({
-        label: p.nombre,
-        on: single ? elegida === p.id : (st.con || []).indexOf(p.id) >= 0,
-        toggle: (on) => this.setState((x) => ({
-          con: single ? [p.id] : on ? (x.con || []).concat([p.id]) : (x.con || []).filter((q) => q !== p.id)
-        }))
-      })),
       resumen
     };
   }

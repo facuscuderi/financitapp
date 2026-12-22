@@ -156,7 +156,7 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel lateral: editar o agregar un medio de pago, una persona, o ver una integración -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <sc-if value="{{ f.esMedio }}" hint-placeholder-val="{{ false }}">
 <div class="form">
 <x-import component-from-global-scope="Financitapp.TextField" label="Nombre" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Visa BBVA" error="{{ f.error }}"></x-import>
@@ -450,7 +450,6 @@ class Component extends DCLogic {
         resumen.push({ label: 'Fijos y cuotas', value: 'Van a su grupo, como siempre' });
       }
       return { ...base,
-        eyebrow: 'Medios de pago', icon: cred ? 'card' : s.tipo === 'otro' ? 'hand-money' : 'wallet-2',
         titulo: nuevo ? 'Nuevo medio de pago' : s.titulo0, desc: 'Aparece al cargar un gasto y en A confirmar.',
         tipos: [{ value: 'daily', label: 'Débito o saldo', icon: 'wallet-2' }, { value: 'credito', label: 'Crédito', icon: 'card' }, { value: 'otro', label: 'Transferencia', icon: 'hand-money' }],
         tipo: s.tipo, setTipo: (v) => this.setState({ tipo: v }), esCredito: cred,
@@ -467,7 +466,7 @@ class Component extends DCLogic {
       const primera = personas[0];
       const fija = !nuevo && primera && primera.id === s.selId;
       return { ...base,
-        eyebrow: 'Personas', icon: 'user-circle', titulo: nuevo ? 'Nueva persona' : s.titulo0, desc: 'Para dividir gastos y llevar su cuenta.',
+        titulo: nuevo ? 'Nueva persona' : s.titulo0, desc: 'Para dividir gastos y llevar su cuenta.',
         cuentas: [{ value: 'familia', label: 'En Familia' }, { value: 'propia', label: 'En su propia pestaña' }],
         cuenta: s.cuenta, setCuenta: (v) => this.setState({ cuenta: v }),
         sumaDaily: !!s.sumaDaily, setSumaDaily: (v) => this.setState({ sumaDaily: v }),
@@ -480,7 +479,7 @@ class Component extends DCLogic {
     if (kind === 'passkey') {
       const p = this.passkeysDe().filter((x) => x.id === s.selId)[0] || {};
       return { ...base,
-        eyebrow: 'Acceso', icon: 'passkey', titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
+        titulo: s.titulo0, desc: 'Entrás con ella con Face ID o la huella, sin esperar el mail.',
         detalles: [{ label: 'Creada', value: p.creada ? this.fmtLargo(p.creada) : '' }],
         footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', 'Guardar', this.guardarPasskey)),
         footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPasskey }, 'Borrar')
@@ -508,7 +507,7 @@ class Component extends DCLogic {
         this.avisar('Importaste lo nuevo de ' + r.nombre, () => this.setInteg(r.id, { ultimo: null }));
       };
       return { ...base,
-        eyebrow: 'Integraciones', icon: gasto ? 'bill-list' : 'graph-up', titulo: r.nombre, desc: r.como,
+        titulo: r.nombre, desc: r.como,
         detalles,
         como: r.mail ? 'Un filtro de Gmail reenvía a esta dirección los mails de ' + r.nombre + '. Cada uno llega a A confirmar con el monto, el comercio y la hora.'
           : r.atajo ? 'En el iPhone, sumá en Atajos la automatización Transacción con tus tarjetas de Wallet. Cada compra con el iPhone llega a A confirmar.'

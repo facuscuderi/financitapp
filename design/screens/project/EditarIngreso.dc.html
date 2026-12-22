@@ -137,15 +137,12 @@ body{margin:0;background:var(--bg)}
 </main>
 
 <!-- Panel de ingresos fijos: cambiar el monto (solo este mes o de acá en adelante), el día, dónde entra y en qué meses cae -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="Editar ingreso" icon="arrow-left-down" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <div class="form">
-<div class="f2">
-<x-import component-from-global-scope="Financitapp.TextField" label="Qué es" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Sueldo" error="{{ f.nombreError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Se cobra en" options="{{ f.monedas }}" value="{{ f.moneda }}" on-change="{{ f.setMoneda }}"></x-import>
-</div>
+<x-import component-from-global-scope="Financitapp.TextField" label="Concepto" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Sueldo" error="{{ f.nombreError }}"></x-import>
 <div class="f2">
 <x-import component-from-global-scope="Financitapp.AmountInput" label="Monto" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="Día de cobro" options="{{ f.dias }}" value="{{ f.dia }}" on-change="{{ f.setDia }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Se cobra en" options="{{ f.monedas }}" value="{{ f.moneda }}" on-change="{{ f.setMoneda }}"></x-import>
 </div>
 <sc-if value="{{ f.conRige }}" hint-placeholder-val="{{ false }}">
 <div class="campo">
@@ -153,6 +150,7 @@ body{margin:0;background:var(--bg)}
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.riges }}" value="{{ f.rige }}" on-change="{{ f.setRige }}" variant="segmented" aria-label="Cuándo cambia el monto"></x-import></div>
 </div>
 </sc-if>
+<x-import component-from-global-scope="Financitapp.Select" label="Día de cobro" options="{{ f.dias }}" value="{{ f.dia }}" on-change="{{ f.setDia }}"></x-import>
 <div class="campo">
 <span class="fa-field__label">Cuándo entra</span>
 <div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.frecuencias }}" value="{{ f.frec }}" on-change="{{ f.setFrec }}" variant="segmented" aria-label="Cuándo entra"></x-import></div>

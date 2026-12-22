@@ -41,6 +41,8 @@ body{margin:0;background:var(--bg)}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .campo{display:flex;flex-direction:column;gap:7px}
+/* lo que se carga (Gasto o Ingreso) va primero, de borde a borde del panel */
+.tabs-panel{margin:-8px -24px 0}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -182,9 +184,9 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </main>
 <!-- Panel de operación: el mismo para cargar y editar compras, ventas, cobros y movimientos de plata -->
-<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" eyebrow="{{ f.eyebrow }}" icon="{{ f.icon }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ f.abierto }}" on-close="{{ f.cerrar }}" title="{{ f.titulo }}" description="{{ f.desc }}" footer="{{ f.footer }}" footer-start="{{ f.footerStart }}" width="{{ 480 }}">
 <sc-if value="{{ f.conTipo }}" hint-placeholder-val="{{ true }}">
-<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.op }}" on-change="{{ f.setOp }}" variant="segmented" aria-label="Qué operación"></x-import></div>
+<div class="tabs-panel"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.op }}" on-change="{{ f.setOp }}" variant="line" aria-label="Qué operación"></x-import></div>
 </sc-if>
 <div class="form">
 <sc-if value="{{ f.esCobro }}" hint-placeholder-val="{{ false }}">
@@ -368,7 +370,7 @@ class Component extends DCLogic {
   }
   selVacio() {
     const act = this.activosDe('balanz')[0];
-    return { modo: 'nuevo', eyebrow: 'Inversiones', titulo: 'Nueva operación', icon: 'add-circle', op: 'compra', plat: 'balanz', activo: act.pre,
+    return { modo: 'nuevo', titulo: 'Nueva operación', op: 'compra', plat: 'balanz', activo: act.pre,
       cant: null, precio: null, com: null, monto: null, fecha: new Date(2026, 11, 14, 11, 20), cobro: 'dividendo', mover: 'depositar',
       cuenta: 'santander', hacia: 'binance', plata: 'queda', nota: '' };
   }
@@ -488,7 +490,7 @@ class Component extends DCLogic {
     const acts = this.activosDe(st.plat);
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
-      eyebrow: sel.eyebrow, icon: sel.icon, titulo: sel.titulo, desc: sel.desc || null,
+      titulo: sel.titulo, desc: sel.desc || null,
       conTipo: modo === 'nuevo',
       tipos: [{ value: 'compra', label: 'Compra', icon: 'add-circle' }, { value: 'venta', label: 'Venta', icon: 'minus-circle' }, { value: 'cobro', label: 'Cobro', icon: 'hand-money' }, { value: 'mover', label: 'Mover plata', icon: 'transfer-horizontal' }],
       op: st.op, setOp: (v) => this.setState((x) => {
@@ -601,7 +603,7 @@ class Component extends DCLogic {
   // fila de operaciones → datos del panel
   selDe(r) {
     const mover = r.data.op === 'mover';
-    return { ...r.data, modo: 'editar', eyebrow: 'Editar operación', icon: 'graph-up', titulo: mover ? r.tipo : r.tipo + ' de ' + r.desc,
+    return { ...r.data, modo: 'editar', titulo: mover ? r.tipo : r.tipo + ' de ' + r.desc,
       desc: r.data.desc || 'Cargada a mano', fila: r };
   }
   // la lámina arranca con el panel abierto: vender 5 de Meta para comprar otra cosa; la plata queda en Balanz

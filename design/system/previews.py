@@ -187,6 +187,26 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
+    "FieldPair": {"group": "Formularios", "height": 330, "subtitle": "En el segundo se marcan una o más personas", "style": """
+.row { width: 432px; min-height: 270px; }
+""", "body": body("""
+var GENTE = [['yo', 'Yo', 'Mío'], ['agos', 'Agos', 'De Agos'], ['agustina', 'Agustina', 'De Agustina'], ['yami', 'Yami', 'De Yami']];
+function nombre(id) { return GENTE.filter(function (g) { return g[0] === id; })[0]; }
+function Demo() {
+  var a = useState('yo'), quien = a[0], setQuien = a[1];
+  var b = useState(['yo', 'agos']), de = b[0], setDe = b[1];
+  function tocar(id) { var x = de.indexOf(id) >= 0 ? de.filter(function (y) { return y !== id; }) : de.concat([id]); if (x.length) setDe(x); }
+  var otros = de.filter(function (x) { return x !== 'yo'; });
+  var text = de.length > 2 ? 'Entre ' + de.length : de.length === 1 ? nombre(de[0])[2] : otros.length === 1 ? 'Mitad con ' + nombre(otros[0])[1] : 'Entre 2';
+  var parte = de.length === 1 ? 'Todo' : de.length === 2 ? 'Mitad' : '1/' + de.length;
+  var action = { label: 'Agregar persona', onClick: function () {} };
+  return h('div', { className: 'row' }, h(F.FieldPair, null,
+    h(F.Select, { label: 'Quién pagó', value: quien, onChange: setQuien, action: action, options: GENTE.map(function (g) { return { value: g[0], label: g[1] }; }) }),
+    h(F.Select, { label: 'De quién es', values: de, text: text, onChange: tocar, action: action, defaultOpen: true,
+      options: GENTE.map(function (g) { return { value: g[0], label: g[2], hint: de.indexOf(g[0]) >= 0 ? parte : undefined }; }) })));
+}
+""", "fa-demo fa-demo--col")},
+
     "DatePicker": {"group": "Formularios", "height": 470, "subtitle": "Atajos, calendario y rueda de hora", "style": """
 .row { display: grid; grid-template-columns: repeat(2, 280px); gap: 24px; align-items: start; min-height: 520px; }
 """, "body": body("""
@@ -205,6 +225,17 @@ function Demo() {
     h(F.Toggle, { label: 'Avisarme cuando vence una cuota', hint: 'Te llega el día anterior, a las 9.', defaultChecked: true }),
     h(F.Toggle, { label: 'Redondear centavos en los gráficos' }),
     h(F.Toggle, { label: 'Sincronizar Binance', hint: 'Disponible cuando conectes la cuenta.', disabled: true }));
+}
+""")},
+
+    "CheckTile": {"group": "Formularios", "height": 210, "subtitle": "Se toca entera", "style": """
+.list { display: flex; flex-direction: column; gap: 12px; width: 360px; }
+""", "body": body("""
+function Demo() {
+  return h('div', { className: 'list' },
+    h(F.CheckTile, { label: 'Recurrente', icon: 'refresh' }),
+    h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
+    h(F.CheckTile, { label: 'Con MODO', brand: 'modo', disabled: true }));
 }
 """)},
 
@@ -365,32 +396,37 @@ function Demo() {
 }
 """)},
 
-    "Sheet": {"group": "Superposiciones", "height": 690, "style": """
-.fa-demo__stage { width: 100%; height: 640px; background: var(--bg); }
-.hero { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; border-radius: var(--radius-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
-.hero__meta { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+    "Sheet": {"group": "Superposiciones", "height": 830, "style": """
+.fa-demo__stage { width: 100%; height: 780px; background: var(--bg); }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form > .fa-checktile { margin-top: -4px; }
 """, "body": body("""
+var CUOTAS = ['1', '2', '3', '6', '9', '12', '18', '24'].map(function (n) { return { value: n, label: n, hint: n === '1' ? 'Una vez' : undefined }; });
 function Demo() {
   var s = useState(true), open = s[0], setOpen = s[1];
   return h('div', { className: 'fa-demo__stage' },
     !open && h('div', { className: 'fa-demo' }, h(F.Button, { onClick: function () { setOpen(true); } }, 'Abrir de nuevo')),
     h(F.Sheet, {
-      open: open, contained: true, onClose: function () { setOpen(false); },
-      eyebrow: 'Movimiento', icon: 'cart-large-minimalistic', title: 'Coto', description: 'Sábado 12 de diciembre, 18:42',
-      footerStart: h(F.Button, { variant: 'ghost', iconOnly: true, icon: 'trash-bin-minimalistic', 'aria-label': 'Borrar movimiento' }),
+      open: open, contained: true, onClose: function () { setOpen(false); }, title: 'Editar movimiento',
+      footerStart: h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic' }, 'Borrar'),
       footer: h(React.Fragment, null,
         h(F.Button, { variant: 'ghost', onClick: function () { setOpen(false); } }, 'Cancelar'),
         h(F.Button, { variant: 'primary' }, 'Guardar'))
     },
-      h('div', { className: 'hero' },
-        h(F.Amount, { value: -48210, size: 'lg' }),
-        h('div', { className: 'hero__meta' }, h('span', { className: 'fa-tag' }, 'Supermercado'), 'Débito en Mercado Pago')),
-      h(F.Section, { title: 'Detalle' }, h(F.Details, { items: [
-        { label: 'Cuenta', icon: 'wallet-2', value: 'Mercado Pago' },
-        { label: 'Cuotas', icon: 'calendar', value: 'Sin cuotas' },
-        { label: 'Nota', icon: 'document-text', value: 'La compra del mes' }] })),
-      h(F.Section, { title: 'Compartir' },
-        h(F.Toggle, { label: 'Dividir con Agos', hint: 'Le suma $ 24.105,00 a lo que te debe.' }))));
+      h(F.Tabs, { 'aria-label': 'Qué cargás', items: [{ value: 'gasto', label: 'Gasto', icon: 'arrow-right-up' }, { value: 'ingreso', label: 'Ingreso', icon: 'arrow-left-down' }] }),
+      h('div', { className: 'form' },
+        h(F.TextField, { label: 'Concepto', defaultValue: 'Coto' }),
+        h(F.AmountInput, { label: 'Monto', size: 'md', defaultValue: 48210 }),
+        h(F.Select, { label: 'Cuotas', options: CUOTAS, defaultValue: '1', showHint: true }),
+        h(F.CheckTile, { label: 'Recurrente', icon: 'refresh' }),
+        h(F.Select, { label: 'Con qué pagaste', defaultValue: 'santander', options: [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }] }),
+        h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
+        h(F.FieldPair, null,
+          h(F.Select, { label: 'Quién pagó', defaultValue: 'yo', options: [{ value: 'yo', label: 'Yo' }, { value: 'agos', label: 'Agos' }] }),
+          h(F.Select, { label: 'De quién es', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'De Agos', hint: 'Mitad' }] }))),
+      h(F.Section, { title: 'Así queda' }, h(F.Details, { items: [
+        { label: 'Tu parte', value: h(F.Amount, { value: -24105, size: 'sm' }) },
+        { label: 'Va a', value: 'Daily de diciembre' }] }))));
 }
 """)},
     "Toast": {"group": "Superposiciones", "height": 220, "body": body("""
