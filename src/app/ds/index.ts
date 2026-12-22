@@ -31,6 +31,7 @@ export { Icon, type IconName, iconNames } from "./Icon";
 export { Illustration, type IllustrationName, illustrationNames } from "./Illustration";
 export { installKeyboardModality } from "./kbd";
 export { Logo, Mark } from "./Logo";
+export { MonthPicker, type MonthPickerProps } from "./MonthPicker";
 export { Details, Modal, Section, Sheet, type SheetProps } from "./Overlay";
 export { Panel } from "./Panel";
 export { ScrollArea, type ScrollAreaProps } from "./ScrollArea";

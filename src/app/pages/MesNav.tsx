@@ -1,46 +1,27 @@
 import type { Currency, Mes } from "../../domain";
-import { partesDeMes, sumarMeses } from "../../domain";
-import { Button, Tabs } from "../ds";
-import { nombreMes } from "../formato";
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** «Diciembre 2026». */
-const etiquetaMes = (m: Mes) => `${cap(nombreMes(m))} ${partesDeMes(m).anio}`;
+import { mes as armarMes, partesDeMes } from "../../domain";
+import { MonthPicker, Tabs } from "../ds";
 
 /**
- * Flechas de mes del encabezado. `etiqueta` cambia el texto (la vista de 5 meses dice «Diciembre a abril»);
- * las flechas siempre corren un mes.
+ * Mes del encabezado: las flechas corren uno y el nombre abre los años y los meses. `meses` es cuántos muestra
+ * la pantalla desde `mes` (la vista de 5 meses).
  */
 export function MesNav({
   mes,
   onChange,
-  etiqueta = etiquetaMes,
+  meses = 1,
 }: {
   mes: Mes;
   onChange: (m: Mes) => void;
-  etiqueta?: (m: Mes) => string;
+  meses?: number;
 }) {
+  const { anio, mes: n } = partesDeMes(mes);
   return (
-    <div className="mes-nav">
-      <Button
-        variant="ghost"
-        icon="alt-arrow-left"
-        iconOnly
-        aria-label={etiqueta(sumarMeses(mes, -1))}
-        onClick={() => onChange(sumarMeses(mes, -1))}
-      />
-      <span className="mes-nav__label" aria-live="polite">
-        {etiqueta(mes)}
-      </span>
-      <Button
-        variant="ghost"
-        icon="alt-arrow-right"
-        iconOnly
-        aria-label={etiqueta(sumarMeses(mes, 1))}
-        onClick={() => onChange(sumarMeses(mes, 1))}
-      />
-    </div>
+    <MonthPicker
+      value={new Date(anio, n - 1, 1)}
+      onChange={(d) => onChange(armarMes(d.getFullYear(), d.getMonth() + 1))}
+      span={meses}
+    />
   );
 }
 

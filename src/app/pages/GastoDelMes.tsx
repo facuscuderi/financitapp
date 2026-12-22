@@ -197,15 +197,7 @@ export function GastoDelMes() {
               variant="segmented"
               aria-label="Vista"
             />
-            <MesNav
-              mes={mes}
-              onChange={setMes}
-              etiqueta={
-                vista === "cinco"
-                  ? (m) => `${cap(nombreMes(m))} a ${nombreMes(sumarMeses(m, 4))}`
-                  : undefined
-              }
-            />
+            <MesNav mes={mes} onChange={setMes} meses={vista === "cinco" ? 5 : 1} />
             <MonedaTabs value={moneda} onChange={setMoneda} />
             <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
               Cargar movimiento

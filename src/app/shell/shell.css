@@ -298,24 +298,7 @@ body,
   color: var(--ink);
 }
 
-/* flechas de mes del encabezado (MesNav) */
-.mes-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 0 8px;
-}
-.mes-nav__label {
-  min-width: 124px;
-  text-align: center;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 500;
-}
 @media (max-width: 767px) {
-  .mes-nav {
-    margin: 0;
-  }
   /* sin teclado, el atajo no se muestra */
   .encabezado .fa-kbd {
     display: none;

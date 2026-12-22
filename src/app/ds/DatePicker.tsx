@@ -13,23 +13,9 @@ import { describedBy, Field } from "./Field";
 import { Icon } from "./Icon";
 import { Floating, useOutside } from "./Select";
 import { cx, reducedMotion } from "./util";
+import { cap, MES, MES_C, YearMonths } from "./YearMonths";
 
 // Calendario y hora a medida (DS: DatePicker). Atajos a la izquierda, mes con vista de años y meses, y ruedas de hora.
-const MES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
-const MES_C = MES.map((m) => m.slice(0, 3));
 const DIA_C = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
 const DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
@@ -47,7 +33,6 @@ function addMonths(d: Date, n: number) {
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
 }
 const pad2 = (n: number) => (n < 10 ? "0" : "") + n;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function fmtShort(d: Date, time: boolean) {
   const s = `${d.getDate()} ${MES_C[d.getMonth()]} ${d.getFullYear()}`;
   return time ? `${s}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : s;
@@ -197,7 +182,6 @@ export function DatePicker(p: DatePickerProps) {
   const btn = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const kbd = useRef(false);
-  const yearsRef = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   useOutside(root, () => setOpen(false), open, pop);
 
@@ -262,14 +246,6 @@ export function DatePicker(p: DatePickerProps) {
     document.addEventListener("keydown", f);
     return () => document.removeEventListener("keydown", f);
   }, [open, mode]);
-  // al abrir la vista de años, el año elegido queda centrado
-  useLayoutEffect(() => {
-    const list = yearsRef.current;
-    if (mode !== "months" || !list) return;
-    const el =
-      list.querySelector<HTMLElement>(".is-sel") || list.querySelector<HTMLElement>(".is-now");
-    if (el) list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
-  }, [mode]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: el foco sigue al día enfocado y al mes visible
   useLayoutEffect(() => {
     if (!open || !grid.current) return;
@@ -312,8 +288,6 @@ export function DatePicker(p: DatePickerProps) {
   const days = monthDays(y, m);
   const yMin = p.min ? p.min.getFullYear() : today.getFullYear() - 60;
   const yMax = p.max ? p.max.getFullYear() : today.getFullYear() + 10;
-  const YEARS: number[] = [];
-  for (let yy = yMax; yy >= yMin; yy--) YEARS.push(yy);
   const monthOff = (yr: number, mo: number) =>
     (!!p.min && new Date(yr, mo + 1, 0) < day0(p.min)) ||
     (!!p.max && new Date(yr, mo, 1) > day0(p.max));
@@ -328,20 +302,6 @@ export function DatePicker(p: DatePickerProps) {
   function stepYear(n: number) {
     const ny = Math.max(yMin, Math.min(yMax, y + n));
     setView(new Date(ny, m, 1));
-  }
-  function onYearsKey(e: KeyboardEvent) {
-    const k = e.key;
-    if (k !== "ArrowDown" && k !== "ArrowUp") return;
-    e.preventDefault();
-    stepYear(k === "ArrowDown" ? -1 : 1);
-    const list = yearsRef.current;
-    requestAnimationFrame(() => {
-      const el = list?.querySelector<HTMLElement>(".is-sel");
-      if (el) {
-        el.focus({ preventScroll: true });
-        el.scrollIntoView({ block: "nearest" });
-      }
-    });
   }
   const hh = value ? value.getHours() : 12;
   const mm = value ? (Math.round(value.getMinutes() / step) * step) % 60 : 0;
@@ -491,55 +451,15 @@ export function DatePicker(p: DatePickerProps) {
                     )}
                   </div>
                   {mode === "months" && (
-                    <div className="fa-cal__picker">
-                      <div
-                        className="fa-cal__years"
-                        ref={yearsRef}
-                        role="listbox"
-                        tabIndex={-1}
-                        aria-label="Año"
-                        onKeyDown={onYearsKey}
-                      >
-                        {YEARS.map((yr) => (
-                          <button
-                            key={yr}
-                            type="button"
-                            role="option"
-                            aria-selected={yr === y}
-                            tabIndex={yr === y ? 0 : -1}
-                            className={cx(
-                              "fa-cal__year",
-                              yr === y && "is-sel",
-                              yr === today.getFullYear() && "is-now",
-                            )}
-                            onClick={() => setView(new Date(yr, m, 1))}
-                          >
-                            {yr}
-                          </button>
-                        ))}
-                      </div>
-                      {/* biome-ignore lint/a11y/useSemanticElements: grupo de meses */}
-                      <div className="fa-cal__months" role="group" aria-label={`Mes de ${y}`}>
-                        {MES_C.map((lbl, mo) => {
-                          const sel =
-                            !!value && value.getFullYear() === y && value.getMonth() === mo;
-                          const now = today.getFullYear() === y && today.getMonth() === mo;
-                          return (
-                            <button
-                              key={lbl}
-                              type="button"
-                              disabled={monthOff(y, mo)}
-                              aria-label={`${cap(MES[mo] ?? "")} ${y}`}
-                              aria-current={now ? "date" : undefined}
-                              className={cx("fa-cal__mon", sel && "is-sel", now && "is-now")}
-                              onClick={() => goMonth(y, mo)}
-                            >
-                              {cap(lbl)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <YearMonths
+                      year={y}
+                      onYear={(yr) => setView(new Date(yr, m, 1))}
+                      yearMin={yMin}
+                      yearMax={yMax}
+                      value={value}
+                      disabled={monthOff}
+                      onPick={goMonth}
+                    />
                   )}
                   {mode === "days" && (
                     <div className="fa-cal__dow" aria-hidden="true">

@@ -292,6 +292,28 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 @keyframes fa-cal-next { from { opacity: 0; transform: translateX(14px); } }
 @keyframes fa-cal-prev { from { opacity: 0; transform: translateX(-14px); } }
 
+/* ---------- mes de una pantalla ---------- */
+/* una sola pieza, como un botón secundario partido en tres: las flechas no se mueven al cambiar el mes */
+.fa-monthpick { display: inline-flex; height: var(--control-md); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.fa-monthpick > button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink);
+  font: inherit; cursor: pointer; user-select: none; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.fa-monthpick > button:hover, .fa-monthpick.is-open > .fa-monthpick__btn { background: var(--sunken); }
+.fa-monthpick > button:active { background: var(--press); }
+.fa-monthpick > .fa-monthpick__step { width: 34px; padding: 0; color: var(--ink-2); }
+.fa-monthpick > .fa-monthpick__step:hover { color: var(--ink); }
+.fa-monthpick > .fa-monthpick__step:first-child { border-radius: 5px 0 0 5px; }
+.fa-monthpick > .fa-monthpick__step:last-child { border-radius: 0 5px 5px 0; }
+.fa-monthpick > .fa-monthpick__btn { gap: var(--space-2); padding: 0 10px 0 var(--space-3); border-inline: 1px solid var(--line); }
+.fa-monthpick__btn .fa-icon { color: var(--ink-2); flex-shrink: 0; }
+.fa-monthpick__label { min-width: 112px; text-align: left; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.fa-monthpick.is-wide .fa-monthpick__label { min-width: 142px; }
+.fa-monthpick__btn .fa-monthpick__chev { color: var(--ink-3); transition: transform var(--dur-base) var(--ease-out); }
+.fa-monthpick.is-open .fa-monthpick__chev { transform: rotate(180deg); }
+[data-fa-kbd] .fa-monthpick > button:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--focus); outline-offset: 1px; }
+.fa-cal__year-now { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; font-feature-settings: "tnum" 1; }
+/* los meses que siguen al elegido, cuando la pantalla muestra varios */
+.fa-cal__mon.is-in { background: var(--sunken); }
+
 /* switch: perilla de vidrio. Al apretar crece como una lente y se puede arrastrar; el cobalto la sigue. */
 .fa-switch { --x: 0; --kw: 26px; --ks: 1; position: relative; flex-shrink: 0; width: 52px; height: 32px; padding: 0; border: 0;
   border-radius: var(--radius-full); background: transparent; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
