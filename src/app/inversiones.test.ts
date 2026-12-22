@@ -216,6 +216,42 @@ describe("cartera", () => {
     expect(c.historica.amount).toBe(2970000n + 480000n + 150000n);
   });
 
+  it("arma las columnas como Balanz: V. inicial sin comisiones y menos los dividendos", () => {
+    const vivos = new Map(mercado.vivos).set("meta", {
+      precio: "30000",
+      moneda: "ARS",
+      variacion: 3.45,
+      previo: "29000",
+    });
+    const t = cartera(datos, { ...mercado, vivos }, "trad", "ARS", HOY).filas.find(
+      (f) => f.ticker === "META",
+    )?.tabla;
+    // 80.000 sin la comisión de 400, por las 3 de 4 que quedan, menos 1.500 del dividendo
+    expect(t?.inicial?.amount).toBe(5850000n);
+    expect(t?.rendimiento?.amount).toBe(9000000n - 5850000n);
+    expect(t?.pct).toBeCloseTo(53.85, 2);
+    // por unidad, con 6 decimales más que la moneda: 58.500 / 3
+    expect(t?.ppc?.amount).toBe(1950000n * 10n ** 6n);
+    expect(t?.cambio?.amount).toBe(100000n * 10n ** 6n);
+    expect(t?.cambioPct).toBeCloseTo(3.45, 2);
+  });
+
+  it("sin cierre previo, la variación da el cambio; sin ninguno de los dos, no hay", () => {
+    const de = (v: number | null) =>
+      cartera(
+        datos,
+        {
+          ...mercado,
+          vivos: new Map([["meta", { precio: "30000", moneda: "ARS", variacion: v }]]),
+        },
+        "trad",
+        "ARS",
+        HOY,
+      ).filas.find((f) => f.ticker === "META")?.tabla;
+    expect(de(100)?.cambio?.amount).toBe(1500000n * 10n ** 6n);
+    expect(de(null)?.cambio).toBeNull();
+  });
+
   it("en cripto reparte el costo del activo entre plataformas y cuenta lo que no llegó", () => {
     const c = cartera(datos, mercado, "cripto", "USD", HOY);
     const usdt = c.filas.filter((f) => f.ticker === "USDT");

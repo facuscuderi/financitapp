@@ -1,6 +1,7 @@
 /**
  * Las dos tareas de los crons:
- *   - `refrescarVivo` (cada 15 min): dólar, CEDEARs, acciones y cripto al cache; el FCI cada 3 h.
+ *   - `refrescarVivo` (cada 15 min): dólar, CEDEARs, acciones y cripto al cache; el FCI cada 3 h. Con la
+ *     rueda cerrada, los activos del catálogo quedan con el cierre oficial de BYMA.
  *   - `cierreDiario` (20 h de Argentina): deja en Supabase las cotizaciones del día y el precio de
  *     cierre de cada activo del catálogo, para el histórico y los gráficos.
  */
@@ -9,10 +10,13 @@ import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "../sup
 import { type Guardado, guardar, leer, type NombreSegmento, type Segmentos } from "./cache";
 import {
   CASAS,
+  conCierreOficial,
   type ParesKraken,
   type PrecioCripto,
+  type PrecioTicker,
   type TipoDolar,
   traerAcciones,
+  traerByma,
   traerCedears,
   traerCripto,
   traerDolarDelDia,
@@ -99,10 +103,28 @@ export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resul
     }
   };
 
+  // si Yahoo falla queda el último operado de Data912: se anota, pero el segmento se actualiza igual
+  const conCierre = async (
+    clase: "cedear" | "accion",
+    traer: () => Promise<Record<string, PrecioTicker>>,
+  ) => {
+    const tickers = activos
+      .filter((a) => a.clase === clase)
+      .map((a) => a.ids_proveedor.data912 ?? a.ticker);
+    const [vivos, byma] = await Promise.all([
+      traer(),
+      traerByma(tickers).catch((e: unknown) => {
+        fallas.push(`cierre oficial (${clase}): ${String(e)}`);
+        return {};
+      }),
+    ]);
+    return conCierreOficial(vivos, byma, ahora);
+  };
+
   await Promise.all([
     correr("dolar", traerDolares),
-    correr("cedears", traerCedears),
-    correr("acciones", traerAcciones),
+    correr("cedears", () => conCierre("cedear", traerCedears)),
+    correr("acciones", () => conCierre("accion", traerAcciones)),
     correr("cripto", () => traerCriptoDe(activos)),
     fciViejo ? correr("fci", traerFci) : Promise.resolve(),
   ]);
@@ -211,8 +233,8 @@ export async function cierreDiario(env: Env, ahora = new Date()): Promise<Result
 }
 
 interface Fuentes {
-  cedears: Record<string, { p: string }>;
-  acciones: Record<string, { p: string }>;
+  cedears: Record<string, { p: string; prev?: string }>;
+  acciones: Record<string, { p: string; prev?: string }>;
   fci: Record<string, { vcp: string; fecha: string }>;
   cripto: Record<string, PrecioCripto>;
 }
@@ -225,12 +247,12 @@ export function precioDeCierre(
   const ticker = a.ids_proveedor.data912 ?? a.ticker;
   switch (a.clase) {
     case "cedear": {
-      const p = f.cedears[ticker]?.p;
-      return p ? { precio: p, fuente: "data912" } : null;
+      const c = f.cedears[ticker];
+      return c ? { precio: c.p, fuente: c.prev ? "yahoo" : "data912" } : null;
     }
     case "accion": {
-      const p = f.acciones[ticker]?.p;
-      return p ? { precio: p, fuente: "data912" } : null;
+      const c = f.acciones[ticker];
+      return c ? { precio: c.p, fuente: c.prev ? "yahoo" : "data912" } : null;
     }
     case "fci": {
       // La CNV publica el valor de 1000 cuotapartes; guardamos el de 1, como lo muestra Balanz.

@@ -51,6 +51,10 @@ export interface PrecioVivo {
   moneda: Currency;
   /** Variación del día, en %. */
   variacion: number | null;
+  /** Cierre anterior, si la fuente lo da (si no, sale de la variación). */
+  previo?: string | null;
+  /** El día del valor, cuando no es de ahora (la cuotaparte de un fondo). */
+  fecha?: Fecha | null;
 }
 
 /** Lo que llega del mercado: cierres guardados, precios de ahora y el dólar MEP. */
@@ -459,9 +463,21 @@ export const CLASES: Record<string, string> = {
   bono: "Bono",
   on: "ON",
   cripto: "Cripto",
-  stable: "Stable",
+  stable: "Cripto",
   caucion: "Caución",
 };
+
+/** Las tablas de Tenencias, en su orden: una por tipo de activo, como en Balanz. */
+export const TABLAS = [
+  { id: "cedear", titulo: "CEDEARs", unidades: "Nominales", clases: ["cedear"] },
+  { id: "accion", titulo: "Acciones", unidades: "Nominales", clases: ["accion"] },
+  { id: "bono", titulo: "Bonos", unidades: "Nominales", clases: ["bono"] },
+  { id: "on", titulo: "ONs", unidades: "Nominales", clases: ["on"] },
+  { id: "caucion", titulo: "Cauciones", unidades: "Nominales", clases: ["caucion"] },
+  { id: "fci", titulo: "Fondos", unidades: "Cuotapartes", clases: ["fci"] },
+  { id: "cripto", titulo: "Cripto", unidades: "Cantidad", clases: ["cripto", "stable"] },
+  { id: "efectivo", titulo: "Efectivo", unidades: "", clases: ["efectivo"] },
+] as const;
 
 /** Logo de un activo: el propio si lo hay; si no, Parqet (acciones y CEDEARs por su subyacente, y cripto). */
 export function logoDe(a: ActivoF): string | null {
@@ -473,6 +489,13 @@ export function logoDe(a: ActivoF): string | null {
     return `https://assets.parqet.com/logos/crypto/${encodeURIComponent(a.ticker)}?format=png`;
   return null;
 }
+
+/** Plata por unidad con 6 decimales más que la moneda: una cuotaparte vale $ 10,855149 y un NEXO US$ 0,4984. */
+export interface PorUnidad {
+  amount: bigint;
+  currency: Currency;
+}
+const MILLON = pow10(DECIMALES_CANTIDAD + 6);
 
 export interface FilaTenencia {
   id: string;
@@ -493,7 +516,55 @@ export interface FilaTenencia {
   /** Resultado sobre el costo, en %. */
   pct: number | null;
   logo: string | null;
+  /** Lo que muestra la tabla; null en el efectivo. */
+  tabla: ColumnasDeTenencia | null;
 }
+
+/**
+ * Las columnas de Balanz. En una tradicional, «V. inicial» es como la cuenta Balanz: lo pagado sin comisiones
+ * y menos los dividendos cobrados. El resto de la app usa `costo` (con comisiones; los dividendos van aparte).
+ */
+export interface ColumnasDeTenencia {
+  precio: PorUnidad | null;
+  ppc: PorUnidad | null;
+  inicial: Money | null;
+  rendimiento: Money | null;
+  /** Rendimiento sobre el valor inicial, en %. */
+  pct: number | null;
+  /** Lo que cambió 1 unidad en el día, y en %. */
+  cambio: PorUnidad | null;
+  cambioPct: number | null;
+  /** De qué día es el precio, si no es de hoy (la cuotaparte de un fondo). */
+  fecha: Fecha | null;
+}
+
+/** El precio anterior de 1 unidad: el cierre previo, lo que dice la variación o el valor anterior del fondo. */
+function precioPrevio(
+  activo: string,
+  mercado: Mercado,
+  precio: (a: string, f: Fecha) => PrecioEn | null,
+): string | null {
+  const v = mercado.vivos.get(activo);
+  if (!v) return null;
+  if (v.previo) return v.previo;
+  if (v.variacion !== null && v.variacion > -100)
+    return (Number(v.precio) / (1 + v.variacion / 100)).toFixed(8);
+  if (!v.fecha) return null;
+  // el histórico de los fondos viene salteado: de más de una semana ya no es «el anterior»
+  const p = precio(activo, sumarDias(v.fecha, -1));
+  return p?.fecha && p.fecha < v.fecha && p.fecha >= sumarDias(v.fecha, -7) ? p.porUnidad : null;
+}
+
+/** Lo pagado por lo que tenés sin comisiones y menos los dividendos cobrados: el «V. Inicial» de Balanz. */
+function inicialComoBalanz(l: LibroDeActivo): bigint {
+  const desde = l.lotes[0]?.fecha;
+  return l.cobros
+    .filter((c) => c.tipo === "dividendo" && desde && c.fecha >= desde)
+    .reduce((s, c) => s - c.monto.amount, l.costo.amount);
+}
+
+const enPct = (a: bigint, b: bigint): number | null =>
+  b === 0n ? null : (Number(a) / Math.abs(Number(b))) * 100;
 
 export interface PorPlataforma {
   id: string;
@@ -588,6 +659,11 @@ export function cartera(
     Map<string, Tenencia>,
   ];
   const libs = libros(ops, moneda, tabla);
+  const sinComisiones = libros(
+    ops.filter((o) => o.tipo !== "comision").map((o) => ({ ...o, comision: null })),
+    moneda,
+    tabla,
+  );
 
   // cantidad total de cada activo en la vista, para repartir el costo del libro entre plataformas
   const totalDe = new Map<string, Cantidad>();
@@ -613,6 +689,15 @@ export function cartera(
         ? tabla.convertir(valorar(pow10(DECIMALES_CANTIDAD), pr), moneda, hoyF)
         : null;
       const resultado = costo ? mon(valor.amount - costo.amount) : null;
+      const base = p.tipo === "tradicional" ? sinComisiones.get(id) : undefined;
+      const inicial =
+        base && base.cantidad > 0n ? mon((inicialComoBalanz(base) * c) / total) : costo;
+      const fino = (porUnidad: string, de: Currency): PorUnidad =>
+        tabla.convertir(valorar(MILLON, { porUnidad, moneda: de }), moneda, hoyF);
+      const hoyU = pr ? fino(pr.porUnidad, pr.moneda) : null;
+      const previo = pr && pr.fecha === null ? precioPrevio(id, mercado, precio) : null;
+      const previoU = pr && previo ? fino(limpio(previo), pr.moneda) : null;
+      const cambio = hoyU && previoU ? mon(hoyU.amount - previoU.amount) : null;
       filas.push({
         id: `${p.id}:${id}`,
         plataformaId: p.id,
@@ -629,6 +714,16 @@ export function cartera(
         resultado,
         pct: resultado && costo ? porciento(resultado.amount, costo.amount) : null,
         logo: logoDe(a),
+        tabla: {
+          precio: hoyU,
+          ppc: inicial ? mon((inicial.amount * MILLON) / c) : null,
+          inicial,
+          rendimiento: inicial ? mon(valor.amount - inicial.amount) : null,
+          pct: inicial ? enPct(valor.amount - inicial.amount, inicial.amount) : null,
+          cambio,
+          cambioPct: cambio && previoU ? enPct(cambio.amount, previoU.amount) : null,
+          fecha: mercado.vivos.get(id)?.fecha ?? pr?.fecha ?? null,
+        },
       });
     }
     for (const [mo, monto] of t.efectivo) {
@@ -651,6 +746,7 @@ export function cartera(
         resultado: null,
         pct: null,
         logo: null,
+        tabla: null,
       });
     }
   }

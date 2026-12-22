@@ -39,10 +39,20 @@ export interface DolarDelDia {
 
 /** Precio de un ticker en la lista en vivo de Data912. */
 export interface PrecioTicker {
-  /** Último operado. */
+  /** Último operado o, con el mercado cerrado, el cierre oficial. */
   readonly p: string;
   /** Variación del día en %. */
   readonly var: number | null;
+  /** Cierre oficial de la rueda anterior; solo si `p` es el cierre oficial. */
+  readonly prev?: string;
+}
+
+/** Último precio de BYMA según Yahoo. */
+export interface PrecioByma {
+  readonly p: string;
+  readonly prev: string | null;
+  /** Hora de ese precio (ms). */
+  readonly hora: number;
 }
 
 export interface PrecioCripto {
@@ -117,6 +127,52 @@ export function leerData912(json: unknown): Record<string, PrecioTicker> {
   return out;
 }
 
+/** Yahoo `/v7/finance/spark` de tickers `.BA`: ticker (sin el sufijo) → precio, cierre anterior y hora. */
+export function leerYahoo(json: unknown): Record<string, PrecioByma> {
+  const spark = esObjeto(json) ? json.spark : null;
+  if (!esObjeto(spark)) throw new ErrorDeProveedor("Yahoo: respuesta inválida");
+  const out: Record<string, PrecioByma> = {};
+  for (const r of lista(spark.result, "Yahoo")) {
+    if (!esObjeto(r) || typeof r.symbol !== "string" || !Array.isArray(r.response)) continue;
+    const meta = esObjeto(r.response[0]) ? r.response[0].meta : null;
+    if (!esObjeto(meta) || meta.currency !== "ARS") continue;
+    const { regularMarketPrice: p, chartPreviousClose: prev, regularMarketTime: hora } = meta;
+    if (!esNumero(p) || p <= 0 || !esNumero(hora)) continue;
+    out[r.symbol.replace(/\.BA$/, "")] = {
+      p: aDecimal(p),
+      prev: esNumero(prev) && prev > 0 ? aDecimal(prev) : null,
+      hora: hora * 1000,
+    };
+  }
+  return out;
+}
+
+/** Yahoo va unos 20 minutos atrasado: sin un precio nuevo en este rato, la rueda terminó. */
+const SIN_RUEDA_MS = 30 * 60_000;
+
+/**
+ * Con la rueda cerrada, el cierre oficial de BYMA (el que muestra Balanz) en lugar del último operado de
+ * Data912, que queda unas décimas corrido. Con la rueda abierta no toca nada: Data912 va al día.
+ */
+export function conCierreOficial(
+  vivos: Record<string, PrecioTicker>,
+  byma: Record<string, PrecioByma>,
+  ahora: Date,
+): Record<string, PrecioTicker> {
+  const ultima = Math.max(0, ...Object.values(byma).map((b) => b.hora));
+  if (!ultima || ahora.getTime() - ultima < SIN_RUEDA_MS) return vivos;
+  const out = { ...vivos };
+  for (const [ticker, b] of Object.entries(byma)) {
+    const prev = b.prev ? Number(b.prev) : null;
+    out[ticker] = {
+      p: b.p,
+      var: prev ? ((Number(b.p) - prev) / prev) * 100 : (vivos[ticker]?.var ?? null),
+      ...(b.prev ? { prev: b.prev } : {}),
+    };
+  }
+  return out;
+}
+
 /** CoinGecko `/simple/price` con usd, ars y 24h: id → precio. */
 export function leerCoinGecko(json: unknown): Record<string, PrecioCripto> {
   if (!esObjeto(json)) throw new ErrorDeProveedor("CoinGecko: respuesta inválida");
@@ -174,6 +230,20 @@ export async function traerCedears(): Promise<Record<string, PrecioTicker>> {
 
 export async function traerAcciones(): Promise<Record<string, PrecioTicker>> {
   return leerData912(await traerJson("https://data912.com/live/arg_stocks"));
+}
+
+/** El último precio en BYMA de estos tickers (los del catálogo; la lista entera sale de Data912). */
+export async function traerByma(tickers: readonly string[]): Promise<Record<string, PrecioByma>> {
+  const out: Record<string, PrecioByma> = {};
+  for (let i = 0; i < tickers.length; i += 20) {
+    const symbols = tickers.slice(i, i + 20).map((t) => `${t}.BA`);
+    const q = new URLSearchParams({ symbols: symbols.join(","), range: "1d", interval: "1d" });
+    Object.assign(
+      out,
+      leerYahoo(await traerJson(`https://query1.finance.yahoo.com/v7/finance/spark?${q}`)),
+    );
+  }
+  return out;
 }
 
 async function traerCoinGecko(ids: readonly string[]): Promise<Record<string, PrecioCripto>> {

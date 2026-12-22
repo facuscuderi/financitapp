@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  conCierreOficial,
   leerCoinGecko,
   leerData912,
   leerDefiLlama,
@@ -7,6 +8,7 @@ import {
   leerDolaresArgentinaDatos,
   leerFci,
   leerKraken,
+  leerYahoo,
   traerCripto,
 } from "./proveedores";
 import { precioDeCierre } from "./tareas";
@@ -115,6 +117,44 @@ describe("Data912", () => {
     expect(p.META).toEqual({ p: "49380", var: 2.15 });
     expect(p.XYZ?.p).toBe("1200");
     expect(p.NADA).toBeUndefined();
+  });
+});
+
+describe("Cierre oficial de BYMA (Yahoo)", () => {
+  // 21/12/2026: Balanz mostraba $ 30.060 y + 600; Data912, $ 30.120
+  const cierre = 1797886785;
+  const byma = leerYahoo({
+    spark: {
+      result: [
+        {
+          symbol: "AAPL.BA",
+          response: [
+            {
+              meta: {
+                currency: "ARS",
+                regularMarketPrice: 30060,
+                chartPreviousClose: 29460,
+                regularMarketTime: cierre,
+              },
+            },
+          ],
+        },
+        { symbol: "ROTO.BA", response: [] },
+      ],
+    },
+  });
+  const vivos = { AAPL: { p: "30120", var: 2.24 }, KO: { p: "100", var: 1 } };
+
+  it("con la rueda cerrada pisa al último operado", () => {
+    const r = conCierreOficial(vivos, byma, new Date((cierre + 3600) * 1000));
+    expect(r.AAPL).toMatchObject({ p: "30060", prev: "29460" });
+    expect(r.AAPL?.var).toBeCloseTo(2.04, 2);
+    expect(r.KO).toEqual(vivos.KO);
+  });
+
+  it("con la rueda abierta, o sin Yahoo, queda el último operado", () => {
+    expect(conCierreOficial(vivos, byma, new Date((cierre + 1200) * 1000))).toBe(vivos);
+    expect(conCierreOficial(vivos, {}, new Date((cierre + 3600) * 1000))).toBe(vivos);
   });
 });
 

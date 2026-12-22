@@ -48,6 +48,42 @@
   gap: 4px;
   min-width: 0;
 }
+/* Tenencias: una tabla por tipo de activo, con su título y la plataforma a la derecha */
+.inv-tabla {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inv-tabla + .inv-tabla {
+  margin-top: 24px;
+}
+/* nueve columnas: con 8 px a cada lado entran todas a 1440, también los millones de Cripto */
+.inv-tabla .fa-table :is(th, td):not(:first-child) {
+  padding-inline: 8px;
+}
+.inv-tabla__head {
+  align-items: center;
+}
+.inv-tabla__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.inv-tabla__plat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.inv-cambio {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
 .sec.inv-ultima {
   padding-bottom: 48px;
 }

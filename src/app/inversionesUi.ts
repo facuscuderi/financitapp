@@ -1,6 +1,6 @@
 import { type Currency, DECIMALS, type Fecha, type Money, partesDeFecha } from "../domain";
 import { MESES } from "./formato";
-import { type Datos, enVista, type Vista } from "./inversiones";
+import { type Datos, enVista, type PorUnidad, type Vista } from "./inversiones";
 
 /** Lo que comparten Inversiones y Activo para mostrar: períodos, porcentajes y la vista. */
 export const PERIODOS = [
@@ -29,6 +29,37 @@ export const sim = (m: Currency) => (m === "ARS" ? "$" : "US$");
 
 /** El valor de un Money como número, solo para dibujar (el gráfico no suma con esto). */
 export const paraDibujar = (m: Money) => Number(m.amount) / 10 ** DECIMALS[m.currency];
+
+/** «18 de diciembre». */
+export function diaDe(f: Fecha) {
+  const { mes, dia } = partesDeFecha(f);
+  return `${dia} de ${MESES[mes - 1]}`;
+}
+
+/** «153,48 %» o «− 9,20 %». */
+export const pctDosDecimales = (p: number | null) =>
+  p === null ? "" : `${p < 0 ? "− " : ""}${Math.abs(p).toFixed(2).replace(".", ",")} %`;
+
+/** Un precio por unidad como número, solo para mostrarlo. */
+export const unitario = (p: PorUnidad) => Number(p.amount) / 10 ** (DECIMALS[p.currency] + 6);
+
+/** Decimales de un precio: 6 un fondo (como Balanz), 4 una cripto de menos de 10, ninguno un BTC en pesos y 2 el resto. */
+export function decimalesDePrecio(clase: string, p: PorUnidad | null): number {
+  if (clase === "fci") return 6;
+  const v = p ? Math.abs(unitario(p)) : 0;
+  if (v >= 1_000_000) return 0;
+  return v < 10 && (clase === "cripto" || clase === "stable") ? 4 : 2;
+}
+
+/** Activos cuyo logo es el de su plataforma: el token NEXO lleva el mismo de Nexo. */
+const MARCA_PROPIA: Record<string, string> = { NEXO: "nexo" };
+
+/** El logo de un activo para `Table`, `Select` y `Brand`; null si no tiene (va su ícono). */
+export function marcaDeActivo(a: { ticker: string; nombre: string; logo: string | null }) {
+  const propia = MARCA_PROPIA[a.ticker];
+  if (propia) return { id: propia, name: a.nombre };
+  return a.logo ? { id: a.ticker, name: a.nombre, src: a.logo } : null;
+}
 
 /** Lo de la vista: plataformas y operaciones de Tradicional o Cripto. */
 export function datosDeVista(d: Datos, v: Vista): Datos {

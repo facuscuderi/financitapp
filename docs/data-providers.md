@@ -11,6 +11,10 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
   así que la cadena es CoinGecko → DefiLlama (`coins.llama.fi`, mismos ids que CoinGecko, en USD) → Kraken (`/0/public/Ticker`, en USD);
   cada una completa lo que faltó. Binance quedó afuera: desde Cloudflare da 403) al KV `financitapp-precios`. El FCI (ArgentinaDatos, las 5 categorías) cada 3 horas. Si una
   fuente falla, su segmento no se pisa: queda el último precio con su hora (`actualizado`).
+- **Cierre oficial**: Data912 da el último operado, que al terminar la rueda queda unas décimas corrido del cierre oficial de
+  BYMA, el que muestra Balanz. Con la rueda cerrada (Yahoo sin precios nuevos en 30 min), los CEDEARs y acciones del catálogo toman
+  precio y cierre anterior de Yahoo (`/v7/finance/spark`, tickers `.BA`): el 21/12/2026 coincidió en los 12 CEDEARs con Balanz.
+  Si Yahoo falla, queda el de Data912 y se anota en `/api/precios/estado`. BYMA Open Data da 403.
 - **Cierre diario** (cron `0 23 * * *`, 20 h de Argentina): en Supabase, `cotizaciones` del dólar de hoy y ayer (ArgentinaDatos por día,
   `tasa` = venta, USD→ARS), cripto contra USD, y en `precios` el cierre de cada activo del catálogo. Necesita el secreto
   `SUPABASE_SECRET_KEY`; sin él, avisa en el log y no escribe.

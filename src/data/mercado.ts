@@ -34,6 +34,10 @@ export interface Vivo {
   precio: string;
   moneda: Currency;
   variacion: number | null;
+  /** Cierre anterior, si la fuente lo da (si no, sale de la variación). */
+  previo?: string | null;
+  /** El día del valor, cuando no es de ahora (la cuotaparte de un fondo). */
+  fecha?: string | null;
 }
 
 export interface PreciosVivos {
@@ -50,7 +54,14 @@ type Respuesta = Partial<
       actualizado: string | null;
       datos: Record<
         string,
-        { p?: string; var?: number | null; usd?: string; vcp?: string; fecha?: string }
+        {
+          p?: string;
+          var?: number | null;
+          prev?: string;
+          usd?: string;
+          vcp?: string;
+          fecha?: string;
+        }
       >;
     }
   >
@@ -94,8 +105,19 @@ export function preciosVivos(activos: readonly Fila<"activos">[]) {
         if (f.segmento === "cripto" && d.usd)
           porActivo[a.id] = { precio: d.usd, moneda: "USD", variacion: d.var ?? null };
         else if (f.segmento === "fci" && d.vcp)
-          porActivo[a.id] = { precio: correrComa(d.vcp, 3), moneda: "ARS", variacion: null };
-        else if (d.p) porActivo[a.id] = { precio: d.p, moneda: "ARS", variacion: d.var ?? null };
+          porActivo[a.id] = {
+            precio: correrComa(d.vcp, 3),
+            moneda: "ARS",
+            variacion: null,
+            fecha: d.fecha || null,
+          };
+        else if (d.p)
+          porActivo[a.id] = {
+            precio: d.p,
+            moneda: "ARS",
+            variacion: d.var ?? null,
+            previo: d.prev ?? null,
+          };
       }
       const actualizado: PreciosVivos["actualizado"] = {};
       for (const [s] of params) actualizado[s] = r[s]?.actualizado ?? null;

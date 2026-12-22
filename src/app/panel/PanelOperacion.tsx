@@ -28,6 +28,7 @@ import {
   type Op,
   tenenciasEn,
 } from "../inversiones";
+import { marcaDeActivo } from "../inversionesUi";
 import { useCambios } from "../useCambios";
 import { useInversiones } from "../useInversiones";
 import { useCatalogo } from "./catalogo";
@@ -219,12 +220,12 @@ function Formulario({
 
   // ---- opciones de activo ----
   const opcion = (act: ActivoF, group?: string): SelectOption => {
-    const logo = logoDe(act);
+    const logo = marcaDeActivo({ ticker: act.ticker, nombre: act.nombre, logo: logoDe(act) });
     return {
       value: act.id,
       label: act.nombre,
       hint: act.ticker,
-      brand: logo ? { id: act.ticker, name: act.nombre, src: logo } : undefined,
+      brand: logo ?? undefined,
       icon: logo ? undefined : "graph-up",
       group,
       keywords: act.ticker,
