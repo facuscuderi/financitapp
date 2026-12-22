@@ -38,6 +38,7 @@ import {
   diaDePago,
   type Fijo,
   type FijoMonto,
+  puedeConModo,
   type Rep,
   VOS,
 } from "./formulario";
@@ -62,6 +63,8 @@ export interface FormFijo {
   medio: string | null;
   rep: Rep;
   con: string[];
+  /** Lo pagás desde MODO: es el canal, no el medio. */
+  conModo: boolean;
 }
 
 /** El resto de los fijos del mes (tu parte, en negativo) y el sueldo, para «Así queda». */
@@ -110,6 +113,7 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
       medio: medio?.id ?? null,
       rep: "mio",
       con: [],
+      conModo: false,
     };
   const f = base.fila;
   const vigente = montoVigenteDe(f.id, base.montos, base.mes);
@@ -126,6 +130,7 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
     medio: f.pagado_por ? (medio?.id ?? null) : f.medio_id,
     rep: f.reparto === "otro" ? "mio" : (f.reparto as Rep),
     con: f.reparto_con,
+    conModo: f.canal === "modo",
   };
 }
 
@@ -171,7 +176,7 @@ export function calcularFijo(
       cuotas: 1,
       rep: f.rep,
       con: f.con,
-      conModo: false,
+      conModo: f.conModo,
       nota: "",
     },
     cat,
@@ -209,7 +214,8 @@ export function calcularFijo(
         extra: ", como antes",
       });
     } else {
-      const p = total ? porcentaje(sub(total, antes), antes) : 0;
+      // contra tu parte de antes: pasar de «13.627 todo mío» a «27.254 a medias» no es un aumento
+      const p = porcentaje(sub(parte, tuParte(antes)), tuParte(antes));
       resumen.push({
         label: "Antes",
         value: tuParte(antes),
@@ -289,6 +295,7 @@ export function cambiosDeFijo(
           pagado_por: previo.pagado_por,
           reparto: previo.reparto,
           reparto_con: previo.reparto_con,
+          canal: previo.canal,
         }
       : {
           descripcion: f.nombre.trim(),
@@ -298,6 +305,7 @@ export function cambiosDeFijo(
           pagado_por: x.c.pagadoPor,
           reparto: x.c.reparto.reparto,
           reparto_con: x.c.reparto.reparto_con,
+          canal: f.conModo && puedeConModo(x.c) ? "modo" : null,
         };
   const alta = (desde: Mes): Cambio[] => {
     const id = nuevaId();

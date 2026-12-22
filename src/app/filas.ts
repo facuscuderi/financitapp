@@ -167,7 +167,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
         descripcion: f.descripcion,
         tipo: ingreso ? "Ingreso" : "Fijo",
         grupo: ingreso ? "Ingreso" : "Fijo",
-        medio: textoMedio(f, cat),
+        medio: textoPago(f, cat),
         reparto: ingreso ? "" : textoReparto(f, cat),
         importe: ingreso ? monto : neg(miParteDe(f, monto)),
         moneda: f.moneda,

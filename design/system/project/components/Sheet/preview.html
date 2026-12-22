@@ -36,7 +36,7 @@ function Demo() {
         h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
         h(F.FieldPair, null,
           h(F.Select, { label: 'Quién pagó', defaultValue: 'yo', options: [{ value: 'yo', label: 'Yo' }, { value: 'agos', label: 'Agos' }] }),
-          h(F.Select, { label: 'De quién es', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'De Agos', hint: 'Mitad' }] }))),
+          h(F.Select, { label: 'Cómo se divide', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'Con Agos', hint: 'Mitad' }] }))),
       h(F.Section, { title: 'Así queda' }, h(F.Details, { items: [
         { label: 'Tu parte', value: h(F.Amount, { value: -24105, size: 'sm' }) },
         { label: 'Va a', value: 'Daily de diciembre' }] }))));

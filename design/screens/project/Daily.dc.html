@@ -158,7 +158,7 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ f.esGasto }}" hint-placeholder-val="{{ true }}">
 <x-import component-from-global-scope="Financitapp.FieldPair">
 <x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="De quién es" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Cómo se divide" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
 </x-import>
 </sc-if>
 </div>
@@ -258,7 +258,7 @@ class Component extends DCLogic {
     const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
   }
-  // «De quién es» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
+  // «Cómo se divide» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
   // y tres o más van en partes iguales. Estas pasan de esa lista a rep y con, y al revés (como panel/quien.ts en la app)
   esDe(s) {
     if (s.rep === 'mio') return ['vos'];
@@ -309,10 +309,10 @@ class Component extends DCLogic {
     return {
       quienes: gente.map((p) => ({ value: p.id, label: p.nombre })),
       quien: st.quien, setQuien: (v) => { if (v !== st.quien) this.setState((x) => this.pagadoPor(x, v)); },
-      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : 'De ' + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
+      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : (xs.indexOf('vos') >= 0 ? 'Con ' : 'De ') + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
         locked: p.id === 'vos' && this.miParteFija(st, siempreYo) })),
       de: xs, setDe: (v) => this.setState((x) => this.alternar(x, v, siempreYo)),
-      textoDe: !otras.length ? 'Mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
+      textoDe: !otras.length ? 'Todo mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
     };
   }
   formVals() {

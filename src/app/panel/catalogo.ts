@@ -5,6 +5,12 @@ import { marca, type SelectOption } from "../ds";
 import { CON_MODO } from "../filas";
 import type { Catalogo, Medio } from "./formulario";
 
+/** En qué moneda se carga un gasto o un ingreso. */
+export const MONEDAS: SelectOption[] = [
+  { value: "ARS", label: "Pesos" },
+  { value: "USD", label: "Dólares" },
+];
+
 export const simbolo = (moneda: string) => (moneda === "ARS" ? "$" : `${moneda} `);
 
 /** El catálogo del panel: personas (la del botón rápido primero), medios y cierres de las tarjetas. */

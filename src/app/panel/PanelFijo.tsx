@@ -6,6 +6,7 @@ import {
   Amount,
   AmountInput,
   Button,
+  CheckTile,
   Details,
   Section,
   Select,
@@ -16,7 +17,7 @@ import {
 import { diaEn, fijosDelMes, OPCIONES_GRUPO, sueldoDelMes, yaSePago } from "../fijos";
 import { hoy, nombreMes } from "../formato";
 import { useCambios } from "../useCambios";
-import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
+import { MONEDAS, opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
   type BaseFijo,
   borrarFijo,
@@ -28,7 +29,7 @@ import {
   type LineaFijo,
   volverASumar,
 } from "./fijo";
-import { nombreDe, VOS } from "./formulario";
+import { nombreDe, puedeConModo, VOS } from "./formulario";
 import { QuienPago } from "./QuienPago";
 import "./panel.css";
 
@@ -106,6 +107,7 @@ function Formulario({
   const err = intentado ? x.errores : {};
   const mes = nombreMes(base.mes);
   const sim = simbolo(form.moneda).trim();
+  const conModo = puedeConModo(x.c);
 
   function guardarTodo() {
     if (Object.keys(x.errores).length) {
@@ -197,10 +199,7 @@ function Formulario({
           />
           <Select
             label="Se cobra en"
-            options={[
-              { value: "ARS", label: "Pesos" },
-              { value: "USD", label: "Dólares" },
-            ]}
+            options={MONEDAS}
             value={form.moneda}
             onChange={(v) => set({ moneda: v as FormFijo["moneda"] })}
           />
@@ -235,6 +234,15 @@ function Formulario({
             disabled={form.quien !== VOS}
             onChange={(v) => set({ medio: v })}
             error={err.medio}
+          />
+        )}
+        {!ingreso && (
+          <CheckTile
+            brand="modo"
+            label="Con MODO"
+            checked={conModo && form.conModo}
+            disabled={!conModo}
+            onChange={(on) => set({ conModo: on })}
           />
         )}
         {ingreso ? (

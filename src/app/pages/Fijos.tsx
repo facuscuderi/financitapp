@@ -20,7 +20,6 @@ import {
   Button,
   EmptyState,
   Loading,
-  marca,
   Skeleton,
   Table,
   type TableColumn,
@@ -36,10 +35,10 @@ import {
   sueldoDelMes,
   yaSePago,
 } from "../fijos";
-import { textoMedio } from "../filas";
+import { textoPago } from "../filas";
 import { hoy, MESES, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
-import { useCatalogo } from "../panel/catalogo";
+import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { useAtajo } from "../useAtajo";
 import { Encabezado } from "./Encabezado";
@@ -73,7 +72,7 @@ export function Fijos() {
     () =>
       fijosDelMes(fijos.data ?? [], montos.data ?? [], mes, moneda, hoyF).map((r) => ({
         ...r,
-        medio: textoMedio(r.fijo, cat),
+        medio: textoPago(r.fijo, cat),
       })),
     [fijos.data, montos.data, mes, moneda, hoyF, cat],
   );
@@ -249,7 +248,7 @@ function DelMes(p: {
       muted: true,
       width: 200,
       mobile: false,
-      brand: (r) => (r.medio.startsWith("Paga ") ? null : marca(r.medio)),
+      brand: (r) => marcaDeMedio(r.medio),
     },
     { key: "aumento", label: "Último aumento", muted: true, width: 220, mobile: false },
     { key: "parte", label: "Tu parte", amount: true, width: 180, currency: sim },

@@ -137,6 +137,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     origen: 0,
     origen_ref: 0,
     meses: 0,
+    canal: 0,
     created_at: 0,
   },
   fijo_montos: { id: 0, fijo_id: 0, mes: 0, monto: 1, solo_ese_mes: 0, created_at: 0 },

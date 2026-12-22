@@ -15,7 +15,7 @@ interface Props {
   siempreYo?: boolean;
 }
 
-/** Quién pagó y de quién es: un solo campo partido en dos. En «De quién es» se marcan una o más personas. */
+/** Quién pagó y cómo se divide: un solo campo partido en dos. En «Cómo se divide» se marcan una o más personas. */
 export function QuienPago({ valor, cat, onChange, label = "Quién pagó", siempreYo }: Props) {
   const [agregar, setAgregar] = useState<null | "pago" | "es">(null);
   const de = esDe(valor, cat);
@@ -45,10 +45,11 @@ export function QuienPago({ valor, cat, onChange, label = "Quién pagó", siempr
           action={accion("pago")}
         />
         <Select
-          label="De quién es"
+          label="Cómo se divide"
           options={ids.map((id) => ({
             value: id,
-            label: id === VOS ? "Mío" : `De ${nombreDe(cat, id)}`,
+            // «Con Agos» lo divide con vos; «De Agos», solo cuando sacaste tu parte y es todo de ella
+            label: id === VOS ? "Mío" : `${de.includes(VOS) ? "Con" : "De"} ${nombreDe(cat, id)}`,
             hint: de.includes(id) ? parteDe(de.length) : undefined,
             locked: id === VOS && miParteFija(valor, cat, siempreYo),
           }))}

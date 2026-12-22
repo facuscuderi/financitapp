@@ -62,10 +62,10 @@ describe("quién pagó y de quién es", () => {
   });
 
   it("el campo dice de quién es", () => {
-    expect(textoEsDe(mio, cat)).toBe("Mío");
+    expect(textoEsDe(mio, cat)).toBe("Todo mío");
     expect(textoEsDe(tocar(mio, "agus"), cat)).toBe("Mitad con agus");
     expect(textoEsDe(tocar(mio, "agus", VOS), cat)).toBe("De agus");
     expect(textoEsDe(tocar(mio, "agus", "mama"), cat)).toBe("Entre 3");
-    expect(textoEsDe(pagadoPor(mio, "agus", cat), cat)).toBe("Mío");
+    expect(textoEsDe(pagadoPor(mio, "agus", cat), cat)).toBe("Todo mío");
   });
 });

@@ -58,6 +58,7 @@ const fijo = (id: string, extra: Partial<Fila<"fijos">> = {}): Fila<"fijos"> => 
   origen: "manual",
   origen_ref: null,
   meses: null,
+  canal: null,
   created_at: T,
   ...extra,
 });

@@ -408,6 +408,7 @@ export type Database = {
       };
       fijos: {
         Row: {
+          canal: string | null;
           created_at: string;
           descripcion: string;
           desde: string;
@@ -430,6 +431,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          canal?: string | null;
           created_at?: string;
           descripcion: string;
           desde: string;
@@ -451,6 +453,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          canal?: string | null;
           created_at?: string;
           descripcion?: string;
           desde?: string;

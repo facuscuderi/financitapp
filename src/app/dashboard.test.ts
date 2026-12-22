@@ -34,6 +34,7 @@ const cat: Catalogo = {
 const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   id,
   meses: null,
+  canal: null,
   tipo: "gasto",
   descripcion: id,
   grupo: "suscripciones",

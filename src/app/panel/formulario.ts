@@ -166,6 +166,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
         fecha: deFecha(diaDePago(base.mes, f.dia_pago), "09:00"),
         medio: f.medio_id ?? vacio.medio,
         frec: "mensual",
+        conModo: f.canal === "modo",
       };
     }
     case "plan": {
@@ -306,7 +307,7 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
   const m0 = partesDeMes(mes);
   const ultimo = sumarMeses(mes, cuotas - 1);
   const m1 = partesDeMes(ultimo);
-  const va = !gasto
+  const donde = !gasto
     ? frec === "mensual"
       ? "Ingresos, todos los meses"
       : `Ingresos de ${nombreMes(mes)}`
@@ -319,6 +320,8 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
           : esDaily
             ? `Daily de ${nombreMes(mes)}`
             : `Únicos de ${nombreMes(mes)}`;
+  // lo que no es en pesos se ve en su moneda, no en el mes en pesos
+  const va = moneda === "USD" ? `${donde}, en dólares` : donde;
 
   // «Así queda»
   const resumen: Linea[] = [];
@@ -411,11 +414,11 @@ export function opcionesDeCuotas(total: Money | null, sim: string, una: boolean)
 const SIN_MODO = new Set(["efectivo", "saldo"]);
 
 /**
- * Si el pago pudo salir de MODO: un gasto que pagaste vos, una vez o en cuotas (un fijo no guarda canal), con
- * una tarjeta o el saldo de un banco (el de una billetera, como Mercado Pago, y el efectivo no pasan por MODO).
+ * Si el pago pudo salir de MODO: un gasto que pagaste vos (una vez, en cuotas o todos los meses), con una tarjeta o
+ * el saldo de un banco (el de una billetera, como Mercado Pago, y el efectivo no pasan por MODO).
  */
-export const puedeConModo = (c: Pick<Calculo, "gasto" | "pagadoPor" | "medio">, frec: Frec) =>
-  c.gasto && !c.pagadoPor && frec !== "mensual" && !SIN_MODO.has(c.medio?.tipo ?? "");
+export const puedeConModo = (c: Pick<Calculo, "gasto" | "pagadoPor" | "medio">) =>
+  c.gasto && !c.pagadoPor && !SIN_MODO.has(c.medio?.tipo ?? "");
 
 // ---------- de los números a lo que se guarda ----------
 
@@ -451,7 +454,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
   const fecha = aFecha(f.fecha);
   const frec: Frec = !c.gasto && f.frec === "cuotas" ? "una" : f.frec;
   const tipo = c.gasto ? "gasto" : "ingreso";
-  const canal = f.conModo && puedeConModo(c, frec) ? "modo" : null;
+  const canal = f.conModo && puedeConModo(c) ? "modo" : null;
 
   const movCampos = {
     ...comun,
@@ -484,10 +487,14 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
     descripcion,
     moneda: c.moneda,
     dia_pago: f.fecha.getDate(),
+    canal,
   };
 
   /** La entidad nueva, para cargar o cuando cambia de forma (de único a fijo, de fijo a cuotas…). */
-  function nueva(origen?: { origen: string; origen_ref: string | null }): Cambio[] {
+  function nueva(
+    origen?: { origen: string; origen_ref: string | null },
+    fijoPrevio?: Fijo,
+  ): Cambio[] {
     if (frec === "una") {
       return [
         crear("movimientos", {
@@ -527,10 +534,10 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
       crear("fijos", {
         ...fijoCampos,
         id,
-        grupo: c.gasto ? grupoNuevo(c.medio) : null,
+        grupo: c.gasto ? (fijoPrevio?.grupo ?? grupoNuevo(c.medio)) : null,
         desde,
         hasta: null,
-        meses: null,
+        meses: fijoPrevio?.meses ?? null,
         orden: 0,
         origen: "manual",
         origen_ref: null,
@@ -562,6 +569,9 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
       const fijo = base.fila;
       if (frec !== "mensual")
         return [...cambiosParaTerminarFijo(fijo, base.mes, base.montos), ...nueva()];
+      // los montos que ya pasaron quedan en su moneda: termina ese fijo y arranca otro en la nueva
+      if (c.moneda !== fijo.moneda)
+        return [...cambiosParaTerminarFijo(fijo, base.mes, base.montos), ...nueva(undefined, fijo)];
       const grupo = c.gasto ? (fijo.grupo ?? grupoNuevo(c.medio)) : null;
       const out: Cambio[] = [editar("fijos", fijo, { ...fijoCampos, grupo })];
       // un monto distinto rige de este mes en adelante (o pisa el «solo este mes» que ya había)

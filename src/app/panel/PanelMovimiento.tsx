@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Cambio } from "../../data";
-import type { Money } from "../../domain";
+import type { Currency, Money } from "../../domain";
 import {
   Amount,
   AmountInput,
@@ -15,7 +15,7 @@ import {
   TextField,
 } from "../ds";
 import { useCambios } from "../useCambios";
-import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
+import { MONEDAS, opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
   type Base,
   type Calculo,
@@ -72,7 +72,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const { a } = p;
   const cat = useCatalogo();
   const guardar = useCambios();
-  const moneda = monedaDe(a.base);
+  const [moneda, setMoneda] = useState<Currency>(() => monedaDe(a.base));
   const guardado = guardadoDe(a.base);
   // una fila sin medio (vino de la planilla) sigue sin medio hasta que elijas uno
   const [f, setF] = useState<Form>(() => ({
@@ -118,7 +118,10 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     if (a.modo === "confirmar" && p.onConfirmar) p.onConfirmar(cambios, c, form);
     else
       guardar(cambios, {
-        aviso: `${a.modo === "nuevo" ? "Cargaste" : "Guardaste"} ${form.nombre.trim()}`,
+        // en otra moneda que la de la pantalla no aparece en la lista: el aviso dice dónde quedó
+        aviso: `${a.modo === "nuevo" ? "Cargaste" : "Guardaste"} ${form.nombre.trim()}${
+          moneda === monedaDe(a.base) ? "" : moneda === "USD" ? ", en dólares" : ", en pesos"
+        }`,
       });
     p.onCerrar();
   }
@@ -131,7 +134,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   // sumar un medio sin salir de la carga (se edita y borra en Configuración)
   const [nuevoMedio, setNuevoMedio] = useState(false);
   const mensual = form.frec === "mensual";
-  const conModo = puedeConModo(c, form.frec);
+  const conModo = puedeConModo(c);
 
   const valor = (v: Money | string) => {
     if (typeof v === "string") return v;
@@ -201,15 +204,26 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
             placeholder={gasto ? "Ej. Verdulería Don Tito" : "Ej. Sueldo"}
             error={err.nombre}
           />
-          <AmountInput
-            label={gasto ? "Monto total" : "Monto"}
-            size="md"
-            currency={simbolo(moneda).trim()}
-            defaultValue={f.monto ?? undefined}
-            onChange={(v) => set({ monto: v })}
-            placeholder="0"
-            error={err.monto}
-          />
+          <div className={a.daily ? undefined : "panel-f2"}>
+            <AmountInput
+              label={gasto ? "Monto total" : "Monto"}
+              size="md"
+              currency={simbolo(moneda).trim()}
+              defaultValue={f.monto ?? undefined}
+              onChange={(v) => set({ monto: v })}
+              placeholder="0"
+              error={err.monto}
+            />
+            {/* el daily sale de tu saldo en pesos */}
+            {!a.daily && (
+              <Select
+                label="Moneda"
+                options={MONEDAS}
+                value={moneda}
+                onChange={(v) => setMoneda(v as Currency)}
+              />
+            )}
+          </div>
           {gasto && !a.daily && (
             <Select
               label="Cuotas"

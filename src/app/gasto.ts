@@ -174,7 +174,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       clase: casa ? "vivir" : "recurrentes",
       desc: f.descripcion,
       icon: casa ? "home-smile" : "refresh",
-      medio: textoMedio(f, x.cat),
+      medio: textoPago(f, x.cat),
       parte: neg(parte),
       abre: { kind: "fijo", fila: f, mes, montos: x.montos.filter((m) => m.fijo_id === f.id) },
     });

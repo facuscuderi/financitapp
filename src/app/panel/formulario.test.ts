@@ -200,13 +200,14 @@ describe("panel de carga", () => {
     );
     expect(fila(visa)).toMatchObject({ medio_id: "visa", canal: "modo" });
     expect(fila({ ...visa, frec: "cuotas" })).toMatchObject({ canal: "modo", cantidad: 3 });
-    // si pagó otra persona, es un ingreso o es en efectivo, no hay canal; un fijo no lo guarda
+    // si pagó otra persona, es un ingreso o es en efectivo, no hay canal
     expect(fila({ ...visa, quien: "yami" })).toMatchObject({ canal: null });
     expect(fila({ ...visa, tipo: "ingreso", medio: "mp" })).toMatchObject({ canal: null });
-    expect(fila({ ...visa, frec: "mensual" })).not.toHaveProperty("canal");
+    // un fijo también lo guarda
+    expect(fila({ ...visa, frec: "mensual" })).toMatchObject({ medio_id: "visa", canal: "modo" });
     const conEfectivo = { ...cat, medios: [...cat.medios, medio("efvo", "efectivo")] };
     const ef = { ...visa, medio: "efvo" };
-    expect(puedeConModo(calcular(ef, conEfectivo, "ARS"), "una")).toBe(false);
+    expect(puedeConModo(calcular(ef, conEfectivo, "ARS"))).toBe(false);
     // el saldo de una billetera tampoco pasa por MODO: aunque quede marcado, no se guarda
     expect(fila({ ...visa, medio: "mp" })).toMatchObject({ medio_id: "mp", canal: null });
   });
@@ -218,6 +219,46 @@ describe("panel de carga", () => {
     expect(medioDelDaily([visa, mp, santander])?.id).toBe("santander");
     expect(medioDelDaily([visa, mp])?.id).toBe("mp");
     expect(medioDelDaily([visa])).toBeUndefined();
+  });
+
+  it("un gasto se puede cargar en dólares aunque la pantalla esté en pesos", () => {
+    const f = { ...base, monto: 12.5, medio: "visa" };
+    const c = calcular(f, cat, "USD");
+    expect(c.va).toMatch(/^Únicos de .+, en dólares$/);
+    expect(cambiosDe(f, c, { kind: "nuevo", moneda: "ARS" })[0]).toMatchObject({
+      fila: { monto: "12.50", moneda: "USD" },
+    });
+  });
+
+  it("pasar un fijo a dólares termina el de pesos y arranca otro, con su grupo y sus meses", () => {
+    const fijo = {
+      id: "f1",
+      descripcion: "Dominio",
+      tipo: "gasto",
+      grupo: "impuestos",
+      moneda: "ARS",
+      dia_pago: 9,
+      medio_id: "visa",
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [],
+      desde: "2026-03",
+      hasta: null,
+      meses: [3, 12],
+      canal: null,
+    } as unknown as Fijo;
+    const b = { kind: "fijo" as const, fila: fijo, mes: "2026-12", montos: [] };
+    const f = { ...formDe(b, cat), monto: 20 };
+    const cambios = cambiosDe(f, calcular(f, cat, "USD"), b);
+    expect(cambios).toMatchObject([
+      { tipo: "editar", tabla: "fijos", despues: { hasta: "2026-11" } },
+      {
+        tipo: "crear",
+        tabla: "fijos",
+        fila: { moneda: "USD", grupo: "impuestos", meses: [3, 12], desde: "2026-12" },
+      },
+      { tipo: "crear", tabla: "fijo_montos", fila: { monto: "20.00", mes: "2026-12" } },
+    ]);
   });
 
   it("editar un pago con MODO conserva el canal, y se puede sacar", () => {
@@ -253,6 +294,7 @@ describe("panel de carga", () => {
       origen: "manual",
       origen_ref: null,
       meses: null,
+      canal: null,
       created_at: "2026-01-01T00:00:00Z",
     } as Fijo;
     const [c] = cambiosDeBorrar({ kind: "fijo", fila: fijo, mes: "2026-12", montos: [] });

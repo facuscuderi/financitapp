@@ -197,13 +197,13 @@ function Demo() {
   var b = useState(['yo', 'agos']), de = b[0], setDe = b[1];
   function tocar(id) { var x = de.indexOf(id) >= 0 ? de.filter(function (y) { return y !== id; }) : de.concat([id]); if (x.length) setDe(x); }
   var otros = de.filter(function (x) { return x !== 'yo'; });
-  var text = de.length > 2 ? 'Entre ' + de.length : de.length === 1 ? nombre(de[0])[2] : otros.length === 1 ? 'Mitad con ' + nombre(otros[0])[1] : 'Entre 2';
+  var text = de.length > 2 ? 'Entre ' + de.length : de.length === 1 ? (otros.length ? nombre(de[0])[2] : 'Todo mío') : otros.length === 1 ? 'Mitad con ' + nombre(otros[0])[1] : 'Entre 2';
   var parte = de.length === 1 ? 'Todo' : de.length === 2 ? 'Mitad' : '1/' + de.length;
   var action = { label: 'Agregar persona', onClick: function () {} };
   return h('div', { className: 'row' }, h(F.FieldPair, null,
     h(F.Select, { label: 'Quién pagó', value: quien, onChange: setQuien, action: action, options: GENTE.map(function (g) { return { value: g[0], label: g[1] }; }) }),
-    h(F.Select, { label: 'De quién es', values: de, text: text, onChange: tocar, action: action, defaultOpen: true,
-      options: GENTE.map(function (g) { return { value: g[0], label: g[2], hint: de.indexOf(g[0]) >= 0 ? parte : undefined }; }) })));
+    h(F.Select, { label: 'Cómo se divide', values: de, text: text, onChange: tocar, action: action, defaultOpen: true,
+      options: GENTE.map(function (g) { return { value: g[0], label: g[0] !== 'yo' && de.indexOf('yo') >= 0 ? 'Con ' + g[1] : g[2], hint: de.indexOf(g[0]) >= 0 ? parte : undefined }; }) })));
 }
 """, "fa-demo fa-demo--col")},
 
@@ -433,7 +433,7 @@ function Demo() {
         h(F.CheckTile, { label: 'Con MODO', brand: 'modo', defaultChecked: true }),
         h(F.FieldPair, null,
           h(F.Select, { label: 'Quién pagó', defaultValue: 'yo', options: [{ value: 'yo', label: 'Yo' }, { value: 'agos', label: 'Agos' }] }),
-          h(F.Select, { label: 'De quién es', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'De Agos', hint: 'Mitad' }] }))),
+          h(F.Select, { label: 'Cómo se divide', values: ['yo', 'agos'], text: 'Mitad con Agos', options: [{ value: 'yo', label: 'Mío', hint: 'Mitad' }, { value: 'agos', label: 'Con Agos', hint: 'Mitad' }] }))),
       h(F.Section, { title: 'Así queda' }, h(F.Details, { items: [
         { label: 'Tu parte', value: h(F.Amount, { value: -24105, size: 'sm' }) },
         { label: 'Va a', value: 'Daily de diciembre' }] }))));

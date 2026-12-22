@@ -1,5 +1,5 @@
 /**
- * «Quién pagó» y «De quién es», sin la UI. De quién es un gasto se elige marcando personas: solo vos es todo tuyo, vos y
+ * «Quién pagó» y «Cómo se divide», sin la UI. Cómo se divide un gasto se elige marcando personas: solo vos es todo tuyo, vos y
  * otra es mitad y mitad, solo otra es todo de ella y tres o más son partes iguales. Acá se pasa de esa lista de personas
  * al reparto que se guarda (`rep` y `con`) y al revés.
  */
@@ -46,7 +46,7 @@ export function miParteFija(q: Quien, cat: Catalogo, siempreYo = false): boolean
   return siempreYo || q.quien !== VOS || personas.length !== 2;
 }
 
-/** Suma o saca a una persona de «De quién es». Si no se puede sacar, da el mismo objeto. */
+/** Suma o saca a una persona de «Cómo se divide». Si no se puede sacar, da el mismo objeto. */
 export function alternar(q: Quien, id: string, cat: Catalogo, siempreYo = false): Quien {
   const personas = esDe(q, cat);
   if (personas.includes(id)) {
@@ -61,11 +61,11 @@ export function alternar(q: Quien, id: string, cat: Catalogo, siempreYo = false)
   return repartoDe(q.quien, suma);
 }
 
-/** Lo que dice el campo «De quién es». */
+/** Lo que dice el campo «Cómo se divide». */
 export function textoEsDe(q: Quien, cat: Catalogo): string {
   const personas = esDe(q, cat);
   const otras = personas.filter((p) => p !== VOS);
-  if (!otras.length) return "Mío";
+  if (!otras.length) return "Todo mío";
   if (!personas.includes(VOS)) return `De ${nombreDe(cat, otras[0] ?? "")}`;
   if (otras.length === 1) return `Mitad con ${nombreDe(cat, otras[0] ?? "")}`;
   return `Entre ${personas.length}`;

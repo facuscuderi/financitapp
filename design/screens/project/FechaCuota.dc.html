@@ -167,7 +167,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha de compra" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
 <x-import component-from-global-scope="Financitapp.FieldPair">
 <x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
-<x-import component-from-global-scope="Financitapp.Select" label="De quién es" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Cómo se divide" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
 </x-import>
 </div>
 <!-- de la compra al mes en que suma: la fecha de compra, el cierre y el vencimiento del resumen que la toma -->
@@ -320,7 +320,7 @@ class Component extends DCLogic {
     const xs = (s.con || []).filter((p) => p !== s.quien);
     return s.quien === 'vos' ? xs : [s.quien].concat(xs);
   }
-  // «De quién es» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
+  // «Cómo se divide» se elige marcando personas: solo vos es todo tuyo, vos y otra es mitad y mitad, solo otra es todo de ella
   // y tres o más van en partes iguales. Estas pasan de esa lista a rep y con, y al revés (como panel/quien.ts en la app)
   esDe(s) {
     if (s.rep === 'mio') return ['vos'];
@@ -371,10 +371,10 @@ class Component extends DCLogic {
     return {
       quienes: gente.map((p) => ({ value: p.id, label: p.nombre })),
       quien: st.quien, setQuien: (v) => { if (v !== st.quien) this.setState((x) => this.pagadoPor(x, v)); },
-      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : 'De ' + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
+      duenos: gente.map((p) => ({ value: p.id, label: p.id === 'vos' ? 'Mío' : (xs.indexOf('vos') >= 0 ? 'Con ' : 'De ') + p.nombre, hint: xs.indexOf(p.id) >= 0 ? parte : undefined,
         locked: p.id === 'vos' && this.miParteFija(st, siempreYo) })),
       de: xs, setDe: (v) => this.setState((x) => this.alternar(x, v, siempreYo)),
-      textoDe: !otras.length ? 'Mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
+      textoDe: !otras.length ? 'Todo mío' : xs.length === 1 ? 'De ' + this.nombreDe(otras[0]) : otras.length === 1 ? 'Mitad con ' + this.nombreDe(otras[0]) : 'Entre ' + xs.length
     };
   }
   deOtro(s) { return s.quien === 'vos' && s.rep === 'otro'; }

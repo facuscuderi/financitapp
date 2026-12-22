@@ -150,7 +150,7 @@ function Formulario({
       ? `Empieza en ${mesLargo(fila.desde).toLowerCase()}`
       : `En ${vista} va la ${fila.numero} de ${fila.de}, termina en ${mesLargo(fila.hasta).toLowerCase()}`;
 
-  const conModo = puedeConModo(c, "cuotas");
+  const conModo = puedeConModo(c);
 
   return (
     <Sheet

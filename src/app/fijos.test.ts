@@ -17,6 +17,7 @@ const T = "2026-01-01T00:00:00Z";
 const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   id,
   meses: null,
+  canal: null,
   tipo: "gasto",
   descripcion: id,
   grupo: "suscripciones",
@@ -319,6 +320,56 @@ describe("panel de un ingreso fijo", () => {
     expect(x.resumen.map((l) => l.label)).toEqual(["Tu ingreso", "Desde julio", "Se cobra"]);
     expect(x.resumen.at(-1)?.value).toBe("En julio y diciembre, el 18");
     expect(x.resumen[0]?.extra).toBe(" en diciembre");
+  });
+});
+
+describe("un fijo compartido y con MODO", () => {
+  const ctx = { otros: ars("0"), sueldo: ars("0") };
+
+  it("de «13.627 todo mío» a «27.254 a medias con quien paga»: mi parte no cambia ni figura como aumento", () => {
+    const fila = fijo("Netflix", { pagado_por: "agos", medio_id: null, desde: "2026-12" });
+    const base = {
+      kind: "fijo" as const,
+      fila,
+      mes: "2026-12",
+      montos: [monto("Netflix", "2026-12", "13627")],
+    };
+    const f = { ...formFijoDe(base, cat, "2026-12-22"), monto: 27254, rep: "mitad" as const };
+    const x = calcularFijo(f, base, cat, ctx);
+    expect(x.errores).toEqual({});
+    expect(texto(x.parte)).toBe("-13627.00");
+    expect(x.resumen.find((l) => l.label === "Antes")?.extra).toBe(", lo mismo que antes");
+    expect(cambiosDeFijo(f, x, base)).toMatchObject([
+      { tipo: "editar", despues: { pagado_por: "agos", reparto: "mitad", reparto_con: [] } },
+      { tipo: "editar", despues: { monto: "27254.00" } },
+    ]);
+  });
+
+  it("guarda el canal, y si paga otra persona lo saca", () => {
+    const fila = fijo("Spotify", { medio_id: "visa", canal: "modo" });
+    const base = {
+      kind: "fijo" as const,
+      fila,
+      mes: "2026-12",
+      montos: [monto("Spotify", "2026-01", "5000")],
+    };
+    const conVisa = {
+      ...cat,
+      medios: [
+        {
+          id: "visa",
+          nombre: "Visa",
+          tipo: "credito",
+          borrado_at: null,
+        } as unknown as Catalogo["medios"][number],
+      ],
+    };
+    const f = formFijoDe(base, conVisa, "2026-12-22");
+    expect(f.conModo).toBe(true);
+    const guarda = (y: typeof f) => cambiosDeFijo(y, calcularFijo(y, base, conVisa, ctx), base)[0];
+    expect(guarda(f)).toMatchObject({ despues: { canal: "modo", medio_id: "visa" } });
+    expect(guarda({ ...f, conModo: false })).toMatchObject({ despues: { canal: null } });
+    expect(guarda({ ...f, quien: "agos" })).toMatchObject({ despues: { canal: null } });
   });
 });
 
