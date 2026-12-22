@@ -242,7 +242,7 @@ describe("cuenta con Agos", () => {
       [
         "Me debés",
         "82310.00",
-        ["2/6", "Vuelo a Bariloche, diciembre", "50000.00"],
+        ["2/6", "Vuelo a Bariloche", "50000.00"],
         ["5 dic", "Uber al aeropuerto", "32310.00"],
       ],
     ]);
@@ -266,7 +266,7 @@ describe("cuenta con Agos", () => {
       [
         "Me debés",
         "38000.00",
-        ["1/6", "Vuelo a Bariloche, noviembre", "50000.00"],
+        ["1/6", "Vuelo a Bariloche", "50000.00"],
         ["22 nov", "Cena en Gran Dabbang", "48000.00"],
         ["30 nov", "Me pasaste", "-60000.00"],
       ],

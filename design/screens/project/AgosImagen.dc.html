@@ -77,12 +77,12 @@ class Component extends DCLogic {
     // la cuenta de Agos contada desde tu lado: lo que pagó ella y es tuyo, y su mitad de lo que pagaste vos. Un pago baja lo que salda
     const suma = (fs) => fs.reduce((t, f) => t + f.monto, 0);
     const debo = [
-      { pre: '1/6', desc: 'Zapatillas, diciembre', monto: 46600 },
+      { pre: '1/6', desc: 'Zapatillas', monto: 46600 },
       { pre: '4 dic', desc: 'Regalo para Enzo', monto: 18000 }
     ];
     const deben = [
-      { pre: '1/6', desc: 'Vuelo a Bariloche, noviembre', monto: 59200 },
-      { pre: '2/6', desc: 'Vuelo a Bariloche, diciembre', monto: 59200 },
+      { pre: '1/6', desc: 'Vuelo a Bariloche', monto: 59200 },
+      { pre: '2/6', desc: 'Vuelo a Bariloche', monto: 59200 },
       { pre: '22 nov', desc: 'Cena en Gran Dabbang', monto: 48000 },
       { pre: '27 nov', desc: 'Uber al aeropuerto', monto: 32310 },
       { pre: '12 dic', desc: 'Me pasaste', monto: -59200 }

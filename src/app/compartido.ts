@@ -376,13 +376,7 @@ export function imagenDe(
 
   const fila = (l: Linea, s: 1 | -1): FilaImagen => ({
     pre: l.pre ?? fechaCorta(l.fecha),
-    desc: l.pagoFila
-      ? l.pagoFila.sentido === "me_paso"
-        ? "Me pasaste"
-        : "Te pasé"
-      : l.pre
-        ? `${l.desc}, ${nombreMes(l.mes)}`
-        : l.desc,
+    desc: l.pagoFila ? (l.pagoFila.sentido === "me_paso" ? "Me pasaste" : "Te pasé") : l.desc,
     monto: conSigno(s, efecto(l)),
   });
   /** Las secciones con las `n` líneas más nuevas; las demás van juntas en «Lo de antes» de su sección. */
