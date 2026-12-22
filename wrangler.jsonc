@@ -18,8 +18,8 @@
   ],
   "triggers": {
     // Cada 15 min: precios en vivo al cache. 23:00 UTC (20 h AR): cierre del día a Supabase.
-    // 06:05 UTC: devengo diario de Nexo (worker/nexo/). Cada 10 min: Mercado Pago (worker/mercadopago/).
-    "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *", "4-59/10 * * * *"]
+    // 06:05 UTC: devengo diario de Nexo (worker/nexo/). Cada hora: Mercado Pago (worker/mercadopago/).
+    "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *", "7 * * * *"]
   },
   "assets": {
     // La SPA la sirve Cloudflare directo; el Worker solo corre para /api/*

@@ -1,5 +1,5 @@
 /**
- * Cron de Mercado Pago (cada 10 minutos): trae los pagos de los últimos días y decide cada uno una sola vez
+ * Cron de Mercado Pago (cada hora): trae los pagos de los últimos días y decide cada uno una sola vez
  * (`pagos.ts`). Un fijo toma el importe de su factura; lo demás va a «A confirmar».
  *
  * Las transferencias a otros bancos no están en la API de pagos: salen del Reporte de Liquidaciones, que Mercado
@@ -37,7 +37,8 @@ const DESDE: Fecha = "2026-12-21";
 const DIAS = 7;
 const CLAVE_REPORTE = "mp:reporte";
 const HORA = 3_600_000;
-const CADA_REPORTE = 12 * HORA;
+/** Dos por día, con margen para que la pasada de las 12 horas justas ya cuente. */
+const CADA_REPORTE = 11.5 * HORA;
 /** Un reporte que no llegó en este tiempo se vuelve a pedir. */
 const ESPERA_REPORTE = 2 * HORA;
 

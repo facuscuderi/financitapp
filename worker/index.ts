@@ -8,8 +8,8 @@ import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 const CRON_CIERRE = "0 23 * * *";
 /** Cron del devengo de Nexo: 06:05 UTC, apenas después de que Nexo paga los intereses. El resto es el vivo. */
 const CRON_NEXO = "5 6 * * *";
-/** Cron de Mercado Pago: cada 10 minutos, corrido del de precios. */
-const CRON_MP = "4-59/10 * * * *";
+/** Cron de Mercado Pago: cada hora, corrido del de precios. */
+const CRON_MP = "7 * * * *";
 
 /** Precios: 1 min de cache en el navegador. Los errores no se cachean (si no, quedan pegados). */
 const json = (body: unknown, init?: ResponseInit) =>
