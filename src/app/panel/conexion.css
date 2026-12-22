@@ -57,6 +57,26 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* los clics en Gmail, en orden y con los nombres que se ven ahí */
+.conexion-clics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 460px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.conexion-clics li::marker {
+  color: var(--ink-3);
+}
+.conexion-clics b {
+  font-weight: 500;
+  color: var(--ink);
+}
 .conexion-espera {
   margin: 0;
   font-size: 13px;

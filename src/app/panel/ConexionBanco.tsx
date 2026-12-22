@@ -57,7 +57,9 @@ const DOMINIO = "financitapp.com";
 
 // a la bandeja, no derecho a «Reenvío»: con ese link Gmail no muestra «Agregar una dirección de reenvío»
 const GMAIL = "https://mail.google.com/mail/";
-const GMAIL_FILTROS = "https://mail.google.com/mail/#settings/filters";
+/** Gmail con los mails del banco ya buscados: al crear el filtro, «De» viene completo. */
+const gmailBuscando = (remitente: string) =>
+  `${GMAIL}#search/${encodeURIComponent(`from:${remitente}`)}`;
 
 /** Lo que dura cada movida antes de pasar al paso que sigue. */
 const DURA: Record<Movida, number> = { pedido: 900, union: 720, aviso: 2500 };
@@ -233,9 +235,8 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
     abrirPestania(buzon?.verificacion_link ?? GMAIL);
     setMov("union");
   }
-  async function armarFiltro() {
-    await copy(banco.remitente);
-    abrirPestania(GMAIL_FILTROS);
+  function armarFiltro() {
+    abrirPestania(gmailBuscando(banco.remitente));
     irA("aviso");
   }
 
@@ -255,8 +256,8 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
       label: buzon?.verificacion_link ? "Confirmar en Gmail" : "Abrir Gmail",
       onClick: confirmar,
     },
-    filtro: { label: "Copiar y abrir filtros", onClick: () => void armarFiltro() },
-    aviso: { label: "Abrir filtros de nuevo", onClick: () => void armarFiltro() },
+    filtro: { label: "Abrir Gmail", onClick: armarFiltro },
+    aviso: { label: "Abrir Gmail de nuevo", onClick: armarFiltro },
   };
 
   const footer = (
@@ -381,10 +382,17 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
               doneTitle: "Email sumado",
               children: (
                 <>
-                  <p className="cfg-prosa">
-                    En Gmail, tocá la rueda y Ver toda la configuración. En Reenvío y correo
-                    POP/IMAP, tocá Agregar una dirección de reenvío y pegá este email. Es solo tuyo.
-                  </p>
+                  <ol className="conexion-clics">
+                    <li>
+                      Tocá la rueda y <b>Ver toda la configuración</b>.
+                    </li>
+                    <li>
+                      Entrá en <b>Reenvío y correo POP/IMAP</b>.
+                    </li>
+                    <li>
+                      Tocá <b>Agregar una dirección de reenvío</b> y pegá este email.
+                    </li>
+                  </ol>
                   <CopyField
                     label="Tu email de Financitapp"
                     value={mail}
@@ -433,23 +441,19 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
               children: (
                 <>
                   <p className="cfg-prosa">
-                    En Gmail, creá un filtro con este remitente. Después marcá Reenviar a y elegí tu
-                    email de Financitapp.
+                    Gmail se abre con los mails de {banco.nombre} ya buscados.
                   </p>
-                  <CopyField
-                    label="De"
-                    value={banco.remitente}
-                    copyLabel="Copiar el remitente"
-                    copied={copied === banco.remitente}
-                    onCopy={() => void copy(banco.remitente)}
-                  />
-                  <CopyField
-                    label="Reenviar a"
-                    value={mail}
-                    copyLabel={COPIAR_EMAIL}
-                    copied={copied === mail}
-                    onCopy={() => void copy(mail)}
-                  />
+                  <ol className="conexion-clics">
+                    <li>
+                      Tocá el ícono de opciones, a la derecha del buscador, y <b>Crear filtro</b>.
+                    </li>
+                    <li>
+                      Marcá <b>Reenviar</b> y elegí {mail}.
+                    </li>
+                    <li>
+                      Tocá <b>Crear filtro</b>.
+                    </li>
+                  </ol>
                   {paso === "aviso" && (
                     <p className="conexion-espera">
                       {mov

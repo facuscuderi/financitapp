@@ -302,8 +302,8 @@ los retoques finos, si hacen falta, después.
     enchufan paso a paso, y el primer pago que viaja hasta la app. Al codearlo, los pasos y la escena van al design system.
   - [x] Conectar pasa a un modal (22/12/2026): primero elegís el banco (hoy solo se lee Santander; los demás, apagados), «Volver»
     en todos los pasos y el email para copiar a todo el ancho. Ya conectado, sigue en el panel lateral.
-  - [ ] Pasos de Gmail más cortos: en el canvas (22/12/2026), con los clics en orden y el filtro sin nada para copiar (Gmail se abre con la búsqueda
-    del remitente). Falta que Facu los valide y pasarlos a la app.
+  - [x] Pasos de Gmail más cortos (22/12/2026), en el canvas y en la app: los clics en orden y el filtro sin nada para copiar (Gmail se abre con la
+    búsqueda del remitente).
   - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
   - [x] El modal y el panel en Configuración (22/12/2026): los pasos avanzan solos cuando llega el pedido de Gmail y el primer pago. No
     deja conectar hasta que haya dominio.
