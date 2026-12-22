@@ -5,4 +5,6 @@ interface Env {
   SUPABASE_SECRET_KEY?: string;
   /** Token personal del atajo de iOS (`POST /api/atajo`, header `Authorization: Bearer …`). Sin él, el atajo da 503. */
   ATAJO_TOKEN?: string;
+  /** Access Token de producción de Mercado Pago (`worker/mercadopago/`). Sin él, no se leen los pagos. */
+  MP_ACCESS_TOKEN?: string;
 }

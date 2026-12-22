@@ -679,6 +679,51 @@ export type Database = {
           },
         ];
       };
+      mp_reglas: {
+        Row: {
+          actualiza_monto: boolean;
+          clave: string;
+          created_at: string;
+          fijo_id: string | null;
+          id: string;
+          ignorar: boolean;
+          nombre: string | null;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actualiza_monto?: boolean;
+          clave: string;
+          created_at?: string;
+          fijo_id?: string | null;
+          id?: string;
+          ignorar?: boolean;
+          nombre?: string | null;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          actualiza_monto?: boolean;
+          clave?: string;
+          created_at?: string;
+          fijo_id?: string | null;
+          id?: string;
+          ignorar?: boolean;
+          nombre?: string | null;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mp_reglas_fijo_id_fkey";
+            columns: ["fijo_id"];
+            isOneToOne: false;
+            referencedRelation: "fijos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       operaciones: {
         Row: {
           activo_id: string | null;
@@ -756,11 +801,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "operaciones_medio_id_fkey";
+            columns: ["medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "operaciones_moneda_fkey";
             columns: ["moneda"];
             isOneToOne: false;
             referencedRelation: "monedas";
             referencedColumns: ["codigo"];
+          },
+          {
+            foreignKeyName: "operaciones_parte_de_fkey";
+            columns: ["parte_de"];
+            isOneToOne: false;
+            referencedRelation: "operaciones";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "operaciones_plataforma_destino_id_fkey";
@@ -846,6 +905,67 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "personas";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagos_mp: {
+        Row: {
+          clave: string;
+          created_at: string;
+          fecha: string;
+          fijo_id: string | null;
+          id: string;
+          mes: string | null;
+          moneda: string;
+          monto: number;
+          owner_id: string;
+          repetido_de: string | null;
+          resultado: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clave: string;
+          created_at?: string;
+          fecha: string;
+          fijo_id?: string | null;
+          id: string;
+          mes?: string | null;
+          moneda?: string;
+          monto: number;
+          owner_id?: string;
+          repetido_de?: string | null;
+          resultado: string;
+          updated_at?: string;
+        };
+        Update: {
+          clave?: string;
+          created_at?: string;
+          fecha?: string;
+          fijo_id?: string | null;
+          id?: string;
+          mes?: string | null;
+          moneda?: string;
+          monto?: number;
+          owner_id?: string;
+          repetido_de?: string | null;
+          resultado?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_mp_fijo_id_fkey";
+            columns: ["fijo_id"];
+            isOneToOne: false;
+            referencedRelation: "fijos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagos_mp_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
           },
         ];
       };

@@ -42,7 +42,7 @@ type Reparto = Pick<Mov, "reparto" | "reparto_con">;
 const DAILY = new Set(["debito", "saldo", "efectivo"]);
 
 const FUENTES = [
-  { origen: "mail_mp", nombre: "Mercado Pago", como: "Mail de cada pago y transferencia" },
+  { origen: "mercado_pago", nombre: "Mercado Pago", como: "Cada pago y transferencia" },
   { origen: "mail_modo", nombre: "MODO", como: "Mail de cada pago con QR" },
   { origen: "mail_santander", nombre: "Santander", como: "Mail de cada compra con débito" },
   { origen: "apple_pay", nombre: "Apple Pay", como: "Atajo del iPhone en cada compra" },
@@ -103,12 +103,12 @@ function etiquetaDelPanel(c: Calculo, cat: Catalogo): string {
   return `Con ${c.con.map((id) => nombreDe(cat, id)).join(" y ")}`;
 }
 
-/** «Llegó del mail de Mercado Pago, hoy a las 18:25». */
+/** «Llegó de Mercado Pago, hoy a las 18:25», «Llegó del mail de MODO, …». */
 function llegoDe(m: Mov): string {
   const f = FUENTES.find((x) => x.origen === m.origen);
   const de = f
-    ? m.origen === "apple_pay"
-      ? "Llegó de Apple Pay"
+    ? m.origen === "apple_pay" || m.origen === "mercado_pago"
+      ? `Llegó de ${f.nombre}`
       : `Llegó del mail de ${f.nombre}`
     : "Llegó solo";
   const cuando = cuandoLlego(m.created_at);

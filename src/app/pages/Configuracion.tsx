@@ -420,11 +420,11 @@ const ORIGENES_GASTO: {
 }[] = [
   {
     id: "mp",
-    origen: "mail_mp",
+    origen: "mercado_pago",
     nombre: "Mercado Pago",
-    como: "Mail de cada pago y transferencia",
+    como: "Cada pago y transferencia de tu cuenta",
     texto:
-      "Un filtro de Gmail reenvía los mails de Mercado Pago. Cada uno llega a A confirmar con el monto, el comercio y la hora.",
+      "Tus pagos se leen solos cada 10 minutos y llegan a A confirmar. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día.",
   },
   {
     id: "modo",

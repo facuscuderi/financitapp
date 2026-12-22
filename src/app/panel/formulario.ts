@@ -495,7 +495,15 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
       ];
     }
     if (frec === "cuotas") {
-      const mails = ["manual", "mail_mp", "mail_modo", "mail_santander", "apple_pay", "sheet"];
+      const mails = [
+        "manual",
+        "mail_mp",
+        "mail_modo",
+        "mail_santander",
+        "apple_pay",
+        "mercado_pago",
+        "sheet",
+      ];
       const o = origen && mails.includes(origen.origen) ? origen : null;
       return [
         crear("planes_de_cuotas", {

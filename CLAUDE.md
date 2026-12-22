@@ -167,6 +167,15 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   (el que ya usaba el front; no hay origen «atajo»). Reconoce el medio por el nombre de Wallet (`reconocerMedio`) y
   calcula `mes_impacto` con el motor; idempotente por comercio, monto y minuto (`origen_ref`). El token es secreto
   del Worker y está en `.dev.vars` del checkout principal: nunca se muestra en el chat.
+- Mercado Pago (`worker/mercadopago/`, cron cada 10 min, secreto `MP_ACCESS_TOKEN`): lee `payments/search` y decide cada pago
+  una sola vez (`pagos_mp` guarda lo ya visto: uno descartado no vuelve). `decidir` (`pagos.ts`, puro, con tests): si una regla
+  de `mp_reglas` dice que es un fijo, pone su importe en `fijo_montos` (del 25 en adelante, el del mes que viene) y no crea gasto;
+  si ya está cargado a mano o por Apple Pay (mismo monto, un día de diferencia), es repetido; el resto va a «A confirmar» con origen
+  `mercado_pago`. Un importe de más del doble o menos de la mitad, o un segundo pago del mes, no toca el fijo: va a confirmar con nota.
+  Las reglas van por SQL (todavía sin pantalla): `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
+  cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
+  prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide cada 12 h y tarda unos
+  minutos; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta.
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones

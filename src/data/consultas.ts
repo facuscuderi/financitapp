@@ -185,7 +185,7 @@ export const consultas = {
   /** De dónde llegaron los últimos movimientos automáticos (mails y Apple Pay). */
   ultimosAutomaticos: () =>
     lista("movimientos", {
-      en: { origen: ["mail_mp", "mail_modo", "mail_santander", "apple_pay"] },
+      en: { origen: ["mail_mp", "mail_modo", "mail_santander", "apple_pay", "mercado_pago"] },
       orden: [["created_at", "desc"]],
       limite: 40,
     }),

@@ -283,7 +283,10 @@ los retoques finos, si hacen falta, después.
 
 ### Fase 6 — Automatización
 
-- [ ] Email Worker (MP / MODO / Santander) → bandeja "A confirmar".
+- [x] Mercado Pago por su API (21/12/2026): los pagos llegan solos a "A confirmar" cada 10 minutos y los de un fijo (luz, gas,
+  expensas, Movistar, seguros) le ponen el importe del mes. Cron del Worker en `worker/mercadopago/`.
+- [ ] Conectar Mercado Pago de otros usuarios (OAuth), cuando se abra el registro.
+- [ ] Email Worker (MODO / Santander) → bandeja "A confirmar".
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la
   tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y

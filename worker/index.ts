@@ -1,4 +1,5 @@
 import { recibirAtajo } from "./atajo";
+import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
 import { leer, type NombreSegmento } from "./precios/cache";
 import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
@@ -7,6 +8,8 @@ import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
 const CRON_CIERRE = "0 23 * * *";
 /** Cron del devengo de Nexo: 06:05 UTC, apenas después de que Nexo paga los intereses. El resto es el vivo. */
 const CRON_NEXO = "5 6 * * *";
+/** Cron de Mercado Pago: cada 10 minutos, corrido del de precios. */
+const CRON_MP = "4-59/10 * * * *";
 
 /** Precios: 1 min de cache en el navegador. Los errores no se cachean (si no, quedan pegados). */
 const json = (body: unknown, init?: ResponseInit) =>
@@ -101,7 +104,9 @@ export default {
         ? cierreDiario
         : controller.cron === CRON_NEXO
           ? devengoNexo
-          : refrescarVivo;
+          : controller.cron === CRON_MP
+            ? mercadoPago
+            : refrescarVivo;
     ctx.waitUntil(
       tarea(env).then((r) => {
         if (r.fallas.length) console.warn(controller.cron, r);

@@ -84,6 +84,7 @@ function origenDe(o: string): string {
   if (o === "manual") return "Cargado a mano";
   if (o === "sheet") return "Vino de la planilla";
   if (o === "apple_pay") return "Llegó de Apple Pay y lo confirmaste";
+  if (o === "mercado_pago") return "Llegó de Mercado Pago y lo confirmaste";
   if (FUENTE[o]) return `Llegó del mail de ${FUENTE[o]} y lo confirmaste`;
   return "Vino de inversiones";
 }
