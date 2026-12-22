@@ -189,8 +189,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `mercado_pago`. Un importe de más del doble o menos de la mitad, o un segundo pago del mes, no toca el fijo: va a confirmar con nota.
   Las reglas van por SQL (todavía sin pantalla): `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
   cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
-  prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide cada 12 h y se lee en la
-  pasada siguiente; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta. Ese reporte trae
+  prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide a las 3 y a las 15 h, después de
+  que entran los rendimientos, y se lee cuando está: de 6 a 45 minutos; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta. Ese reporte trae
   también el saldo (`leerSaldo`, con rendimientos y plata que entró) y pisa el del día en la cuenta «Mercado Pago» de Cuentas;
   ni los rendimientos ni lo que te transfieren se anotan como ingreso. «Arca» es el VEP
   de IIBB, que ya se descuenta de las facturas: su regla lo ignora y no se anota como gasto (decisión de Facu, 21/12/2026).

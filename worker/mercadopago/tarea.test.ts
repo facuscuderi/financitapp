@@ -68,7 +68,13 @@ beforeEach(() => {
         return Response.json({ id: 1 }, { status: 202 });
       }
       if (url.pathname.endsWith("/search"))
-        return Response.json({ results: archivos.map((file_name) => ({ file_name })) });
+        return Response.json({
+          results: archivos.map((file_name) => ({
+            file_name,
+            begin_date:
+              file_name === "a-mano.csv" ? "2026-12-01T03:00:00Z" : "2026-12-15T03:00:00Z",
+          })),
+        });
       return new Response(CSV, { headers: { "content-type": "text/csv" } });
     }
     const tabla = url.pathname.split("/").at(-1) ?? "";
@@ -114,7 +120,12 @@ it("pide el reporte una vez, lo lee cuando está y actualiza el fijo", async () 
   expect(pedidos).toBe(1);
   expect(tablas.fijo_montos).toHaveLength(1);
 
-  archivos = ["nuevo.csv", "viejo.csv"];
+  // uno que pediste vos en Mercado Pago, de otras fechas
+  archivos = ["a-mano.csv", "viejo.csv"];
+  await mercadoPago(env, new Date("2026-12-22T15:15:00Z"));
+  expect(tablas.saldos ?? []).toEqual([]);
+
+  archivos = ["a-mano.csv", "nuevo.csv", "viejo.csv"];
   await mercadoPago(env, new Date("2026-12-22T15:20:00Z"));
   expect(tablas.fijo_montos?.at(-1)).toMatchObject({
     fijo_id: "seg",
@@ -126,9 +137,10 @@ it("pide el reporte una vez, lo lee cuando está y actualiza el fijo", async () 
     { owner_id: "yo", cuenta_id: "mp", fecha: "2026-12-22", monto: "5000.25" },
   ]);
 
-  await mercadoPago(env, new Date("2026-12-22T15:30:00Z"));
+  // el siguiente, a las 15 de Argentina
+  await mercadoPago(env, new Date("2026-12-22T17:54:00Z"));
   expect(pedidos).toBe(1);
-  await mercadoPago(env, new Date("2026-12-23T03:30:00Z"));
+  await mercadoPago(env, new Date("2026-12-22T18:04:00Z"));
   expect(pedidos).toBe(2);
 });
 
