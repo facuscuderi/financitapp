@@ -215,6 +215,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Los pasos avanzan solos con lo que
   el Worker escribe en `buzones` (`consultas.buzon()`, cada 4 s con el modal abierto); que confirmaste el reenvío lo recuerda solo el
   navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`.
+  Para sumar el reenvío se abre la bandeja de Gmail, nunca `#settings/fwdandpop`: entrando por ese link falta el botón «Agregar una dirección de reenvío».
 - Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
   misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido
   (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.

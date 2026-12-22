@@ -55,7 +55,8 @@ import "./conexion.css";
 /** El dominio de los emails de la app: su Email Routing manda todo al Worker (`worker/mails/recibir.ts`). */
 const DOMINIO = "financitapp.com";
 
-const GMAIL_REENVIO = "https://mail.google.com/mail/#settings/fwdandpop";
+// a la bandeja, no derecho a «Reenvío»: con ese link Gmail no muestra «Agregar una dirección de reenvío»
+const GMAIL = "https://mail.google.com/mail/";
 const GMAIL_FILTROS = "https://mail.google.com/mail/#settings/filters";
 
 /** Lo que dura cada movida antes de pasar al paso que sigue. */
@@ -224,12 +225,12 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
   }
   async function pedirReenvio() {
     await copy(mail);
-    abrirPestania(GMAIL_REENVIO);
+    abrirPestania(GMAIL);
     // si volviste atrás y el pedido ya había llegado, no hay otro que esperar
     irA(buzon?.verificacion_at ? "confirmar" : "pedido");
   }
   function confirmar() {
-    abrirPestania(buzon?.verificacion_link ?? GMAIL_REENVIO);
+    abrirPestania(buzon?.verificacion_link ?? GMAIL);
     setMov("union");
   }
   async function armarFiltro() {
@@ -381,8 +382,8 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
               children: (
                 <>
                   <p className="cfg-prosa">
-                    En Gmail, abrí Reenvío y correo POP/IMAP, tocá Agregar una dirección de reenvío
-                    y pegá este email. Es solo tuyo.
+                    En Gmail, tocá la rueda y Ver toda la configuración. En Reenvío y correo
+                    POP/IMAP, tocá Agregar una dirección de reenvío y pegá este email. Es solo tuyo.
                   </p>
                   <CopyField
                     label="Tu email de Financitapp"
@@ -419,7 +420,7 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
                   />
                   <p className="cfg-prosa">
                     {buzon?.verificacion_link
-                      ? "Si ese email es el tuyo, confirmalo: se abre una página de Google y después volvés acá. El código va solo si Google te lo pide."
+                      ? `Si ese email es el tuyo, confirmalo: se abre una página de Google y después volvés acá.${buzon.verificacion_codigo ? " El código va solo si Google te lo pide." : ""}`
                       : "Si ese email es el tuyo, pegá el código en Reenvío y correo POP/IMAP, al lado de tu email de Financitapp."}
                   </p>
                 </>
