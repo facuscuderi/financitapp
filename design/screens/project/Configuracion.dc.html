@@ -132,6 +132,7 @@ body{margin:0;background:var(--bg)}
 .paso__espera{margin:0;font-size:13px;line-height:18px;color:var(--ink-3);animation:cx-entra var(--dur-slow) var(--ease-out) both}
 .primero{animation:cx-entra var(--dur-slow) var(--ease-out) both}
 .primero .nota{margin-top:12px}
+.fila__que{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .primero .fila{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 @keyframes cx-entra{from{opacity:0;transform:translateY(6px)}}
 @keyframes cx-copiado{from{opacity:0;transform:scale(.7)}}
@@ -312,6 +313,12 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ f.conMail }}" hint-placeholder-val="{{ false }}">
 <div class="campo"><span class="fa-field__label">Tu email de Financitapp</span>
 <div class="dir"><span class="dir__t">{{ f.mail }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="{{ f.icMail }}" class="{{ f.clsMail }}" aria-label="Copiar tu email de Financitapp" on-click="{{ f.copiar }}"></x-import></div></div>
+<p class="nota">¿Te falta uno de antes? Reenviá su mail a este email. Para mandar varios juntos, marcalos en Gmail y elegí «Reenviar como archivo adjunto».</p>
+<x-import component-from-global-scope="Financitapp.Section" title="Últimos avisos">
+<sc-for list="{{ f.avisos }}" as="a" hint-placeholder-count="1">
+<div class="fila"><x-import component-from-global-scope="Financitapp.Brand" id="santander" size="{{ 18 }}" decorative="{{ true }}"></x-import><span class="fila__que">{{ a.nombre }}</span><sc-if value="{{ a.etiqueta }}" hint-placeholder-val="{{ false }}"><span class="fa-tag">{{ a.etiqueta }}</span></sc-if><span class="k">{{ a.dia }}</span><sc-if value="{{ a.monto }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ a.monto }}" size="sm" tabular="{{ true }}"></x-import></sc-if></div>
+</sc-for>
+</x-import>
 </sc-if>
 <sc-if value="{{ f.conAtajo }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Select" label="Las compras se cargan con" options="{{ f.mediosAtajo }}" value="{{ f.medioAtajo }}" on-change="{{ f.setMedioAtajo }}"></x-import>
@@ -425,8 +432,10 @@ body{margin:0;background:var(--bg)}
 </ol>
 </sc-if>
 <sc-if value="{{ x.conPrimero }}" hint-placeholder-val="{{ false }}">
-<div class="primero"><x-import component-from-global-scope="Financitapp.Section" title="Lo que leyó de tu mail">
-<div class="fila"><x-import component-from-global-scope="Financitapp.Brand" id="{{ x.banco }}" size="{{ 18 }}" decorative="{{ true }}"></x-import><span style="flex: 1;">Fábrica de Pastas Don Carlo</span><span class="k">Vie 18 dic</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ x.pago }}" size="sm" tabular="{{ true }}"></x-import></div>
+<div class="primero"><x-import component-from-global-scope="Financitapp.Section" title="{{ x.leyo }}">
+<sc-for list="{{ x.avisos }}" as="a" hint-placeholder-count="1">
+<div class="fila"><x-import component-from-global-scope="Financitapp.Brand" id="santander" size="{{ 18 }}" decorative="{{ true }}"></x-import><span class="fila__que">{{ a.nombre }}</span><sc-if value="{{ a.etiqueta }}" hint-placeholder-val="{{ false }}"><span class="fa-tag">{{ a.etiqueta }}</span></sc-if><span class="k">{{ a.dia }}</span><sc-if value="{{ a.monto }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Amount" value="{{ a.monto }}" size="sm" tabular="{{ true }}"></x-import></sc-if></div>
+</sc-for>
 </x-import>
 <p class="nota">{{ x.quePaso }}</p>
 </div>
@@ -730,7 +739,8 @@ class Component extends DCLogic {
       p3: paso('probar', 'probando', 'Probalo con un pago que ya hiciste', 'Financitapp lee tus avisos'),
       esperaPedido: mov ? 'Llegó el pedido de Gmail.' : 'Esperando el pedido de Gmail. Suele tardar un minuto.',
       esperaPrueba: mov ? 'Llegó tu mail.' : 'Esperando tu mail. Suele tardar un minuto.',
-      quePaso: (e === 'repetido' ? 'Ya lo tenías cargado: no se suma de nuevo.' : 'Quedó en A confirmar.') + ' Tu próximo pago tiene que aparecer solo; si no aparece, revisá el filtro en Gmail.',
+      avisos: this.avisosDe(e), leyo: e === 'repetido' ? 'Lo que leyó de tu mail' : 'Lo que leyó de tus mails',
+      quePaso: (e === 'repetido' ? 'Ya lo tenías cargado: no se suma de nuevo.' : 'Quedaron 2 en A confirmar. Uno ya lo tenías cargado: no se suma de nuevo.') + ' Si reenviás más, aparecen acá. Tu próximo pago tiene que aparecer solo; si no aparece, revisá el filtro en Gmail.',
       pedido: [{ label: 'Tu email', value: 'facu@gmail.com' }, { label: 'Código', value: '482913067' }],
       footer: e === 'repetido' ? pie(btn('primary', 'Listo', listo))
         : recien ? pie(btn('secondary', 'Cerrar', listo), this.irA('AConfirmar.dc.html', 'Ver en A confirmar', 'lg'))
@@ -743,6 +753,12 @@ class Component extends DCLogic {
           : e === 'probando' ? btn('secondary', 'Abrir Gmail de nuevo', () => this.copiar('mail'))
           : btn('primary', 'Copiar y abrir Gmail', () => this.esperarPrueba())) };
   }
+  // lo que se leyó de cada mail: sin etiqueta fue a A confirmar; con etiqueta, por qué no
+  avisosDe(e) {
+    const pastas = { nombre: 'Fábrica de Pastas Don Carlo', dia: '18 dic', monto: -14800 }, coto = { nombre: 'Coto', dia: '12 dic', monto: -48210, etiqueta: 'Ya estaba' };
+    if (e === 'repetido') return [{ ...pastas, etiqueta: 'Ya estaba' }];
+    return [pastas, coto, { nombre: 'Farmacity', dia: '9 dic', monto: -9200 }].concat(e === 'recien' ? [] : [{ nombre: 'Un mail que reenviaste', dia: '8 dic', etiqueta: 'No es un pago' }]);
+  }
   // el panel de un banco ya conectado
   santanderVals(base, btn, frag) {
     // borra la dirección: no se deshace, para volver a conectar se arma con una nueva
@@ -752,7 +768,7 @@ class Component extends DCLogic {
       conEscena: true, escenaTxt: 'Santander, tu email y Financitapp están conectados',
       conDetalles: true, detalles: [{ label: 'Llega a', value: 'A confirmar' }, { label: 'Desde', value: 'facu@gmail.com' }, { label: 'Último aviso', value: 'Hoy 17:02' }],
       como: 'Entran tus compras con tarjeta, los débitos automáticos y las transferencias, también lo que pagás con MODO o Apple Pay.',
-      conMail: true,
+      conMail: true, avisos: this.avisosDe('panel'),
       conFalla: sinLeer, falla: 'El aviso de hoy a las 19:10 no se pudo leer. Cargalo a mano; los demás siguen entrando.',
       footer: sinLeer
         ? frag(btn('ghost', 'Cerrar', this.cerrar), this.irA('CargarGasto.dc.html', 'Cargar movimiento', 'md'))
