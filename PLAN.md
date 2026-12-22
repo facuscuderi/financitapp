@@ -297,6 +297,9 @@ los retoques finos, si hacen falta, después.
     filtro), conectado y un aviso sin leer (`ConfigMail*`). MODO deja de ser una fila: sus pagos llegan por el mail de Santander.
   - [x] Stepper y animación de la conexión en el canvas (22/12/2026): Santander, tu mail y Financitapp unidos por cables que se
     enchufan paso a paso, y el primer pago que viaja hasta la app. Al codearlo, los pasos y la escena van al design system.
+  - [x] Conectar pasa a un modal (22/12/2026): primero elegís el banco (hoy solo se lee Santander; los demás, apagados), «Volver»
+    en todos los pasos y el email para copiar a todo el ancho. Ya conectado, sigue en el panel lateral.
+  - [ ] Otro banco: el camino es el mismo, pero cada uno necesita su lector en `worker/mails/` y mails de ejemplo.
   - [ ] Codear ese panel en Configuración, cuando Facu lo valide.
   - [ ] Ver un aviso real en cuotas (¿total o cada una?) y uno de la Amex.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto

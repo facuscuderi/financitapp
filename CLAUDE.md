@@ -292,6 +292,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   del DS no llega por el `div` que las envuelve) y el par es `FieldPair` con dos `Select`; `quienVals()` repite `panel/quien.ts`.
 - Cada pantalla monta los componentes reales: `<x-import component-from-global-scope="Financitapp.Panel" …>`.
   Datos de muestra en `renderVals()`; el layout y los textos, en markup.
+- El canvas envuelve cada `x-import` en un `<div class="sc-host-x" style="display:contents">`: un `flex: 1` puesto con `> :first-child`
+  no llega al componente (así se cortaba el email a copiar). Darle el ancho a un elemento propio.
 - Una pantalla = un `.dc.html` con su entrada en `boards` y `order` de `canvas.json`. Frames de escritorio a 1440 de ancho, `expand: "fill"`.
 - Navegación en Play: cada pantalla nueva suma su `href: 'X.dc.html'` al ítem del sidebar en **todas** las pantallas,
   y los "Ver …" van como `<a class="lnk" href="X.dc.html">`. Tabs que cambian de pantalla (Mes / 5 meses) llevan `href` en cada ítem.
@@ -329,6 +331,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Encabezado de paneles y modales: solo el título, 16 px bold en tinta, a la altura de la cruz. Sin ícono ni texto chico arriba;
   la bajada (`description`), solo si dice algo que el título no dice. Lo que elige qué se carga (Gasto / Ingreso, Factura C / E)
   va primero con `Tabs` de línea, no segmented.
+- Conectar algo de afuera (el banco) va en un modal con pasos, no en el panel lateral: el botón del paso ocupa el ancho (`lg`),
+  «Volver» a su izquierda en todos los pasos y el modal mide siempre lo mismo.
 - «Cuotas» arranca en 1 (una vez). Recurrente las apaga en su lugar («Todos los meses») y al sacarlo vuelven las que había.
   Un sí o no de un formulario va con `CheckTile` (DS), no con un switch ni con una bajada que lo explique.
 - Donde se elige quién pagó, vos sos «Yo» (nunca «Vos»); en «Cómo se divide», lo tuyo es «Mío» y cada persona, «Con Agos»: «De Agos» se leía como que el gasto era de ella.
