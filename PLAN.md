@@ -283,7 +283,7 @@ los retoques finos, si hacen falta, después.
 
 ### Fase 6 — Automatización
 
-- [x] Mercado Pago por su API (21/12/2026): los pagos llegan solos a "A confirmar" cada hora y los de un fijo (luz, gas,
+- [x] Mercado Pago por su API (21/12/2026): los pagos llegan solos a "A confirmar" cada 10 minutos y los de un fijo (luz, gas,
   expensas, Movistar, seguros) le ponen el importe del mes. Cron del Worker en `worker/mercadopago/`.
 - [ ] Conectar Mercado Pago de otros usuarios (OAuth), cuando se abra el registro.
 - [ ] Email Worker (MODO / Santander) → bandeja "A confirmar".

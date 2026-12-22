@@ -424,7 +424,7 @@ const ORIGENES_GASTO: {
     nombre: "Mercado Pago",
     como: "Cada pago y transferencia de tu cuenta",
     texto:
-      "Tus pagos se leen solos cada hora y llegan a A confirmar. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día.",
+      "Tus pagos se leen solos cada 10 minutos y llegan a A confirmar. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día.",
   },
   {
     id: "modo",

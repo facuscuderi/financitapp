@@ -1,5 +1,5 @@
 /**
- * Cron de Mercado Pago (cada hora): trae los pagos de los últimos días y decide cada uno una sola vez
+ * Cron de Mercado Pago (cada 10 minutos): trae los pagos de los últimos días y decide cada uno una sola vez
  * (`pagos.ts`). Un fijo toma el importe de su factura; lo demás va a «A confirmar».
  *
  * Las transferencias a otros bancos no están en la API de pagos: salen del Reporte de Liquidaciones, que Mercado
