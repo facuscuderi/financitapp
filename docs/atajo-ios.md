@@ -39,7 +39,7 @@ se pega con «Pegar» (paso 3). El de `.dev.vars` es el mismo que tiene el Worke
 **Acción 2: Obtener contenido de URL**
 
 - Buscá la acción **Obtener contenido de URL**.
-- URL: `https://financitapp.facundoscuderi00.workers.dev/api/atajo`
+- URL: `https://financitapp.com/api/atajo`
 - Tocá la flecha (**Mostrar más**):
   - **Método:** `POST`.
   - **Encabezados** → **Añadir nuevo encabezado**:
@@ -70,7 +70,7 @@ Apple Pay dice cuándo llegó lo último.
 Sin pagar, desde la Mac (crea un movimiento de prueba; descartalo en A confirmar con la ✕):
 
 ```bash
-curl -s -X POST https://financitapp.facundoscuderi00.workers.dev/api/atajo -H "content-type: application/json" -H "Authorization: Bearer $(grep '^ATAJO_TOKEN=' .dev.vars | cut -d= -f2-)" -d '{"comercio":"Prueba del atajo","monto":"$ 1.234,56","tarjeta":"Visa Santander"}'
+curl -s -X POST https://financitapp.com/api/atajo -H "content-type: application/json" -H "Authorization: Bearer $(grep '^ATAJO_TOKEN=' .dev.vars | cut -d= -f2-)" -d '{"comercio":"Prueba del atajo","monto":"$ 1.234,56","tarjeta":"Visa Santander"}'
 ```
 
 ## Qué hace Financitapp con el pago

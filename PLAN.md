@@ -109,7 +109,7 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 ### Fase 0 — Fundaciones _(cerrada el 13/12/2026)_
 
 - [x] Bootstrap del repo (Vite + React + TS, estructura, Biome, Vitest) y primer push a `main`.
-- [x] Worker en Cloudflare con deploy automático en cada push (Workers Builds). Producción: https://financitapp.facundoscuderi00.workers.dev
+- [x] Worker en Cloudflare con deploy automático en cada push (Workers Builds). Producción: https://financitapp.com
 - [x] Spike de APIs: cobertura confirmada para los 12 CEDEARs, PER3A y BTC/USDT/NEXO → [docs/data-providers.md](docs/data-providers.md).
 - [x] Antiwebslop (129 patrones) + guía de ilustraciones destilados en [docs/taste-rules.md](docs/taste-rules.md), con la lista de choques a debatir.
 - ✅ _Validás: proveedores elegidos y reglas anti-slop._
@@ -272,7 +272,7 @@ los retoques finos, si hacen falta, después.
      Sin sesión, todo lo de adentro (y Cerrar sesión) cae en la landing; con sesión, la landing va directo al dashboard. En el
      teléfono, el dibujo arriba a todo el ancho y «Entrar» a todo el ancho. El login suma el pie «Volver a la landing».
    - [x] Passkey para entrar (19/12/2026): Supabase Auth la soporta como login primario sin mail (supabase-js 2.120,
-     `signInWithPasskey` y `registerPasskey`). Activada por la Management API con rp id `financitapp.facundoscuderi00.workers.dev`
+     `signInWithPasskey` y `registerPasskey`). Activada por la Management API con rp id `financitapp.com`
      y solo el origen de producción: Supabase rechaza `http://localhost:5173` con ese rp id (el origen tiene que ser el dominio o
      un subdominio), así que en local la passkey no anda y muestra el aviso «No se completó la passkey». En el login, «Entrar con
      passkey» y el estado de passkey cancelada del canvas.
@@ -294,7 +294,8 @@ los retoques finos, si hacen falta, después.
   22/12/2026: sirve para más usuarios y no pide acceso a la casilla).
   - [x] Servidor (22/12/2026): `worker/mails/` lee consumos con tarjeta (también Apple Pay), débitos automáticos y transferencias,
     reconoce de quién es por la dirección y no duplica lo que también llega por Mercado Pago. Con tests; sin mails reales todavía.
-  - [ ] Dominio (lo compra Facu) en Cloudflare con Email Routing: catch-all al Worker.
+  - [x] Dominio financitapp.com (22/12/2026) en Cloudflare con Email Routing: catch-all al Worker. La app pasa entera ahí (Auth, passkey y
+    atajo) y la dirección de `workers.dev` queda apagada.
   - [x] Diseño en el canvas (22/12/2026): panel de Santander en Integraciones, con tres pasos (tu dirección, confirmar en Gmail y el
     filtro), conectado y un aviso sin leer (`ConfigMail*`). MODO deja de ser una fila: sus pagos llegan por el mail de Santander.
   - [x] Stepper y animación de la conexión en el canvas (22/12/2026): Santander, tu mail y Financitapp unidos por cables que se

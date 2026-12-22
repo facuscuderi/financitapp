@@ -1,8 +1,7 @@
 /**
  * Los mails que reenvía cada persona. Cada una tiene su dirección (`buzones.clave`@dominio) y un filtro en su
  * casilla que le manda los avisos del banco: de quién es un mail sale de la dirección a la que llegó.
- *
- * Todavía no llega ninguno: falta el dominio con Email Routing (ver «Mails del banco» en `CLAUDE.md`).
+ * El catch-all de financitapp.com (Email Routing) los manda todos acá.
  */
 import PostalMime from "postal-mime";
 import { procesarSalidas } from "../salidas";

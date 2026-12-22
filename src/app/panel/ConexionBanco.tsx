@@ -52,13 +52,8 @@ import { cuandoLlego } from "../formato";
 import { useCambios } from "../useCambios";
 import "./conexion.css";
 
-/**
- * El dominio de los emails de la app, el que tenga Email Routing hacia el Worker. Null mientras no haya uno: no se
- * muestra ninguna dirección, porque con un dominio ajeno los avisos del banco le llegarían a otro. Para probar en
- * local, `VITE_DOMINIO_MAILS` en `.env.local`.
- */
-const DOMINIO_PROPIO: string | null = null;
-const DOMINIO: string | null = import.meta.env.VITE_DOMINIO_MAILS || DOMINIO_PROPIO;
+/** El dominio de los emails de la app: su Email Routing manda todo al Worker (`worker/mails/recibir.ts`). */
+const DOMINIO = "financitapp.com";
 
 const GMAIL_REENVIO = "https://mail.google.com/mail/#settings/fwdandpop";
 const GMAIL_FILTROS = "https://mail.google.com/mail/#settings/filters";
@@ -168,7 +163,7 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
   const visto = useRef(buzon?.verificacion_at ?? null);
   const banco = SANTANDER;
   const clave = buzon?.clave;
-  const mail = buzon && DOMINIO ? `${buzon.clave}@${DOMINIO}` : "";
+  const mail = buzon ? `${buzon.clave}@${DOMINIO}` : "";
 
   function irA(sigue: Paso) {
     setPaso(sigue);
@@ -292,7 +287,6 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
           <Button
             size="lg"
             variant={paso === "pedido" || paso === "aviso" ? "secondary" : "primary"}
-            disabled={!DOMINIO}
             // mientras algo avanza no hace nada, pero sigue prendido: apagado perdería el foco del teclado
             onClick={() => {
               if (!creando && !mov) boton[paso].onClick();
@@ -374,9 +368,6 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
                     ))}
                   </div>
                   <p className="cfg-prosa">Por ahora leemos solo los avisos de Santander.</p>
-                  {!DOMINIO && (
-                    <Notice>Todavía no se puede conectar: faltan los emails de Financitapp.</Notice>
-                  )}
                   {fallo && (
                     <Notice tone="error">No se pudo crear tu email. Probá de nuevo.</Notice>
                   )}
@@ -507,7 +498,7 @@ function PanelConectado({
   const guardar = useCambios();
   const { copied, copy } = useCopy();
   const sinLeer = estadoDe(buzon) === "sin_leer" ? buzon.sin_leer_at : null;
-  const mail = DOMINIO ? `${buzon.clave}@${DOMINIO}` : null;
+  const mail = `${buzon.clave}@${DOMINIO}`;
 
   // borra la dirección: no se deshace, para volver a conectar se arma con una nueva
   function desconectar() {
@@ -571,15 +562,13 @@ function PanelConectado({
         Entran tus compras con tarjeta, los débitos automáticos y las transferencias, también lo que
         pagás con MODO o Apple Pay.
       </p>
-      {mail && (
-        <CopyField
-          label="Tu email de Financitapp"
-          value={mail}
-          copyLabel={COPIAR_EMAIL}
-          copied={copied === mail}
-          onCopy={() => void copy(mail)}
-        />
-      )}
+      <CopyField
+        label="Tu email de Financitapp"
+        value={mail}
+        copyLabel={COPIAR_EMAIL}
+        copied={copied === mail}
+        onCopy={() => void copy(mail)}
+      />
     </Sheet>
   );
 }

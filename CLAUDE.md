@@ -26,7 +26,7 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   a Facu en todos sus dispositivos (también cuando una sesión de Claude prueba salir con el link de desarrollo).
   Para saber si hay sesión, `sesionActual()` (`src/data/supabase.ts`), nunca `getSession()` suelto: sin red y con el token
   vencido da null aunque la sesión siga guardada, y eso sacaba a Facu al despertar la compu.
-- Passkey (`signInWithPasskey` / `registerPasskey`): rp id `financitapp.facundoscuderi00.workers.dev`, solo el origen de
+- Passkey (`signInWithPasskey` / `registerPasskey`): rp id `financitapp.com`, solo el origen de
   producción. En local no anda (Supabase no acepta localhost con ese rp id): se prueba en producción.
 - Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
 - Cada tabla del usuario tiene `owner_id` (default `auth.uid()`) y RLS por dueño. Las tablas nuevas no traen permisos: darlos explícitos (ver `permisos`).
@@ -208,14 +208,13 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Mails del banco (`worker/mails/`): cada persona reenvía los avisos de Santander a su dirección, `buzones.clave`@dominio (12 hex al
   azar, nunca `DUENO_ID`: el dueño sale de la dirección). `recibirMail` (handler `email` del Worker) guarda en `buzones` el link y el
   código con que Gmail pide verificar el reenvío, y `leerSantander` (`santander.ts`, puro, con tests de mails sintéticos: los reales
-  nunca van al repo) saca el pago. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. **Falta el dominio** con Email
-  Routing (el catch-all solo anda en el dominio principal): ponerlo en `DOMINIO_PROPIO` (`src/app/panel/ConexionBanco.tsx`); mientras sea
-  null, la app no deja conectar ni muestra ninguna dirección (nunca un dominio de ejemplo: los avisos le llegarían a otro). Al conectarlo, revisar con un mail real:
+  nunca van al repo) saca el pago. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. El catch-all de Email Routing
+  de financitapp.com manda todo al Worker (el dominio está en `DOMINIO`, `src/app/panel/ConexionBanco.tsx`). Falta revisar con un mail real:
   el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
 - Conectar el banco (Configuración, Integraciones): `ConexionBanco` (`src/app/panel/`), modal con pasos si falta y panel lateral si ya
   llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Los pasos avanzan solos con lo que
   el Worker escribe en `buzones` (`consultas.buzon()`, cada 4 s con el modal abierto); que confirmaste el reenvío lo recuerda solo el
-  navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`. Para verlo en local, `VITE_DOMINIO_MAILS` en `.env.local`.
+  navegador. Piezas del DS: `Steps`, `Connection` y `CopyField`.
 - Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
   misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido
   (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.
@@ -272,11 +271,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 - Sin conector MCP: `wrangler` con `CLOUDFLARE_API_TOKEN` (y `CLOUDFLARE_ACCOUNT_ID`) de `.env.local`, cargados en el entorno antes de
   correrlo (`set -a; . ./.env.local; set +a`). El deploy no lo necesita: es automático en cada push a `main`.
+- Una sola dirección: `financitapp.com` (dominio propio del Worker, en `wrangler.jsonc`). `workers.dev` y las previews están apagados.
 
 ## Entrar en desarrollo (sin mail)
 
 - `node scripts/sesion-dev.mjs` imprime un link de un solo uso (`/login?token_hash=…`) que entra como Facu sin mandar mail
-  ni gastar el tope de 2 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.facundoscuderi00.workers.dev`.
+  ni gastar el tope de 2 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.com`.
 - El dev server tiene que estar en `localhost:5173` solo para el link mágico real; el de `token_hash` anda en cualquier puerto.
 
 ## Varias sesiones en paralelo

@@ -5,6 +5,10 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Una sola dirección: financitapp.com. Sin workers.dev ni links de preview.
+  "routes": [{ "pattern": "financitapp.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "vars": {
     "SUPABASE_URL": "https://omddarsajjgyhezclhvn.supabase.co",
     // Dueño de lo que escriben el atajo y el devengo de Nexo (la clave secreta saltea RLS: el owner va explícito).
