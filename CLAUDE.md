@@ -65,10 +65,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Se abre con una `Apertura` (`base`: `{kind: "nuevo"}` o la fila de `movimientos`, `fijos` o `planes_de_cuotas`). La lógica pura
   está en `formulario.ts` (`calcular` da «Así queda», `cambiosDe` los cambios), con tests. `useCatalogo()` y `opcionDeMedio()`
   (`catalogo.ts`) dan personas y medios listos para un `Select`. Atajo de una tecla: `useAtajo("n", fn)` (`src/app/useAtajo.ts`).
-- Quién pagó y de quién es: siempre el bloque `QuienPago` (`src/app/panel/`), con las mismas personas en las dos filas y abajo
-  cómo queda. La lógica es pura y con tests en `quien.ts`: `esDe`, `alternar` y `pagadoPor` pasan de personas tocadas a `rep` y
-  `con` (solo yo = `mio`, yo y otra = `mitad`, solo otra = `otro`, tres o más = `varios`). Si pagó otra persona, entre varios o
-  en un fijo (`siempreYo`), tu parte va siempre. Sumar persona o medio sin salir de la carga: `NuevoEnCatalogo`.
+- Quién pagó y de quién es: siempre el bloque `QuienPago` (`src/app/panel/`), un `FieldPair` del DS (dos campos unidos) con dos
+  `Select`: «Quién pagó» (Yo o una persona) y «De quién es» (Mío, De Agos…), donde se marcan una o más (`values`, `text` y la
+  opción `locked` del `Select`). La lógica es pura y con tests en `quien.ts`: `esDe`, `alternar` y `pagadoPor` pasan de personas
+  marcadas a `rep` y `con` (solo yo = `mio`, yo y otra = `mitad`, solo otra = `otro`, tres o más = `varios`), y `textoEsDe` y
+  `parteDe` dan lo que se lee («Mitad con Agos», «1/3»). Si pagó otra persona, entre varios o en un fijo (`siempreYo`), tu
+  parte va siempre (`miParteFija`). Sumar persona o medio sin salir de la carga: `NuevoEnCatalogo`.
 - Lo que suma cada mes (`src/app/gasto.ts`): `gastoDelMes(datos, mes, moneda)` da los conceptos de gasto en tu parte
   (Fijos con el Daily primero, Cuotas, Únicos), los ingresos (fijos de ingreso, facturas cobradas ese mes y otros), el gasto,
   el resto y el total por clase (vivir solo, daily, cuotas, únicos, recurrentes). Los ingresos van del fijo más grande
@@ -283,15 +285,15 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch).
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
-- En paneles y modales, `Tabs` segmented ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).
-- Cargar un movimiento va en este orden: Concepto, monto, cuotas, las casillas Recurrente y Con MODO, fecha, quién pagó y de
-  quién es, con qué pagaste. Cuotas y fijos siguen el mismo orden, con lo suyo. El primer campo se llama siempre «Concepto».
+- En paneles y modales, `Tabs` (de línea y segmented) ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).
+- Cargar un movimiento va en este orden: Concepto, monto, cuotas, la casilla Recurrente, con qué pagaste, la casilla Con
+  MODO, fecha, quién pagó y de quién es. Una casilla va pegada al campo que completa, y la lista de cuotas entra sin scroll. Cuotas y fijos siguen el mismo orden, con lo suyo. El primer campo se llama siempre «Concepto».
 - Encabezado de paneles y modales: solo el título, 16 px bold en tinta, a la altura de la cruz. Sin ícono ni texto chico arriba;
   la bajada (`description`), solo si dice algo que el título no dice. Lo que elige qué se carga (Gasto / Ingreso, Factura C / E)
   va primero con `Tabs` de línea, no segmented.
 - «Cuotas» arranca en 1 (una vez). Recurrente las apaga en su lugar («Todos los meses») y al sacarlo vuelven las que había.
   Un sí o no de un formulario va con `CheckTile` (DS), no con un switch ni con una bajada que lo explique.
-- Donde se elige quién pagó, vos sos «Yo» (nunca «Vos»).
+- Donde se elige quién pagó, vos sos «Yo» (nunca «Vos»); en de quién es, lo tuyo es «Mío».
 - Datos de muestra plausibles y en formato argentino; el único dato real usado hasta ahora es el total de Balanz al 11/12/2026 ($ 11.353.028).
 
 ### Criterios de pantalla (ajustados con Facu en Dashboard y Gasto del mes)

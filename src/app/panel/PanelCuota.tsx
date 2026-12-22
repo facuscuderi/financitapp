@@ -27,6 +27,7 @@ import {
   type Form,
   formDe,
   guardadoDe,
+  nombreDe,
   opcionesDeCuotas,
   type Plan,
   puedeConModo,
@@ -200,30 +201,28 @@ function Formulario({
           showHint
           onChange={(v) => set({ cuotas: Number(v) })}
         />
-        <div className="panel-tildes">
-          <CheckTile
-            brand="modo"
-            label="Con MODO"
-            checked={conModo && form.conModo}
-            disabled={!conModo}
-            onChange={(on) => set({ conModo: on })}
-          />
-        </div>
+        <Select
+          label="Con qué pagaste"
+          options={lista.map(opcionDeMedio)}
+          value={form.quien === VOS ? (form.medio ?? undefined) : ""}
+          placeholder={form.quien === VOS ? undefined : `Pagó ${nombreDe(cat, form.quien)}`}
+          disabled={form.quien !== VOS}
+          onChange={(v) => set({ medio: v })}
+          error={err.medio}
+        />
+        <CheckTile
+          brand="modo"
+          label="Con MODO"
+          checked={conModo && form.conModo}
+          disabled={!conModo}
+          onChange={(on) => set({ conModo: on })}
+        />
         <DatePicker
           label="Fecha de compra"
           value={form.fecha}
           onChange={(d) => set({ fecha: d })}
         />
         <QuienPago valor={form} cat={cat} onChange={set} />
-        {form.quien === VOS && (
-          <Select
-            label="Con qué pagaste"
-            options={lista.map(opcionDeMedio)}
-            value={form.medio ?? undefined}
-            onChange={(v) => set({ medio: v })}
-            error={err.medio}
-          />
-        )}
       </div>
       <Section title="Cuándo entra">
         <ol

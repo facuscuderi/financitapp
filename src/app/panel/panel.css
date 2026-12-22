@@ -14,51 +14,9 @@
   flex-direction: column;
   gap: 7px;
 }
-/* dos casillas en la misma línea; una sola toma todo el ancho */
-.panel-tildes {
-  display: grid;
-  grid-auto-flow: column;
-  /* parejas mientras el texto entre; en un teléfono angosto, cada una lo que necesita */
-  grid-auto-columns: minmax(max-content, 1fr);
-  gap: 12px;
+/* una casilla pegada al campo del que depende (Recurrente a Cuotas, Con MODO al medio) */
+.panel-form > .fa-checktile {
   margin-top: -4px;
-}
-/* quién pagó y de quién es: las mismas personas en dos filas y, abajo, cómo queda */
-.panel-quien {
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-sm);
-}
-.panel-quien__fila {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 12px;
-}
-.panel-quien__fila + .panel-quien__fila {
-  border-top: 1px solid var(--line);
-}
-.panel-quien__k {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 28px;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.panel-quien__quienes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.panel-quien__queda {
-  margin: 0;
-  padding: 8px 12px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-2);
-  background: var(--sunken);
 }
 /* «Cuándo entra»: de la compra al mes en que suma, en una línea; el último paso (la primera cuota) en tinta */
 .panel-pasos {

@@ -27,6 +27,7 @@ import {
   formDe,
   guardadoDe,
   monedaDe,
+  nombreDe,
   opcionesDeCuotas,
   puedeConModo,
   VOS,
@@ -212,31 +213,21 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
               }
             />
           )}
-          <div className="panel-tildes">
-            <CheckTile
-              icon="refresh"
-              label="Recurrente"
-              checked={mensual}
-              // al sacarlo vuelven las cuotas que habías elegido
-              onChange={(on) => set({ frec: on ? "mensual" : form.cuotas > 1 ? "cuotas" : "una" })}
-            />
-            {gasto && (
-              <CheckTile
-                brand="modo"
-                label="Con MODO"
-                checked={conModo && form.conModo}
-                disabled={!conModo}
-                onChange={(on) => set({ conModo: on })}
-              />
-            )}
-          </div>
-          <DatePicker label="Fecha" time value={form.fecha} onChange={(d) => set({ fecha: d })} />
-          {gasto && <QuienPago valor={form} cat={cat} onChange={set} />}
-          {gasto && form.quien === VOS && (
+          <CheckTile
+            icon="refresh"
+            label="Recurrente"
+            checked={mensual}
+            // al sacarlo vuelven las cuotas que habías elegido
+            onChange={(on) => set({ frec: on ? "mensual" : form.cuotas > 1 ? "cuotas" : "una" })}
+          />
+          {gasto ? (
             <Select
               label="Con qué pagaste"
               options={activos.map(opcionDeMedio)}
-              value={form.medio ?? undefined}
+              // si pagó otra persona no hay medio tuyo: el campo queda en su lugar, apagado
+              value={form.quien === VOS ? (form.medio ?? undefined) : ""}
+              placeholder={form.quien === VOS ? undefined : `Pagó ${nombreDe(cat, form.quien)}`}
+              disabled={form.quien !== VOS}
               onChange={(v) => set({ medio: v })}
               error={err.medio}
               action={{
@@ -245,8 +236,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
                 onClick: () => setNuevoMedio(true),
               }}
             />
-          )}
-          {!gasto && (
+          ) : (
             <Select
               label="Dónde entró"
               options={cuentas.map(opcionDeMedio)}
@@ -255,6 +245,17 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
               error={err.medio}
             />
           )}
+          {gasto && (
+            <CheckTile
+              brand="modo"
+              label="Con MODO"
+              checked={conModo && form.conModo}
+              disabled={!conModo}
+              onChange={(on) => set({ conModo: on })}
+            />
+          )}
+          <DatePicker label="Fecha" time value={form.fecha} onChange={(d) => set({ fecha: d })} />
+          {gasto && <QuienPago valor={form} cat={cat} onChange={set} />}
         </div>
         <Section title="Así queda">
           <Details items={c.resumen.map((l) => ({ label: l.label, value: valor(l.value) }))} />

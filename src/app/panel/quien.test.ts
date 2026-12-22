@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { type Catalogo, type Persona, VOS } from "./formulario";
-import { alternar, esDe, leyenda, pagadoPor, type Quien } from "./quien";
+import { alternar, esDe, miParteFija, pagadoPor, type Quien, textoEsDe } from "./quien";
 
 const p = (id: string) => ({ id, nombre: id }) as Persona;
 const cat: Catalogo = { personas: [p("agus"), p("mama"), p("papa")], medios: [], cierres: [] };
 const mio: Quien = { quien: VOS, rep: "mio", con: [] };
-const tocar = (q: Quien, ...ids: string[]) => ids.reduce((s, id) => alternar(s, id, cat).q, q);
+const tocar = (q: Quien, ...ids: string[]) => ids.reduce((s, id) => alternar(s, id, cat), q);
 
 describe("quién pagó y de quién es", () => {
   it("si pagaste vos, tocar personas arma el reparto", () => {
@@ -31,28 +31,22 @@ describe("quién pagó y de quién es", () => {
       con: ["agus", "mama"],
     });
     const tres = tocar(mio, "agus", "mama");
-    expect(alternar(tres, VOS, cat)).toEqual({
-      q: tres,
-      nota: "Entre varios, tu parte va siempre",
-    });
+    expect(alternar(tres, VOS, cat)).toBe(tres);
     const mitad = tocar(mio, "agus");
-    expect(alternar(mitad, VOS, cat, true)).toEqual({
-      q: mitad,
-      nota: "En un fijo, tu parte va siempre",
-    });
+    expect(alternar(mitad, VOS, cat, true)).toBe(mitad);
+    expect([mio, tres, mitad].map((q) => miParteFija(q, cat))).toEqual([true, true, false]);
+    expect(miParteFija(mitad, cat, true)).toBe(true);
   });
 
   it("si pagó otra persona, tu parte va siempre y dividir la incluye", () => {
     const deAgus = pagadoPor(mio, "agus", cat);
     expect(deAgus).toEqual({ quien: "agus", rep: "mio", con: [] });
-    expect(alternar(deAgus, VOS, cat).q).toEqual(deAgus);
+    expect(alternar(deAgus, VOS, cat)).toBe(deAgus);
     expect(tocar(deAgus, "agus")).toEqual({ quien: "agus", rep: "mitad", con: [] });
     expect(tocar(deAgus, "mama")).toEqual({ quien: "agus", rep: "varios", con: ["mama"] });
     expect(tocar(deAgus, "mama", "mama")).toEqual({ quien: "agus", rep: "mitad", con: [] });
     expect(tocar(deAgus, "mama", "agus")).toEqual(deAgus);
-    expect(alternar(tocar(deAgus, "agus"), VOS, cat).nota).toBe(
-      "Lo pagó agus: tu parte va siempre",
-    );
+    expect(miParteFija(tocar(deAgus, "agus"), cat)).toBe(true);
   });
 
   it("cambiar quién pagó respeta el reparto", () => {
@@ -67,11 +61,11 @@ describe("quién pagó y de quién es", () => {
     expect(esDe(pagadoPor(tres, "papa", cat), cat)).toHaveLength(4);
   });
 
-  it("la leyenda dice cómo queda", () => {
-    expect(leyenda(mio, cat)).toBe("Todo tuyo");
-    expect(leyenda(tocar(mio, "agus"), cat)).toBe("Mitad y mitad con agus");
-    expect(leyenda(tocar(mio, "agus", VOS), cat)).toBe("Todo de agus, te lo debe");
-    expect(leyenda(tocar(mio, "agus", "mama"), cat)).toBe("Entre 3, en partes iguales");
-    expect(leyenda(pagadoPor(mio, "agus", cat), cat)).toBe("Todo tuyo, se lo debés a agus");
+  it("el campo dice de quién es", () => {
+    expect(textoEsDe(mio, cat)).toBe("Mío");
+    expect(textoEsDe(tocar(mio, "agus"), cat)).toBe("Mitad con agus");
+    expect(textoEsDe(tocar(mio, "agus", VOS), cat)).toBe("De agus");
+    expect(textoEsDe(tocar(mio, "agus", "mama"), cat)).toBe("Entre 3");
+    expect(textoEsDe(pagadoPor(mio, "agus", cat), cat)).toBe("Mío");
   });
 });

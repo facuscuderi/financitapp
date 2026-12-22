@@ -65,7 +65,9 @@ export function Floating({ anchor, popRef, match, align, children }: FloatingPro
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const gap = 6;
-      if (match) node.style.width = `${r.width}px`;
+      // la mitad de un par es angosta en un teléfono: la lista toma lo que necesita
+      if (match)
+        node.style.width = `${anc.closest(".fa-pair") ? Math.max(r.width, 208) : r.width}px`;
       const w = node.offsetWidth;
       const hh = node.offsetHeight;
       let left = align === "right" ? r.right - w : r.left;
@@ -123,6 +125,8 @@ export interface SelectOption {
   group?: string;
   /** Más texto para el buscador. */
   keywords?: string;
+  /** Marcada y fija: no se puede sacar (lista con `values`). */
+  locked?: boolean;
 }
 
 export interface SelectProps {
@@ -130,6 +134,10 @@ export interface SelectProps {
   options: SelectOption[];
   value?: string;
   defaultValue?: string;
+  /** Varias elegidas: `onChange` avisa cuál se tocó y la lista queda abierta. Va con `text`. */
+  values?: readonly string[];
+  /** Lo que dice el campo con varias elegidas («Mitad con Agustina»). */
+  text?: string;
   onChange?: (value: string) => void;
   placeholder?: string;
   hint?: ReactNode;
@@ -180,10 +188,15 @@ export function Select(p: SelectProps) {
   useEffect(() => {
     if (open && p.search) inp.current?.focus({ preventScroll: true });
   }, [open, p.search]);
-  const sel = all.find((o) => o.value === value);
+  const elegida = (o: SelectOption) => (p.values ? p.values.includes(o.value) : o.value === value);
+  const sel = all.find(elegida);
 
   function choose(o: SelectOption | undefined) {
-    if (!o) return;
+    if (!o || o.locked) return;
+    if (p.values) {
+      p.onChange?.(o.value);
+      return;
+    }
     setInner(o.value);
     p.onChange?.(o.value);
     setOpen(false);
@@ -243,17 +256,21 @@ export function Select(p: SelectProps) {
         id={`${id}-o${i}`}
         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: opción de un listbox (patrón ARIA)
         role="option"
-        aria-selected={o.value === value}
-        className={cx("fa-option", i === act && "is-active", o.value === value && "is-sel")}
+        aria-selected={elegida(o)}
+        aria-disabled={o.locked || undefined}
+        className={cx(
+          "fa-option",
+          i === act && "is-active",
+          elegida(o) && "is-sel",
+          o.locked && "is-locked",
+        )}
         onPointerEnter={() => setAct(i)}
         onClick={() => choose(o)}
       >
         {o.brand ? brandOf(o.brand, 18) : o.icon && <Icon name={o.icon} size={18} />}
         <span className="fa-option__label">{o.label}</span>
         {o.hint && <span className="fa-option__hint">{o.hint}</span>}
-        <span className="fa-option__check">
-          {o.value === value && <Icon name="check" size={16} />}
-        </span>
+        <span className="fa-option__check">{elegida(o) && <Icon name="check" size={16} />}</span>
       </li>,
     );
   });
@@ -287,7 +304,11 @@ export function Select(p: SelectProps) {
       className={p.search ? "fa-select__scroll" : "fa-pop fa-select__list"}
       viewportAs="ul"
       viewportClassName="fa-select__ul"
-      viewportProps={{ id: `${id}-list`, role: "listbox" }}
+      viewportProps={{
+        id: `${id}-list`,
+        role: "listbox",
+        "aria-multiselectable": p.values ? true : undefined,
+      }}
     >
       {items}
     </ScrollArea>
@@ -321,13 +342,13 @@ export function Select(p: SelectProps) {
         >
           {sel?.brand ? brandOf(sel.brand, 18) : sel?.icon && <Icon name={sel.icon} size={18} />}
           <span className={cx("fa-select__value", !sel && "is-placeholder")}>
-            {sel ? sel.label : p.placeholder || "Elegí una opción"}
+            {p.text ?? (sel ? sel.label : p.placeholder || "Elegí una opción")}
           </span>
           {sel?.hint && p.showHint && <span className="fa-select__hint">{sel.hint}</span>}
           <Icon name="alt-arrow-down" size={16} className="fa-select__chev" />
         </button>
         {open && (
-          <Floating anchor={btn} popRef={pop} match>
+          <Floating anchor={btn} popRef={pop} match align={p.values ? "right" : undefined}>
             {p.search ? (
               <div className="fa-pop fa-select__pop">
                 <div className="fa-select__search">

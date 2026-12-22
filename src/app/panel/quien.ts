@@ -1,7 +1,7 @@
 /**
- * «Quién pagó» y «Es de», sin la UI. De quién es un gasto se elige tocando personas: solo vos es todo tuyo, vos y otra
- * es mitad y mitad, solo otra es todo de ella y tres o más son partes iguales. Acá se pasa de esa lista de personas al
- * reparto que se guarda (`rep` y `con`) y al revés.
+ * «Quién pagó» y «De quién es», sin la UI. De quién es un gasto se elige marcando personas: solo vos es todo tuyo, vos y
+ * otra es mitad y mitad, solo otra es todo de ella y tres o más son partes iguales. Acá se pasa de esa lista de personas
+ * al reparto que se guarda (`rep` y `con`) y al revés.
  */
 import { type Catalogo, conQuien, type Form, nombreDe, VOS } from "./formulario";
 
@@ -38,45 +38,38 @@ export function pagadoPor(q: Quien, quien: string, cat: Catalogo): Quien {
 }
 
 /**
- * Suma o saca a una persona de «Es de». Si no se puede (tu parte va siempre entre varios, si pagó otra persona o en un
- * fijo, `siempreYo`), queda igual y `nota` dice por qué.
+ * Tu parte no se puede sacar: es lo único que hay, lo pagó otra persona, es entre varios o es un fijo (`siempreYo`).
  */
-export function alternar(
-  q: Quien,
-  id: string,
-  cat: Catalogo,
-  siempreYo = false,
-): { q: Quien; nota?: string } {
+export function miParteFija(q: Quien, cat: Catalogo, siempreYo = false): boolean {
   const personas = esDe(q, cat);
-  const otras = personas.filter((p) => p !== VOS);
-  const estaba = personas.includes(id);
-  if (id === VOS && estaba) {
-    if (!otras.length) return { q };
-    if (q.quien !== VOS)
-      return { q, nota: `Lo pagó ${nombreDe(cat, q.quien)}: tu parte va siempre` };
-    if (otras.length > 1) return { q, nota: "Entre varios, tu parte va siempre" };
-    if (siempreYo) return { q, nota: "En un fijo, tu parte va siempre" };
-    return { q: repartoDe(VOS, otras) };
-  }
-  if (estaba) {
+  if (!personas.includes(VOS)) return false;
+  return siempreYo || q.quien !== VOS || personas.length !== 2;
+}
+
+/** Suma o saca a una persona de «De quién es». Si no se puede sacar, da el mismo objeto. */
+export function alternar(q: Quien, id: string, cat: Catalogo, siempreYo = false): Quien {
+  const personas = esDe(q, cat);
+  if (personas.includes(id)) {
+    if (id === VOS && miParteFija(q, cat, siempreYo)) return q;
     // sin quien pagó no hay con quién dividir: vuelve a ser todo tuyo
-    const quedan = id === q.quien ? [] : personas.filter((p) => p !== id);
-    return { q: repartoDe(q.quien, quedan.length ? quedan : [VOS]) };
+    const quedan = id === q.quien && id !== VOS ? [] : personas.filter((p) => p !== id);
+    return repartoDe(q.quien, quedan.length ? quedan : [VOS]);
   }
   const suma = [...personas, id];
   if (q.quien !== VOS && !suma.includes(q.quien)) suma.push(q.quien);
   if (suma.filter((p) => p !== VOS).length > 1 && !suma.includes(VOS)) suma.unshift(VOS);
-  return { q: repartoDe(q.quien, suma) };
+  return repartoDe(q.quien, suma);
 }
 
-/** La conclusión de las dos filas, en una línea. */
-export function leyenda(q: Quien, cat: Catalogo): string {
+/** Lo que dice el campo «De quién es». */
+export function textoEsDe(q: Quien, cat: Catalogo): string {
   const personas = esDe(q, cat);
   const otras = personas.filter((p) => p !== VOS);
-  const otra = nombreDe(cat, otras[0] ?? "");
-  if (!otras.length)
-    return q.quien === VOS ? "Todo tuyo" : `Todo tuyo, se lo debés a ${nombreDe(cat, q.quien)}`;
-  if (!personas.includes(VOS)) return `Todo de ${otra}, te lo debe`;
-  if (otras.length === 1) return `Mitad y mitad con ${otra}`;
-  return `Entre ${personas.length}, en partes iguales`;
+  if (!otras.length) return "Mío";
+  if (!personas.includes(VOS)) return `De ${nombreDe(cat, otras[0] ?? "")}`;
+  if (otras.length === 1) return `Mitad con ${nombreDe(cat, otras[0] ?? "")}`;
+  return `Entre ${personas.length}`;
 }
+
+/** La parte de cada una de las `n` personas. */
+export const parteDe = (n: number) => (n === 1 ? "Todo" : n === 2 ? "Mitad" : `1/${n}`);

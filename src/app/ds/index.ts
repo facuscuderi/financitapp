@@ -25,6 +25,7 @@ export {
   TextField,
   type TextFieldProps,
 } from "./Field";
+export { FieldPair } from "./FieldPair";
 export { formatAmount, formatCompact, formatEje, parseAmount } from "./format";
 export { Icon, type IconName, iconNames } from "./Icon";
 export { Illustration, type IllustrationName, illustrationNames } from "./Illustration";

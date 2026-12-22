@@ -28,7 +28,7 @@ import {
   type LineaFijo,
   volverASumar,
 } from "./fijo";
-import { VOS } from "./formulario";
+import { nombreDe, VOS } from "./formulario";
 import { QuienPago } from "./QuienPago";
 import "./panel.css";
 
@@ -226,6 +226,17 @@ function Formulario({
             </div>
           </div>
         )}
+        {!ingreso && (
+          <Select
+            label="Con qué pagás"
+            options={activos.map(opcionDeMedio)}
+            value={form.quien === VOS ? (form.medio ?? undefined) : ""}
+            placeholder={form.quien === VOS ? undefined : `Paga ${nombreDe(cat, form.quien)}`}
+            disabled={form.quien !== VOS}
+            onChange={(v) => set({ medio: v })}
+            error={err.medio}
+          />
+        )}
         {ingreso ? (
           <Select
             label="Día de cobro"
@@ -253,15 +264,6 @@ function Formulario({
         )}
         {!ingreso && (
           <QuienPago valor={form} cat={cat} onChange={set} label="Quién paga" siempreYo />
-        )}
-        {!ingreso && form.quien === VOS && (
-          <Select
-            label="Con qué pagás"
-            options={activos.map(opcionDeMedio)}
-            value={form.medio ?? undefined}
-            onChange={(v) => set({ medio: v })}
-            error={err.medio}
-          />
         )}
       </div>
       <Section title="Así queda">

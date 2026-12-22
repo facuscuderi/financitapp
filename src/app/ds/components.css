@@ -181,7 +181,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* listas y calendarios van en una capa flotante (portal), por encima de paneles y modales */
 .fa-float { position: fixed; z-index: 80; top: 0; left: 0; }
 .fa-float.is-up > .fa-pop { transform-origin: bottom center; }
-.fa-select__list { width: 100%; max-height: 280px; }
+/* entran ocho opciones sin scroll (todas las cuotas) */
+.fa-select__list { width: 100%; max-height: min(328px, calc(100dvh - 16px)); }
 /* con buscador: el campo arriba y la lista debajo, en la misma capa */
 .fa-select__pop { display: flex; flex-direction: column; width: 100%; max-height: 324px; overflow: hidden; }
 .fa-select__search { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-3) 0 15px; border-bottom: 1px solid var(--line); }
@@ -208,6 +209,13 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-option__hint { font-size: 12px; color: var(--ink-3); font-weight: 400; font-feature-settings: "tnum" 1; }
 .fa-option__check { width: 16px; display: flex; }
 .fa-option__check .fa-icon, .fa-option.is-sel .fa-option__check .fa-icon { color: var(--accent); }
+.fa-option.is-locked { cursor: default; }
+.fa-option.is-sel.is-locked .fa-option__check .fa-icon { color: var(--gray-400); }
+/* dos campos en uno: comparten el borde del medio */
+.fa-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.fa-pair > :first-child .fa-select__trigger { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.fa-pair > :last-child .fa-select__trigger { width: calc(100% + 1px); margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.fa-pair .fa-select__trigger:is(.is-open, :focus-visible) { position: relative; z-index: 1; }
 
 /* ---------- date picker ---------- */
 .fa-cal { display: flex; flex-direction: column; overflow: hidden; }
@@ -360,9 +368,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-tabs__ind { position: absolute; left: 0; width: 0; pointer-events: none; }
 .fa-tabs--line .fa-tabs__ind { bottom: -1px; height: 2px; background: var(--ink); }
 .fa-tabs--segmented .fa-tabs__ind { top: 2px; bottom: 2px; border-radius: var(--radius-xs); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
-/* en paneles y modales ocupa todo el ancho: partes iguales, y la que no entra toma lo que pide su texto */
-:is(.fa-sheet, .fa-modal) .fa-tabs--segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); width: 100%; }
-:is(.fa-sheet, .fa-modal) .fa-tabs--segmented .fa-tab { justify-content: center; padding: 0 var(--space-2); }
+/* en paneles y modales ocupan todo el ancho: partes iguales, y la que no entra toma lo que pide su texto */
+:is(.fa-sheet, .fa-modal) .fa-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); width: 100%; }
+:is(.fa-sheet, .fa-modal) .fa-tabs--line { gap: 0; }
+:is(.fa-sheet, .fa-modal) .fa-tab { justify-content: center; padding: 0 var(--space-2); }
 
 /* casilla del alto de un campo: un sí o no que se toca entero */
 .fa-checktile { display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-md); padding: 0 10px 0 var(--space-3);
@@ -555,7 +564,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* nada se achica para entrar: si no alcanza el alto, scrollea */
 .fa-sheet__body > * { flex-shrink: 0; }
 /* las tabs que eligen qué se carga cierran el encabezado: su línea va de borde a borde */
-.fa-sheet__body > .fa-tabs--line { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)) 0; padding: 0 var(--space-6); }
+.fa-sheet__body > .fa-tabs--line { width: auto; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)) 0; }
 .fa-sheet__foot.has-start { justify-content: space-between; }
 .fa-sheet__footend { display: flex; gap: var(--space-2); margin-left: auto; }
 /* Borrar, abajo a la izquierda: se corre para que su ícono quede a ras del contenido del panel */
@@ -816,10 +825,12 @@ a.fa-btn { text-decoration: none; }
   .fa-sheet__bar { padding-left: var(--space-5); }
   .fa-sheet__desc { padding: 0 var(--space-5) var(--space-3); }
   .fa-sheet__body { padding: var(--space-1) var(--space-5) var(--space-5); }
-  .fa-sheet__body > .fa-tabs--line { margin-inline: calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
+  .fa-sheet__body > .fa-tabs--line { margin-inline: calc(-1 * var(--space-5)); }
   .fa-sheet__foot, .fa-modal__foot { padding: var(--space-3) var(--space-5); }
   /* las cuatro opciones de un reparto entran en un teléfono */
-  :is(.fa-sheet, .fa-modal) .fa-tabs--segmented .fa-tab { padding: 0 var(--space-1); }
+  :is(.fa-sheet, .fa-modal) .fa-tab { padding: 0 var(--space-1); }
+  /* «Mitad con Agustina» entra entero */
+  .fa-pair { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
   .fa-modal__head { padding-left: var(--space-5); }
   .fa-modal__body { padding: var(--space-4) var(--space-5); }
   .fa-toaster { left: var(--space-3); right: var(--space-3); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); transform: none; }
