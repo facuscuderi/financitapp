@@ -448,10 +448,10 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
                       Tocá el ícono de opciones, a la derecha del buscador, y <b>Crear filtro</b>.
                     </li>
                     <li>
-                      Marcá <b>Reenviar</b> y elegí {mail}.
+                      Marcá <b>Reenviarlo a</b> y elegí {mail}.
                     </li>
                     <li>
-                      Tocá <b>Crear filtro</b>.
+                      Tocá <b>Crear filtro</b>. Google te pide verificar tu identidad.
                     </li>
                   </ol>
                   {paso === "aviso" && (
