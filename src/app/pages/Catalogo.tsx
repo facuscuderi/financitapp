@@ -201,7 +201,7 @@ export function Catalogo() {
             }}
           >
             <AmountInput label="Monto" defaultValue={9800} />
-            <TextField label="Qué es" placeholder="Fiambrería La Nonna" />
+            <TextField label="Concepto" placeholder="Fiambrería La Nonna" />
             <Select
               label="Medio de pago"
               options={MEDIOS}
@@ -331,10 +331,8 @@ export function Catalogo() {
       <Sheet
         open={sheet}
         onClose={() => setSheet(false)}
-        eyebrow="Gasto"
         title="Cargar gasto"
         description="Lo pagaste vos, con tu medio."
-        icon="bill-list"
         autoFocus
         footerStart={
           <Button
@@ -356,7 +354,7 @@ export function Catalogo() {
         }
       >
         <AmountInput label="Monto" />
-        <TextField label="Qué es" placeholder="Fiambrería La Nonna" />
+        <TextField label="Concepto" placeholder="Fiambrería La Nonna" />
         <Select label="Medio de pago" options={MEDIOS} defaultValue="mp" search />
         <Section title="Así queda">
           <Details

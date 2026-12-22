@@ -227,7 +227,7 @@ export function calcularFijo(
   }
   const errores: CalculoFijo["errores"] = { ...c.errores };
   if (errores.monto) errores.monto = ingreso ? "Poné cuánto cobrás" : "Poné cuánto sale";
-  if (errores.nombre) errores.nombre = "Poné qué es";
+  if (errores.nombre) errores.nombre = "Poné un concepto";
   if (ingreso) {
     // un ingreso no tiene medio, reparto ni grupo: solo cuánto, cuándo cambia y cada cuánto se cobra
     delete errores.medio;

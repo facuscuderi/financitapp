@@ -14,6 +14,7 @@ export {
   type LineChartProps,
   type LineDatum,
 } from "./Chart";
+export { CheckTile, type CheckTileProps } from "./CheckTile";
 export { Chip, type ChipProps } from "./Chip";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export {

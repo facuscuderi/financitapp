@@ -103,9 +103,7 @@ export function Dashboard() {
     setApertura({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: "Dashboard",
       titulo: "Nuevo movimiento",
-      icon: "add-circle",
       vez,
     });
   }
@@ -121,9 +119,7 @@ export function Dashboard() {
     setApertura({
       base: r.abre,
       modo: "editar",
-      eyebrow: "Editar movimiento",
       titulo: r.descripcion,
-      icon: r.icon,
       desc: r.origen,
       vez,
     });

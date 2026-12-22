@@ -49,9 +49,7 @@ export function Familia() {
     setMov({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: "Familia",
       titulo: "Nuevo gasto",
-      icon: "add-circle",
       vez,
     });
   }
@@ -81,7 +79,7 @@ export function Familia() {
   }
   function abrirSaldar(persona: Persona, l?: Linea) {
     vez += 1;
-    setSaldar({ persona, pago: l?.pagoFila, moneda, eyebrow: "Familia", vez });
+    setSaldar({ persona, pago: l?.pagoFila, moneda, vez });
   }
 
   const sinGente = !!cat.personas.length && !familia.length;

@@ -132,7 +132,7 @@ function Formulario(
         : `Plazo fijo de ${cantTexto(cantidad(plazo?.cantidad ?? "0"), 0)} ${tick}`;
   const desc =
     base.modo === "nuevo"
-      ? `Bloqueás ${tick} de ${p.plataforma} a una tasa fija. Siguen siendo tuyos y cuentan en lo que tenés.`
+      ? `Bloqueás ${tick} de ${p.plataforma} a una tasa fija`
       : base.modo === "renovar"
         ? `El nuevo arranca el día que vence el actual, el ${fechaLarga(plazo?.hasta ?? hoyF)}.`
         : `Vence el ${fechaLarga(plazo?.hasta ?? hoyF)}. Si Nexo lo renueva solo, entra con el próximo export.`;
@@ -157,8 +157,6 @@ function Formulario(
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow="Plazo fijo"
-      icon="lock-keyhole-minimalistic"
       title={titulo}
       description={desc}
       width={480}

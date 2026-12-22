@@ -32,8 +32,10 @@ import {
   repartir,
   splitEven,
   sumarMeses,
+  toDecimalString,
   YO,
 } from "../../domain";
+import { formatAmount } from "../ds/format";
 import { nombreMes } from "../formato";
 
 export type Mov = Fila<"movimientos">;
@@ -120,7 +122,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
     medio: cat.medios.find((m) => !m.borrado_at)?.id ?? null,
     quien: VOS,
     frec: "una",
-    cuotas: 3,
+    cuotas: 1,
     rep: "mio",
     con: [],
     conModo: false,
@@ -233,7 +235,7 @@ export const nombreDe = (cat: Catalogo, id: string) =>
   cat.personas.find((p) => p.id === id)?.nombre ?? "otra persona";
 
 /** Con quién se divide, sin contarte a vos. Mitad y «todo de otro» toman la persona elegida o la primera. */
-function conQuien(f: Form, cat: Catalogo): string[] {
+export function conQuien(f: Pick<Form, "quien" | "rep" | "con">, cat: Catalogo): string[] {
   const primera = f.con[0] ?? cat.personas.find((p) => p.id !== f.quien)?.id;
   if (f.rep === "mio") return [];
   if (f.rep === "mitad") return f.quien === VOS ? (primera ? [primera] : []) : [f.quien];
@@ -384,10 +386,21 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
   };
 }
 
-export const OPCIONES_CUOTAS = CUOTAS_VALIDAS.map((n) => ({
-  value: String(n),
-  label: `${n} cuotas`,
-}));
+/**
+ * Las opciones de «Cuotas», con cuánto sale cada una si ya hay monto. Con `una`, la primera es 1: se paga una vez. La
+ * primera cuota se lleva los centavos que no dividen justo, igual que en «Así queda».
+ */
+export function opcionesDeCuotas(total: Money | null, sim: string, una: boolean) {
+  const cada = (n: number) => {
+    const m = total && splitEven(total, n)[0];
+    if (!m) return undefined;
+    return `${formatAmount(Number(toDecimalString(m)), { currency: sim })} por mes`;
+  };
+  return [
+    ...(una ? [{ value: "1", label: "1", hint: "Una vez" }] : []),
+    ...CUOTAS_VALIDAS.map((n) => ({ value: String(n), label: String(n), hint: cada(n) })),
+  ];
+}
 
 // ---------- MODO, el canal del pago ----------
 
@@ -397,13 +410,6 @@ export const OPCIONES_CUOTAS = CUOTAS_VALIDAS.map((n) => ({
  */
 export const puedeConModo = (c: Pick<Calculo, "gasto" | "pagadoPor" | "medio">, frec: Frec) =>
   c.gasto && !c.pagadoPor && frec !== "mensual" && c.medio?.tipo !== "efectivo";
-
-/** De dónde sale la plata, debajo de «Con MODO». */
-export function pistaDeModo(medio: Medio | undefined): string {
-  return medio?.tipo === "credito"
-    ? `Pagaste desde MODO con la ${medio.nombre}: va a su resumen.`
-    : `Pagaste desde MODO: sale de ${medio?.nombre ?? "tu cuenta"}.`;
-}
 
 // ---------- de los números a lo que se guarda ----------
 

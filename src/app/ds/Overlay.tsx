@@ -132,9 +132,8 @@ export interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
-  eyebrow?: ReactNode;
+  /** Una línea en gris debajo del título; solo si dice algo que el título no dice. */
   description?: ReactNode;
-  icon?: IconName;
   /** Botones de la derecha (Cancelar, Guardar). */
   footer?: ReactNode;
   /** Abajo a la izquierda: Borrar. */
@@ -159,7 +158,7 @@ export function Sheet(p: SheetProps) {
       {() => (
         <>
           <div className="fa-sheet__bar">
-            {p.eyebrow ? <div className="fa-sheet__eyebrow">{p.eyebrow}</div> : <span />}
+            <Dialog.Title className="fa-sheet__title">{p.title}</Dialog.Title>
             <Button
               variant="ghost"
               size="sm"
@@ -169,18 +168,8 @@ export function Sheet(p: SheetProps) {
               onClick={p.onClose}
             />
           </div>
+          {p.description && <p className="fa-sheet__desc">{p.description}</p>}
           <ScrollArea className="fa-sheet__scroll" viewportClassName="fa-sheet__body">
-            <div className="fa-sheet__head">
-              {p.icon && (
-                <span className="fa-sheet__icon">
-                  <Icon name={p.icon} size={22} />
-                </span>
-              )}
-              <div className="fa-sheet__titles">
-                <Dialog.Title className="fa-sheet__title">{p.title}</Dialog.Title>
-                {p.description && <p className="fa-sheet__desc">{p.description}</p>}
-              </div>
-            </div>
             {p.children}
           </ScrollArea>
           {(p.footer || p.footerStart) && (

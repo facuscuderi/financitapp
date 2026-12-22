@@ -274,8 +274,6 @@ function Formulario({
       <Sheet
         open={abierto}
         onClose={onCerrar}
-        eyebrow={editando ? "Editar factura" : "Freelance"}
-        icon={editando ? "document-text" : "add-circle"}
         title={editando ? `Factura ${editando.tipo} ${editando.numero}` : "Nueva factura"}
         description={
           editando && fechaDesc
@@ -302,6 +300,19 @@ function Formulario({
         }
       >
         <Fragment key={a.vez}>
+          <Tabs
+            items={[
+              { value: "C", label: "Factura C", icon: "document-text" },
+              { value: "E", label: "Factura E, al exterior", icon: "global" },
+            ]}
+            value={f.tipo}
+            onChange={(v) => {
+              const tipo = v === "E" ? "E" : "C";
+              // al cambiar de tipo, el número pasa al que sigue (o vuelve al suyo, si estás editando)
+              set({ tipo, numero: editando && editando.tipo === tipo ? editando.numero : null });
+            }}
+            aria-label="Tipo de factura"
+          />
           {!editando && (
             <div
               className={`soltar${soltar.encima ? " soltar--encima" : soltar.error ? " soltar--error" : leido ? " soltar--leido" : ""}`}
@@ -330,23 +341,14 @@ function Formulario({
               </Button>
             </div>
           )}
-          <div>
-            <Tabs
-              items={[
-                { value: "C", label: "Factura C", icon: "document-text" },
-                { value: "E", label: "Factura E, al exterior", icon: "global" },
-              ]}
-              value={f.tipo}
-              onChange={(v) => {
-                const tipo = v === "E" ? "E" : "C";
-                // al cambiar de tipo, el número pasa al que sigue (o vuelve al suyo, si estás editando)
-                set({ tipo, numero: editando && editando.tipo === tipo ? editando.numero : null });
-              }}
-              variant="segmented"
-              aria-label="Tipo de factura"
-            />
-          </div>
           <div className={`panel-form${lee ? " panel-form--lee" : ""}`}>
+            <TextField
+              label="Concepto"
+              defaultValue={f.concepto}
+              onChange={(e) => set({ concepto: e.target.value })}
+              placeholder="Ej. Diseño de la landing"
+              error={err("concepto")}
+            />
             <AmountInput
               label="Monto"
               size="md"
@@ -356,13 +358,6 @@ function Formulario({
               placeholder="0"
               hint={E ? "En dólares, como dice la factura" : undefined}
               error={err("monto")}
-            />
-            <TextField
-              label="Qué facturaste"
-              defaultValue={f.concepto}
-              onChange={(e) => set({ concepto: e.target.value })}
-              placeholder="Ej. Diseño de la landing"
-              error={err("concepto")}
             />
             <div className="panel-f2">
               <Select

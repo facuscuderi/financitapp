@@ -136,6 +136,8 @@ export interface SelectProps {
   error?: ReactNode;
   id?: string;
   defaultOpen?: boolean;
+  /** No aplica ahora: se ve apagado y no abre. */
+  disabled?: boolean;
   /** Última fila de la lista, separada: «Agregar medio de pago». */
   action?: { label: string; icon?: IconName; onClick: () => void };
   /** Campo de búsqueda arriba de la lista (el texto es el placeholder). */
@@ -187,6 +189,10 @@ export function Select(p: SelectProps) {
     setOpen(false);
     btn.current?.focus();
   }
+  function hacerAccion() {
+    setOpen(false);
+    p.action?.onClick();
+  }
   function openList() {
     setQ("");
     p.onSearch?.("");
@@ -203,13 +209,15 @@ export function Select(p: SelectProps) {
     }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setAct(Math.min(opts.length - 1, act + 1));
+      // la acción («Agregar persona») es la última fila
+      setAct(Math.min(opts.length - (p.action ? 0 : 1), act + 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setAct(Math.max(0, act - 1));
     } else if (e.key === "Enter" || (e.key === " " && !p.search)) {
       e.preventDefault();
-      choose(opts[act]);
+      if (p.action && act === opts.length) hacerAccion();
+      else choose(opts[act]);
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -258,15 +266,16 @@ export function Select(p: SelectProps) {
   if (p.action) {
     const action = p.action;
     items.push(
-      // biome-ignore lint/a11y: acción secundaria de la lista; con teclado se llega por el formulario
+      // biome-ignore lint/a11y: fila de la lista como las demás; el teclado lo maneja el botón o el buscador
       <li
         key="__action"
-        role="presentation"
-        className="fa-option fa-option--action"
-        onClick={() => {
-          setOpen(false);
-          action.onClick();
-        }}
+        id={`${id}-o${opts.length}`}
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: opción de un listbox (patrón ARIA)
+        role="option"
+        aria-selected={false}
+        className={cx("fa-option fa-option--action", act === opts.length && "is-active")}
+        onPointerEnter={() => setAct(opts.length)}
+        onClick={hacerAccion}
       >
         <Icon name={action.icon || "add-circle"} size={18} />
         <span className="fa-option__label">{action.label}</span>
@@ -300,6 +309,7 @@ export function Select(p: SelectProps) {
           ref={btn}
           type="button"
           role="combobox"
+          disabled={p.disabled}
           className={cx("fa-select__trigger", open && "is-open")}
           aria-haspopup="listbox"
           aria-expanded={open}

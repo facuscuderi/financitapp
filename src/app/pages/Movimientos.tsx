@@ -93,9 +93,7 @@ export function Movimientos() {
     setApertura({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: "Movimientos",
       titulo: "Nuevo movimiento",
-      icon: "add-circle",
       vez,
     });
   }
@@ -103,7 +101,7 @@ export function Movimientos() {
     const persona = r.pago && cat.personas.find((x) => x.id === r.pago?.persona_id);
     if (r.pago && persona) {
       vez += 1;
-      setSaldar({ persona, pago: r.pago, moneda, eyebrow: "Movimientos", vez });
+      setSaldar({ persona, pago: r.pago, moneda, vez });
       return;
     }
     if (!r.abre) return;
@@ -111,9 +109,7 @@ export function Movimientos() {
     setApertura({
       base: r.abre,
       modo: "editar",
-      eyebrow: "Editar movimiento",
       titulo: r.descripcion,
-      icon: r.icon,
       desc: r.origen,
       vez,
     });

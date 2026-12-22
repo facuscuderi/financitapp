@@ -231,9 +231,7 @@ export function AConfirmar() {
     setApertura({
       base: { kind: "nuevo", moneda: "ARS" },
       modo: "nuevo",
-      eyebrow: "Movimientos",
       titulo: "Nuevo movimiento",
-      icon: "add-circle",
       vez,
     });
   }
@@ -243,9 +241,7 @@ export function AConfirmar() {
     setApertura({
       base: { kind: "mov", fila: m },
       modo: "confirmar",
-      eyebrow: "A confirmar",
       titulo: m.descripcion,
-      icon: "check-circle",
       desc: llegoDe(m),
       vez,
     });

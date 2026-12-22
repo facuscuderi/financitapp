@@ -16,7 +16,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* foco: solo con teclado. El bundle marca <html data-fa-kbd> al usar Tab o flechas y lo saca al tocar con el mouse.
    Anillo sólido cobalto, 2 px, separado 2 px. Con mouse no aparece nada. */
 [class*="fa-"]:focus, [class*="fa-"]:focus-visible { outline: none; }
-[data-fa-kbd] :is(.fa-btn, .fa-switch, .fa-theme, .fa-tab, .fa-chip__main, .fa-chip__x, .fa-th-sort,
+[data-fa-kbd] :is(.fa-btn, .fa-switch, .fa-theme, .fa-tab, .fa-checktile, .fa-chip__main, .fa-chip__x, .fa-th-sort,
 .fa-navitem, .fa-sidebar__search, .fa-toast__action, .fa-toast__x, .fa-cal__day, .fa-cal__quick, .fa-cal__title, .fa-cal__year, .fa-cal__mon):focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -157,6 +157,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   padding: 0 10px 0 var(--space-3); background: var(--surface); color: var(--ink); border: 1px solid var(--line-control);
   border-radius: var(--radius-sm); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out); }
+.fa-select__trigger:disabled { background: var(--sunken); border-color: var(--line); box-shadow: none; cursor: not-allowed; }
+.fa-select__trigger:disabled .fa-select__value { color: var(--ink-3); }
 .fa-select__trigger.is-open { border-color: var(--line-control-focus); }
 .fa-select__trigger > .fa-icon:first-child { color: var(--ink-2); flex-shrink: 0; }
 .fa-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -362,6 +364,20 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 :is(.fa-sheet, .fa-modal) .fa-tabs--segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); width: 100%; }
 :is(.fa-sheet, .fa-modal) .fa-tabs--segmented .fa-tab { justify-content: center; padding: 0 var(--space-2); }
 
+/* casilla del alto de un campo: un sí o no que se toca entero */
+.fa-checktile { display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-md); padding: 0 10px 0 var(--space-3);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-control); border-radius: var(--radius-sm); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.fa-checktile > .fa-icon { flex-shrink: 0; color: var(--ink-2); }
+.fa-checktile__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-checktile__box { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--radius-xs); color: var(--on-accent);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong); transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.fa-checktile__box .fa-icon { opacity: 0; transform: scale(.6); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.fa-checktile.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.fa-checktile.is-on .fa-checktile__box { background: var(--accent-fill); box-shadow: none; }
+.fa-checktile.is-on .fa-checktile__box .fa-icon { opacity: 1; transform: none; }
+.fa-checktile:disabled { background: var(--sunken); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+.fa-checktile:disabled > :is(.fa-brand, .fa-icon, .fa-checktile__box) { opacity: .45; }
 .fa-chip { display: inline-flex; align-items: center; height: 28px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--ink-2); transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
 .fa-chip:hover { border-color: var(--ink-3); }
@@ -522,8 +538,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-modal--sm { max-width: 400px; }
 .fa-modal--lg { max-width: 640px; }
 .fa-modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-5) 0 var(--space-6); }
-.fa-modal__title, .fa-sheet__title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
-.fa-sheet__title { font-size: 20px; line-height: 26px; }
+.fa-modal__title, .fa-sheet__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
+.fa-sheet__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fa-modal__desc { margin: var(--space-1) 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-modal__scroll, .fa-sheet__scroll { flex: 1 1 auto; min-height: 0; }
 .fa-modal__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
@@ -532,14 +548,14 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); animation: fa-sheet-in 520ms var(--ease-sheet, cubic-bezier(0.32, 0.72, 0, 1)) both; }
 /* el panel entra entero desde el borde, con todo adentro, en una curva larga y suave. Sale más rápido de lo que entra. */
 .fa-overlay.is-closing .fa-sheet { animation: fa-sheet-out 280ms var(--ease-in, cubic-bezier(0.4, 0, 1, 1)) forwards; }
-.fa-sheet__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 52px; padding: 0 var(--space-3) 0 var(--space-6); }
-.fa-sheet__eyebrow { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
+/* encabezado de una línea: el título a la altura de la cruz, sin ícono ni nada arriba */
+.fa-sheet__bar { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: 56px; padding: 0 var(--space-3) 0 var(--space-6); }
+.fa-sheet__desc { flex-shrink: 0; margin: -10px 0 0; padding: 0 var(--space-6) var(--space-3); font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-sheet__body { padding: var(--space-1) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
-.fa-sheet__head { display: flex; align-items: center; gap: var(--space-4); }
-.fa-sheet__icon { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  border-radius: var(--radius-lg); background: var(--bg); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
-.fa-sheet__titles { min-width: 0; }
-.fa-sheet__desc { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+/* nada se achica para entrar: si no alcanza el alto, scrollea */
+.fa-sheet__body > * { flex-shrink: 0; }
+/* las tabs que eligen qué se carga cierran el encabezado: su línea va de borde a borde */
+.fa-sheet__body > .fa-tabs--line { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)) 0; padding: 0 var(--space-6); }
 .fa-sheet__foot.has-start { justify-content: space-between; }
 .fa-sheet__footend { display: flex; gap: var(--space-2); margin-left: auto; }
 /* Borrar, abajo a la izquierda: se corre para que su ícono quede a ras del contenido del panel */
@@ -798,7 +814,9 @@ a.fa-btn { text-decoration: none; }
     animation-name: fa-sheet-up; }
   .fa-overlay.is-closing .fa-sheet { animation-name: fa-sheet-down; }
   .fa-sheet__bar { padding-left: var(--space-5); }
+  .fa-sheet__desc { padding: 0 var(--space-5) var(--space-3); }
   .fa-sheet__body { padding: var(--space-1) var(--space-5) var(--space-5); }
+  .fa-sheet__body > .fa-tabs--line { margin-inline: calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
   .fa-sheet__foot, .fa-modal__foot { padding: var(--space-3) var(--space-5); }
   /* las cuatro opciones de un reparto entran en un teléfono */
   :is(.fa-sheet, .fa-modal) .fa-tabs--segmented .fa-tab { padding: 0 var(--space-1); }

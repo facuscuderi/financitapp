@@ -34,8 +34,6 @@ export interface AperturaSaldar {
   persona: Persona;
   pago?: Fila<"pagos_entre_personas">;
   moneda: Currency;
-  /** Arriba del título en un pago nuevo: «Familia», «Agos». */
-  eyebrow: string;
   vez: number;
 }
 
@@ -162,8 +160,6 @@ function Formulario(p: {
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow={pago ? "Editar pago" : a.eyebrow}
-      icon="hand-money"
       title={
         pago
           ? pago.sentido === "me_paso"
@@ -191,18 +187,15 @@ function Formulario(p: {
         ) : undefined
       }
     >
-      <div>
-        <Tabs
-          items={[
-            { value: "me_paso", icon: "arrow-left-down", label: `${nombre} te pasó` },
-            { value: "le_pase", icon: "arrow-right-up", label: `Le pasaste a ${nombre}` },
-          ]}
-          value={form.sentido}
-          onChange={(v) => set({ sentido: v as Sentido })}
-          variant="segmented"
-          aria-label="Quién le pasó a quién"
-        />
-      </div>
+      <Tabs
+        items={[
+          { value: "me_paso", icon: "arrow-left-down", label: `${nombre} te pasó` },
+          { value: "le_pase", icon: "arrow-right-up", label: `Le pasaste a ${nombre}` },
+        ]}
+        value={form.sentido}
+        onChange={(v) => set({ sentido: v as Sentido })}
+        aria-label="Quién le pasó a quién"
+      />
       <div className="panel-form">
         <AmountInput
           label="Monto"

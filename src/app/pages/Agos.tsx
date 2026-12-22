@@ -69,9 +69,7 @@ export function Agos() {
     setMov({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: titulo,
       titulo: "Nuevo gasto",
-      icon: "add-circle",
       vez,
     });
   }
@@ -89,7 +87,7 @@ export function Agos() {
   function abrirSaldar(l?: Linea) {
     if (!persona) return;
     vez += 1;
-    setSaldar({ persona, pago: l?.pagoFila, moneda, eyebrow: titulo, vez });
+    setSaldar({ persona, pago: l?.pagoFila, moneda, vez });
   }
   function compartir() {
     if (!persona) return;

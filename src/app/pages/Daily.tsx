@@ -113,9 +113,7 @@ export function Daily() {
     setApertura({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: "Daily",
       titulo: "Nuevo gasto",
-      icon: "add-circle",
       vez,
     });
   }
@@ -125,9 +123,7 @@ export function Daily() {
     setApertura({
       base: { kind: "mov", fila: c.fila },
       modo: "editar",
-      eyebrow: "Editar movimiento",
       titulo: c.desc,
-      icon: "cart-large-minimalistic",
       vez,
     });
   }

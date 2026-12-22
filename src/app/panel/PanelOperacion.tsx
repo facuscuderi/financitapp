@@ -374,8 +374,6 @@ function Formulario({
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow={editando ? "Editar operación" : "Inversiones"}
-      icon={editando ? "graph-up" : "add-circle"}
       title={editando ? tituloDe(editando, editAct) : "Nueva operación"}
       description={editando ? origen : undefined}
       width={480}
@@ -398,15 +396,12 @@ function Formulario({
       }
     >
       {!editando && (
-        <div>
-          <Tabs
-            items={TIPOS}
-            value={f.tipo}
-            onChange={(v) => setTipo(v as TipoForm)}
-            variant="segmented"
-            aria-label="Qué operación"
-          />
-        </div>
+        <Tabs
+          items={TIPOS}
+          value={f.tipo}
+          onChange={(v) => setTipo(v as TipoForm)}
+          aria-label="Qué operación"
+        />
       )}
       <div className="panel-form">
         {f.tipo === "cobro" && (

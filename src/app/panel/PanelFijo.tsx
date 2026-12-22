@@ -6,16 +6,14 @@ import {
   Amount,
   AmountInput,
   Button,
-  Chip,
   Details,
   Section,
   Select,
   Sheet,
-  type TabItem,
   Tabs,
   TextField,
 } from "../ds";
-import { diaEn, esCasa, fijosDelMes, OPCIONES_GRUPO, sueldoDelMes, yaSePago } from "../fijos";
+import { diaEn, fijosDelMes, OPCIONES_GRUPO, sueldoDelMes, yaSePago } from "../fijos";
 import { hoy, nombreMes } from "../formato";
 import { useCambios } from "../useCambios";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
@@ -30,7 +28,8 @@ import {
   type LineaFijo,
   volverASumar,
 } from "./fijo";
-import { nombreDe, type Rep, VOS } from "./formulario";
+import { VOS } from "./formulario";
+import { QuienPago } from "./QuienPago";
 import "./panel.css";
 
 /** Qué abre el panel; `vez` cambia en cada apertura y el formulario arranca de cero. */
@@ -149,26 +148,10 @@ function Formulario({
             ? `El de ${mes} se cobra el ${dia}`
             : `El de ${mes} vence el ${dia}`;
 
-  const single = form.rep === "mitad";
-  const otras = cat.personas.filter((y) => y.id !== form.quien);
-  const elegida = form.con[0] ?? otras[0]?.id;
-  const conChips = (form.quien === VOS && form.rep !== "mio") || form.rep === "varios";
-  const repartos: TabItem[] = [
-    { value: "mio", icon: "user-circle", label: "Todo mío" },
-    {
-      value: "mitad",
-      icon: "users-group-two-rounded",
-      label: form.quien === VOS ? "Mitad" : `Mitad con ${nombreDe(cat, form.quien)}`,
-    },
-    { value: "varios", icon: "users-group-rounded", label: "Entre varios" },
-  ];
-
   return (
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow={ingreso ? "Editar ingreso" : editando ? "Editar fijo" : "Recurrentes y fijos"}
-      icon={ingreso ? "wallet-2" : esCasa(form.grupo) ? "home-smile" : "refresh"}
       title={editando ? editando.descripcion : "Nuevo fijo"}
       description={desc}
       width={480}
@@ -195,31 +178,13 @@ function Formulario({
       }
     >
       <div className="panel-form">
-        {ingreso ? (
-          <TextField
-            label="Qué es"
-            defaultValue={f.nombre}
-            onChange={(e) => set({ nombre: e.target.value })}
-            placeholder="Ej. Sueldo"
-            error={err.nombre}
-          />
-        ) : (
-          <div className="panel-f2">
-            <TextField
-              label="Qué es"
-              defaultValue={f.nombre}
-              onChange={(e) => set({ nombre: e.target.value })}
-              placeholder="Ej. Gimnasio"
-              error={err.nombre}
-            />
-            <Select
-              label="Grupo"
-              options={OPCIONES_GRUPO}
-              value={form.grupo}
-              onChange={(v) => set({ grupo: v as FormFijo["grupo"] })}
-            />
-          </div>
-        )}
+        <TextField
+          label="Concepto"
+          defaultValue={f.nombre}
+          onChange={(e) => set({ nombre: e.target.value })}
+          placeholder={ingreso ? "Ej. Sueldo" : "Ej. Gimnasio"}
+          error={err.nombre}
+        />
         <div className="panel-f2">
           <AmountInput
             label={x.c.con.length ? "Monto total" : "Monto"}
@@ -279,15 +244,15 @@ function Formulario({
               onChange={(v) => set({ dia: Number(v) })}
             />
             <Select
-              label="Quién lo paga"
-              options={[
-                { value: VOS, label: "Vos" },
-                ...cat.personas.map((y) => ({ value: y.id, label: y.nombre })),
-              ]}
-              value={form.quien}
-              onChange={(v) => setF((s) => ({ ...s, quien: v, con: s.con.filter((q) => q !== v) }))}
+              label="Grupo"
+              options={OPCIONES_GRUPO}
+              value={form.grupo}
+              onChange={(v) => set({ grupo: v as FormFijo["grupo"] })}
             />
           </div>
+        )}
+        {!ingreso && (
+          <QuienPago valor={form} cat={cat} onChange={set} label="Quién paga" siempreYo />
         )}
         {!ingreso && form.quien === VOS && (
           <Select
@@ -299,42 +264,6 @@ function Formulario({
           />
         )}
       </div>
-      {!ingreso && (
-        <Section title="De quién es">
-          <div>
-            <Tabs
-              items={repartos}
-              value={form.rep}
-              onChange={(v) => set({ rep: v as Rep })}
-              variant="segmented"
-              aria-label="De quién es"
-            />
-          </div>
-          {conChips && (
-            <div className="panel-chips">
-              <span className="k">Con</span>
-              {otras.map((y) => (
-                <Chip
-                  key={y.id}
-                  label={y.nombre}
-                  selected={single ? elegida === y.id : form.con.includes(y.id)}
-                  onToggle={(on) =>
-                    setF((s) => ({
-                      ...s,
-                      con: single
-                        ? [y.id]
-                        : on
-                          ? [...s.con, y.id]
-                          : s.con.filter((q) => q !== y.id),
-                    }))
-                  }
-                />
-              ))}
-              {err.con && <span className="panel-error">{err.con}</span>}
-            </div>
-          )}
-        </Section>
-      )}
       <Section title="Así queda">
         <Details
           items={x.resumen.map((l) => ({ label: l.label, value: <Valor l={l} sim={sim} /> }))}

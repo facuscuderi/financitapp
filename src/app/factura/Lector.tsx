@@ -497,8 +497,8 @@ export function FacturaProvider({ children }: { children: ReactNode }) {
             ? { k: "cliente", label: "Cliente", texto: nombre ?? f.razonSocial ?? "", meta }
             : { k: "cliente", label: "Cliente", falta: true },
           f.descripcion
-            ? { k: "concepto", label: "Qué facturaste", texto: f.descripcion }
-            : { k: "concepto", label: "Qué facturaste", falta: true },
+            ? { k: "concepto", label: "Concepto", texto: f.descripcion }
+            : { k: "concepto", label: "Concepto", falta: true },
           f.monto
             ? {
                 k: "monto",

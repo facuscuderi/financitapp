@@ -116,8 +116,6 @@ function PanelSaldo({ cuenta, abierto, onCerrar, ctx }: Comun & { cuenta: Cuenta
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow="Cuentas"
-      icon={cuenta.tipo === "banco" ? "buildings-2" : "wallet-2"}
       title={nombre}
       description={
         historial.length
@@ -207,10 +205,7 @@ function PanelNueva({ abierto, onCerrar, ctx }: Comun) {
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow="Cuentas"
-      icon="wallet-2"
       title="Nueva cuenta"
-      description="Un banco o una billetera, con lo que tiene hoy."
       width={480}
       footer={
         <>

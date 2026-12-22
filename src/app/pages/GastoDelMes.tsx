@@ -136,9 +136,7 @@ export function GastoDelMes() {
     setApertura({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      eyebrow: "Gasto del mes",
       titulo: "Nuevo movimiento",
-      icon: "add-circle",
       vez,
     });
   }
@@ -161,9 +159,7 @@ export function GastoDelMes() {
     setApertura({
       base: c.abre,
       modo: "editar",
-      eyebrow: "Gasto del mes",
       titulo: c.desc,
-      icon: c.icon ?? (c.tipo === "Cuotas" ? "calendar" : "bill-list"),
       desc: DESC_DE[c.tipo],
       vez,
     });

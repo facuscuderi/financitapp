@@ -212,10 +212,7 @@ function PanelMedio(
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow="Medios de pago"
-      icon={ICONO_CLASE[clase]}
       title={m ? m.nombre : "Nuevo medio de pago"}
-      description="Aparece al cargar un gasto y en A confirmar."
       width={480}
       footer={
         <>
@@ -345,10 +342,7 @@ function PanelPersona(
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow="Personas"
-      icon="user-circle"
       title={x ? x.nombre : "Nueva persona"}
-      description="Para dividir gastos y llevar su cuenta."
       width={480}
       footer={
         <>
@@ -436,8 +430,6 @@ function PanelPasskey(p: Comun & { passkey: Passkey }) {
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow="Acceso"
-      icon="passkey"
       title={k.nombre}
       description="Entrás con ella con Face ID o la huella, sin esperar el mail."
       width={480}
@@ -479,8 +471,6 @@ function PanelInteg(p: Comun & { integ: Integracion }) {
     <Sheet
       open={p.abierto}
       onClose={p.onCerrar}
-      eyebrow="Integraciones"
-      icon={gasto ? "bill-list" : "graph-up"}
       title={r.nombre}
       description={r.como}
       width={480}

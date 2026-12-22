@@ -149,8 +149,6 @@ function Vista({
     <Sheet
       open={abierto}
       onClose={onCerrar}
-      eyebrow="Compartir"
-      icon="share"
       title={persona ? `Imagen para ${persona.nombre}` : "Imagen"}
       description={`La lista de ${nombreMes(a.mes)} y lo que se deben. Sale a ${ANCHO * ESCALA} × ${ALTO * ESCALA}, lista para WhatsApp.`}
       width={480}
@@ -178,15 +176,12 @@ function Vista({
       }
     >
       {a.personas.length > 1 && (
-        <div>
-          <Tabs
-            items={a.personas.map((p) => ({ value: p.id, label: p.nombre, icon: "user-circle" }))}
-            value={persona?.id ?? ""}
-            onChange={setQuien}
-            variant="segmented"
-            aria-label="Con quién"
-          />
-        </div>
+        <Tabs
+          items={a.personas.map((p) => ({ value: p.id, label: p.nombre, icon: "user-circle" }))}
+          value={persona?.id ?? ""}
+          onChange={setQuien}
+          aria-label="Con quién"
+        />
       )}
       <div className="imagen-marco">
         {png ? (
