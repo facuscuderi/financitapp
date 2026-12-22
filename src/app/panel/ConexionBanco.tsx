@@ -267,7 +267,7 @@ function ModalConexion({ abierto, onCerrar, buzon }: Comun & { buzon: Buzon | nu
           <Button size="lg" onClick={onCerrar}>
             Cerrar
           </Button>
-          <ButtonLink to="/confirmar" size="lg" variant="primary">
+          <ButtonLink to="/a-confirmar" size="lg" variant="primary">
             Ver en A confirmar
           </ButtonLink>
         </>

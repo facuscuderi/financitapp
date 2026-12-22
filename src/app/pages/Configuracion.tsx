@@ -128,7 +128,7 @@ export function Configuracion() {
       </Button>
     ),
     integ: (
-      <Link to="/confirmar" className="lnk">
+      <Link to="/a-confirmar" className="lnk">
         Ver A confirmar
       </Link>
     ),
