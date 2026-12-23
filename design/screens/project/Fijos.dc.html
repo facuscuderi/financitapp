@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg)}
 .yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
 .yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
 .yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
-[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[data-fa-kbd] :is(.yo,.yo-menu__item,.lnk--btn):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .hoja{height:100%}
 .hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
 .k{font-size:13px;line-height:18px;color:var(--ink-3)}
@@ -31,6 +31,7 @@ body{margin:0;background:var(--bg)}
 .sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
 .lnk:hover{color:var(--ink)}
+.lnk--btn{padding:0;border:0;border-radius:4px;background:none;font-family:inherit;cursor:pointer}
 /* filas con la misma medida y divisores que la tabla */
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
@@ -46,8 +47,10 @@ body{margin:0;background:var(--bg)}
 .contrato{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:40px;padding-bottom:8px}
 .dato{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dato__v{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01em}
-.tramos{display:grid;grid-template-columns:repeat(24, minmax(0, 1fr));gap:3px;height:6px;margin:2px 0}
+.tramos{display:grid;gap:3px;height:6px;margin:2px 0}
 .tramos > span{border-radius:2px}
+/* sin contrato que rija este mes: una línea con su acción */
+.sin-contrato{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:14px;line-height:20px;color:var(--ink-2)}
 </style>
 </helmet>
 <div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
@@ -114,29 +117,43 @@ body{margin:0;background:var(--bg)}
 <section class="sec">
 <div class="sec__head">
 <h2 class="h2">Vivir solo</h2>
-<div style="display: flex; gap: 16px;"><a class="lnk" href="ContratoAlquiler.dc.html">Editar contrato</a><a class="lnk" href="GastoDelMes5.dc.html">Ver los próximos meses</a></div>
+<a class="lnk" href="GastoDelMes5.dc.html">Ver los próximos meses</a>
 </div>
+<sc-if value="{{ k.hay }}" hint-placeholder-val="{{ true }}">
 <div class="contrato">
 <div class="dato">
 <span class="k">Alquiler</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ alquiler }}" size="md"></x-import>
-<span class="k">Ajusta por IPC cada 6 meses</span>
+<span class="k">{{ k.ajusta }}</span>
 </div>
+<sc-if value="{{ k.proximo }}" hint-placeholder-val="{{ true }}">
 <div class="dato">
-<span class="k">Próximo ajuste, en marzo</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ alquilerMarzo }}" size="md"></x-import>
-<span class="k">Estimado, un {{ ajuste }} % más</span>
+<span class="k">Próximo ajuste, en {{ k.proximo }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ k.estimado }}" size="md"></x-import>
+<span class="k">Estimado, un {{ k.pct }} % más</span>
 </div>
+</sc-if>
 <div class="dato">
+<div class="sec__head">
 <span class="k">Contrato</span>
-<span class="dato__v">Mes {{ mesContrato }} de {{ mesesContrato }}</span>
-<div class="tramos" role="img" aria-label="{{ tramosLabel }}">
-<sc-for list="{{ tramos }}" as="t" hint-placeholder-count="24"><span style="background: {{ t.color }};"></span></sc-for>
+<button type="button" class="lnk lnk--btn" onClick="{{ k.editar }}" aria-label="Editar el contrato">Editar</button>
 </div>
-<span class="k">Vence en agosto 2027</span>
-<a class="lnk" href="ContratoAlquilerRenovar.dc.html">Renovar contrato</a>
+<span class="dato__v">Mes {{ k.numero }} de {{ k.meses }}</span>
+<div class="tramos" role="img" aria-label="{{ k.tramosLabel }}" style="grid-template-columns: {{ k.tramosCols }};">
+<sc-for list="{{ k.tramos }}" as="t" hint-placeholder-count="24"><span style="background: {{ t.color }};"></span></sc-for>
+</div>
+<div class="sec__head">
+<span class="k">{{ k.vence }}</span>
+<sc-if value="{{ k.sigue }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="lnk lnk--btn" onClick="{{ k.editarSigue }}" aria-label="Editar la renovación, {{ k.sigue }}">{{ k.sigue }}</button>
+</sc-if>
 </div>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{ k.linea }}" hint-placeholder-val="{{ false }}">
+<div class="sin-contrato"><span>{{ k.linea }}</span><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="{{ k.lineaIcono }}" on-click="{{ k.lineaAbrir }}">{{ k.lineaAccion }}</x-import></div>
+</sc-if>
 <x-import component-from-global-scope="Financitapp.Table" caption="Gastos de vivir solo en diciembre, con cuándo se pagan y su último aumento" columns="{{ cols }}" rows="{{ vivir }}" group-by="{{ porGrupo }}" group-total="parte" group-tone="{{ tonoGrupo }}" on-row-click="{{ editar }}" animate-rows="{{ true }}"></x-import>
 </section>
 
@@ -203,11 +220,34 @@ body{margin:0;background:var(--bg)}
 </x-import>
 </x-import>
 
-<!-- Avisos: sumado, guardado, borrado, con Deshacer -->
+<!-- Panel del contrato: el mismo para cargarlo, editarlo y renovarlo. El monto vive en el fijo: renovar puede dejarle uno nuevo desde el mes en que arranca -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ c.abierto }}" on-close="{{ c.cerrar }}" title="{{ c.titulo }}" description="{{ c.desc }}" footer="{{ c.footer }}" footer-start="{{ c.footerStart }}" width="{{ 480 }}">
+<div class="form">
+<sc-if value="{{ c.eligeFijo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Qué fijo es el alquiler" options="{{ c.fijos }}" value="{{ c.fijo }}" on-change="{{ c.setFijo }}"></x-import>
+</sc-if>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Empieza en" options="{{ c.mesesOp }}" value="{{ c.desde }}" on-change="{{ c.setDesde }}" error="{{ c.desdeError }}"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Dura" value="{{ c.duraTxt }}" on-change="{{ c.setDura }}" placeholder="24" suffix="meses" error="{{ c.duraError }}"></x-import>
+</div>
+<sc-if value="{{ c.conMonto }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="{{ c.montoLabel }}" size="md" currency="$" default-value="{{ c.monto }}" on-change="{{ c.setMonto }}" placeholder="0" hint="{{ c.montoHint }}"></x-import>
+</sc-if>
+<x-import component-from-global-scope="Financitapp.FieldPair">
+<x-import component-from-global-scope="Financitapp.Select" label="Ajusta" options="{{ c.cadas }}" value="{{ c.cada }}" on-change="{{ c.setCada }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Índice" options="{{ c.indices }}" value="{{ c.indice }}" on-change="{{ c.setIndice }}" placeholder="Sin índice" disabled="{{ c.sinIndice }}"></x-import>
+</x-import>
+</div>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ c.resumen }}"></x-import>
+</x-import>
+</x-import>
+
+<!-- Avisos: sumado, guardado, renovado, borrado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"contrato":{"editor":"enum","options":["vigente","renovado","vencido","sin"],"default":"vigente"},"panel":{"editor":"enum","options":["ninguno","editar","renovar","nuevo"],"default":"ninguno"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -532,6 +572,147 @@ class Component extends DCLogic {
     this.setState((s) => ({ abierto: false, bajas: { ...(s.bajas || {}), [r.id]: false } }));
     this.avisar(r.desc + ' vuelve a sumar todos los meses');
   };
+  // ---- contrato del alquiler: cuelga de su fijo, con el mes en que empieza, cuánto dura y cada cuánto ajusta ----
+  // los meses van como número (año × 12 + mes), así se suman y se comparan
+  MES_HOY = 2026 * 12 + 11;
+  NOMBRES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  // lo que subió en el último ajuste, de 6 meses: con eso se estima el que viene
+  SUBA = 0.12;
+  mesN(n) { return this.NOMBRES[n % 12]; }
+  mesAnio(n) { return this.mesN(n) + ' ' + Math.floor(n / 12); }
+  mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  fin(k) { return k.desde + k.meses - 1; }
+  // los ajustes: cada tantos meses desde que empieza, sin contar el primero (como ajustesDe en la app)
+  ajustes(k) { const out = []; if (k.cada) for (let i = k.cada; i < k.meses; i += k.cada) out.push(k.desde + i); return out; }
+  // contratos de muestra según el Tweak: el vigente, uno ya renovado, uno que venció o ninguno
+  contratos(s) {
+    s = s || this.state || {};
+    if (s.contratos) return s.contratos;
+    const k = (id, anio, mes) => ({ id, fijo: 'f0', desde: anio * 12 + mes - 1, meses: 24, cada: 6, indice: 'IPC' });
+    return { sin: [], vencido: [k('k0', 2024, 9)], renovado: [k('k1', 2025, 9), k('k2', 2027, 9)] }[this.props.contrato] || [k('k1', 2025, 9)];
+  }
+  // el que rige este mes, el último que terminó y el próximo que empieza
+  situacion() {
+    const ks = this.contratos().slice().sort((a, b) => a.desde - b.desde), H = this.MES_HOY;
+    return { ks, rige: ks.filter((k) => k.desde <= H && H <= this.fin(k))[0], previo: ks.filter((k) => this.fin(k) < H).pop(), futuro: ks.filter((k) => k.desde > H)[0] };
+  }
+  selContrato(modo, k) {
+    if (modo === 'nuevo' || !k) return { modo: 'nuevo', fijo: 'f0', desde: this.MES_HOY, dura: '24', cada: 3, indice: 'IPC', monto: null };
+    // renovar: arranca cuando termina el otro, con lo mismo; se puede cambiar todo
+    return { modo, k, fijo: k.fijo, desde: modo === 'renovar' ? this.fin(k) + 1 : k.desde, dura: String(k.meses), cada: k.cada, indice: k.indice, monto: null };
+  }
+  abrirContrato = (modo, k) => this.setState({ cAbierto: true, cIntento: false, cSel: this.selContrato(modo, k) });
+  cerrarContrato = () => this.setState((s) => ({ cAbierto: false, cSel: this.estadoContrato(s).cSel }));
+  cambiarContrato = (x) => this.setState((s) => ({ cAbierto: true, cSel: { ...this.estadoContrato(s).cSel, ...x } }));
+  // la lámina arranca con el panel del Tweak `panel`
+  estadoContrato(s) {
+    s = s || {};
+    if (s.cSel) return s;
+    const p = this.props.panel || 'ninguno', x = this.situacion(), k = x.rige || x.previo;
+    const sel = this.selContrato(p === 'ninguno' ? 'nuevo' : p, k);
+    if (p === 'renovar') sel.monto = 900000;
+    return { cAbierto: p !== 'ninguno', cIntento: false, cSel: sel };
+  }
+  // el bloque de Vivir solo, o la línea si ningún contrato rige este mes
+  bloqueContrato(alquiler) {
+    const x = this.situacion(), k = x.rige;
+    if (!k) {
+      const p = x.previo, f = x.futuro;
+      if (f) return { hay: false, linea: 'El contrato empieza en ' + this.mesAnio(f.desde) + '.', lineaAccion: 'Editar', lineaIcono: undefined, lineaAbrir: () => this.abrirContrato('editar', f) };
+      if (p) return { hay: false, linea: 'El contrato venció en ' + this.mesAnio(this.fin(p)) + '.', lineaAccion: 'Renovar', lineaIcono: 'refresh', lineaAbrir: () => this.abrirContrato('renovar', p) };
+      return { hay: false, linea: 'Con el contrato cargado ves en qué mes va, cuándo vence y cuánto sería el próximo ajuste.', lineaAccion: 'Cargar contrato', lineaIcono: 'add-circle', lineaAbrir: () => this.abrirContrato('nuevo') };
+    }
+    const numero = this.MES_HOY - k.desde + 1, prox = this.ajustes(k).filter((m) => m > this.MES_HOY)[0];
+    const pct = k.cada ? Math.round((Math.pow(1 + this.SUBA, k.cada / 6) - 1) * 100) : 0;
+    return {
+      hay: true, linea: null, numero, meses: k.meses,
+      ajusta: !k.cada ? 'Sin ajustes' : 'Ajusta por ' + k.indice + (k.cada === 1 ? ' todos los meses' : ' cada ' + k.cada + ' meses'),
+      proximo: prox ? this.mesN(prox) : null, pct, estimado: -Math.round(alquiler * (1 + pct / 100)),
+      vence: (this.fin(k) === this.MES_HOY ? 'Vence este mes' : 'Vence en ' + this.mesAnio(this.fin(k))),
+      // ya renovado: el que sigue se abre desde acá, para corregirlo o borrarlo
+      sigue: x.futuro ? 'Renovado hasta ' + this.mesAnio(this.fin(x.futuro)) : null, editarSigue: () => this.abrirContrato('editar', x.futuro),
+      tramosLabel: 'Contrato de alquiler: mes ' + numero + ' de ' + k.meses, tramosCols: 'repeat(' + k.meses + ', minmax(0, 1fr))',
+      tramos: Array.from({ length: k.meses }, (_, i) => ({ color: i < numero - 1 ? 'var(--gray-700)' : i === numero - 1 ? 'var(--data-highlight)' : 'var(--line)' })),
+      editar: () => this.abrirContrato('editar', k)
+    };
+  }
+  contratoVals(todos) {
+    const st = this.estadoContrato(this.state), sel = st.cSel, H = this.MES_HOY;
+    const R = window.React, h = R.createElement, F = window.Financitapp;
+    const { ks } = this.situacion(), renovar = sel.modo === 'renovar', editar = sel.modo === 'editar';
+    // el monto nuevo solo si arranca este mes o más adelante: los meses que ya pasaron no se tocan
+    const conMonto = renovar && sel.desde >= H;
+    const dura = /^\d+$/.test(sel.dura.trim()) ? Number(sel.dura) : 0, ok = dura >= 1 && dura <= 120;
+    const nuevo = { desde: sel.desde, meses: dura, cada: sel.cada, indice: sel.indice };
+    const otros = ks.filter((k) => !(editar && k.id === sel.k.id));
+    // dos contratos no se pisan. Renovar antes de tiempo corta el que está en curso; en lo demás, avisa
+    const antes = otros.filter((k) => k.desde <= sel.desde && this.fin(k) >= sel.desde)[0];
+    const corta = renovar && antes && antes.desde < sel.desde ? antes : null;
+    const despues = otros.filter((k) => k.desde > sel.desde && ok && k.desde <= this.fin(nuevo))[0];
+    const desdeError = antes && !corta ? 'El otro termina en ' + this.mesAnio(this.fin(antes)) : null;
+    const duraError = !ok && (st.cIntento || sel.dura.trim()) ? 'Entre 1 y 120 meses' : despues ? 'El otro empieza en ' + this.mesAnio(despues.desde) : null;
+    const filaAlq = todos.filter((r) => r.id === sel.fijo)[0], hoy = filaAlq ? filaAlq.monto : 720000;
+    const plata = (v, txt) => h(R.Fragment, null, h(F.Amount, { value: v, size: 'sm', sign: 'always', tone: 'auto' }), txt);
+    const resumen = [];
+    if (ok) {
+      const numero = H - sel.desde + 1;
+      if (numero >= 1 && numero <= dura) resumen.push({ label: 'En ' + this.mesN(H), value: 'Mes ' + numero + ' de ' + dura });
+      resumen.push({ label: 'Vence', value: this.mayus(this.mesAnio(this.fin(nuevo))) });
+      const todas = this.ajustes(nuevo), quedan = todas.filter((m) => m > H);
+      if (!sel.cada) resumen.push({ label: 'Ajustes', value: 'No ajusta' });
+      else if (!todas.length) resumen.push({ label: 'Ajustes', value: 'Vence antes del primero' });
+      else if (!quedan.length) resumen.push({ label: 'Ajustes', value: 'No le quedan' });
+      else resumen.push({ label: quedan.length === todas.length ? 'Primer ajuste' : 'Próximo ajuste',
+        value: this.mayus(this.mesAnio(quedan[0])) + (quedan.length === 1 ? ', el único que queda' : sel.cada === 1 ? ', después todos los meses' : ', después cada ' + sel.cada + ' meses') });
+    } else resumen.push({ label: 'Vence', value: 'Falta cuánto dura' });
+    if (conMonto) resumen.push({ label: 'Alquiler desde ' + this.mesN(sel.desde), value: sel.monto ? plata(-sel.monto, ' por mes') : plata(-hoy, ' por mes, como hasta ahora') });
+    if (corta) {
+      const n = this.fin(corta) - sel.desde + 1;
+      resumen.push({ label: 'El actual', value: 'Termina en ' + this.mesAnio(sel.desde - 1) + ', ' + (n === 1 ? 'un mes' : n + ' meses') + ' antes' });
+    }
+    const aplicar = (contratos, aviso, editados) => {
+      const previos = this.contratos(), ed = (this.state || {}).editados;
+      this.setState({ cAbierto: false, cSel: sel, contratos, ...(editados ? { editados } : {}) });
+      this.avisar(aviso, () => this.setState({ contratos: previos, editados: ed }));
+    };
+    const guardar = () => {
+      if (!ok || desdeError || duraError) { this.setState({ cSel: sel, cAbierto: true, cIntento: true }); return; }
+      const fila = { ...nuevo, fijo: sel.fijo, id: editar ? sel.k.id : 'k' + Date.now() };
+      const lista = otros.map((k) => (k === corta ? { ...k, meses: sel.desde - k.desde } : k)).concat([fila]);
+      // el monto nuevo va al fijo, desde el mes en que arranca: en la muestra se ve solo si ya arrancó
+      const ed = conMonto && sel.monto && sel.desde === H && filaAlq ? { ...((this.state || {}).editados || {}), [filaAlq.id]: { ...filaAlq.raw, monto: sel.monto } } : null;
+      aplicar(lista, renovar ? 'Renovaste el contrato hasta ' + this.mesAnio(this.fin(nuevo)) : editar ? 'Guardaste el contrato' : 'Cargaste el contrato', ed);
+    };
+    const yaRenovado = editar && ks.some((k) => k.desde > sel.k.desde);
+    const footer = h(R.Fragment, null,
+      h(F.Button, { variant: 'ghost', onClick: this.cerrarContrato }, 'Cancelar'),
+      editar && !yaRenovado ? h(F.Button, { variant: 'secondary', icon: 'refresh', onClick: () => this.abrirContrato('renovar', sel.k) }, 'Renovar') : null,
+      h(F.Button, { variant: 'primary', onClick: guardar }, renovar ? 'Renovar' : 'Guardar'));
+    const footerStart = editar ? h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: () => aplicar(otros, 'Borraste el contrato del alquiler') }, 'Borrar') : null;
+    // de dónde a dónde va la lista de meses: al renovar, después de que empezó el otro
+    const [d0, d1] = renovar ? [sel.k.desde + 1, this.fin(sel.k) + 13] : editar ? [sel.k.desde - 24, sel.k.desde + 24] : [H - 48, H + 12];
+    const mesesOp = Array.from({ length: d1 - d0 + 1 }, (_, i) => ({ value: String(d0 + i), label: this.mayus(this.mesAnio(d0 + i)) }));
+    const con = (xs, v) => (xs.indexOf(v) < 0 ? xs.concat([v]) : xs);
+    const cadas = con([1, 2, 3, 4, 6, 12], sel.cada || 1).sort((a, b) => a - b);
+    return {
+      abierto: !!st.cAbierto, cerrar: this.cerrarContrato, footer, footerStart,
+      titulo: { nuevo: 'Nuevo contrato', editar: 'Contrato del alquiler', renovar: 'Renovar contrato' }[sel.modo],
+      desc: renovar ? (this.fin(sel.k) < H ? 'El anterior venció en ' : 'El actual vence en ') + this.mesAnio(this.fin(sel.k)) : null,
+      // solo el primero elige de qué fijo cuelga: los demás siguen en el mismo
+      eligeFijo: sel.modo === 'nuevo',
+      fijos: todos.filter((r) => r.grupo === 'Alquiler y expensas').map((r) => ({ value: r.id, label: r.desc, icon: r.icon })),
+      fijo: sel.fijo, setFijo: (v) => this.cambiarContrato({ fijo: v }),
+      mesesOp, desde: String(sel.desde), setDesde: (v) => this.cambiarContrato({ desde: Number(v) }), desdeError,
+      duraTxt: sel.dura, setDura: (e) => this.cambiarContrato({ dura: e.target.value }), duraError,
+      conMonto, montoLabel: 'Alquiler desde ' + this.mesN(sel.desde), monto: sel.monto || undefined, setMonto: (v) => this.cambiarContrato({ monto: v }),
+      montoHint: h(R.Fragment, null, 'Hoy pagás ', h(F.Amount, { value: hoy, size: 'sm' })),
+      cadas: [{ value: 'no', label: 'No ajusta' }].concat(cadas.map((n) => ({ value: String(n), label: n === 1 ? 'Todos los meses' : 'Cada ' + n + ' meses' }))),
+      cada: sel.cada ? String(sel.cada) : 'no', setCada: (v) => this.cambiarContrato({ cada: v === 'no' ? null : Number(v) }),
+      indices: con(['IPC', 'ICL'], sel.indice).map((x) => ({ value: x, label: x })),
+      indice: sel.cada ? sel.indice : '', setIndice: (v) => this.cambiarContrato({ indice: v }), sinIndice: !sel.cada,
+      resumen
+    };
+  }
   renderVals() {
     const st = this.state || {};
     const todos = this.lista();
@@ -549,8 +730,6 @@ class Component extends DCLogic {
     const anio = alq.map((a, i) => a + resto[i]);
     const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    // contrato de septiembre 2025 a agosto 2027: diciembre 2026 es el mes 16 de 24
-    const MESES_CONTRATO = 24, MES_CONTRATO = 16;
     // el alquiler sale de la fila, así un cambio en el panel se ve también en el contrato
     const filaAlq = todos.filter((r) => r.id === 'f0')[0];
     const alquiler = filaAlq ? -filaAlq.parte : 720000;
@@ -586,14 +765,8 @@ class Component extends DCLogic {
       faltan: todos.filter((r) => r.dia > HOY).sort((a, b) => a.dia - b.dia)
         .map((r) => ({ desc: r.desc, medio: r.medioTxt, fecha: r.dia + ' dic', parte: r.parte })),
       alquiler: -alquiler,
-      alquilerMarzo: -alquilerMarzo,
-      ajuste: 12,
-      mesContrato: MES_CONTRATO,
-      tramosLabel: 'Contrato de alquiler: mes ' + MES_CONTRATO + ' de ' + MESES_CONTRATO,
-      mesesContrato: MESES_CONTRATO,
-      tramos: Array.from({ length: MESES_CONTRATO }, (_, i) => ({
-        color: i < MES_CONTRATO - 1 ? 'var(--gray-700)' : i === MES_CONTRATO - 1 ? 'var(--data-highlight)' : 'var(--line)'
-      })),
+      k: filaAlq ? this.bloqueContrato(alquiler) : { hay: false, linea: null },
+      c: this.contratoVals(todos),
       cols: [
         { key: 'desc', label: 'Concepto', lead: { icon: (r) => r.icon } },
         { key: 'estado', label: 'Este mes', muted: true, width: 160 },
