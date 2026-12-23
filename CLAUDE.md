@@ -30,6 +30,10 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   producción. En local no anda (Supabase no acepta localhost con ese rp id): se prueba en producción.
 - Plata en `numeric` con su moneda al lado; se lee con `::text` (`select=monto::text`) y va al motor con `money()`. Nunca como `number`.
 - Cada tabla del usuario tiene `owner_id` (default `auth.uid()`) y RLS por dueño. Las tablas nuevas no traen permisos: darlos explícitos (ver `permisos`).
+- Papelera (tabla `papelera`): lo que se borra con sesión (movimientos, cuotas, fijos con sus montos, facturas, pagos entre personas,
+  operaciones y plazos) lo guarda un trigger 7 días y se limpia solo con el próximo borrado; lo que borran el Worker y los importadores, no.
+  `restaurar(p_tabla, p_id)` lo devuelve igual, con lo que se borró junto. Una tabla nueva que se borre desde la app suma sus dos triggers.
+  La pantalla (Configuración, Papelera) está en el canvas, sin codear hasta que Facu la valide.
 - "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
 
 ## Capa de datos (front)

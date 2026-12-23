@@ -246,6 +246,17 @@ body{margin:0;background:var(--bg)}
 <div style="max-width: 460px;"><x-import component-from-global-scope="Financitapp.Notice" tone="error">No se completó la passkey. Probá de nuevo.</x-import></div>
 </sc-if>
 </sc-if>
+
+<!-- Papelera: lo que borraste en los últimos 7 días, con su botón para devolverlo a donde estaba -->
+<sc-if value="{{ enPapelera }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hayBorrados }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Lo que borraste en los últimos 7 días" columns="{{ colsPapelera }}" rows="{{ borrados }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Lo que borrás queda 7 días acá y después se va solo. Al recuperarlo vuelve tal como estaba.</span>
+</sc-if>
+<sc-if value="{{ sinBorrados }}" hint-placeholder-val="{{ false }}">
+<p class="prosa">No hay nada borrado. Si borrás algo sin querer, lo encontrás acá durante 7 días.</p>
+</sc-if>
+</sc-if>
 </section>
 
 </div>
@@ -456,7 +467,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso"],"default":"medios"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso","papelera"],"default":"medios"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -659,6 +670,22 @@ class Component extends DCLogic {
     const s = this.state, antes = this.passkeysDe(), p = antes.filter((x) => x.id === s.selId)[0];
     this.setState({ abierto: false, passkeys: antes.filter((x) => x.id !== s.selId) });
     this.avisar('Borraste ' + p.nombre + '. Ya no sirve para entrar');
+  };
+  // ---- papelera: lo borrado queda 7 días. Recuperar lo devuelve a su pantalla y se puede deshacer ----
+  borradosDe() {
+    const s = this.state || {};
+    if (s.borrados) return s.borrados;
+    return this.props.papelera === 'sin' ? [] : [
+      { id: 'b1', nombre: 'Hotel en Colonia', tipo: 'Gasto', icon: 'card', fecha: 'Martes 1/12', borrado: 'Hoy 18:40', seVa: 'En 7 días', monto: -385000 },
+      { id: 'b2', nombre: 'Coto', tipo: 'Gasto', icon: 'card', fecha: 'Sábado 12/12', borrado: 'Ayer 21:05', seVa: 'En 6 días', monto: -48320 },
+      { id: 'b3', nombre: 'Zapatillas', tipo: 'En 6 cuotas', icon: 'card', fecha: 'Jueves 10/12', borrado: 'Sábado 12', seVa: 'En 5 días', monto: -186000 },
+      { id: 'b4', nombre: 'Gimnasio', tipo: 'Fijo', icon: 'refresh', fecha: 'Día 5', borrado: 'Jueves 10', seVa: 'En 3 días', monto: -42000 },
+      { id: 'b5', nombre: 'Farmacity', tipo: 'A confirmar', icon: 'check-circle', fecha: 'Lunes 7/12', borrado: 'Martes 8', seVa: 'Mañana', monto: -23900 }];
+  }
+  recuperar = (r) => {
+    const antes = this.borradosDe();
+    this.setState({ borrados: antes.filter((x) => x.id !== r.id) });
+    this.avisar('Recuperaste ' + r.nombre, () => this.setState({ borrados: antes }));
   };
   estadoInteg(r) {
     const x = ((this.state && this.state.integ) || {})[r.id] || {};
@@ -976,13 +1003,25 @@ class Component extends DCLogic {
         { value: 'cierres', label: 'Cierres de tarjetas', icon: 'calendar' },
         { value: 'personas', label: 'Personas', icon: 'users-group-rounded' },
         { value: 'integ', label: 'Integraciones', icon: 'plug-circle' },
-        { value: 'acceso', label: 'Acceso', icon: 'passkey' }],
+        { value: 'acceso', label: 'Acceso', icon: 'passkey' },
+        { value: 'papelera', label: 'Papelera', icon: 'trash-bin-minimalistic' }],
       seccion: this.seccion(), setSeccion: (v) => this.setState({ seccion: v }),
       enMedios: this.seccion() === 'medios', enCierres: this.seccion() === 'cierres',
-      enPersonas: this.seccion() === 'personas', enInteg: this.seccion() === 'integ', enAcceso: this.seccion() === 'acceso',
+      enPersonas: this.seccion() === 'personas', enInteg: this.seccion() === 'integ', enAcceso: this.seccion() === 'acceso', enPapelera: this.seccion() === 'papelera',
       enAccesoCon: this.seccion() === 'acceso' && this.passkeysDe().length > 0,
       accionesPasskey: [{ label: 'Crear passkey', icon: 'passkey', variant: 'primary', onClick: this.crearPasskey }],
       crearPasskey: this.crearPasskey,
+      colsPapelera: [
+        { key: 'nombre', label: 'Concepto', lead: { brand: (r) => this.marca(r.nombre), icon: (r) => r.icon } },
+        { key: 'tipo', label: 'Tipo', tag: true, width: 150 },
+        { key: 'fecha', label: 'Fecha', muted: true, width: 150 },
+        { key: 'borrado', label: 'Borrado', muted: true, width: 140 },
+        { key: 'seVa', label: 'Se va', muted: true, width: 120 },
+        { key: 'monto', label: 'Monto', amount: true, width: 160 },
+        { key: 'accion', label: '', align: 'right', width: 140,
+          render: (_, r) => window.React.createElement(window.Financitapp.Button, { variant: 'ghost', size: 'sm', onClick: () => this.recuperar(r), 'aria-label': 'Recuperar ' + r.nombre }, 'Recuperar') }
+      ],
+      borrados: this.borradosDe(), hayBorrados: this.borradosDe().length > 0, sinBorrados: this.borradosDe().length === 0,
       colsPasskeys: [
         { key: 'nombre', label: 'Passkey', lead: { icon: () => 'passkey' } },
         { key: 'creadaTxt', label: 'Creada', muted: true, width: 240 }

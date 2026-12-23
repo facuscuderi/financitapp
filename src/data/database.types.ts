@@ -1060,6 +1060,31 @@ export type Database = {
           },
         ];
       };
+      papelera: {
+        Row: {
+          borrada_at: string;
+          fila: NonNullable<Json>;
+          fila_id: string;
+          owner_id: string;
+          tabla: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrada_at?: string;
+          fila: NonNullable<Json>;
+          fila_id: string;
+          owner_id: string;
+          tabla: string;
+        };
+        Update: {
+          borrada_at?: string;
+          fila?: NonNullable<Json>;
+          fila_id?: string;
+          owner_id?: string;
+          tabla?: string;
+        };
+        Relationships: [];
+      };
       perfiles: {
         Row: {
           created_at: string;
@@ -1433,7 +1458,7 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      restaurar: { Args: { p_id: string; p_tabla: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;
