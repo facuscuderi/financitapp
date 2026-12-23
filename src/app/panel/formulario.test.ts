@@ -212,6 +212,16 @@ describe("panel de carga", () => {
     expect(fila({ ...visa, medio: "mp" })).toMatchObject({ medio_id: "mp", canal: null });
   });
 
+  it("efectivo va a los únicos; al daily, solo si lo cargás desde Daily o ya era del daily", () => {
+    const conEfectivo = { ...cat, medios: [...cat.medios, medio("efvo", "efectivo")] };
+    const f = { ...base, medio: "efvo" };
+    expect(calcular(f, conEfectivo, "ARS").va).toBe("Únicos de diciembre");
+    expect(calcular(f, conEfectivo, "ARS").esDaily).toBe(false);
+    expect(calcular(f, conEfectivo, "ARS", undefined, true).va).toBe("Daily de diciembre");
+    // el saldo va al daily desde cualquier pantalla
+    expect(calcular(base, conEfectivo, "ARS").esDaily).toBe(true);
+  });
+
   it("desde Daily arranca con el saldo del banco, aunque antes haya tarjetas o una billetera", () => {
     const visa = medio("visa", "credito");
     const mp = medio("mp", "saldo");

@@ -27,7 +27,7 @@ import {
 import { textoPago } from "../filas";
 import { cuandoLlego, fechaCorta, hoy, nombreMes } from "../formato";
 import { marcaDeMedio } from "../panel/catalogo";
-import type { Calculo } from "../panel/formulario";
+import { type Calculo, vaAlDaily } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
 import { useCambio } from "../useCambio";
@@ -39,9 +39,6 @@ type Mov = Fila<"movimientos">;
 type Persona = Fila<"personas">;
 type Medio = Fila<"medios_de_pago">;
 type Reparto = Pick<Mov, "reparto" | "reparto_con">;
-
-/** Medios que van al daily del mes: débito, saldo y efectivo (una transferencia o un débito automático, no). */
-const DAILY = new Set(["debito", "saldo", "efectivo"]);
 
 const FUENTES = [
   { origen: "mercado_pago", nombre: "Mercado Pago", como: "Cada pago y transferencia" },
@@ -71,7 +68,7 @@ function confirmado(m: Mov, r: Reparto, cat: Catalogo): Partial<Mov> {
   return {
     ...r,
     estado: "confirmado",
-    es_daily: m.tipo === "gasto" && !m.pagado_por && !!medio && DAILY.has(medio.tipo),
+    es_daily: m.tipo === "gasto" && !m.pagado_por && vaAlDaily(medio),
     mes_impacto: mesDeImpactoDe(m.fecha, medio, cat.cierres, m.pagado_por),
   };
 }

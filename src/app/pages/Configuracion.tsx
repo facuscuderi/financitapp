@@ -1,10 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { consultas, editar, type Fila, supabase } from "../../data";
+import {
+  type Borrado,
+  consultas,
+  editar,
+  type Fila,
+  papelera,
+  recuperar,
+  supabase,
+} from "../../data";
 import { SANTANDER, ultimoDe } from "../conexion";
 import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe, textoDeCierre } from "../config";
 import {
+  Amount,
   Button,
   EmptyState,
   type IconName,
@@ -29,13 +38,14 @@ import {
   type QueAbrir,
 } from "../panel/PanelConfig";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { DIAS_DE_PAPELERA, type FilaPapelera, filasDePapelera } from "../papelera";
 import { enCompartido } from "../personas";
 import { type ThemePref, useTheme } from "../theme";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
 import "./config.css";
 
-type Seccion = "medios" | "cierres" | "personas" | "integ" | "acceso";
+type Seccion = "medios" | "cierres" | "personas" | "integ" | "acceso" | "papelera";
 
 const SECCIONES: TabItem[] = [
   { value: "medios", label: "Medios de pago", icon: "card" },
@@ -43,6 +53,7 @@ const SECCIONES: TabItem[] = [
   { value: "personas", label: "Personas", icon: "users-group-rounded" },
   { value: "integ", label: "Integraciones", icon: "plug-circle" },
   { value: "acceso", label: "Acceso", icon: "passkey" },
+  { value: "papelera", label: "Papelera", icon: "trash-bin-minimalistic" },
 ];
 
 const TEMAS: TabItem[] = [
@@ -59,16 +70,18 @@ function seccionDelHash(): Seccion {
 
 /** En el teléfono las tabs scrollean de costado: la activa, siempre a la vista (después de pintarse). */
 function mostrarActiva() {
-  requestAnimationFrame(() =>
+  const ver = () =>
     document
       .querySelector('.cfg-tabs [aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-  );
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  requestAnimationFrame(ver);
+  // el ícono de la activa entra con una transición: la última tab quedaba cortada
+  setTimeout(ver, 350);
 }
 
 let vez = 0;
 
-/** Configuración: una sección por tab (medios, cierres, personas, integraciones y acceso) y el tema arriba. */
+/** Configuración: una sección por tab (medios, cierres, personas, integraciones, acceso y papelera) y el tema arriba. */
 export function Configuracion() {
   const { pref, setPref } = useTheme();
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
@@ -171,6 +184,8 @@ export function Configuracion() {
             />
           ) : seccion === "integ" ? (
             <Integraciones abrir={(integ) => abrir({ kind: "integ", integ })} />
+          ) : seccion === "papelera" ? (
+            <Papelera />
           ) : error ? (
             <EmptyState
               size="page"
@@ -291,8 +306,8 @@ function Medios(p: {
         }}
       />
       <span className="k">
-        Tocá uno para editarlo o borrarlo. Lo de saldo y efectivo va al daily; lo de crédito, al mes
-        en que vence el resumen.
+        Tocá uno para editarlo o borrarlo. Lo de saldo va al daily; lo de efectivo, solo si lo
+        cargás desde Daily; lo de crédito, al mes en que vence el resumen.
       </span>
     </>
   );
@@ -665,6 +680,140 @@ function Acceso(p: { fallo: boolean; onFallo: (v: boolean) => void; abrir: (k: P
           <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>
         </div>
       )}
+    </>
+  );
+}
+
+/** Lo que borraste en los últimos 7 días, con el botón para devolverlo a donde estaba. */
+function Papelera() {
+  const qc = useQueryClient();
+  const { show, dismiss } = useToast();
+  const borrados = useQuery(papelera());
+  const hay = (...tablas: string[]) => (borrados.data ?? []).some((b) => tablas.includes(b.tabla));
+  // los nombres que en la fila son un id: se piden solo si hacen falta
+  const personas = useQuery({ ...consultas.personas(), enabled: hay("pagos_entre_personas") });
+  const clientes = useQuery({ ...consultas.clientes(), enabled: hay("facturas") });
+  const activos = useQuery({
+    ...consultas.activos(),
+    enabled: hay("operaciones", "plazos_fijos"),
+  });
+
+  function volver(b: Borrado, nombre: string) {
+    const hecho = recuperar(qc, b).then(
+      () => true,
+      () => false,
+    );
+    const aviso = show({
+      icon: "check-circle",
+      message: `Recuperaste ${nombre}`,
+      action: {
+        label: "Deshacer",
+        onClick: async () => {
+          if (!(await hecho)) return;
+          recuperar(qc, b, true).catch(() =>
+            show({
+              icon: "close-circle",
+              message: "No se pudo deshacer. Probá de nuevo en un rato.",
+            }),
+          );
+        },
+      },
+    });
+    void hecho.then((ok) => {
+      if (ok) return;
+      dismiss(aviso);
+      show({
+        icon: "close-circle",
+        message: `No se pudo recuperar ${nombre}. Probá de nuevo en un rato.`,
+      });
+    });
+  }
+
+  if (!borrados.data)
+    return borrados.isError ? (
+      <div className="cfg-aviso">
+        <Notice tone="error">
+          No se pudo traer la papelera. Revisá la conexión y{" "}
+          <button type="button" className="lnk" onClick={() => void borrados.refetch()}>
+            probá de nuevo
+          </button>
+          .
+        </Notice>
+      </div>
+    ) : (
+      <Loading label="Cargando la papelera">
+        <Skeleton kind="table" rows={4} columns={["1fr", 150, 150, 140, 120, 160, 140]} />
+      </Loading>
+    );
+  const filas = filasDePapelera(borrados.data, {
+    personas: personas.data,
+    clientes: clientes.data,
+    activos: activos.data,
+  });
+  if (!filas.length)
+    return (
+      <p className="cfg-prosa">
+        No hay nada borrado. Si borrás algo sin querer, lo encontrás acá durante {DIAS_DE_PAPELERA}{" "}
+        días.
+      </p>
+    );
+  const columnas: TableColumn<FilaPapelera>[] = [
+    {
+      key: "nombre",
+      label: "Concepto",
+      lead: { brand: (r) => marca(r.nombre), icon: (r) => r.icon },
+    },
+    { key: "tipo", label: "Tipo", tag: true, width: 150, mobile: false },
+    { key: "fecha", label: "Fecha", muted: true, width: 150, mobile: false },
+    { key: "borrado", label: "Borrado", muted: true, width: 140, mobile: false },
+    { key: "seVa", label: "Se va", muted: true, width: 120, mobile: false },
+    {
+      key: "monto",
+      label: "Monto",
+      align: "right",
+      width: 160,
+      mobile: false,
+      // cada fila en su moneda: la de una columna `amount` es una sola para toda la tabla
+      render: (_, r) =>
+        r.monto && (
+          <Amount
+            money={r.monto}
+            currency={r.monto.currency === "ARS" ? "$" : "US$"}
+            size="sm"
+            tabular
+          />
+        ),
+    },
+    {
+      key: "accion",
+      label: "",
+      align: "right",
+      width: 140,
+      render: (_, r) => (
+        <Button
+          variant="secondary"
+          size="sm"
+          icon="undo-left"
+          aria-label={`Recuperar ${r.nombre}`}
+          onClick={() => volver(r.borrada, r.nombre)}
+        >
+          Recuperar
+        </Button>
+      ),
+    },
+  ];
+  return (
+    <>
+      <Table
+        caption={`Lo que borraste en los últimos ${DIAS_DE_PAPELERA} días`}
+        columns={columnas}
+        rows={filas}
+        animateRows
+      />
+      <span className="k">
+        Lo que borrás queda {DIAS_DE_PAPELERA} días acá y después se va solo. Al recuperarlo vuelve
+        tal como estaba.
+      </span>
     </>
   );
 }

@@ -156,7 +156,12 @@ function PanelMedio(
       return [
         {
           label: "Lo que pagues hoy va a",
-          value: clase === "daily" ? `Daily de ${mes}` : `Únicos de ${mes}`,
+          value:
+            m?.tipo === "efectivo" && clase === "daily"
+              ? `Únicos de ${mes}, o Daily si lo cargás ahí`
+              : clase === "daily"
+                ? `Daily de ${mes}`
+                : `Únicos de ${mes}`,
         },
         { label: "Fijos y cuotas", value: "Van a su grupo, como siempre" },
       ];

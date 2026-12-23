@@ -33,7 +33,8 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Papelera (tabla `papelera`): lo que se borra con sesión (movimientos, cuotas, fijos con sus montos, facturas, pagos entre personas,
   operaciones y plazos) lo guarda un trigger 7 días y se limpia solo con el próximo borrado; lo que borran el Worker y los importadores, no.
   `restaurar(p_tabla, p_id)` lo devuelve igual, con lo que se borró junto. Una tabla nueva que se borre desde la app suma sus dos triggers.
-  La pantalla (Configuración, Papelera) está en el canvas, sin codear hasta que Facu la valide.
+  La pantalla es la pestaña Papelera de Configuración (`#papelera`): `papelera()` y `recuperar()` en `src/data/papelera.ts`, y qué se
+  muestra y cuándo se va en `src/app/papelera.ts` (con tests). Lo que vuelve solo con otra fila (montos de un fijo, partes de una operación) no se lista.
 - "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
 
 ## Capa de datos (front)
@@ -59,6 +60,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `precargar`, que pide sus consultas: corre al pasar el mouse por el link del menú (preload por intención) y al entrar,
   sin esperar. La pantalla usa `useQuery` con las mismas consultas: sin datos todavía, `Loading` con `Skeleton`;
   error sin datos, `EmptyState` con «Probar de nuevo».
+- Una columna `amount` de `Table` usa una sola moneda para todas las filas: con monedas mezcladas, `render` con `<Amount currency>`.
 - En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
 - Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,
   `planes()` y `pagosEntre(desde, hasta)`, más el catálogo (`personas()`, `medios()`, `cierres()`). Los fijos del mes salen del motor:
@@ -183,6 +185,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Carga desde Daily (`daily: true` en la `Apertura`): lo que pagás en el momento con tu saldo. Sin cuotas, recurrente ni
   crédito (también al editar), y una carga nueva arranca con el saldo de Santander y Con MODO (`medioDelDaily`). El saldo de
   un banco es `debito` en la base, pero se lee siempre «Saldo», nunca «Débito»: Facu no usa la tarjeta de débito.
+- Efectivo va al Daily solo si se carga desde Daily; desde el resto va a Únicos (pedido de Facu, 23/12/2026: el alquiler o un hotel
+  también se pagan en efectivo). Lo decide `vaAlDaily(medio, enDaily)` (`panel/formulario.ts`), nunca el tipo de medio suelto.
 - MODO es el canal del pago (`canal` en movimientos, planes de cuotas y fijos), no un medio: `conModo` en el `Form` y `puedeConModo`
   (no en efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.

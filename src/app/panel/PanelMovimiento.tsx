@@ -111,7 +111,9 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     ...f,
     medio: sinMedio ? null : (f.medio ?? primero?.id ?? null),
   };
-  const c = calcular(form, cat, moneda, tocado ? undefined : guardado);
+  // lo que ya era del daily sigue ahí aunque lo pases a efectivo
+  const enDaily = a.daily || guardado?.esDaily;
+  const c = calcular(form, cat, moneda, tocado ? undefined : guardado, enDaily);
   // lo que está en dólares, cuánto es en pesos el día que se paga (o al dólar de hoy, si todavía falta)
   const pesos =
     moneda === "USD" && c.total

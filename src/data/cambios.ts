@@ -1,5 +1,6 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { claveDeTabla, cumple, type Filtro, ordenar } from "./lista";
+import { CLAVE_PAPELERA } from "./papelera";
 import { supabase } from "./supabase";
 import { CLAVE, claveDe, type Fila, type Tabla } from "./tablas";
 
@@ -118,5 +119,8 @@ export async function aplicar(qc: QueryClient, cambios: readonly Cambio[]): Prom
     throw e;
   } finally {
     for (const t of tablas) void qc.invalidateQueries({ queryKey: claveDeTabla(t) });
+    // lo borrado va a la papelera, y lo que vuelve con «Deshacer» sale de ahí
+    if (cambios.some((c) => c.tipo !== "editar"))
+      void qc.invalidateQueries({ queryKey: CLAVE_PAPELERA });
   }
 }

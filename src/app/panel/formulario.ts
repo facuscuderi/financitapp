@@ -82,7 +82,10 @@ export type Base =
   | { kind: "fijo"; fila: Fijo; mes: Mes; montos: FijoMonto[] }
   | { kind: "plan"; fila: Plan };
 
-/** Medios que van al daily del mes: el saldo de un banco (`debito`), el de una billetera y efectivo. */
+/**
+ * Con qué se paga el daily: el saldo de un banco (`debito`), el de una billetera y efectivo. Lo de saldo va siempre al
+ * daily; en efectivo también se pagan cosas grandes (un hotel, el alquiler), así que solo si lo cargaste desde Daily.
+ */
 export const DAILY = new Set(["debito", "saldo", "efectivo"]);
 /** Donde puede entrar un ingreso. */
 export const CUENTAS = new Set(["debito", "saldo", "efectivo"]);
@@ -266,7 +269,17 @@ export interface Guardado {
   sinMedio?: boolean;
 }
 
-export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Guardado): Calculo {
+/** Si un gasto con este medio va al daily (`enDaily`: se carga desde Daily o ya era del daily). */
+export const vaAlDaily = (medio: Medio | undefined, enDaily = false) =>
+  !!medio && DAILY.has(medio.tipo) && (medio.tipo !== "efectivo" || enDaily);
+
+export function calcular(
+  f: Form,
+  cat: Catalogo,
+  moneda: Currency,
+  guardado?: Guardado,
+  enDaily = false,
+): Calculo {
   const gasto = f.tipo === "gasto";
   const total = aMoney(f.monto, moneda);
   const pagadoPor = gasto && f.quien !== VOS ? f.quien : null;
@@ -282,7 +295,7 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
     guardado?.mes ?? (gasto ? mesDeImpactoDe(fecha, medio, cat.cierres, pagadoPor) : mesDe(fecha));
   const esDaily =
     guardado?.esDaily ??
-    (gasto && frec === "una" && !pagadoPor && !deOtro && !!medio && DAILY.has(medio.tipo));
+    (gasto && frec === "una" && !pagadoPor && !deOtro && vaAlDaily(medio, enDaily));
 
   const reparto: Calculo["reparto"] =
     rep === "mio"

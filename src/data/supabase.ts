@@ -50,7 +50,7 @@ const rest = new PostgrestClient<Database>(`${URL}/rest/v1`, {
   fetch: conSesion,
 });
 
-export const supabase = { auth, from: rest.from.bind(rest) };
+export const supabase = { auth, from: rest.from.bind(rest), rpc: rest.rpc.bind(rest) };
 
 /**
  * La sesión guardada, o null. Espera a que el cliente termine de canjear un link si lo hay en la URL.
