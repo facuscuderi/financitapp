@@ -272,7 +272,7 @@ function Medios(p: {
       id: m.id,
       nombre: m.nombre,
       clase,
-      tipo: CLASES[clase],
+      tipo: m.tipo === "efectivo" ? "Efectivo" : CLASES[clase],
       banco: m.banco ?? "",
       cierre: cred ? textoDeCierre(m) : "",
       vence: cred && m.dia_vencimiento ? `Día ${m.dia_vencimiento}` : "",
@@ -291,8 +291,8 @@ function Medios(p: {
         }}
       />
       <span className="k">
-        Tocá uno para editarlo o borrarlo. Lo de saldo va al daily; lo de crédito, al mes en que
-        vence el resumen.
+        Tocá uno para editarlo o borrarlo. Lo de saldo y efectivo va al daily; lo de crédito, al mes
+        en que vence el resumen.
       </span>
     </>
   );
