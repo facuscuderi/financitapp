@@ -46,6 +46,9 @@ body{margin:0;background:var(--bg)}
 .lnk--btn{align-self:flex-start;padding:0;border:0;background:none;font-family:inherit;cursor:pointer}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
+/* tabs de línea a todo el ancho del panel; una casilla va pegada al campo que completa */
+.tabs-panel{margin:-8px -24px 0}
+.casilla{display:grid;margin-top:-4px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .campo{display:flex;flex-direction:column;gap:7px}
 /* un email para copiar: ocupa todo el ancho, se lee entero (si no entra, baja de renglón) y el botón va adentro */
@@ -195,6 +198,9 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ enInteg }}" hint-placeholder-val="{{ false }}">
 <a class="lnk" href="AConfirmar.dc.html">Ver A confirmar</a>
 </sc-if>
+<sc-if value="{{ enReglas }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ nuevaRegla }}">Agregar regla</x-import>
+</sc-if>
 <sc-if value="{{ enAccesoCon }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="passkey" on-click="{{ crearPasskey }}">Crear passkey</x-import>
 </sc-if>
@@ -230,6 +236,17 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ enInteg }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Table" caption="Plataformas de donde llegan los movimientos" columns="{{ colsInteg }}" rows="{{ integ }}" group-by="{{ porGrupo }}" on-row-click="{{ abrirInteg }}"></x-import>
 <span class="k">Los gastos llegan a A confirmar; las inversiones se suman a sus tenencias.</span>
+</sc-if>
+
+<!-- Reglas de pagos: qué se hace con un pago que llega solo. Se tocan para editarlas o borrarlas -->
+<sc-if value="{{ enReglas }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ hayReglas }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Reglas de los pagos que llegan solos: a quién le pagás y qué se hace con el pago" columns="{{ colsReglas }}" rows="{{ reglas }}" on-row-click="{{ editarRegla }}" animate-rows="{{ true }}"></x-import>
+<span class="k">Valen para lo que llega de Mercado Pago y del mail del banco. Desde el 25, un pago cuenta para el fijo del mes que viene.</span>
+</sc-if>
+<sc-if value="{{ sinReglas }}" hint-placeholder-val="{{ false }}">
+<p class="prosa">Sin reglas, todo lo que llega solo pasa por A confirmar. Agregá una para que las expensas o la luz vayan directo a su fijo.</p>
+</sc-if>
 </sc-if>
 
 <!-- Acceso: las passkeys para entrar con Face ID o la huella, sin esperar el mail -->
@@ -292,6 +309,30 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toggle" label="Su parte del daily suma a su cuenta" hint="Apagado, el daily que comparten no genera deuda." checked="{{ f.sumaDaily }}" on-change="{{ f.setSumaDaily }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Toggle" label="Botón rápido en A confirmar" hint="{{ f.rapidaHint }}" checked="{{ f.rapida }}" on-change="{{ f.setRapida }}" disabled="{{ f.rapidaFija }}"></x-import>
 </div>
+</sc-if>
+<!-- Una regla: primero qué se hace; después a quién le pagás (un pago que ya llegó) y adónde va -->
+<sc-if value="{{ f.esRegla }}" hint-placeholder-val="{{ false }}">
+<div class="tabs-panel"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ f.tipos }}" value="{{ f.tipo }}" on-change="{{ f.setTipo }}" variant="line" aria-label="Qué se hace con el pago"></x-import></div>
+<sc-if value="{{ f.conDatos }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.detalles }}"></x-import>
+</sc-if>
+<sc-if value="{{ f.conCampos }}" hint-placeholder-val="{{ true }}">
+<div class="form">
+<sc-if value="{{ f.eligePago }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="A quién le pagás" options="{{ f.pagos }}" value="{{ f.pago }}" on-change="{{ f.setPago }}" placeholder="Elegí un pago que ya llegó" search="Buscar un pago" show-hint="{{ true }}" hint="Si no está, aparece cuando llegue su primer pago." error="{{ f.errorPago }}"></x-import>
+</sc-if>
+<sc-if value="{{ f.aFijo }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Select" label="Fijo" options="{{ f.fijos }}" values="{{ f.elegidos }}" text="{{ f.textoFijos }}" on-change="{{ f.alternarFijo }}" search="Buscar un fijo" error="{{ f.errorFijo }}"></x-import>
+<div class="casilla"><x-import component-from-global-scope="Financitapp.CheckTile" label="Actualizar el importe del fijo" icon="banknote-2" checked="{{ f.actualiza }}" on-change="{{ f.setActualiza }}"></x-import></div>
+</sc-if>
+<sc-if value="{{ f.soloNombre }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.TextField" label="Concepto" default-value="{{ f.nombre }}" on-change="{{ f.setNombre }}" placeholder="Ej. Clases de inglés" error="{{ f.error }}"></x-import>
+</sc-if>
+</div>
+</sc-if>
+<x-import component-from-global-scope="Financitapp.Section" title="Así queda">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
+</x-import>
 </sc-if>
 <sc-if value="{{ f.esPasskey }}" hint-placeholder-val="{{ false }}">
 <div class="form">
@@ -467,7 +508,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","acceso","papelera"],"default":"medios"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","reglas","acceso","papelera"],"default":"medios"},"reglas":{"editor":"enum","options":["con","sin"],"default":"con"},"regla":{"editor":"enum","options":["no","nueva","editar","doble"],"default":"no"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -486,6 +527,10 @@ class Component extends DCLogic {
     document.addEventListener('keydown', this.onKey);
     // Tweak panel: la lámina abre Santander (el modal si se está conectando, el panel si ya está) en ese estado
     if (this.props.panel === 'santander') this.abrirInteg({ id: 'santander' });
+    // Tweak regla: la lámina abre el panel de una nueva (con el pago elegido), la de SportClub o la de una cuenta que cobra dos fijos
+    const deRegla = { editar: 'r4', doble: 'r1' }[this.props.regla];
+    if (this.props.regla === 'nueva') this.abrirRegla(null, 'p1');
+    if (deRegla) this.abrirRegla(this.reglasDe().filter((r) => r.id === deRegla)[0]);
   }
   componentWillUnmount() {
     clearTimeout(this.espera); clearTimeout(this.copiado);
@@ -671,6 +716,86 @@ class Component extends DCLogic {
     this.setState({ abierto: false, passkeys: antes.filter((x) => x.id !== s.selId) });
     this.avisar('Borraste ' + p.nombre + '. Ya no sirve para entrar');
   };
+  // ---- reglas de pagos: qué se hace con un pago que llega solo ----
+  // Una fila por destinatario, aunque en la base (mp_reglas) sean varias: una cuenta puede cobrar más de un fijo.
+  // El título es el fijo o el nombre, no el destinatario: de una cuenta bancaria no se sabe el nombre y el CBU no se muestra.
+  // Último pago y monto salen de pagos_mp; una regla que todavía no recibió ninguno los deja vacíos. Todo inventado
+  reglasDe() {
+    const s = this.state || {};
+    if (s.reglas) return s.reglas;
+    return this.props.reglas === 'sin' ? [] : [
+      { id: 'r1', tipo: 'fijo', fijos: ['Alquiler', 'Expensas'], actualiza: true, quien: 'Cuenta bancaria', ultimo: 'Jueves 10', monto: -148000 },
+      { id: 'r2', tipo: 'fijo', fijos: ['Metrogas'], actualiza: true, quien: 'Metrogas', ultimo: '21 nov', monto: -21900 },
+      { id: 'r3', tipo: 'fijo', fijos: ['AySA'], actualiza: true, quien: 'AySA', ultimo: '', monto: null },
+      { id: 'r4', tipo: 'fijo', fijos: ['SportClub'], actualiza: false, quien: 'Usuario de Mercado Pago', ultimo: 'Martes 1', monto: -60000 },
+      { id: 'r5', tipo: 'nombre', nombre: 'Clases de inglés', quien: 'Cuenta bancaria', ultimo: 'Viernes 4', monto: -28000 },
+      { id: 'r6', tipo: 'nada', nombre: 'Arca', quien: 'Arca', ultimo: 'Viernes 11', monto: -61300 }];
+  }
+  // pagos que llegaron y no tienen regla, uno por destinatario, el más nuevo primero. pendiente: sigue en A confirmar
+  pagosSinRegla() {
+    const s = this.state || {};
+    return s.pagosSinRegla || [
+      { id: 'p1', nombre: 'Edenor', dia: 'Hoy', de: 'de hoy', monto: -40700, pendiente: true },
+      { id: 'p2', nombre: 'Verdulería Don Tito', dia: 'Hoy', de: 'de hoy', monto: -11600, pendiente: true },
+      { id: 'p3', nombre: 'Personal', dia: 'Sábado 12', de: 'del sábado 12', monto: -24500, pendiente: false },
+      { id: 'p4', nombre: 'Kiosco Lavalle', dia: 'Viernes 11', de: 'del viernes 11', monto: -3200, pendiente: false }];
+  }
+  // los mismos fijos de Recurrentes y fijos, los que pagás vos y en pesos
+  fijosDe() {
+    return [['Alquiler', 720000, 1], ['Expensas', 148000, 1], ['Edenor', 38400, 1], ['Telecentro', 32600, 1], ['Metrogas', 21900, 1], ['AySA', 19100, 1],
+      ['SportClub', 42000], ['Socio de Boca', 32000], ['Personal', 24500], ['Seguro del celular', 11900], ['Monotributo', 42386], ['Spotify', 6900], ['YouTube Premium', 4300]]
+      .map(([nombre, monto, casa]) => ({ nombre, monto: -monto, icon: casa ? 'home-smile' : 'refresh' }));
+  }
+  tituloRegla(r) { return r.tipo === 'fijo' ? r.fijos.join(' y ') : r.nombre; }
+  queHace(r) {
+    return r.tipo === 'nombre' ? 'Va a A confirmar con este nombre' : r.tipo === 'nada' ? 'No se anota'
+      : r.actualiza ? 'Actualiza el importe del fijo' : 'Va al fijo sin cambiar el importe';
+  }
+  abrirRegla = (r, pago) => {
+    this.setState({ abierto: true, kind: 'regla', modo: r ? 'editar' : 'nuevo', selId: r ? r.id : null, err: false, titulo0: r ? this.tituloRegla(r) : null,
+      rTipo: r ? r.tipo : 'fijo', rFijos: r ? r.fijos || [] : pago ? this.fijoParecido(pago) : [], rActualiza: r ? r.actualiza !== false : true, rPago: pago || null, nombre: r && r.nombre ? r.nombre : '' });
+  };
+  // si el pago se llama como un fijo, ya viene elegido
+  fijoParecido(id) { const p = this.pagosSinRegla().filter((x) => x.id === id)[0]; return this.fijosDe().filter((f) => p && f.nombre === p.nombre).map((f) => f.nombre); }
+  faltaEnRegla() {
+    const s = this.state;
+    return { pago: s.modo === 'nuevo' && !s.rPago, fijo: s.rTipo === 'fijo' && !s.rFijos.length, nombre: s.rTipo === 'nombre' && !(s.nombre || '').trim() };
+  }
+  guardarRegla = () => {
+    const s = this.state, falta = this.faltaEnRegla();
+    if (falta.pago || falta.fijo || falta.nombre) { this.setState({ err: true }); return; }
+    const antes = this.reglasDe(), pagos = this.pagosSinRegla(), nueva = s.modo === 'nuevo';
+    const p = pagos.filter((x) => x.id === s.rPago)[0], era = antes.filter((x) => x.id === s.selId)[0];
+    const r = { ...(era || { id: 'r' + Date.now(), quien: p && p.nombre, ultimo: p && p.dia, monto: p && p.monto }), tipo: s.rTipo, fijos: s.rFijos, actualiza: s.rActualiza,
+      nombre: s.rTipo === 'nombre' ? s.nombre.trim() : era ? era.nombre || this.tituloRegla(era) : p.nombre };
+    this.setState({ abierto: false, reglas: nueva ? [r].concat(antes) : antes.map((x) => (x.id === r.id ? r : x)), pagosSinRegla: pagos.filter((x) => x.id !== s.rPago) });
+    this.avisar((nueva ? 'Agregaste la regla de ' : 'Guardaste la regla de ') + this.tituloRegla(r), () => this.setState({ reglas: antes, pagosSinRegla: pagos }));
+  };
+  borrarRegla = () => {
+    const s = this.state, antes = this.reglasDe();
+    this.setState({ abierto: false, reglas: antes.filter((x) => x.id !== s.selId) });
+    this.avisar('Borraste la regla de ' + s.titulo0 + '. Sus pagos vuelven a pasar por A confirmar', () => this.setState({ reglas: antes }));
+  };
+  // Así queda: lo que hace el Worker (decidir, en worker/mercadopago/pagos.ts) con este pago y con los que vienen
+  resumenRegla() {
+    const s = this.state, h = window.React.createElement, F = window.Financitapp, out = [];
+    const $ = (v) => h(F.Amount, { value: v, size: 'sm' });
+    const p = s.modo === 'nuevo' ? this.pagosSinRegla().filter((x) => x.id === s.rPago)[0] : null, uno = s.rFijos.length === 1 ? s.rFijos[0] : null;
+    const este = (v) => { if (p) out.push({ label: 'El pago ' + p.de, value: p.pendiente ? v : 'Queda como lo confirmaste' }); };
+    if (s.rTipo === 'nada') {
+      este('Sale de A confirmar');
+      out.push({ label: 'Los que vienen', value: 'No pasan por A confirmar ni suman' });
+    } else if (s.rTipo === 'nombre') {
+      este('Cambia de nombre en A confirmar');
+      out.push({ label: 'Los que vienen', value: 'Llegan a A confirmar con este nombre' });
+    } else {
+      este(uno ? 'Sale de A confirmar y va a ' + uno : 'Sale de A confirmar y va al fijo');
+      if (p && p.pendiente && uno && s.rActualiza) out.push({ label: uno + ' en diciembre', value: $(p.monto) });
+      out.push({ label: 'Los que vienen', value: s.rFijos.length > 1 ? 'Van al de importe más parecido' + (s.rActualiza ? ' y lo actualizan' : '') : s.rActualiza ? 'Actualizan el importe del fijo' : 'Van al fijo sin cambiar el importe' });
+      if (s.rActualiza) out.push({ label: 'Otro en el mes, o de importe muy distinto', value: 'Va a A confirmar' });
+    }
+    return out;
+  }
   // ---- papelera: lo borrado queda 7 días. Recuperar lo devuelve a su pantalla y se puede deshacer ----
   borradosDe() {
     const s = this.state || {};
@@ -851,6 +976,33 @@ class Component extends DCLogic {
         footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarPersona }, 'Borrar')
       };
     }
+    if (kind === 'regla') {
+      const falta = this.faltaEnRegla(), r = this.reglasDe().filter((x) => x.id === s.selId)[0], $ = (v) => h(F.Amount, { value: v, size: 'sm' });
+      const plata = (v) => F.formatAmount(v, { decimals: 0 });
+      return { ...base, esRegla: true,
+        titulo: nuevo ? 'Nueva regla' : s.titulo0,
+        tipos: [{ value: 'fijo', label: 'Va a un fijo', icon: 'refresh' }, { value: 'nombre', label: 'Solo el nombre', icon: 'pen' }, { value: 'nada', label: 'No se anota', icon: 'minus-circle' }],
+        tipo: s.rTipo, setTipo: (v) => this.setState({ rTipo: v, err: false }),
+        conDatos: !nuevo, detalles: !r ? [] : [{ label: 'A quién le pagás', value: r.quien }]
+          .concat(r.monto ? [{ label: 'Último pago', value: h(window.React.Fragment, null, r.ultimo + ', ', $(r.monto)) }] : []),
+        conCampos: nuevo || s.rTipo !== 'nada', eligePago: nuevo, pago: s.rPago, setPago: (v) => {
+          // el fijo que se eligió solo por el pago de antes se va con él; el que elegiste vos queda
+          const solo = this.fijoParecido(s.rPago).join() === s.rFijos.join(), otro = this.fijoParecido(v);
+          this.setState({ rPago: v, rFijos: solo ? otro : s.rFijos });
+        },
+        pagos: this.pagosSinRegla().map((p) => ({ value: p.id, label: p.nombre, hint: p.dia + ', ' + plata(p.monto) })),
+        errorPago: s.err && falta.pago ? 'Elegí a quién le pagás' : null,
+        aFijo: s.rTipo === 'fijo', soloNombre: s.rTipo === 'nombre',
+        fijos: this.fijosDe().map((x) => ({ value: x.nombre, label: x.nombre, icon: x.icon, hint: plata(x.monto) })),
+        elegidos: s.rFijos, textoFijos: s.rFijos.length ? s.rFijos.join(' y ') : 'Elegí a qué fijo va',
+        alternarFijo: (v) => this.setState({ rFijos: s.rFijos.indexOf(v) >= 0 ? s.rFijos.filter((x) => x !== v) : s.rFijos.concat([v]) }),
+        errorFijo: s.err && falta.fijo ? 'Elegí a qué fijo va' : null,
+        actualiza: s.rActualiza, setActualiza: (v) => this.setState({ rActualiza: v }),
+        resumen: this.resumenRegla(),
+        footer: frag(btn('ghost', 'Cancelar', this.cerrar), btn('primary', nuevo ? 'Agregar regla' : 'Guardar', this.guardarRegla)),
+        footerStart: nuevo ? null : h(F.Button, { variant: 'ghost', destructive: true, icon: 'trash-bin-minimalistic', onClick: this.borrarRegla }, 'Borrar')
+      };
+    }
     if (kind === 'passkey') {
       const p = this.passkeysDe().filter((x) => x.id === s.selId)[0] || {};
       return { ...base,
@@ -1003,6 +1155,7 @@ class Component extends DCLogic {
         { value: 'cierres', label: 'Cierres de tarjetas', icon: 'calendar' },
         { value: 'personas', label: 'Personas', icon: 'users-group-rounded' },
         { value: 'integ', label: 'Integraciones', icon: 'plug-circle' },
+        { value: 'reglas', label: 'Reglas de pagos', icon: 'filter' },
         { value: 'acceso', label: 'Acceso', icon: 'passkey' },
         { value: 'papelera', label: 'Papelera', icon: 'trash-bin-minimalistic' }],
       seccion: this.seccion(), setSeccion: (v) => this.setState({ seccion: v }),
@@ -1011,6 +1164,18 @@ class Component extends DCLogic {
       enAccesoCon: this.seccion() === 'acceso' && this.passkeysDe().length > 0,
       accionesPasskey: [{ label: 'Crear passkey', icon: 'passkey', variant: 'primary', onClick: this.crearPasskey }],
       crearPasskey: this.crearPasskey,
+      enReglas: this.seccion() === 'reglas', hayReglas: this.reglasDe().length > 0, sinReglas: this.reglasDe().length === 0,
+      nuevaRegla: () => this.abrirRegla(null),
+      editarRegla: (r) => this.abrirRegla(this.reglasDe().filter((x) => x.id === r.id)[0]),
+      colsReglas: [
+        { key: 'titulo', label: 'Concepto', lead: { brand: (r) => this.marca(r.titulo), icon: (r) => r.icon } },
+        { key: 'quien', label: 'A quién le pagás', muted: true, width: 210 },
+        { key: 'hace', label: 'Qué se hace con el pago', muted: true, width: 270 },
+        { key: 'ultimo', label: 'Último pago', muted: true, width: 130 },
+        { key: 'monto', label: 'Monto', amount: true, width: 150 }
+      ],
+      reglas: this.reglasDe().map((r) => ({ id: r.id, titulo: this.tituloRegla(r), quien: r.quien, hace: this.queHace(r), ultimo: r.ultimo, monto: r.monto,
+        icon: r.tipo === 'fijo' ? (this.fijosDe().filter((f) => f.nombre === r.fijos[0])[0] || {}).icon || 'refresh' : r.tipo === 'nombre' ? 'pen' : 'minus-circle' })),
       colsPapelera: [
         { key: 'nombre', label: 'Concepto', lead: { brand: (r) => this.marca(r.nombre), icon: (r) => r.icon } },
         { key: 'tipo', label: 'Tipo', tag: true, width: 150 },
