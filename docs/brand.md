@@ -10,14 +10,17 @@ Este archivo resume lo que el código necesita; si hay diferencias, manda el can
   cortes de 14°, puntas rectas. Los tramos pendientes son la misma tinta al 22 %.
 - Siempre monocromático (tinta sobre papel, o al revés en oscuro). Nunca en color, girado,
   deformado ni con efectos.
-- Versión chica (≤ 20 px): cortes de 20° y trazo 6. Es la del favicon.
+- Versión chica (≤ 20 px): cortes de 20° y trazo 6.
+- **Favicon** (pedido de Facu, 22/12/2026): siempre la versión chica en blanco sobre un recuadro negro `#121110`, igual en claro y
+  oscuro, nunca sobre transparente. El anillo ocupa el 87,5 % del recuadro (1 px de aire a 16 px), con esquinas de 7 en 48 y los
+  tramos pendientes al 35 %: al 22 % se pierden sobre el negro.
 - Logotipo: anillo + `financitapp` en Schibsted Grotesk 600, interletrado −0,03 em.
   El anillo mide 1,5 veces el cuerpo del texto y la separación es 0,4 veces.
 - Aire mínimo: medio diámetro del anillo. Mínimos: logotipo 96 px de ancho, anillo 16 px.
 - Animación: los tramos se completan en sentido horario, 90 ms cada uno, sin rebote. Solo en splash,
   login y primera carga. Con `prefers-reduced-motion`, aparece directo en 4 de 6.
 - Archivos: [`brand/mark.svg`](brand/mark.svg) (usa `currentColor`), [`../public/favicon.svg`](../public/favicon.svg)
-  (cambia de tinta con el tema del sistema). Los PNG de PWA se exportan cuando se arme la PWA.
+  (con su recuadro). Los PNG de PWA se exportan cuando se arme la PWA.
 
 ## Color
 
