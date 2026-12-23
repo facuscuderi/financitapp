@@ -22,20 +22,17 @@ export function useCambio(
   // el 1 de enero puede no tener cotización: ese mes ya pide para atrás
   const desde = mes > DESDE.slice(0, 7) ? DESDE : DESDE_TODO;
   const mep = useQuery(consultas.mepDesde(desde));
-  const tarjeta = useQuery(consultas.dolarTarjetaDesde(desde));
   const vivo = useQuery(dolarMep());
   const cambio = useMemo(
     () =>
       mep.data || vivo.data
         ? cambioDe({
             mep: mep.data ?? [],
-            tarjeta: tarjeta.data ?? [],
             hoy: hoyF,
             mepHoy: vivo.data?.venta,
-            tarjetaHoy: vivo.data?.tarjeta,
           })
         : null,
-    [mep.data, tarjeta.data, vivo.data, hoyF],
+    [mep.data, vivo.data, hoyF],
   );
   return {
     cambio,

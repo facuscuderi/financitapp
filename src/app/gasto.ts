@@ -119,7 +119,7 @@ function deFactura(f: Fila<"facturas">, moneda: Currency, cambio?: Dolar | null)
     return f.tipo_cambio ? convert(monto, "ARS", parseRatio(f.tipo_cambio)) : monto;
   if (moneda === "USD" && !enPesos) return monto;
   if (!cambio || !f.fecha_cobro) return null;
-  const tasa = cambio.mep.buscar(monto.currency, moneda, f.fecha_cobro);
+  const tasa = cambio.buscar(monto.currency, moneda, f.fecha_cobro);
   return tasa && convert(monto, moneda, tasa);
 }
 

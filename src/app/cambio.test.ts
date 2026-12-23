@@ -32,13 +32,9 @@ const con = (medio_id: string | null, pagado_por: string | null = null) => ({
   pagado_por,
 });
 const cambio = cambioDe({
-  mep: [
-    { fecha: "2026-12-01", tasa: "1600" },
-    { fecha: "2027-01-11", tasa: "1800" },
-  ],
-  tarjeta: [{ fecha: "2026-12-21", tasa: "2140" }],
+  mep: [{ fecha: "2026-12-01", tasa: "1600" }],
   hoy: "2026-12-22",
-  tarjetaHoy: "2151.50",
+  mepHoy: "1673.70",
 });
 const ver = (...a: Parameters<typeof enVista>) => {
   const m = enVista(...a);
@@ -58,33 +54,32 @@ describe("el día en que se paga", () => {
 describe("ver en la otra moneda", () => {
   const usd = money("11.17", "USD");
 
-  it("un gasto en dólares con la tarjeta va al dólar tarjeta; lo que falta pagar, al último", () => {
-    expect(ver(usd, "ARS", con("visa"), "2027-01", "2026-12-22", cat, cambio)).toBe("ARS 24032.26");
+  it("lo que falta pagar con la tarjeta va al último MEP", () => {
+    expect(ver(usd, "ARS", con("visa"), "2027-01", "2026-12-22", cat, cambio)).toBe("ARS 18695.23");
   });
 
   it("cuando llega el vencimiento queda el dólar de ese día", () => {
     const despues = cambioDe({
-      mep: [],
-      tarjeta: [
+      mep: [
         { fecha: "2027-01-11", tasa: "2200" },
         { fecha: "2027-01-12", tasa: "2500" },
       ],
       hoy: "2027-02-01",
-      tarjetaHoy: "3000",
+      mepHoy: "3000",
     });
     expect(ver(usd, "ARS", con("visa"), "2027-01", "2026-12-22", cat, despues)).toBe(
       "ARS 24574.00",
     );
   });
 
-  it("sin tarjeta va al MEP del día", () => {
-    expect(ver(usd, "ARS", con("saldo"), "2026-12", "2026-12-22", cat, cambio)).toBe(
+  it("sin tarjeta va al del día del gasto", () => {
+    expect(ver(usd, "ARS", con("saldo"), "2026-12", "2026-12-05", cat, cambio)).toBe(
       "ARS 17872.00",
     );
   });
 
-  it("de pesos a dólares, siempre al MEP del día en que se paga", () => {
-    const ars = money("18000", "ARS");
+  it("de pesos a dólares, también al del día en que se paga", () => {
+    const ars = money("16737", "ARS");
     expect(ver(ars, "USD", con("visa"), "2027-01", "2026-12-22", cat, cambio)).toBe("USD 10.00");
   });
 

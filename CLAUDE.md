@@ -69,8 +69,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   del monto (no en Daily). Lo cargado en dólares dice «En pesos» en «Así queda».
 - ARS y USD son dos formas de ver lo mismo (pedido de Facu, 22/12/2026): lo que está en la otra moneda se convierte, nunca se esconde
   ni se filtra. Lo hace `enVista` (`src/app/cambio.ts`, con tests) con el dólar del día en que se paga: con crédito, el vencimiento del
-  resumen; si todavía no llegó, el último dólar (se mueve hasta ese día). Un gasto en dólares con crédito va al **dólar tarjeta**; todo
-  lo demás, al MEP. Las tablas las da `useCambio(mes, moneda)` y van como `cambio` a `gastoDelMes`, `fijosDelMes`, `planesDesde`,
+  resumen; si todavía no llegó, el último dólar (se mueve hasta ese día). Siempre al MEP, también lo de la tarjeta (nunca
+  el dólar tarjeta): Facu compra dólares y paga el resumen con eso, y los impuestos se los devuelven al mes siguiente. Las tablas las da `useCambio(mes, moneda)` y van como `cambio` a `gastoDelMes`, `fijosDelMes`, `planesDesde`,
   `loQueSeViene` y `filasDeMovimientos`; sin `cambio`, lo de la otra moneda no va. En pesos, el Medio dice cuánto era («Visa Santander,
   US$ 11,17», `conOriginal`). Los paneles reciben siempre la fila original, en su moneda. Compartido sigue con una cuenta por moneda.
 - Un fijo compartido se carga con su total y el reparto (Netflix: $ 27.254, paga Agustina, a medias), nunca con tu parte sola.

@@ -203,7 +203,6 @@ describe("gasto del mes", () => {
         { fecha: "2026-11-01", tasa: "1000" },
         { fecha: "2026-12-10", tasa: "1200" },
       ],
-      tarjeta: [{ fecha: "2026-11-01", tasa: "1500" }],
       hoy: "2026-12-22",
     });
     const con: Datos = {

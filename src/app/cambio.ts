@@ -1,8 +1,10 @@
 /**
  * ARS y USD son dos formas de ver lo mismo: lo que está en la otra moneda se convierte, nunca se esconde. Cada cosa
- * va al dólar del día en que se paga. Con tarjeta de crédito, ese día es el vencimiento del resumen, y un gasto en
- * dólares va al dólar tarjeta (el oficial con la percepción, lo que cobra el banco). Todo lo demás, al MEP. Lo que
- * todavía no se pagó va al último dólar que hay, así que se mueve hasta ese día y después queda fijo.
+ * va al MEP del día en que se paga; con tarjeta de crédito, ese día es el vencimiento del resumen. Lo que todavía no
+ * se pagó va al último dólar que hay, así que se mueve hasta ese día y después queda fijo.
+ *
+ * Lo de la tarjeta en dólares también va al MEP y no al dólar tarjeta: Facu compra dólares y paga con eso, y los
+ * impuestos que cobra el resumen se los devuelven al mes siguiente (22/12/2026).
  *
  * La base guarda siempre la moneda en que se cargó: esto es solo para mostrar y sumar.
  */
@@ -23,34 +25,17 @@ import {
 import { formatAmount } from "./ds/format";
 import type { Catalogo } from "./panel/formulario";
 
-export interface Dolar {
-  mep: TablaDeCambio;
-  tarjeta: TablaDeCambio;
-}
+/** El MEP de cada día. */
+export type Dolar = TablaDeCambio;
 
-interface Tasa {
-  fecha: Fecha;
-  tasa: string;
-}
-
-/** Arma las dos tablas con los cierres guardados y el dólar de ahora. */
+/** Arma la tabla con los cierres guardados y el dólar de ahora. */
 export function cambioDe(x: {
-  mep: readonly Tasa[];
-  tarjeta: readonly Tasa[];
+  mep: readonly { fecha: Fecha; tasa: string }[];
   hoy: Fecha;
   mepHoy?: string | null;
-  tarjetaHoy?: string | null;
 }): Dolar {
-  const tabla = (filas: readonly Tasa[], ahora?: string | null) =>
-    tablaDeCambio(
-      [...filas, ...(ahora ? [{ fecha: x.hoy, tasa: ahora }] : [])].map((c) => ({
-        fecha: c.fecha,
-        de: "USD",
-        a: "ARS",
-        tasa: c.tasa,
-      })),
-    );
-  return { mep: tabla(x.mep, x.mepHoy), tarjeta: tabla(x.tarjeta, x.tarjetaHoy) };
+  const filas = [...x.mep, ...(x.mepHoy ? [{ fecha: x.hoy, tasa: x.mepHoy }] : [])];
+  return tablaDeCambio(filas.map((c) => ({ fecha: c.fecha, de: "USD", a: "ARS", tasa: c.tasa })));
 }
 
 /** Lo que hace falta saber de una fila para convertirla. */
@@ -90,12 +75,7 @@ export function enVista(
 ): Money | null {
   if (monto.currency === moneda) return monto;
   if (!cambio) return null;
-  const dia = diaDelPago(f, mes, fecha, cat);
-  const credito = !f.pagado_por && cat.medios.find((m) => m.id === f.medio_id)?.tipo === "credito";
-  const tasa =
-    (credito && monto.currency === "USD"
-      ? cambio.tarjeta.buscar(monto.currency, moneda, dia)
-      : null) ?? cambio.mep.buscar(monto.currency, moneda, dia);
+  const tasa = cambio.buscar(monto.currency, moneda, diaDelPago(f, mes, fecha, cat));
   return tasa ? convert(monto, moneda, tasa) : null;
 }
 

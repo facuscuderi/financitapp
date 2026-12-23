@@ -172,13 +172,6 @@ export const consultas = {
       desde: { fecha: desde },
       orden: [["fecha", "asc"]],
     }),
-  /** El dólar tarjeta de cada día desde una fecha (el oficial con la percepción: lo que cobra el banco). */
-  dolarTarjetaDesde: (desde: Fecha) =>
-    lista("cotizaciones", {
-      eq: { tipo: "tarjeta", de: "USD", a: "ARS" },
-      desde: { fecha: desde },
-      orden: [["fecha", "asc"]],
-    }),
   /** Cierres diarios de todos los activos desde una fecha (la evolución de hasta 6 meses). */
   cierresDesde: (desde: Fecha) =>
     lista("precios", { desde: { fecha: desde }, orden: [["fecha", "asc"]] }),
