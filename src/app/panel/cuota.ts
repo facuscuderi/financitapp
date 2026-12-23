@@ -27,6 +27,7 @@ import {
   vencimientoDelMes,
   zero,
 } from "../../domain";
+import type { Dolar } from "../cambio";
 import { comprometido, type FilaPlan } from "../cuotas";
 import { nombreMes } from "../formato";
 import type { LineaFijo as Linea } from "./fijo";
@@ -116,7 +117,12 @@ export function cuandoEntra(
  * «Así queda» de una compra en cuotas vista desde `vista`. `otros` son los demás planes (sin este) que todavía
  * no terminaron en `vista`, para «Cuotas de enero, con esta».
  */
-export function resumenDeCuota(c: Calculo, vista: Mes, otros: readonly FilaPlan[]): Linea[] {
+export function resumenDeCuota(
+  c: Calculo,
+  vista: Mes,
+  otros: readonly FilaPlan[],
+  con?: { cat: Catalogo; cambio: Dolar | null },
+): Linea[] {
   const out: Linea[] = [];
   const moneda = c.moneda;
   const total = c.total;
@@ -152,7 +158,7 @@ export function resumenDeCuota(c: Calculo, vista: Mes, otros: readonly FilaPlan[
     // el mes que mostrás: el que ves si ya empezó, si no el de la primera cuota (hasta 12 meses adelante)
     const k = Math.max(0, Math.min(11, c.mes > vista ? mesesEntre(vista, c.mes) : 0));
     const m = sumarMeses(vista, k);
-    const deOtros = comprometido(otros, m, 1, moneda)[0] ?? zero(moneda);
+    const deOtros = comprometido(otros, m, 1, moneda, con)[0] ?? zero(moneda);
     const esta = plan.cuotas.find((x) => x.mes === m);
     out.push({
       label: `Cuotas de ${nombreMes(m)}, con esta`,

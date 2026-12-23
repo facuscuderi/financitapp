@@ -167,7 +167,7 @@ export function preciosIntradia(activos: readonly Fila<"activos">[]) {
   });
 }
 
-/** El dólar MEP de ahora (venta) y su hora. */
+/** El dólar MEP de ahora (venta) y su hora, con el dólar tarjeta. */
 export function dolarMep() {
   return queryOptions({
     queryKey: ["vivo", "dolar"] as const,
@@ -181,7 +181,9 @@ export function dolarMep() {
         datos: Record<string, { compra: string; venta: string; fecha: string }>;
       };
       const mep = r.datos.mep;
-      return mep ? { venta: mep.venta, actualizado: r.actualizado } : null;
+      return mep
+        ? { venta: mep.venta, tarjeta: r.datos.tarjeta?.venta, actualizado: r.actualizado }
+        : null;
     },
   });
 }

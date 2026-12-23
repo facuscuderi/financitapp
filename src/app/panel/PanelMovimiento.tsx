@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Cambio } from "../../data";
-import type { Currency, Money } from "../../domain";
+import { miParteDe } from "../../data";
+import { type Currency, type Money, mesDe, neg } from "../../domain";
+import { enVista } from "../cambio";
 import {
   Amount,
   AmountInput,
@@ -14,9 +16,12 @@ import {
   Tabs,
   TextField,
 } from "../ds";
+import { hoy } from "../formato";
+import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { MONEDAS, opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
+  aFecha,
   type Base,
   type Calculo,
   CUENTAS,
@@ -27,6 +32,7 @@ import {
   type Form,
   formDe,
   guardadoDe,
+  type Linea,
   medioDelDaily,
   monedaDe,
   nombreDe,
@@ -71,6 +77,7 @@ export function PanelMovimiento(p: Props) {
 function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const { a } = p;
   const cat = useCatalogo();
+  const { cambio } = useCambio(mesDe(hoy()), "ARS");
   const guardar = useCambios();
   const [moneda, setMoneda] = useState<Currency>(() => monedaDe(a.base));
   const guardado = guardadoDe(a.base);
@@ -105,6 +112,24 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     medio: sinMedio ? null : (f.medio ?? primero?.id ?? null),
   };
   const c = calcular(form, cat, moneda, tocado ? undefined : guardado);
+  // lo que está en dólares, cuánto es en pesos el día que se paga (o al dólar de hoy, si todavía falta)
+  const pesos =
+    moneda === "USD" && c.total
+      ? enVista(
+          c.total,
+          "ARS",
+          { medio_id: form.medio, pagado_por: c.pagadoPor },
+          c.mes,
+          aFecha(form.fecha),
+          cat,
+          cambio,
+        )
+      : null;
+  const enPesos = pesos && miParteDe({ pagado_por: c.pagadoPor, ...c.reparto }, pesos);
+  const resumen: Linea[] =
+    enPesos && enPesos.amount !== 0n
+      ? [...c.resumen, { label: "En pesos", value: form.tipo === "gasto" ? neg(enPesos) : enPesos }]
+      : c.resumen;
   const err = intentado ? c.errores : {};
   const gasto = form.tipo === "gasto";
   const nombre = form.nombre.trim() || a.titulo;
@@ -118,10 +143,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     if (a.modo === "confirmar" && p.onConfirmar) p.onConfirmar(cambios, c, form);
     else
       guardar(cambios, {
-        // en otra moneda que la de la pantalla no aparece en la lista: el aviso dice dónde quedó
-        aviso: `${a.modo === "nuevo" ? "Cargaste" : "Guardaste"} ${form.nombre.trim()}${
-          moneda === monedaDe(a.base) ? "" : moneda === "USD" ? ", en dólares" : ", en pesos"
-        }`,
+        aviso: `${a.modo === "nuevo" ? "Cargaste" : "Guardaste"} ${form.nombre.trim()}`,
       });
     p.onCerrar();
   }
@@ -142,7 +164,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     return (
       <Amount
         money={v}
-        currency={simbolo(moneda).trim()}
+        currency={simbolo(v.currency).trim()}
         size="sm"
         sign={cero ? "auto" : "always"}
         tone={cero ? "neutral" : "auto"}
@@ -289,7 +311,7 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           {gasto && <QuienPago valor={form} cat={cat} onChange={set} />}
         </div>
         <Section title="Así queda">
-          <Details items={c.resumen.map((l) => ({ label: l.label, value: valor(l.value) }))} />
+          <Details items={resumen.map((l) => ({ label: l.label, value: valor(l.value) }))} />
         </Section>
         {/* los fijos no llevan nota */}
         {form.frec !== "mensual" && (

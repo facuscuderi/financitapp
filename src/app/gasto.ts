@@ -6,10 +6,11 @@
  *   juntos en una fila «Daily»; los demás gastos son únicos; los ingresos suman a Ingresos.
  * - Fijos: el monto que rige ese mes (`montoDelFijo`), de enero en adelante el último conocido.
  * - Cuotas: la cuota de ese mes de cada plan.
+ * - Lo que está en otra moneda que la de la vista se convierte al dólar del día en que se paga (`cambio.ts`).
  * - Freelance: las facturas cobradas ese mes, netas de sus impuestos (Ingresos Brutos). En pesos, las C y las E con
  *   el dólar al que las cobraste; en dólares, las E que no pasaste a pesos.
  */
-import { dinero, type Fila, miParteDe, miParteDeMovimiento, montoDelFijo, planDe } from "../data";
+import { dinero, type Fila, miParteDe, montoDelFijo, planDe } from "../data";
 import {
   add,
   type Currency,
@@ -24,9 +25,18 @@ import {
   sum,
   zero,
 } from "../domain";
+import { conOriginal, type Dolar, enVista } from "./cambio";
 import type { IconName } from "./ds";
 import { textoMedio, textoPago } from "./filas";
-import type { Base, Catalogo, Fijo, FijoMonto, Mov, Plan } from "./panel/formulario";
+import {
+  type Base,
+  type Catalogo,
+  diaDePago,
+  type Fijo,
+  type FijoMonto,
+  type Mov,
+  type Plan,
+} from "./panel/formulario";
 
 export type Tipo = "Fijos" | "Cuotas" | "Únicos del mes";
 /** Para la barra de «Cómo viene el mes»: la casa (Vivir solo) separada del resto de los fijos. */
@@ -76,6 +86,8 @@ export interface Datos {
   /** Facturas cobradas; se toman las de `mes` por su fecha de cobro. */
   facturas: readonly Fila<"facturas">[];
   cat: Catalogo;
+  /** El dólar de cada día; sin él, lo que está en otra moneda no va. */
+  cambio?: Dolar | null;
 }
 
 const CASA = new Set(["alquiler_expensas", "servicios_casa"]);
@@ -96,16 +108,19 @@ function lista(nombres: string[]): string {
 }
 
 /**
- * Ingreso de una factura (neto de sus impuestos) en la moneda de la vista, o `null` si no va en esa moneda. En
- * pesos: las C y las E que pasaste a pesos (con su dólar). En dólares: las E que quedaron en dólares.
+ * Ingreso de una factura (neto de sus impuestos) en la moneda de la vista. En pesos, una E va con el dólar al que la
+ * cobraste, si lo cargaste; si no, al MEP del día del cobro. Sin `cambio`, `null` si no va en esa moneda: en dólares,
+ * solo las E que quedaron en dólares.
  */
-function deFactura(f: Fila<"facturas">, moneda: Currency): Money | null {
+function deFactura(f: Fila<"facturas">, moneda: Currency, cambio?: Dolar | null): Money | null {
   const monto = sub(dinero(f.monto, f.moneda), dinero(f.impuestos, f.moneda));
   const enPesos = f.tipo === "C" || !!f.tipo_cambio;
   if (moneda === "ARS" && enPesos)
     return f.tipo_cambio ? convert(monto, "ARS", parseRatio(f.tipo_cambio)) : monto;
   if (moneda === "USD" && !enPesos) return monto;
-  return null;
+  if (!cambio || !f.fecha_cobro) return null;
+  const tasa = cambio.mep.buscar(monto.currency, moneda, f.fecha_cobro);
+  return tasa && convert(monto, moneda, tasa);
 }
 
 export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
@@ -113,12 +128,15 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
   const ingresos: Ingreso[] = [];
 
   // movimientos del mes
-  const dailies: Mov[] = [];
+  const dailies: { m: Mov; parte: Money }[] = [];
   // los ingresos sueltos (el bono, un reintegro) van cada uno con su nombre; los del mismo nombre, juntos
   const sueltos = new Map<string, Ingreso>();
   for (const m of x.movimientos) {
-    if (m.mes_impacto !== mes || m.moneda !== moneda) continue;
-    const parte = miParteDeMovimiento(m);
+    if (m.mes_impacto !== mes) continue;
+    const original = dinero(m.monto, m.moneda);
+    const total = enVista(original, moneda, m, mes, m.fecha, x.cat, x.cambio);
+    if (!total) continue;
+    const parte = miParteDe(m, total);
     if (m.tipo === "ingreso") {
       const clave = m.descripcion.trim().toLowerCase();
       const antes = sueltos.get(clave);
@@ -131,7 +149,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       continue;
     }
     if (m.es_daily) {
-      dailies.push(m);
+      dailies.push({ m, parte });
       continue;
     }
     conceptos.push({
@@ -139,12 +157,15 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       tipo: "Únicos del mes",
       clase: "unicos",
       desc: m.descripcion,
-      medio: textoPago(m, x.cat),
+      medio: conOriginal(textoPago(m, x.cat), m, original, moneda),
       parte: neg(parte),
       abre: { kind: "mov", fila: m },
     });
   }
-  const daily = sum(dailies.map(miParteDeMovimiento), moneda);
+  const daily = sum(
+    dailies.map((d) => d.parte),
+    moneda,
+  );
   if (dailies.length)
     conceptos.push({
       id: "daily",
@@ -152,15 +173,17 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       clase: "daily",
       desc: "Daily",
       icon: "cart-large-minimalistic",
-      medio: lista(dailies.map((m) => textoMedio(m, x.cat))),
+      medio: lista(dailies.map((d) => textoMedio(d.m, x.cat))),
       parte: neg(daily),
       abre: null,
     });
 
   // fijos
   for (const f of x.fijos) {
-    if (f.moneda !== moneda) continue;
-    const total = montoDelFijo(f, x.montos, mes);
+    const original = montoDelFijo(f, x.montos, mes);
+    if (!original) continue;
+    const dia = diaDePago(mes, f.dia_pago);
+    const total = enVista(original, moneda, f, mes, dia, x.cat, x.cambio);
     if (!total) continue;
     const parte = miParteDe(f, total);
     if (f.tipo === "ingreso") {
@@ -174,7 +197,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       clase: casa ? "vivir" : "recurrentes",
       desc: f.descripcion,
       icon: casa ? "home-smile" : "refresh",
-      medio: textoPago(f, x.cat),
+      medio: conOriginal(textoPago(f, x.cat), f, original, moneda),
       parte: neg(parte),
       abre: { kind: "fijo", fila: f, mes, montos: x.montos.filter((m) => m.fijo_id === f.id) },
     });
@@ -182,17 +205,18 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
 
   // cuotas
   for (const p of x.planes) {
-    if (p.moneda !== moneda) continue;
     const c = cuotaDelMes(planDe(p), mes);
     if (!c) continue;
+    const cuota = enVista(c.monto, moneda, p, mes, `${mes}-01`, x.cat, x.cambio);
+    if (!cuota) continue;
     conceptos.push({
       id: p.id,
       tipo: "Cuotas",
       clase: "cuotas",
       desc: p.descripcion,
       pre: etiquetaCuota(c),
-      medio: textoPago(p, x.cat),
-      parte: neg(miParteDe(p, c.monto)),
+      medio: conOriginal(textoPago(p, x.cat), p, c.monto, moneda),
+      parte: neg(miParteDe(p, cuota)),
       abre: { kind: "plan", fila: p },
     });
   }
@@ -206,7 +230,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
   // freelance
   const facturas = x.facturas
     .filter((f) => f.fecha_cobro?.startsWith(mes))
-    .map((f) => deFactura(f, moneda))
+    .map((f) => deFactura(f, moneda, x.cambio))
     .filter((m): m is Money => m !== null);
   const freelance = sum(facturas, moneda);
   if (freelance.amount !== 0n)

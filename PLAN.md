@@ -287,6 +287,9 @@ los retoques finos, si hacen falta, después.
 
 - [x] Ajustes de carga (22/12/2026): «Con MODO» en los fijos, moneda (pesos o dólares) en el panel de movimientos, «Cómo se divide»
   en lugar de «De quién es» en todos los paneles y Netflix cargado por su total, a medias con Agustina.
+- [x] ARS y USD muestran lo mismo (22/12/2026): lo que está en dólares se ve y suma en pesos al dólar del día en que se paga (dólar
+  tarjeta en el vencimiento si fue con crédito, si no MEP), y en USD se ve el mes entero convertido. El Medio dice cuánto era en dólares.
+  _Compartido sigue con una cuenta por moneda._
 - [x] Mercado Pago por su API (21/12/2026): los pagos llegan solos a "A confirmar" cada 10 minutos y los de un fijo (luz, gas,
   expensas, Movistar, seguros) le ponen el importe del mes. Cron del Worker en `worker/mercadopago/`.
 - [ ] Conectar Mercado Pago de otros usuarios (OAuth), cuando se abra el registro.

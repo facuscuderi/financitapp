@@ -31,6 +31,7 @@ import { diaDePago } from "../panel/formulario";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { usePatrimonio } from "../usePatrimonio";
 import { Encabezado } from "./Encabezado";
 import { MonedaTabs } from "./MesNav";
@@ -66,6 +67,7 @@ export function Dashboard() {
   const pendientes = useQuery(consultas.aConfirmar());
   const cat = useCatalogo();
   const patrimonio = usePatrimonio(moneda);
+  const { cambio, esperando } = useCambio(mesDe(hace30), moneda);
 
   const datos = useMemo(
     () => ({
@@ -75,8 +77,9 @@ export function Dashboard() {
       planes: planes.data ?? [],
       facturas: facturas.data ?? [],
       cat,
+      cambio,
     }),
-    [movs.data, fijos.data, montos.data, planes.data, facturas.data, cat],
+    [movs.data, fijos.data, montos.data, planes.data, facturas.data, cat, cambio],
   );
   const delMes = useMemo(() => gastoDelMes(datos, mes, moneda), [datos, mes, moneda]);
   const proximos = useMemo(() => loQueSeViene(datos, hoyF, moneda), [datos, hoyF, moneda]);
@@ -92,10 +95,10 @@ export function Dashboard() {
         desde: hace30,
         hasta: hoyF,
         hoy: hoyF,
-      })
-        .filter((r) => r.moneda === moneda)
-        .slice(0, ULTIMOS),
-    [recientes.data, pagos.data, datos, cat, hace30, hoyF, moneda],
+        moneda,
+        cambio,
+      }).slice(0, ULTIMOS),
+    [recientes.data, pagos.data, datos, cat, cambio, hace30, hoyF, moneda],
   );
 
   function cargar() {
@@ -141,7 +144,8 @@ export function Dashboard() {
   const cargando =
     (!movs.data && movs.isPending) ||
     (!fijos.data && fijos.isPending) ||
-    (!recientes.data && recientes.isPending);
+    (!recientes.data && recientes.isPending) ||
+    esperando;
   // primer uso: nada cargado todavía, ni movimientos, ni fijos, ni cuotas, ni inversiones
   const vacio =
     !cargando &&

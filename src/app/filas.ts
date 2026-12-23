@@ -4,7 +4,8 @@
  * con su total, y los pagos entre personas. El importe es tu parte, con signo.
  */
 import { dinero, type Fila, miParteDe, montoDelFijo } from "../data";
-import { type Fecha, type Mes, type Money, neg } from "../domain";
+import { type Currency, type Fecha, type Mes, type Money, mesDe, neg } from "../domain";
+import { conOriginal, type Dolar, enVista } from "./cambio";
 import type { IconName } from "./ds";
 import { nombreMes } from "./formato";
 import {
@@ -30,8 +31,8 @@ export interface FilaMov {
   grupo: Grupo;
   medio: string;
   reparto: string;
+  /** En la moneda de la vista. */
   importe: Money;
-  moneda: string;
   /** Lo que abre el panel de movimientos al tocarla (null en un pago entre personas). */
   abre: Base | null;
   /** Un pago entre personas: abre el panel para saldar. */
@@ -100,6 +101,9 @@ export interface Fuentes {
   hasta: Fecha;
   /** Hoy: un fijo que todavía no llegó a su día no aparece. */
   hoy: Fecha;
+  /** La moneda de la vista: lo que está en otra se convierte al dólar del día en que se paga. */
+  moneda: Currency;
+  cambio?: Dolar | null;
 }
 
 /** Los meses que toca un rango de fechas. */
@@ -121,12 +125,16 @@ function mesesEntre(desde: Fecha, hasta: Fecha): Mes[] {
 }
 
 export function filasDeMovimientos(x: Fuentes): FilaMov[] {
-  const { cat } = x;
+  const { cat, moneda } = x;
+  const ver = (m: Money, f: Mov | Plan | Fijo, mes: Mes, fecha: Fecha) =>
+    enVista(m, moneda, f, mes, fecha, cat, x.cambio);
   const out: FilaMov[] = [];
 
   for (const m of x.movimientos) {
     if (m.fecha < x.desde || m.fecha > x.hasta) continue;
-    const total = dinero(m.monto, m.moneda);
+    const original = dinero(m.monto, m.moneda);
+    const total = ver(original, m, m.mes_impacto, m.fecha);
+    if (!total) continue;
     const ingreso = m.tipo === "ingreso";
     const deOtro = !ingreso && m.reparto === "otro" && !m.pagado_por;
     const grupo: Grupo = ingreso
@@ -143,10 +151,9 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       descripcion: m.descripcion,
       tipo: grupo,
       grupo,
-      medio: textoPago(m, cat),
+      medio: conOriginal(textoPago(m, cat), m, original, moneda),
       reparto: ingreso ? "" : textoReparto(m, cat),
       importe: ingreso ? total : neg(miParteDe(m, total)),
-      moneda: m.moneda,
       abre: { kind: "mov", fila: m },
       icon: ingreso ? "wallet-2" : m.es_daily ? "cart-large-minimalistic" : "bill-list",
       origen: origenDe(m.origen),
@@ -155,10 +162,12 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
 
   for (const mes of mesesEntre(x.desde, x.hasta)) {
     for (const f of x.fijos) {
-      const monto = montoDelFijo(f, x.montos, mes);
-      if (!monto) continue;
+      const original = montoDelFijo(f, x.montos, mes);
+      if (!original) continue;
       const fecha = diaDePago(mes, f.dia_pago);
       if (fecha < x.desde || fecha > x.hasta || fecha > x.hoy) continue;
+      const monto = ver(original, f, mes, fecha);
+      if (!monto) continue;
       const ingreso = f.tipo === "ingreso";
       out.push({
         id: `${f.id}-${mes}`,
@@ -167,10 +176,9 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
         descripcion: f.descripcion,
         tipo: ingreso ? "Ingreso" : "Fijo",
         grupo: ingreso ? "Ingreso" : "Fijo",
-        medio: textoPago(f, cat),
+        medio: conOriginal(textoPago(f, cat), f, original, moneda),
         reparto: ingreso ? "" : textoReparto(f, cat),
         importe: ingreso ? monto : neg(miParteDe(f, monto)),
-        moneda: f.moneda,
         abre: { kind: "fijo", fila: f, mes, montos: x.montos.filter((m) => m.fijo_id === f.id) },
         icon: ingreso ? "wallet-2" : "refresh",
         origen: "Se repite todos los meses",
@@ -180,7 +188,9 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
 
   for (const p of x.planes) {
     if (p.fecha_compra < x.desde || p.fecha_compra > x.hasta) continue;
-    const total = dinero(p.total, p.moneda);
+    const original = dinero(p.total, p.moneda);
+    const total = ver(original, p, p.primer_mes, p.fecha_compra);
+    if (!total) continue;
     out.push({
       id: p.id,
       fecha: p.fecha_compra,
@@ -188,10 +198,9 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       descripcion: p.descripcion,
       tipo: `${p.cantidad} cuotas`,
       grupo: "Cuotas",
-      medio: textoPago(p, cat),
+      medio: conOriginal(textoPago(p, cat), p, original, moneda),
       reparto: textoReparto(p, cat),
       importe: neg(miParteDe(p, total)),
-      moneda: p.moneda,
       abre: { kind: "plan", fila: p },
       icon: "calendar",
       origen: `${origenDe(p.origen).replace(" y lo confirmaste", "")}. Cuotas desde ${nombreMes(p.primer_mes)}`,
@@ -200,7 +209,18 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
 
   for (const p of x.pagos) {
     if (p.fecha < x.desde || p.fecha > x.hasta) continue;
-    const monto = dinero(p.monto, p.moneda);
+    const original = dinero(p.monto, p.moneda);
+    // plata que pasó de mano en mano ese día: siempre al MEP
+    const monto = enVista(
+      original,
+      moneda,
+      { medio_id: null, pagado_por: null },
+      mesDe(p.fecha),
+      p.fecha,
+      cat,
+      x.cambio,
+    );
+    if (!monto) continue;
     const quien = nombreDe(cat, p.persona_id);
     const entra = p.sentido === "me_paso";
     out.push({
@@ -213,7 +233,6 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       medio: cat.medios.find((m) => m.id === p.medio_id)?.nombre ?? "",
       reparto: "",
       importe: entra ? monto : neg(monto),
-      moneda: p.moneda,
       abre: null,
       pago: p,
       icon: "users-group-rounded",

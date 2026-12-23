@@ -307,7 +307,7 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
   const m0 = partesDeMes(mes);
   const ultimo = sumarMeses(mes, cuotas - 1);
   const m1 = partesDeMes(ultimo);
-  const donde = !gasto
+  const va = !gasto
     ? frec === "mensual"
       ? "Ingresos, todos los meses"
       : `Ingresos de ${nombreMes(mes)}`
@@ -320,8 +320,6 @@ export function calcular(f: Form, cat: Catalogo, moneda: Currency, guardado?: Gu
           : esDaily
             ? `Daily de ${nombreMes(mes)}`
             : `Únicos de ${nombreMes(mes)}`;
-  // lo que no es en pesos se ve en su moneda, no en el mes en pesos
-  const va = moneda === "USD" ? `${donde}, en dólares` : donde;
 
   // «Así queda»
   const resumen: Linea[] = [];

@@ -15,6 +15,7 @@ import {
   TextField,
 } from "../ds";
 import { nombreMes } from "../formato";
+import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { cuandoEntra, mesLargo, resumenDeCuota } from "./cuota";
@@ -64,6 +65,7 @@ function Formulario({
 }) {
   const base: Base = a.base;
   const cat = useCatalogo();
+  const { cambio } = useCambio(a.vista, "ARS");
   const guardar = useCambios();
   const planes = useQuery(consultas.planes());
   const [f, setF] = useState<Form>(() => ({
@@ -107,8 +109,9 @@ function Formulario({
     a.vista,
     moneda,
     cat,
+    cambio,
   );
-  const resumen = resumenDeCuota(c, a.vista, otros);
+  const resumen = resumenDeCuota(c, a.vista, otros, { cat, cambio });
   // lo de la planilla tiene solo el mes de compra mientras no cambies la fecha, el medio ni quién pagó
   const planilla = !tocado && !!editando && (sinMedio || esDeLaPlanilla(editando));
   const entra = cuandoEntra(c, aFecha(form.fecha), cat, planilla);

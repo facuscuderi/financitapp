@@ -11,7 +11,8 @@ import {
   mesDeImpactoDe,
   miParteDe,
 } from "../../data";
-import { DECIMALS, type Money, neg, sum } from "../../domain";
+import { DECIMALS, type Money, mesDe, neg, sum } from "../../domain";
+import { enVista } from "../cambio";
 import {
   Amount,
   Button,
@@ -24,11 +25,12 @@ import {
   type TableColumn,
 } from "../ds";
 import { textoPago } from "../filas";
-import { cuandoLlego, fechaCorta, nombreMes } from "../formato";
+import { cuandoLlego, fechaCorta, hoy, nombreMes } from "../formato";
 import { marcaDeMedio } from "../panel/catalogo";
 import type { Calculo } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
 import "./aconfirmar.css";
@@ -201,6 +203,7 @@ export function AConfirmar() {
     [personas.data, medios.data, cierres.data],
   );
   const rapida = cat.personas.find((p) => p.boton_rapido);
+  const { cambio } = useCambio(mesDe(hoy()), "ARS");
 
   // Filas en pleno gesto: siguen en su lugar hasta terminar de plegarse aunque la lista ya cambió.
   const [saliendo, setSaliendo] = useState<Record<string, Saliendo>>({});
@@ -219,7 +222,10 @@ export function AConfirmar() {
   }, [pend.data, saliendo]);
   const vivos = filas.filter((m) => !saliendo[m.id]);
   const total = sum(
-    vivos.filter((m) => m.moneda === "ARS").map((m) => dinero(m.monto, m.moneda)),
+    vivos.flatMap((m) => {
+      const monto = dinero(m.monto, m.moneda);
+      return enVista(monto, "ARS", m, m.mes_impacto, m.fecha, cat, cambio) ?? [];
+    }),
     "ARS",
   );
   const totalVis = useContar(total);
@@ -267,8 +273,7 @@ export function AConfirmar() {
     empezar(m, "ok", el, etiquetaReparto(hecho, cat));
     despues(700, () =>
       guardar([editar("movimientos", m, confirmado(m, r, cat))], {
-        // en dólares no se ve en la vista en pesos: el aviso dice dónde quedó
-        aviso: `${m.descripcion}, ${adonde(vaA(hecho, cat))}${m.moneda === "USD" ? ", en dólares" : ""}`,
+        aviso: `${m.descripcion}, ${adonde(vaA(hecho, cat))}`,
       }),
     );
   }

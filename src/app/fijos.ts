@@ -18,9 +18,10 @@ import {
   sum,
   sumarMeses,
 } from "../domain";
+import { type Dolar, enVista } from "./cambio";
 import { nombreMes } from "./formato";
 import { porcentaje } from "./gasto";
-import { diaDePago, type Fijo, type FijoMonto } from "./panel/formulario";
+import { type Catalogo, diaDePago, type Fijo, type FijoMonto } from "./panel/formulario";
 
 export const GRUPOS = [
   { value: "alquiler_expensas", label: "Alquiler y expensas", casa: true },
@@ -40,6 +41,25 @@ const ordenGrupo = (g: string | null) => {
   return i < 0 ? GRUPOS.length : i;
 };
 
+/** Con qué se convierte un fijo que está en otra moneda que la de la vista; sin esto, no va. */
+export interface ParaConvertir {
+  cat: Catalogo;
+  cambio: Dolar | null;
+}
+
+/** El monto de un fijo en `mes`, en la moneda de la vista (al dólar del día que se paga). */
+function montoEn(
+  f: Fijo,
+  montos: readonly FijoMonto[],
+  mes: Mes,
+  moneda: Currency,
+  con?: ParaConvertir,
+): Money | null {
+  const m = montoDelFijo(f, montos, mes);
+  if (!m || m.currency === moneda) return m;
+  return con ? enVista(m, moneda, f, mes, diaDePago(mes, f.dia_pago), con.cat, con.cambio) : null;
+}
+
 export interface FilaFijo {
   id: string;
   fijo: Fijo;
@@ -49,6 +69,8 @@ export interface FilaFijo {
   /** Día en que se paga ese mes (un 31 en febrero cae el 28), o `null` si no tiene día. */
   dia: number | null;
   total: Money;
+  /** El total en la moneda en que se cargó. */
+  original: Money;
   /** Tu parte, en negativo. */
   parte: Money;
   /** «Pagado el 1», «Vence el 18», «Último pago el 9». */
@@ -103,12 +125,14 @@ export function fijosDelMes(
   mes: Mes,
   moneda: Currency,
   hoyF: Fecha,
+  con?: ParaConvertir,
 ): FilaFijo[] {
   const out: FilaFijo[] = [];
   for (const f of fijos) {
-    if (f.tipo !== "gasto" || f.moneda !== moneda) continue;
-    const total = montoDelFijo(f, montos, mes);
-    if (!total) continue;
+    if (f.tipo !== "gasto") continue;
+    const original = montoDelFijo(f, montos, mes);
+    const total = montoEn(f, montos, mes, moneda, con);
+    if (!original || !total) continue;
     const parte = neg(miParteDe(f, total));
     if (parte.amount === 0n) continue;
     const dia = diaEn(f, mes);
@@ -126,6 +150,7 @@ export function fijosDelMes(
       icon: esCasa(f.grupo) ? "home-smile" : "refresh",
       dia,
       total,
+      original,
       parte,
       estado,
       aumento: ultimoAumento(f, montos, mes),
@@ -146,11 +171,12 @@ export function sueldoDelMes(
   montos: readonly FijoMonto[],
   mes: Mes,
   moneda: Currency,
+  con?: ParaConvertir,
 ): Money {
   return sum(
     fijos
-      .filter((f) => f.tipo === "ingreso" && f.moneda === moneda)
-      .map((f) => montoDelFijo(f, montos, mes))
+      .filter((f) => f.tipo === "ingreso")
+      .map((f) => montoEn(f, montos, mes, moneda, con))
       .filter((m): m is Money => m !== null),
     moneda,
   );
@@ -162,11 +188,12 @@ export function fijosPorMes(
   montos: readonly FijoMonto[],
   meses: readonly Mes[],
   moneda: Currency,
+  con?: ParaConvertir,
 ): Money[] {
   return meses.map((m) =>
     neg(
       sum(
-        fijosDelMes(fijos, montos, m, moneda, `${m}-01`).map((r) => r.parte),
+        fijosDelMes(fijos, montos, m, moneda, `${m}-01`, con).map((r) => r.parte),
         moneda,
       ),
     ),
@@ -179,6 +206,7 @@ export function mayorSalto(
   montos: readonly FijoMonto[],
   meses: readonly Mes[],
   moneda: Currency,
+  con?: ParaConvertir,
 ): { mes: Mes; fijo: string } | null {
   let mejor: { mes: Mes; fijo: string; suba: bigint } | null = null;
   for (let i = 1; i < meses.length; i++) {
@@ -187,9 +215,9 @@ export function mayorSalto(
     let total = 0n;
     let top: { fijo: string; suba: bigint } | null = null;
     for (const f of fijos) {
-      if (f.tipo !== "gasto" || f.moneda !== moneda) continue;
-      const a = montoDelFijo(f, montos, antes);
-      const b = montoDelFijo(f, montos, m);
+      if (f.tipo !== "gasto") continue;
+      const a = montoEn(f, montos, antes, moneda, con);
+      const b = montoEn(f, montos, m, moneda, con);
       if (!a || !b) continue;
       // solo los aumentos de verdad, no un «solo ese mes»
       const rige = montoVigenteDe(f.id, montos, m);
@@ -268,13 +296,14 @@ export function contratoDelMes(
   montos: readonly FijoMonto[],
   mes: Mes,
   moneda: Currency,
+  con?: ParaConvertir,
 ): ContratoDelMes | null {
   for (const c of contratos) {
     const numero = mesesEntre(c.desde, mes) + 1;
     if (numero < 1 || numero > c.meses) continue;
     const f = fijos.find((x) => x.id === c.fijo_id);
-    if (f?.tipo !== "gasto" || f.moneda !== moneda) continue;
-    const total = montoDelFijo(f, montos, mes);
+    if (f?.tipo !== "gasto") continue;
+    const total = montoEn(f, montos, mes, moneda, con);
     if (!total) continue;
     const alquiler = neg(miParteDe(f, total));
     const proximo = ajustesDe(c).find((a) => a > mes) ?? null;

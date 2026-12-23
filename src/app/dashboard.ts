@@ -19,6 +19,7 @@ import {
   sumarDias,
   sumarMeses,
 } from "../domain";
+import { type Dolar, enVista } from "./cambio";
 import { resumenesDe } from "./config";
 import { esCasa } from "./fijos";
 import { textoMedio } from "./filas";
@@ -51,6 +52,8 @@ export interface DatosProximos {
   montos: readonly FijoMonto[];
   planes: readonly Plan[];
   cat: Catalogo;
+  /** El dólar de cada día; sin él, lo que está en otra moneda no va. */
+  cambio?: Dolar | null;
 }
 
 const esCredito = (cat: Catalogo, medioId: string | null) =>
@@ -69,11 +72,12 @@ export function loQueSeViene(
   const out: Proximo[] = [];
 
   for (const f of x.fijos) {
-    if (f.moneda !== moneda || f.dia_pago === null || esCredito(x.cat, f.medio_id)) continue;
+    if (f.dia_pago === null || esCredito(x.cat, f.medio_id)) continue;
     for (const mes of meses) {
       const fecha = diaDePago(mes, f.dia_pago);
       if (fecha <= hoyF || fecha > hasta) continue;
-      const total = montoDelFijo(f, x.montos, mes);
+      const original = montoDelFijo(f, x.montos, mes);
+      const total = original && enVista(original, moneda, f, mes, fecha, x.cat, x.cambio);
       if (!total) continue;
       const ingreso = f.tipo === "ingreso";
       const monto = ingreso ? total : neg(miParteDe(f, total));
@@ -96,20 +100,25 @@ export function loQueSeViene(
     for (const r of resumenesDe(medio, x.cat.cierres, hoyF, 3)) {
       if (!r.vence || r.vence <= hoyF || r.vence > hasta) continue;
       const partes: Money[] = [];
+      const sumar = (f: Mov | Plan | Fijo, original: Money, fecha: Fecha) => {
+        const m = enVista(original, moneda, f, r.gasto, fecha, x.cat, x.cambio);
+        if (m) partes.push(miParteDe(f, m));
+      };
+      const vence = r.vence;
       for (const m of x.movimientos) {
-        if (m.medio_id !== medio.id || m.mes_impacto !== r.gasto || m.moneda !== moneda) continue;
+        if (m.medio_id !== medio.id || m.mes_impacto !== r.gasto) continue;
         if (m.tipo !== "gasto" || m.estado !== "confirmado") continue;
-        partes.push(miParteDe(m, dinero(m.monto, m.moneda)));
+        sumar(m, dinero(m.monto, m.moneda), vence);
       }
       for (const p of x.planes) {
-        if (p.medio_id !== medio.id || p.moneda !== moneda) continue;
+        if (p.medio_id !== medio.id) continue;
         const c = cuotaDelMes(planDe(p), r.gasto);
-        if (c) partes.push(miParteDe(p, c.monto));
+        if (c) sumar(p, c.monto, vence);
       }
       for (const f of x.fijos) {
-        if (f.medio_id !== medio.id || f.moneda !== moneda || f.tipo !== "gasto") continue;
+        if (f.medio_id !== medio.id || f.tipo !== "gasto") continue;
         const total = montoDelFijo(f, x.montos, r.gasto);
-        if (total) partes.push(miParteDe(f, total));
+        if (total) sumar(f, total, vence);
       }
       const total = sum(partes, moneda);
       if (total.amount === 0n) continue;

@@ -14,6 +14,7 @@ import {
   sub,
   sum,
 } from "../../domain";
+import { conOriginal } from "../cambio";
 import {
   Amount,
   BarChart,
@@ -32,6 +33,7 @@ import {
   fijosDelMes,
   fijosPorMes,
   mayorSalto,
+  type ParaConvertir,
   sueldoDelMes,
   yaSePago,
 } from "../fijos";
@@ -41,6 +43,7 @@ import { porcentaje } from "../gasto";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./daily.css";
@@ -67,18 +70,22 @@ export function Fijos() {
   // el contrato del alquiler no frena la pantalla: aparece cuando llega
   const contratos = useQuery(consultas.contratos());
   const cat = useCatalogo();
+  // el año entero del mes que se mira, para «Cómo vienen»
+  const { cambio, esperando, error: sinDolar } = useCambio(`${partesDeMes(mes).anio}-01`, moneda);
+  const con = useMemo(() => ({ cat, cambio }), [cat, cambio]);
 
   const filas = useMemo<Fila[]>(
     () =>
-      fijosDelMes(fijos.data ?? [], montos.data ?? [], mes, moneda, hoyF).map((r) => ({
+      fijosDelMes(fijos.data ?? [], montos.data ?? [], mes, moneda, hoyF, con).map((r) => ({
         ...r,
-        medio: textoPago(r.fijo, cat),
+        medio: conOriginal(textoPago(r.fijo, cat), r.fijo, r.original, moneda),
       })),
-    [fijos.data, montos.data, mes, moneda, hoyF, cat],
+    [fijos.data, montos.data, mes, moneda, hoyF, cat, con],
   );
   const contrato = useMemo(
-    () => contratoDelMes(contratos.data ?? [], fijos.data ?? [], montos.data ?? [], mes, moneda),
-    [contratos.data, fijos.data, montos.data, mes, moneda],
+    () =>
+      contratoDelMes(contratos.data ?? [], fijos.data ?? [], montos.data ?? [], mes, moneda, con),
+    [contratos.data, fijos.data, montos.data, mes, moneda, con],
   );
 
   function cargar() {
@@ -100,8 +107,9 @@ export function Fijos() {
   }
 
   const nombre = nombreMes(mes);
-  const cargando = (!fijos.data && fijos.isPending) || (!montos.data && montos.isPending);
-  const error = (!fijos.data && fijos.isError) || (!montos.data && montos.isError);
+  const cargando =
+    (!fijos.data && fijos.isPending) || (!montos.data && montos.isPending) || esperando;
+  const error = (!fijos.data && fijos.isError) || (!montos.data && montos.isError) || sinDolar;
 
   return (
     <>
@@ -178,6 +186,7 @@ export function Fijos() {
           fijos={fijos.data ?? []}
           montos={montos.data ?? []}
           contrato={contrato}
+          con={con}
           editar={editar}
         />
       )}
@@ -194,6 +203,7 @@ function DelMes(p: {
   fijos: Parameters<typeof fijosDelMes>[0];
   montos: Parameters<typeof fijosDelMes>[1];
   contrato: ContratoDelMes | null;
+  con: ParaConvertir;
   editar: (r: Fila) => void;
 }) {
   const { filas, mes, moneda } = p;
@@ -203,7 +213,7 @@ function DelMes(p: {
     filas.map((r) => r.parte),
     moneda,
   );
-  const sueldo = sueldoDelMes(p.fijos, p.montos, mes, moneda);
+  const sueldo = sueldoDelMes(p.fijos, p.montos, mes, moneda, p.con);
   const pctSueldo = sueldo.amount > 0n ? porcentaje(neg(total), sueldo) : null;
   const faltan = filas
     .filter((r) => r.dia !== null && !yaSePago(mes, r.dia, p.hoyF))
@@ -218,7 +228,7 @@ function DelMes(p: {
     { length: 12 },
     (_, i) => `${anio}-${String(i + 1).padStart(2, "0")}` as Mes,
   );
-  const porMes = fijosPorMes(p.fijos, p.montos, meses, moneda);
+  const porMes = fijosPorMes(p.fijos, p.montos, meses, moneda, p.con);
   const conDatos = porMes.map((m, i) => ({ m, i })).filter((x) => x.m.amount > 0n);
   const primero = conDatos[0];
   const ultimo = conDatos.at(-1);
@@ -236,7 +246,7 @@ function DelMes(p: {
     primero && ultimo && primero.i !== ultimo.i
       ? porcentaje(sub(ultimo.m, primero.m), primero.m)
       : null;
-  const salto = mayorSalto(p.fijos, p.montos, meses, moneda);
+  const salto = mayorSalto(p.fijos, p.montos, meses, moneda, p.con);
   const ajuste = p.contrato?.proximo && p.contrato.estimado ? p.contrato : null;
 
   const cols: TableColumn<Fila>[] = [

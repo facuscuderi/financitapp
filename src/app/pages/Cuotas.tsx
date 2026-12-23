@@ -12,6 +12,7 @@ import {
   sum,
   sumarMeses,
 } from "../../domain";
+import type { Dolar } from "../cambio";
 import { comprometido, type FilaPlan, MES_CORTO, planesDesde } from "../cuotas";
 import {
   Amount,
@@ -28,8 +29,10 @@ import { hoy, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import { useCatalogo } from "../panel/catalogo";
 import { mesLargo } from "../panel/cuota";
+import type { Catalogo } from "../panel/formulario";
 import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./daily.css";
@@ -45,10 +48,11 @@ export function Cuotas() {
   const [apertura, setApertura] = useState<AperturaCuota | null>(null);
   const planes = useQuery(consultas.planes());
   const cat = useCatalogo();
+  const { cambio, esperando, error: sinDolar } = useCambio(mes, moneda);
 
   const todos = useMemo(
-    () => planesDesde(planes.data ?? [], mes, moneda, cat),
-    [planes.data, mes, moneda, cat],
+    () => planesDesde(planes.data ?? [], mes, moneda, cat, cambio),
+    [planes.data, mes, moneda, cat, cambio],
   );
   const enCurso = todos.filter((r) => r.desde <= mes);
 
@@ -63,8 +67,8 @@ export function Cuotas() {
   }
 
   const nombre = nombreMes(mes);
-  const cargando = !planes.data && planes.isPending;
-  const error = !planes.data && planes.isError;
+  const cargando = (!planes.data && planes.isPending) || esperando;
+  const error = (!planes.data && planes.isError) || sinDolar;
 
   return (
     <>
@@ -125,7 +129,14 @@ export function Cuotas() {
           </EmptyState>
         </div>
       ) : (
-        <DelMes todos={todos} enCurso={enCurso} mes={mes} moneda={moneda} editar={editar} />
+        <DelMes
+          todos={todos}
+          enCurso={enCurso}
+          mes={mes}
+          moneda={moneda}
+          con={{ cat, cambio }}
+          editar={editar}
+        />
       )}
       <PanelCuota apertura={apertura} onCerrar={() => setApertura(null)} />
     </>
@@ -137,6 +148,7 @@ function DelMes(p: {
   enCurso: FilaPlan[];
   mes: Mes;
   moneda: Currency;
+  con: { cat: Catalogo; cambio: Dolar | null };
   editar: (r: FilaPlan) => void;
 }) {
   const { todos, enCurso, mes, moneda } = p;
@@ -152,7 +164,7 @@ function DelMes(p: {
     .filter((r) => r.hasta > mes && r.parte.amount !== 0n)
     .sort((a, b) => (a.hasta < b.hasta ? -1 : a.hasta > b.hasta ? 1 : 0))
     .slice(0, 5);
-  const comp = comprometido(todos, mes, 12, moneda);
+  const comp = comprometido(todos, mes, 12, moneda, p.con);
   const falta = sum(
     todos.map((r) => r.falta),
     moneda,

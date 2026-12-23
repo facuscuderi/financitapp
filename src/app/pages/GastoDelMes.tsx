@@ -43,6 +43,7 @@ import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./gasto.css";
@@ -113,6 +114,7 @@ export function GastoDelMes() {
   const montos = useQuery(consultas.fijoMontos());
   const planes = useQuery(consultas.planes());
   const cat = useCatalogo();
+  const { cambio, esperando, error: sinDolar } = useCambio(desde, moneda);
 
   const meses = useMemo(() => {
     const datos = {
@@ -122,6 +124,7 @@ export function GastoDelMes() {
       planes: planes.data ?? [],
       facturas: facturas.data ?? [],
       cat,
+      cambio,
     };
     const out = new Map<Mes, MesDeGasto>();
     for (let k = -11; k <= 4; k++) {
@@ -129,7 +132,7 @@ export function GastoDelMes() {
       out.set(m, gastoDelMes(datos, m, moneda));
     }
     return out;
-  }, [movs.data, fijos.data, montos.data, planes.data, facturas.data, cat, mes, moneda]);
+  }, [movs.data, fijos.data, montos.data, planes.data, facturas.data, cat, cambio, mes, moneda]);
 
   function cargar() {
     vez += 1;
@@ -177,8 +180,8 @@ export function GastoDelMes() {
     setAperturaFijo({ base: { kind: "fijo", fila, mes: enMes, montos: montos.data ?? [] }, vez });
   }
 
-  const cargando = (!movs.data && movs.isPending) || (!fijos.data && fijos.isPending);
-  const error = (!movs.data && movs.isError) || (!fijos.data && fijos.isError);
+  const cargando = (!movs.data && movs.isPending) || (!fijos.data && fijos.isPending) || esperando;
+  const error = (!movs.data && movs.isError) || (!fijos.data && fijos.isError) || sinDolar;
   const sim = moneda === "ARS" ? "$" : "US$";
 
   return (

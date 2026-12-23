@@ -224,7 +224,7 @@ describe("panel de carga", () => {
   it("un gasto se puede cargar en dólares aunque la pantalla esté en pesos", () => {
     const f = { ...base, monto: 12.5, medio: "visa" };
     const c = calcular(f, cat, "USD");
-    expect(c.va).toMatch(/^Únicos de .+, en dólares$/);
+    expect(c.va).toMatch(/^Únicos de [a-z]+$/);
     expect(cambiosDe(f, c, { kind: "nuevo", moneda: "ARS" })[0]).toMatchObject({
       fila: { monto: "12.50", moneda: "USD" },
     });

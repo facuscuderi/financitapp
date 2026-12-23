@@ -12,11 +12,11 @@ import {
   neg,
   partesDeFecha,
   partesDeMes,
-  saldoPendiente,
   sum,
   sumarMeses,
   zero,
 } from "../domain";
+import { type Dolar, enVista } from "./cambio";
 import { textoMedio, textoReparto } from "./filas";
 import type { Catalogo, Plan } from "./panel/formulario";
 
@@ -82,11 +82,29 @@ function compraDe(p: Plan): string {
   return esDeLaPlanilla(p) ? mayus(m) : `${dia} ${m}`;
 }
 
-/** Un plan visto desde `mes`. */
-export function filaDePlan(p: Plan, mes: Mes, cat: Catalogo): FilaPlan {
+/** Tu parte de una cuota en la moneda de la vista (al dólar del día que se paga), o cero si no hay con qué pasarla. */
+function tuCuota(
+  p: Plan,
+  c: { mes: Mes; monto: Money },
+  moneda: Currency,
+  cat: Catalogo,
+  cambio?: Dolar | null,
+): Money {
+  const m = enVista(c.monto, moneda, p, c.mes, `${c.mes}-01`, cat, cambio);
+  return m ? miParteDe(p, m) : zero(moneda);
+}
+
+/** Un plan visto desde `mes`, en su moneda o en la de la vista. */
+export function filaDePlan(
+  p: Plan,
+  mes: Mes,
+  cat: Catalogo,
+  moneda: Currency = planDe(p).total.currency,
+  cambio?: Dolar | null,
+): FilaPlan {
   const plan = planDe(p);
   const cuota = cuotaDelMes(plan, mes);
-  const tuya = (m: Money) => neg(miParteDe(p, m));
+  const tuya = (c: { mes: Mes; monto: Money }) => neg(tuCuota(p, c, moneda, cat, cambio));
   const ultima = plan.cuotas[plan.cuotas.length - 1];
   return {
     id: p.id,
@@ -103,22 +121,23 @@ export function filaDePlan(p: Plan, mes: Mes, cat: Catalogo): FilaPlan {
     compra: compraDe(p),
     cuotas: `${mayus(mesCorto(plan.primera))} a ${mesCorto(plan.ultima)}`,
     reparto: textoReparto(p, cat),
-    parte: cuota ? tuya(cuota.monto) : zero(plan.total.currency),
-    falta: tuya(saldoPendiente(plan, mes)),
-    ultimaCuota: ultima ? tuya(ultima.monto) : zero(plan.total.currency),
+    parte: cuota ? tuya(cuota) : zero(moneda),
+    falta: sum(plan.cuotas.filter((c) => c.mes > mes).map(tuya), moneda),
+    ultimaCuota: ultima ? tuya(ultima) : zero(moneda),
   };
 }
 
-/** Los planes de una moneda que todavía no terminaron en `mes` (los que empiezan después también). */
+/** Los planes, en la moneda de la vista, que todavía no terminaron en `mes` (los que empiezan después también). */
 export function planesDesde(
   planes: readonly Plan[],
   mes: Mes,
   moneda: Currency,
   cat: Catalogo,
+  cambio?: Dolar | null,
 ): FilaPlan[] {
   return planes
-    .filter((p) => p.moneda === moneda)
-    .map((p) => filaDePlan(p, mes, cat))
+    .filter((p) => p.moneda === moneda || !!cambio)
+    .map((p) => filaDePlan(p, mes, cat, moneda, cambio))
     .filter((r) => r.hasta >= mes)
     .sort(
       (a, b) =>
@@ -134,13 +153,15 @@ export function comprometido(
   mes: Mes,
   n: number,
   moneda: Currency,
+  con?: { cat: Catalogo; cambio: Dolar | null },
 ): Money[] {
   return Array.from({ length: n }, (_, k) => {
     const m = sumarMeses(mes, k);
     return sum(
       planes.map((r) => {
         const c = cuotaDelMes(planDe(r.plan), m);
-        return c ? miParteDe(r.plan, c.monto) : zero(moneda);
+        if (!c) return zero(moneda);
+        return con ? tuCuota(r.plan, c, moneda, con.cat, con.cambio) : miParteDe(r.plan, c.monto);
       }),
       moneda,
     );

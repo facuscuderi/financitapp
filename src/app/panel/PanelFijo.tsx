@@ -16,6 +16,7 @@ import {
 } from "../ds";
 import { diaEn, fijosDelMes, OPCIONES_GRUPO, sueldoDelMes, yaSePago } from "../fijos";
 import { hoy, nombreMes } from "../formato";
+import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { MONEDAS, opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
@@ -84,6 +85,7 @@ function Formulario({
   const { base } = a;
   const hoyF = hoy();
   const cat = useCatalogo();
+  const { cambio } = useCambio(base.mes, "ARS");
   const guardar = useCambios();
   const fijos = useQuery(consultas.fijos());
   const montos = useQuery(consultas.fijoMontos());
@@ -96,13 +98,14 @@ function Formulario({
   const activos = cat.medios.filter((m) => !m.borrado_at || m.id === f.medio);
   const sinMedio = !!editando && !editando.medio_id && !f.medio;
   const form: FormFijo = { ...f, medio: sinMedio ? null : (f.medio ?? activos[0]?.id ?? null) };
+  const con = { cat, cambio };
   // el resto de los fijos del mes, para «Fijos de diciembre»
-  const delMes = fijosDelMes(fijos.data ?? [], montos.data ?? [], base.mes, form.moneda, hoyF);
+  const delMes = fijosDelMes(fijos.data ?? [], montos.data ?? [], base.mes, form.moneda, hoyF, con);
   const otros = sum(
     delMes.filter((r) => r.id !== editando?.id).map((r) => r.parte),
     form.moneda,
   );
-  const sueldo = sueldoDelMes(fijos.data ?? [], montos.data ?? [], base.mes, form.moneda);
+  const sueldo = sueldoDelMes(fijos.data ?? [], montos.data ?? [], base.mes, form.moneda, con);
   const x = calcularFijo(form, base, cat, { otros, sueldo });
   const err = intentado ? x.errores : {};
   const mes = nombreMes(base.mes);

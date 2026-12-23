@@ -21,6 +21,7 @@ import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./movimientos.css";
@@ -65,6 +66,7 @@ export function Movimientos() {
   const montos = useQuery(consultas.fijoMontos());
   const planes = useQuery(consultas.planes());
   const cat = useCatalogo();
+  const { cambio, esperando, error: sinDolar } = useCambio(mesDe(desde), moneda);
 
   const todas = useMemo(
     () =>
@@ -78,8 +80,22 @@ export function Movimientos() {
         desde,
         hasta,
         hoy: hoyF,
-      }).filter((r) => r.moneda === moneda),
-    [movs.data, fijos.data, montos.data, planes.data, pagos.data, cat, desde, hasta, hoyF, moneda],
+        moneda,
+        cambio,
+      }),
+    [
+      movs.data,
+      fijos.data,
+      montos.data,
+      planes.data,
+      pagos.data,
+      cat,
+      desde,
+      hasta,
+      hoyF,
+      moneda,
+      cambio,
+    ],
   );
   const buscado = sinTildes(q.trim());
   const vistas = todas.filter(
@@ -101,7 +117,8 @@ export function Movimientos() {
     const persona = r.pago && cat.personas.find((x) => x.id === r.pago?.persona_id);
     if (r.pago && persona) {
       vez += 1;
-      setSaldar({ persona, pago: r.pago, moneda, vez });
+      // en su moneda, aunque la vista esté en la otra
+      setSaldar({ persona, pago: r.pago, moneda: r.pago.moneda as Currency, vez });
       return;
     }
     if (!r.abre) return;
@@ -117,8 +134,8 @@ export function Movimientos() {
 
   useAtajo("n", cargar);
 
-  const cargando = !movs.data && movs.isPending;
-  const error = !movs.data && movs.isError;
+  const cargando = (!movs.data && movs.isPending) || esperando;
+  const error = (!movs.data && movs.isError) || sinDolar;
   const deQue =
     filtro === "todo" ? "" : `${FILTROS.find(([v]) => v === filtro)?.[1].toLowerCase()} de `;
   const nombre = nombreMes(mes);

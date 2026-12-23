@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Fila } from "../data";
 import { toDecimalString } from "../domain";
+import { cambioDe } from "./cambio";
 import { type Datos, gastoDelMes, porcentaje } from "./gasto";
 import type { Fijo, FijoMonto, Mov, Plan } from "./panel/formulario";
 
@@ -194,5 +195,44 @@ describe("gasto del mes", () => {
     const u = gastoDelMes(datos, "2026-12", "USD");
     expect(u.ingresos.map((i) => [i.desc, t(i.monto)])).toEqual([["Freelance", "300.00"]]);
     expect(u.conceptos).toEqual([]);
+  });
+
+  describe("con el dólar de cada día", () => {
+    const cambio = cambioDe({
+      mep: [
+        { fecha: "2026-11-01", tasa: "1000" },
+        { fecha: "2026-12-10", tasa: "1200" },
+      ],
+      tarjeta: [{ fecha: "2026-11-01", tasa: "1500" }],
+      hoy: "2026-12-22",
+    });
+    const con: Datos = {
+      ...datos,
+      movimientos: [...datos.movimientos, mov("hosting", "10", { moneda: "USD" })],
+      cambio,
+    };
+
+    it("en pesos suma lo que está en dólares, dice cuánto era y abre la fila como se cargó", () => {
+      const m = gastoDelMes(con, "2026-12", "ARS");
+      const h = m.conceptos.find((c) => c.desc === "hosting");
+      expect(t(h?.parte as never)).toBe("-12000.00");
+      expect(h?.medio).toBe("Sin medio, US$\u00a010,00");
+      expect(h?.abre).toMatchObject({ fila: { monto: "10", moneda: "USD" } });
+      expect(t(m.gasto)).toBe("-1037360.00");
+      // la E que no se pasó a pesos, al MEP del cobro: 97.000 + 600.000 + 300 × 1000
+      expect(t(m.ingresos.find((i) => i.desc === "Freelance")?.monto as never)).toBe("997000.00");
+    });
+
+    it("en dólares muestra el mismo mes, con lo que está en pesos convertido", () => {
+      const u = gastoDelMes(con, "2026-12", "USD");
+      expect(u.conceptos.map((c) => c.desc).sort()).toEqual(
+        gastoDelMes(con, "2026-12", "ARS")
+          .conceptos.map((c) => c.desc)
+          .sort(),
+      );
+      // el alquiler se paga el 9, todavía a 1000
+      expect(t(u.conceptos.find((c) => c.desc === "alquiler")?.parte as never)).toBe("-720.00");
+      expect(t(u.conceptos.find((c) => c.desc === "hosting")?.parte as never)).toBe("-10.00");
+    });
   });
 });

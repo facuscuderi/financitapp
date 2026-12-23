@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { consultas, miParteDeMovimiento } from "../../data";
+import { consultas, dinero, miParteDe } from "../../data";
 import {
   type Currency,
   DECIMALS,
@@ -17,6 +17,7 @@ import {
   sum,
   sumarMeses,
 } from "../../domain";
+import { conOriginal, type Dolar, enVista } from "../cambio";
 import {
   Amount,
   BarChart,
@@ -33,9 +34,10 @@ import { textoMedio, textoPago, textoReparto } from "../filas";
 import { diaCorto, horaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
-import type { Mov } from "../panel/formulario";
+import type { Catalogo, Mov } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useAtajo } from "../useAtajo";
+import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./daily.css";
@@ -66,9 +68,19 @@ function redondo(m: Money): Money {
   return { ...m, amount: ((m.amount + (m.amount >= 0n ? paso / 2n : -paso / 2n)) / paso) * paso };
 }
 
-/** Las compras del daily de un mes, en tu parte. */
-function dailyDe(movs: readonly Mov[] | undefined, moneda: Currency): Mov[] {
-  return (movs ?? []).filter((m) => m.es_daily && m.tipo === "gasto" && m.moneda === moneda);
+/** Las compras del daily de un mes, con tu parte en la moneda de la vista. */
+function dailyDe(
+  movs: readonly Mov[] | undefined,
+  moneda: Currency,
+  cat: Catalogo,
+  cambio: Dolar | null,
+): { m: Mov; original: Money; parte: Money }[] {
+  return (movs ?? []).flatMap((m) => {
+    if (!m.es_daily || m.tipo !== "gasto") return [];
+    const original = dinero(m.monto, m.moneda);
+    const total = enVista(original, moneda, m, m.mes_impacto, m.fecha, cat, cambio);
+    return total ? [{ m, original, parte: miParteDe(m, total) }] : [];
+  });
 }
 
 let vez = 0;
@@ -86,26 +98,27 @@ export function Daily() {
   const antes = useQuery(consultas.movimientosDelMes(sumarMeses(mes, -1)));
   const pendientes = useQuery(consultas.aConfirmar());
   const cat = useCatalogo();
+  const { cambio, esperando, error: sinDolar } = useCambio(sumarMeses(mes, -1), moneda);
   const rapido = cat.personas.find((p) => p.boton_rapido) ?? cat.personas[0];
 
   const compras = useMemo<Compra[]>(
     () =>
-      dailyDe(movs.data, moneda)
-        .map((m) => ({
+      dailyDe(movs.data, moneda, cat, cambio)
+        .map(({ m, original, parte }) => ({
           id: m.id,
           fecha: m.fecha,
           desc: m.descripcion,
           hora: horaCorta(m.hora),
           medio: textoMedio(m, cat),
-          pago: textoPago(m, cat),
+          pago: conOriginal(textoPago(m, cat), m, original, moneda),
           reparto: textoReparto(m, cat),
-          parte: neg(miParteDeMovimiento(m)),
+          parte: neg(parte),
           conRapido: !!rapido && (m.reparto_con.includes(rapido.id) || m.pagado_por === rapido.id),
           fila: m,
         }))
         // lo que es entero de otra persona no es tu daily
         .filter((c) => c.parte.amount !== 0n),
-    [movs.data, moneda, cat, rapido],
+    [movs.data, moneda, cat, cambio, rapido],
   );
 
   function cargar() {
@@ -132,8 +145,8 @@ export function Daily() {
 
   const nombre = nombreMes(mes);
   const sim = moneda === "ARS" ? "$" : "US$";
-  const cargando = !movs.data && movs.isPending;
-  const error = !movs.data && movs.isError;
+  const cargando = (!movs.data && movs.isPending) || esperando;
+  const error = (!movs.data && movs.isError) || sinDolar;
   const cuantosPendientes = pendientes.data?.length ?? 0;
 
   return (
@@ -200,7 +213,7 @@ export function Daily() {
       ) : (
         <DelMes
           compras={compras}
-          antes={dailyDe(antes.data, moneda)}
+          antes={dailyDe(antes.data, moneda, cat, cambio).map((x) => x.parte)}
           mes={mes}
           mesHoy={mesHoy}
           hoyF={hoyF}
@@ -219,7 +232,7 @@ export function Daily() {
 
 function DelMes(p: {
   compras: Compra[];
-  antes: Mov[];
+  antes: Money[];
   mes: Mes;
   mesHoy: Mes;
   hoyF: Fecha;
@@ -243,7 +256,7 @@ function DelMes(p: {
     ),
   );
   const mesAntes = sumarMeses(mes, -1);
-  const totalAntes = sum(p.antes.map(miParteDeMovimiento), moneda);
+  const totalAntes = sum(p.antes, moneda);
 
   // por medio de pago, del que más gastó al que menos
   const porMedio = new Map<string, Compra[]>();
