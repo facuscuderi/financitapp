@@ -1019,7 +1019,7 @@ class Component extends DCLogic {
         { key: 'seVa', label: 'Se va', muted: true, width: 120 },
         { key: 'monto', label: 'Monto', amount: true, width: 160 },
         { key: 'accion', label: '', align: 'right', width: 140,
-          render: (_, r) => window.React.createElement(window.Financitapp.Button, { variant: 'ghost', size: 'sm', onClick: () => this.recuperar(r), 'aria-label': 'Recuperar ' + r.nombre }, 'Recuperar') }
+          render: (_, r) => window.React.createElement(window.Financitapp.Button, { variant: 'secondary', size: 'sm', icon: 'undo-left', onClick: () => this.recuperar(r), 'aria-label': 'Recuperar ' + r.nombre }, 'Recuperar') }
       ],
       borrados: this.borradosDe(), hayBorrados: this.borradosDe().length > 0, sinBorrados: this.borradosDe().length === 0,
       colsPasskeys: [

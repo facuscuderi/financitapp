@@ -330,6 +330,10 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
   Datos de muestra en `renderVals()`; el layout y los textos, en markup.
 - El canvas envuelve cada `x-import` en un `<div class="sc-host-x" style="display:contents">`: un `flex: 1` puesto con `> :first-child`
   no llega al componente (así se cortaba el email a copiar). Darle el ancho a un elemento propio.
+- Una página del canvas por pantalla de la app (`pages`, en el orden del menú; pedido de Facu, 23/12/2026): el desplegable muestra cada
+  página como título y debajo sus láminas, ordenadas por posición (de arriba abajo y de izquierda a derecha), no por `order`. Una lámina
+  nueva lleva `page`, va en la fila de su pantalla (200 px entre láminas, 420 entre filas, `title1` 260 px arriba) y un título corto sin
+  repetir la pantalla («Primer uso»). Los links entre láminas andan entre páginas. Partir siempre del `canvas.json` vivo, nunca del repo.
 - Una pantalla = un `.dc.html` con su entrada en `boards` y `order` de `canvas.json`. Frames de escritorio a 1440 de ancho, `expand: "fill"`.
 - Navegación en Play: cada pantalla nueva suma su `href: 'X.dc.html'` al ítem del sidebar en **todas** las pantallas,
   y los "Ver …" van como `<a class="lnk" href="X.dc.html">`. Tabs que cambian de pantalla (Mes / 5 meses) llevan `href` en cada ítem.
