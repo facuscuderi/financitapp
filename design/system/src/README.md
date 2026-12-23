@@ -14,7 +14,7 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 
 - Formato argentino siempre: `$ 1.210.777,32`, `US$ 7.812,40`, `+ $ 4.212.910,50`, `− $ 82.733,00`, `0,10277 BTC`, `+ 2,4 %`. Compacto (`$ 11,3 M`, `$ 820 mil`) solo en ejes de gráficos.
 - El negativo lleva el menos tipográfico U+2212, no el guion.
-- **Centavos al 60 % de opacidad del color de la cifra**, mismo tamaño y peso. Vale en verde y rojo. En porcentajes y cripto los decimales van llenos.
+- **Centavos más chicos y al 65 % de la tinta.** En verde, rojo y gris van llenos: con menos no llegan a 4,5:1. En porcentajes y cripto los decimales van llenos.
 - Usá `Amount` para cualquier importe y `formatAmount` cuando necesites el texto plano. No formatees a mano.
 - Cifras tabulares (`tabular`) solo en tablas y columnas; las grandes van proporcionales. Los separadores conservan su ancho natural.
 - Una cifra protagonista por pantalla en `figure-xl`; el resto escalona en `title` y `section`. Nunca una fila de cifras con el mismo peso.

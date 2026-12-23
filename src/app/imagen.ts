@@ -80,7 +80,7 @@ function cortar(ctx: Ctx, s: string, max: number): string {
 }
 
 /**
- * Un importe con los centavos más chicos y al 60 %, como `Amount`. `borde` es el derecho, o el izquierdo con
+ * Un importe con los centavos más chicos y al 65 %, como `Amount`. `borde` es el derecho, o el izquierdo con
  * `izquierda`.
  */
 function monto(
@@ -112,7 +112,7 @@ function monto(
   fuente(ctx, t, o.peso, o.px, o.espaciado);
   ctx.fillText(entero, x, y);
   fuente(ctx, t, 500, o.px * o.centavos, 0);
-  ctx.globalAlpha = 0.6;
+  ctx.globalAlpha = 0.65;
   ctx.fillText(cents, x + w1, y);
   ctx.globalAlpha = 1;
   return w1 + w2;

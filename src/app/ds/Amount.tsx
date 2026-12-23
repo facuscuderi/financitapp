@@ -48,7 +48,7 @@ export interface AmountProps {
   className?: string;
 }
 
-/** Cualquier importe: formato argentino, centavos más chicos y al 60 %. */
+/** Cualquier importe: formato argentino, centavos más chicos y al 65 % (llenos en verde, rojo y gris). */
 export function Amount({
   value: valueProp = 0,
   money,

@@ -333,7 +333,7 @@ los retoques finos, si hacen falta, después.
 ### Fase 7 — Pulido y futuro
 
 - [x] Performance: carga diferida por pantalla, presupuesto en el build (arranque 190 de 210 kB gzip) y precarga por intención (20/12/2026, ver «Performance» en `CLAUDE.md`).
-- [x] Accesibilidad: teclado en filas de tablas, datos de los gráficos para lectores, movimiento reducido en todo el DS; quedan 3 contrastes de marca para decidir (ver «Accesibilidad» en `CLAUDE.md`).
+- [x] Accesibilidad: teclado en filas de tablas, datos de los gráficos para lectores, movimiento reducido en todo el DS. Los tres contrastes de marca que faltaban (centavos, atajo del botón primario y grises de placeholders e íconos), ajustados el 22/12/2026 (ver «Accesibilidad» en `CLAUDE.md`).
 - [ ] QA visual contra Claude Design (lo valida Facu).
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 

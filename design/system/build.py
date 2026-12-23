@@ -27,8 +27,8 @@ for d in (PROJ, QA):
         shutil.rmtree(d)
 
 # ---------------------------------------------------------------- tokens
-GL = ["#FFFFFF", "#F6F5F2", "#EEEDE8", "#E2E0DA", "#CFCCC4", "#A9A59C", "#6E6A63", "#66625B", "#57534C", "#2E2C28", "#1C1B18"]
-GD = ["#121110", "#1A1917", "#23221F", "#2F2D29", "#3E3B36", "#5C5850", "#9A958B", "#ADA89E", "#C2BDB3", "#DAD6CD", "#F2F0EB"]
+GL = ["#FFFFFF", "#F6F5F2", "#EEEDE8", "#E2E0DA", "#CFCCC4", "#8B877E", "#6E6A63", "#66625B", "#57534C", "#2E2C28", "#1C1B18"]
+GD = ["#121110", "#1A1917", "#23221F", "#2F2D29", "#3E3B36", "#7A756C", "#9A958B", "#ADA89E", "#C2BDB3", "#DAD6CD", "#F2F0EB"]
 STEPS = ["0", "50", "100", "200", "300", "400", "500", "600", "700", "800", "900"]
 GRAY_USE = {
     "0": "Superficie en claro; fondo de la app en oscuro.",
@@ -36,7 +36,7 @@ GRAY_USE = {
     "100": "Superficie hundida, filas en hover, grilla de gráficos.",
     "200": "Bordes y divisores.",
     "300": "Bordes fuertes, barras de gráfico sin destacar, texto deshabilitado.",
-    "400": "Barra de gráfico en hover, cuarto tono del anillo.",
+    "400": "Íconos de campos, opciones y menú, línea de comparación, barra de gráfico en hover y cuarto tono del anillo: 3:1 o más sobre todas las superficies. No es para texto.",
     "500": "Texto terciario e íconos en reposo. En claro se oscureció de #75716A a #6E6A63 para llegar a 4,5:1 sobre gray-100.",
     "600": "Paso intermedio; tono del heatmap.",
     "700": "Texto secundario, segundo tono del anillo.",
@@ -72,7 +72,7 @@ tk("line-control-focus", "{gray-500}", "{gray-500}", "Borde de inputs y selects 
 tk("ink", "{gray-900}", "{gray-900}", "Texto principal sobre bg, surface, surface-raised y sunken (más de 14:1).")
 tk("ink-2", "{gray-700}", "{gray-700}", "Texto secundario y labels de campos sobre bg, surface y sunken (6,5:1 o más).")
 tk("ink-3", "{gray-500}", "{gray-500}", "Texto terciario, hints, ejes, placeholders sobre bg, surface y sunken (4,5:1 o más en los dos temas).")
-tk("ink-disabled", "{gray-300}", "{gray-400}", "Texto deshabilitado y placeholder del importe. No lleva información que haga falta leer.")
+tk("ink-disabled", "{gray-300}", "#5C5850", "Texto deshabilitado. No lleva información que haga falta leer.")
 tk("icon", "{gray-500}", "{gray-500}", "Íconos en reposo (3:1 o más sobre todas las superficies).")
 tk("accent", "{cobalt-500}", "#6A87FF", "Texto y marcas cobalto: selección, link, check, borde en foco. 4,9:1 o más sobre bg, surface y sunken. En oscuro se aclaró de #5B7BFF a #6A87FF.")
 tk("accent-fill", "{cobalt-500}", "#3D5EF5", "Fondo del botón principal y del switch encendido. Una acción principal por pantalla.")

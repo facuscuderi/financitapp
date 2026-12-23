@@ -95,7 +95,7 @@ function Demo() {
 }
 """)},
 
-    "Amount": {"group": "Cifras", "height": 432, "subtitle": "Formato argentino, centavos al 60 %", "style": """
+    "Amount": {"group": "Cifras", "height": 432, "subtitle": "Formato argentino, centavos más chicos y suaves", "style": """
 .row { display: flex; align-items: baseline; gap: 16px; }
 .row .fa-demo__label { width: 120px; }
 .tab { display: grid; grid-template-columns: auto; justify-items: end; margin-top: 8px; font-size: 13px; line-height: 22px; }

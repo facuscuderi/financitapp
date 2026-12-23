@@ -265,9 +265,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 ## Accesibilidad
 
-- Los tokens de texto pasan AA en claro y oscuro (`--ink-3` da 4,6 a 6,3). No pasan, y quedan así por marca hasta que
-  Facu decida: los centavos y separadores (`.fa-cents`, `.fa-sep`, 2,5 a 4,2), el «N» del atajo sobre el botón
-  primario (4,5 en claro, 3,6 en oscuro) y `--gray-400` en placeholders, chevrons y la línea de comparación (2,1 a 2,7).
+- Todo el texto pasa AA (4,5:1) en claro y oscuro, y los íconos y líneas, 3:1 (22/12/2026). `--gray-400` es solo para íconos y líneas,
+  nunca para texto: un placeholder va en `--ink-3`. Los centavos van al 65 % en tinta y llenos en verde, rojo y gris: lo maneja `--cents`
+  (`components.css`; un texto gris nuevo con montos adentro lleva `--cents: 1`).
 - Filas clickeables de `Table`: se enfocan con Tab y abren con Enter o espacio; el anillo sale solo con teclado
   (`[data-fa-kbd]`), como en todo el DS.
 - Gráficos: `role="img"` más una lista oculta (`fa-sr`) con los valores; con más de 24 puntos resume en primero,

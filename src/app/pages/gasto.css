@@ -28,6 +28,7 @@
   display: contents;
 }
 .gasto-ing__parte > .fa-amount {
+  --cents: 1;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
@@ -68,6 +69,7 @@
   border-radius: 4px;
 }
 .gasto-nota {
+  --cents: 1;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-3);
@@ -173,6 +175,7 @@
   margin-bottom: 6px;
 }
 .gasto-texto {
+  --cents: 1;
   margin: 0;
   max-width: 420px;
   font-size: 14px;

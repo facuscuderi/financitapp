@@ -292,6 +292,7 @@ body,
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-3);
+  --cents: 1;
 }
 .lnk {
   font-size: 13px;
