@@ -12,7 +12,7 @@ Este archivo resume lo que el código necesita; si hay diferencias, manda el can
   deformado ni con efectos.
 - Versión chica (≤ 20 px): cortes de 20° y trazo 6.
 - **Favicon** (pedido de Facu, 22/12/2026): siempre la versión chica en blanco sobre un recuadro negro `#121110`, igual en claro y
-  oscuro, nunca sobre transparente. El anillo ocupa el 87,5 % del recuadro (1 px de aire a 16 px), con esquinas de 7 en 48 y los
+  oscuro, nunca sobre transparente. El anillo ocupa el 75 % del recuadro (2 px de aire a 16 px; con 1 quedaba pegado), con esquinas de 10 en 48 y los
   tramos pendientes al 35 %: al 22 % se pierden sobre el negro.
 - Logotipo: anillo + `financitapp` en Schibsted Grotesk 600, interletrado −0,03 em.
   El anillo mide 1,5 veces el cuerpo del texto y la separación es 0,4 veces.
