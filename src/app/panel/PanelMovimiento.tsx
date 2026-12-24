@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { Cambio } from "../../data";
-import { consultas, miParteDe } from "../../data";
-import { type Currency, type Money, mesDe, neg } from "../../domain";
+import { aTexto, consultas, miParteDe } from "../../data";
+import { type Currency, mesDe, neg } from "../../domain";
 import { enVista } from "../cambio";
 import {
   Amount,
@@ -136,7 +136,18 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           cambio,
         )
       : null;
-  const enPesos = pesos && miParteDe({ pagado_por: c.pagadoPor, ...c.reparto }, pesos);
+  const enPesos =
+    pesos &&
+    miParteDe(
+      {
+        pagado_por: c.pagadoPor,
+        ...c.reparto,
+        solo_mio: c.soloMio && aTexto(c.soloMio),
+        monto: c.total ? aTexto(c.total) : undefined,
+        moneda,
+      },
+      pesos,
+    );
   const resumen: Linea[] =
     enPesos && enPesos.amount !== 0n
       ? [...c.resumen, { label: "En pesos", value: form.tipo === "gasto" ? neg(enPesos) : enPesos }]
@@ -169,9 +180,9 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
   const mensual = form.frec === "mensual";
   const conModo = puedeConModo(c);
 
-  const valor = (v: Money | string) => {
+  const valor = ({ value: v, sinSigno }: Linea) => {
     if (typeof v === "string") return v;
-    const cero = v.amount === 0n;
+    const cero = sinSigno || v.amount === 0n;
     return (
       <Amount
         money={v}
@@ -321,9 +332,24 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           )}
           <DatePicker label="Fecha" time value={form.fecha} onChange={(d) => set({ fecha: d })} />
           {gasto && <QuienPago valor={form} cat={cat} onChange={set} />}
+          {/* lo que no se divide: en lo del daily, o si ya lo tenía cargado */}
+          {gasto &&
+            form.frec === "una" &&
+            (c.reparto.reparto === "mitad" || c.reparto.reparto === "varios") &&
+            (a.daily || c.esDaily || f.soloMio != null) && (
+              <AmountInput
+                label="Solo mío"
+                size="md"
+                currency={simbolo(moneda).trim()}
+                defaultValue={f.soloMio ?? undefined}
+                onChange={(v) => set({ soloMio: v })}
+                placeholder="0"
+                error={err.soloMio}
+              />
+            )}
         </div>
         <Section title="Así queda">
-          <Details items={resumen.map((l) => ({ label: l.label, value: valor(l.value) }))} />
+          <Details items={resumen.map((l) => ({ label: l.label, value: valor(l) }))} />
         </Section>
         {/* los fijos no llevan nota */}
         {form.frec !== "mensual" && (

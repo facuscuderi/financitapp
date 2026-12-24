@@ -35,7 +35,7 @@ export type Tabla =
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
-  movimientos: "monto";
+  movimientos: "monto" | "solo_mio";
   avisos_del_banco: "monto";
   pagos_mp: "monto";
   fijo_montos: "monto";
@@ -116,6 +116,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     pagado_por: 0,
     reparto: 0,
     reparto_con: 0,
+    solo_mio: 1,
     es_daily: 0,
     mes_impacto: 0,
     estado: 0,

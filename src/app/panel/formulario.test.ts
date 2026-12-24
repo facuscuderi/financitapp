@@ -131,6 +131,7 @@ describe("panel de carga", () => {
       pagado_por: null,
       reparto: "mio",
       reparto_con: [],
+      solo_mio: null,
       es_daily: false,
       mes_impacto: "2027-01",
       estado: "confirmado",
@@ -164,6 +165,7 @@ describe("panel de carga", () => {
       pagado_por: null,
       reparto: "mio",
       reparto_con: [],
+      solo_mio: null,
       es_daily: true,
       mes_impacto: "2026-11",
       estado: "confirmado",
@@ -313,5 +315,61 @@ describe("panel de carga", () => {
     expect(
       cambiosDeBorrar({ kind: "fijo", fila: nuevo, mes: "2026-12", montos: [] }).map((x) => x.tipo),
     ).toEqual(["borrar"]);
+  });
+});
+
+describe("solo mío", () => {
+  const pastas: Form = { ...base, monto: 62000, rep: "mitad", con: ["yami"], soloMio: 2000 };
+
+  it("de 62.000 con 2.000 míos se dividen 60.000", () => {
+    const c = calcular(pastas, cat, "ARS");
+    expect(c.errores).toEqual({});
+    expect(valor(c, "Tu parte")).toBe("-32000.00");
+    expect(valor(c, "A dividir")).toBe("60000.00");
+    expect(valor(c, "yami te debe")).toBe("30000.00");
+    expect(cambiosDe(pastas, c, { kind: "nuevo", moneda: "ARS" })[0]).toMatchObject({
+      fila: { monto: "62000.00", solo_mio: "2000.00", reparto: "mitad" },
+    });
+  });
+
+  it("no cuenta si no se divide, si es de otra persona, en cuotas o vacío", () => {
+    for (const x of [
+      { rep: "mio" },
+      { rep: "otro" },
+      { frec: "cuotas" },
+      { tipo: "ingreso" },
+      { soloMio: null },
+      { soloMio: 0 },
+    ] as Partial<Form>[])
+      expect(calcular({ ...pastas, ...x }, cat, "ARS")).toMatchObject({
+        soloMio: null,
+        errores: {},
+      });
+  });
+
+  it("al editar vuelve a aparecer, y si pasa a ser todo mío se borra", () => {
+    const fila = {
+      tipo: "gasto",
+      descripcion: "Pastas",
+      fecha: "2026-12-14",
+      monto: "62000.00000000",
+      moneda: "ARS",
+      medio_id: "mp",
+      reparto: "mitad",
+      reparto_con: ["yami"],
+      solo_mio: "2000.00000000",
+    } as Mov;
+    const f = formDe({ kind: "mov", fila }, cat);
+    expect(f.soloMio).toBe(2000);
+    const mio: Form = { ...f, rep: "mio", con: [] };
+    expect(cambiosDe(mio, calcular(mio, cat, "ARS"), { kind: "mov", fila })[0]).toMatchObject({
+      despues: { reparto: "mio", solo_mio: null },
+    });
+  });
+
+  it("no puede llegar al total", () => {
+    const c = calcular({ ...pastas, soloMio: 62000 }, cat, "ARS");
+    expect(c.errores.soloMio).toBe("Tiene que ser menos que el total");
+    expect(valor(c, "Tu parte")).toBe("-31000.00");
   });
 });

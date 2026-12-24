@@ -6,6 +6,7 @@ import {
   type Currency,
   DECIMALS,
   type Fecha,
+  fraccionDe,
   type MedioDePago,
   type Mes,
   type Money,
@@ -39,6 +40,16 @@ interface ConReparto {
   reparto: string;
   reparto_con: string[];
   pagado_por: string | null;
+  /** Solo en movimientos: lo que del monto es solo tuyo y no se divide. Va con su monto y su moneda. */
+  solo_mio?: string | null;
+  monto?: string;
+  moneda?: string;
+}
+
+/** Lo solo tuyo de una fila, listo para el `Reparto` (nada si se divide todo). */
+function soloMioDe(f: ConReparto) {
+  if (!f.solo_mio || !f.monto || !f.moneda) return {};
+  return { soloMio: fraccionDe(dinero(f.solo_mio, f.moneda), dinero(f.monto, f.moneda)) };
 }
 
 /** Quién pagó: `null` en la base es vos. */
@@ -51,12 +62,12 @@ export function repartoDe(f: ConReparto): Reparto {
     case "mio":
       return { tipo: "mio" };
     case "mitad":
-      return con[0] ? { tipo: "mitad", con: con[0] } : { tipo: "mitad" };
+      return { tipo: "mitad", ...(con[0] ? { con: con[0] } : {}), ...soloMioDe(f) };
     case "otro":
       if (!con[0]) throw new RangeError("«Todo de otro» sin persona");
       return { tipo: "otro", de: con[0] };
     case "varios":
-      return { tipo: "varios", con };
+      return { tipo: "varios", con, ...soloMioDe(f) };
     default:
       throw new RangeError(`Reparto desconocido: ${f.reparto}`);
   }

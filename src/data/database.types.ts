@@ -684,6 +684,7 @@ export type Database = {
           pagado_por: string | null;
           reparto: string;
           reparto_con: string[];
+          solo_mio: number | null;
           tipo: string;
           updated_at: string;
         };
@@ -709,6 +710,7 @@ export type Database = {
           pagado_por?: string | null;
           reparto?: string;
           reparto_con?: string[];
+          solo_mio?: number | null;
           tipo: string;
           updated_at?: string;
         };
@@ -733,6 +735,7 @@ export type Database = {
           pagado_por?: string | null;
           reparto?: string;
           reparto_con?: string[];
+          solo_mio?: number | null;
           tipo?: string;
           updated_at?: string;
         };

@@ -18,6 +18,7 @@ const mov = (id: string, cambios: Partial<Fila<"movimientos">> = {}): Fila<"movi
   pagado_por: null,
   reparto: "mio",
   reparto_con: [],
+  solo_mio: null,
   es_daily: false,
   mes_impacto: "2026-12",
   estado: "a_confirmar",

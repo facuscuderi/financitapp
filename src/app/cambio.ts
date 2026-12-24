@@ -82,7 +82,7 @@ export function enVista(
 /** «Visa Santander, US$ 11,17»: en la vista en pesos, lo que está en dólares dice cuánto era. */
 export function conOriginal(
   texto: string,
-  f: { reparto: string; reparto_con: string[]; pagado_por: string | null },
+  f: Parameters<typeof miParteDe>[0],
   total: Money,
   moneda: Currency,
 ): string {

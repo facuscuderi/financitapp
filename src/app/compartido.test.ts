@@ -28,6 +28,7 @@ const mov = (
   pagado_por: null,
   reparto: "mio",
   reparto_con: [],
+  solo_mio: null,
   es_daily: false,
   mes_impacto: "2026-12",
   estado: "confirmado",

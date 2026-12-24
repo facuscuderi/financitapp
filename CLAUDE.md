@@ -195,6 +195,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Sugerencias del Concepto (solo gastos, desde Daily): `SuggestField` (DS, texto libre con lista mientras escribís) con la lógica en
   `panel/sugerencias.ts`: `nombresUsados` (de `consultas.ultimosDelDaily()`, sin repetir, primero lo que más cargás en los últimos tres
   meses) y `sugerir` (hasta 5, sin mirar tildes ni mayúsculas). Elegir una completa solo el nombre.
+- «Solo mío» (`movimientos.solo_mio`, en la moneda del gasto; null = se divide todo): de un gasto que se divide (mitad o varios), lo que
+  es solo tuyo se aparta, se divide el resto y suma a tu parte ($ 62.000 con $ 2.000 tuyos: tu parte es $ 32.000). Viaja en el
+  `Reparto` del motor como fracción (`fraccionDe`), así vale también para el total convertido; por eso `miParteDe` y `repartoDe` reciben
+  la fila entera. El campo sale en el panel en lo del daily; fijos y cuotas no lo tienen.
 - MODO es el canal del pago (`canal` en movimientos, planes de cuotas y fijos), no un medio: `conModo` en el `Form` y `puedeConModo`
   (no en efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.

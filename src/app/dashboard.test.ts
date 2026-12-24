@@ -72,6 +72,7 @@ const mov = (id: string, monto: string, extra: Partial<Mov> = {}): Mov => ({
   pagado_por: null,
   reparto: "mio",
   reparto_con: [],
+  solo_mio: null,
   es_daily: false,
   mes_impacto: "2027-01",
   estado: "confirmado",

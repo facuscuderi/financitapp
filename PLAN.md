@@ -338,6 +338,7 @@ los retoques finos, si hacen falta, después.
 - [x] Performance: carga diferida por pantalla, presupuesto en el build (arranque 190 de 210 kB gzip) y precarga por intención (20/12/2026, ver «Performance» en `CLAUDE.md`).
 - [x] Accesibilidad: teclado en filas de tablas, datos de los gráficos para lectores, movimiento reducido en todo el DS. Los tres contrastes de marca que faltaban (centavos, atajo del botón primario y grises de placeholders e íconos), ajustados el 22/12/2026 (ver «Accesibilidad» en `CLAUDE.md`).
 - [x] Daily: el Concepto sugiere los nombres que ya cargaste mientras escribís (23/12/2026).
+- [x] Daily: «Solo mío» al dividir un gasto, lo que se aparta antes de dividir (23/12/2026).
 - [ ] QA visual contra Claude Design (lo valida Facu).
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 

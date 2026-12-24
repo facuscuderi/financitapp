@@ -20,6 +20,7 @@ const mov = (
   pagado_por: null,
   reparto: "mio",
   reparto_con: [],
+  solo_mio: null,
   es_daily: false,
   mes_impacto: "2026-12",
   estado: "confirmado",
@@ -203,4 +204,22 @@ describe("lo compartido, a futuro", () => {
       ),
     ).toBe("10000.00");
   });
+});
+
+it("lo que es solo tuyo no entra en la cuenta", () => {
+  const pastas = { reparto: "mitad", solo_mio: "2000.00000000" };
+  const x: DatosCompartidos = {
+    movimientos: [mov("pastas", "62000.00000000", { ...pastas, reparto_con: ["yami"] })],
+    fijos: [],
+    montos: [],
+    planes: [],
+    pagos: [],
+  };
+  expect(s(cuentaAl(persona("yami"), x, "2026-12", "ARS"))).toBe("30000.00");
+  // si pagó Yami, le debés tu mitad y lo tuyo
+  const pagoElla = {
+    ...x,
+    movimientos: [mov("pastas", "62000.00000000", { ...pastas, pagado_por: "yami" })],
+  };
+  expect(s(cuentaAl(persona("yami"), pagoElla, "2026-12", "ARS"))).toBe("-32000.00");
 });

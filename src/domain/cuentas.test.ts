@@ -10,7 +10,7 @@ import {
 import { planDeCuotas } from "./cuotas";
 import { mesDeImpacto } from "./impacto";
 import { money, toDecimalString } from "./money";
-import { miParte, parteDe, repartir, YO } from "./reparto";
+import { fraccionDe, miParte, parteDe, repartir, YO } from "./reparto";
 
 const s = toDecimalString;
 const ars = (v: string | number) => money(v, "ARS");
@@ -57,6 +57,42 @@ describe("repartos", () => {
     // repetidos o vos mismo en `con` no cuentan dos veces
     expect(repartir(regalo, YO, { tipo: "varios", con: ["yami", YO, "yami"] })).toHaveLength(2);
     expect(() => repartir(regalo, YO, { tipo: "varios", con: [] })).toThrow(RangeError);
+  });
+});
+
+describe("lo que es solo tuyo", () => {
+  const total = ars(62000);
+  const soloMio = fraccionDe(ars(2000), total);
+
+  it("se aparta antes de dividir y suma a tu parte", () => {
+    const partes = repartir(total, YO, { tipo: "mitad", con: "agos", soloMio });
+    expect(partes.map((p) => [p.persona, s(p.monto)])).toEqual([
+      [YO, "32000.00"],
+      ["agos", "30000.00"],
+    ]);
+  });
+
+  it("también si pagó la otra persona o es entre varios, y siempre suman el total", () => {
+    const pagoElla = repartir(total, "agos", { tipo: "mitad", soloMio });
+    expect(s(miParte(pagoElla, total))).toBe("32000.00");
+    const tres = repartir(ars("100.01"), YO, {
+      tipo: "varios",
+      con: ["agos", "yami"],
+      soloMio: fraccionDe(ars("10.00"), ars("100.01")),
+    });
+    expect(tres.map((p) => s(p.monto))).toEqual(["40.01", "30.00", "30.00"]);
+  });
+
+  it("vale en proporción para el total en otra moneda", () => {
+    const usd = money("62", "USD");
+    expect(s(miParte(repartir(usd, YO, { tipo: "mitad", con: "agos", soloMio }), usd))).toBe(
+      "32.00",
+    );
+  });
+
+  it("tiene que ser más que cero y menos que el total", () => {
+    expect(() => fraccionDe(total, total)).toThrow(RangeError);
+    expect(() => fraccionDe(ars(0), total)).toThrow(RangeError);
   });
 });
 

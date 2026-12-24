@@ -374,6 +374,7 @@ export function grupoDe(f: FormOp, ctx: Contexto, ids: Ids, original: Op | null)
     pagado_por: null,
     reparto: "mio",
     reparto_con: [],
+    solo_mio: null,
     es_daily: false,
     mes_impacto: mes,
     estado: "confirmado",

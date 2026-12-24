@@ -20,6 +20,7 @@ import {
   DECIMALS,
   diasDelMes,
   type Fecha,
+  fraccionDe,
   type Mes,
   type Money,
   mesDe,
@@ -31,6 +32,7 @@ import {
   type Reparto,
   repartir,
   splitEven,
+  sub,
   sumarMeses,
   toDecimalString,
   YO,
@@ -70,6 +72,8 @@ export interface Form {
   cuotas: number;
   rep: Rep;
   con: string[];
+  /** De un gasto que se divide, lo que es solo tuyo: se aparta antes de dividir. */
+  soloMio?: number | null;
   /** Pagaste desde MODO: es el canal, no el medio (la plata sale del medio). */
   conModo: boolean;
   nota: string;
@@ -150,6 +154,7 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
         ...reparto(m),
         tipo: m.tipo as Form["tipo"],
         monto: aInput(m.monto),
+        soloMio: m.solo_mio ? aInput(m.solo_mio) : null,
         nombre: m.descripcion,
         fecha: deFecha(m.fecha, m.hora),
         medio: m.medio_id ?? vacio.medio,
@@ -217,6 +222,8 @@ export interface Linea {
   label: string;
   /** Plata con signo (− lo que pagás o debés, + lo que entra o te deben) o un texto. */
   value: Money | string;
+  /** Un monto que ni entra ni sale (lo que se divide): va sin signo y en tinta. */
+  sinSigno?: boolean;
 }
 
 export interface Calculo {
@@ -225,6 +232,8 @@ export interface Calculo {
   total: Money | null;
   pagadoPor: string | null;
   reparto: { reparto: Rep; reparto_con: string[] };
+  /** Lo que no se divide porque es solo tuyo (`null` si se divide todo). */
+  soloMio: Money | null;
   /** «Todo de otro»: lo pagaste vos y no es tuyo. */
   deOtro: boolean;
   /** Con quién se divide, sin contarte a vos. */
@@ -236,7 +245,7 @@ export interface Calculo {
   esDaily: boolean;
   va: string;
   resumen: Linea[];
-  errores: Partial<Record<"monto" | "nombre" | "medio" | "con", string>>;
+  errores: Partial<Record<"monto" | "nombre" | "medio" | "con" | "soloMio", string>>;
 }
 
 export const nombreDe = (cat: Catalogo, id: string) =>
@@ -308,6 +317,13 @@ export function calcular(
 
   const errores: Calculo["errores"] = {};
   if (!total) errores.monto = "Poné cuánto fue";
+  // solo en lo que se paga una vez y se divide con alguien: en lo demás no se guarda
+  const aparte =
+    gasto && frec === "una" && (rep === "mitad" || rep === "varios")
+      ? aMoney(f.soloMio ?? null, moneda)
+      : null;
+  const soloMio = aparte && total && aparte.amount < total.amount ? aparte : null;
+  if (aparte && total && !soloMio) errores.soloMio = "Tiene que ser menos que el total";
   if (!f.nombre.trim()) errores.nombre = "Poné un concepto";
   if (!pagadoPor && !medio && !guardado?.sinMedio)
     errores.medio = gasto ? "Elegí con qué pagaste" : "Elegí dónde entró";
@@ -350,15 +366,16 @@ export function calcular(
   } else {
     let partes: ReturnType<typeof repartir> = [];
     let r: Reparto | null = null;
+    const aparto = total && soloMio ? { soloMio: fraccionDe(soloMio, total) } : {};
     try {
       r =
         reparto.reparto === "mio"
           ? { tipo: "mio" }
           : reparto.reparto === "mitad"
-            ? { tipo: "mitad", con: pagadoPor ? undefined : reparto.reparto_con[0] }
+            ? { tipo: "mitad", con: pagadoPor ? undefined : reparto.reparto_con[0], ...aparto }
             : reparto.reparto === "otro"
               ? { tipo: "otro", de: reparto.reparto_con[0] ?? "" }
-              : { tipo: "varios", con: reparto.reparto_con };
+              : { tipo: "varios", con: reparto.reparto_con, ...aparto };
       if (total) partes = repartir(total, pagadoPor ?? YO, r);
     } catch {
       // mientras elegís con quién (entre varios sin nadie), cuenta como todo tuyo
@@ -367,6 +384,8 @@ export function calcular(
     const mia = total && partes.length ? miParte(partes, total) : cero;
     if (deOtro) resumen.push({ label: "Tu gasto", value: "No suma a tu gasto" });
     else resumen.push({ label: con.length ? "Tu parte" : "Tu gasto", value: neg(mia) });
+    if (total && soloMio)
+      resumen.push({ label: "A dividir", value: sub(total, soloMio), sinSigno: true });
     if (cuotas > 1 && !deOtro) resumen.push({ label: "Cada cuota", value: neg(porCuota(mia)) });
     resumen.push({ label: "Va a", value: va });
     seRepite();
@@ -392,6 +411,7 @@ export function calcular(
     total,
     pagadoPor,
     reparto,
+    soloMio,
     deOtro,
     con,
     cuotas,
@@ -475,6 +495,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
     hora: aHora(f.fecha),
     monto: importe,
     moneda: c.moneda,
+    solo_mio: c.soloMio && aTexto(c.soloMio),
     es_daily: c.esDaily,
     mes_impacto: c.mes,
     estado: "confirmado",
