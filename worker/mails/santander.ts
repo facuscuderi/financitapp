@@ -75,9 +75,15 @@ const unaLinea = (s: string) =>
 
 const MINUSCULAS = new Set(["y", "e", "de", "del", "la", "las", "el", "los", "en"]);
 
-/** «PAN Y VINO» → «Pan y Vino»; «PedidosYa*Market» → «PedidosYa Market». */
+/** Spotify agrega un código al nombre («Spotify P1A2B3C4D5»): con él, una regla no reconocería el cobro que viene. */
+const CODIGO_DE_SPOTIFY = /^\s*(spotify)[\s*]+p(?=[a-z]*\d)[a-z0-9]{6,}\s*$/i;
+
+/** «PAN Y VINO» → «Pan y Vino»; «PedidosYa*Market» → «PedidosYa Market»; «Spotify P1A2B3C4D5» → «Spotify». */
 export function nombreDeComercio(crudo: string): string | null {
-  const s = limpiarNombre(crudo)?.replace(/\*/g, " ").replace(/\s+/g, " ").trim();
+  const s = limpiarNombre(crudo.replace(CODIGO_DE_SPOTIFY, "$1"))
+    ?.replace(/\*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!s) return null;
   if (s !== s.toUpperCase() || !s.includes(" ")) return s;
   return s

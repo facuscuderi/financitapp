@@ -122,6 +122,14 @@ it("nombreDeComercio", () => {
   expect(nombreDeComercio("  ")).toBeNull();
 });
 
+it("Spotify queda sin su código: todos sus cobros tienen la misma clave", () => {
+  for (const c of ["Spotify P1A2B3C4D5", "SPOTIFY P9F8E7D6C5", "Spotify*P123456789", "Spotify"])
+    expect(leerSantander(mail(consumo({ ...PEDIDO, Comercio: c })), AHORA)).toMatchObject({
+      salida: { nombre: "Spotify", claves: ["nombre:spotify"] },
+    });
+  expect(nombreDeComercio("Spotify Premium")).toBe("Spotify Premium");
+});
+
 it("textoDe: sin estilos, comentarios ni caracteres de relleno", () => {
   expect(textoDe("<style>p{}</style><!-- x --><p>A&nbsp;&#8203;b&#xF3;</p><p>c&amp;d</p>")).toBe(
     "A bó c&d",
