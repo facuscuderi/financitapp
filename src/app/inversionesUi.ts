@@ -40,6 +40,10 @@ export function diaDe(f: Fecha) {
 export const pctDosDecimales = (p: number | null) =>
   p === null ? "" : `${p < 0 ? "− " : ""}${Math.abs(p).toFixed(2).replace(".", ",")} %`;
 
+/** Tantos ochos como cifras enteras tiene un número: la cifra más ancha, para guardarle el lugar. */
+export const ochos = (n: number, minimo = 1) =>
+  "8".repeat(Math.max(minimo, Math.trunc(Math.abs(n)).toString().length));
+
 /** Un precio por unidad como número, solo para mostrarlo. */
 export const unitario = (p: PorUnidad) => Number(p.amount) / 10 ** (DECIMALS[p.currency] + 6);
 

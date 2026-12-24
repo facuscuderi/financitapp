@@ -176,6 +176,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Supabase) y pisa los precios al minuto del Worker, que quedan de respaldo. Solo con `useInversiones({ enVivo: true })` (Inversiones y Activo) y la
   pestaña a la vista; avisa cada 3 segundos porque cada cambio recalcula la cartera. Entran las de `CRIPTO_DEL_MERCADO` (`cripto.ts`); el USDT no,
   porque Binance cotiza en USDT: su precio en dólares sale del Worker y multiplica a las demás.
+- Con precios en vivo nada se mueve de lugar (pedido de Facu, 24/12/2026): el orden de tenencias y plataformas sale del cierre de ayer, no del
+  precio de ahora; una columna que cambia sola guarda el lugar del valor más largo con `Molde` (`pages/Molde.tsx`); `Table` con `holdOrder` no
+  reordena sola, y `LineChart` mantiene la escala mientras el último punto entre. Lo nuevo que muestre un precio en vivo sigue lo mismo.
 - Inversiones y el detalle de un activo abren siempre en USD (pedido de Facu, 22/12/2026).
 - Gráfico de 24 h: `useIntradia` (`src/app/useIntradia.ts`) pide los precios de cada media hora recién al elegirlo
   (`preciosIntradia`, `GET /api/precios/intradia`) y da `puntosDelDia`. Cada punto lleva `ms` (el instante) y `rueda` (el día que

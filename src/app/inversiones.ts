@@ -716,6 +716,10 @@ export function cartera(
     for (const [id, c] of t.activos) totalDe.set(id, (totalDe.get(id) ?? 0n) + c);
 
   const filas: FilaTenencia[] = [];
+  // el orden va por lo que valía al cierre de ayer: con los precios en vivo, dos parecidas cambiarían de lugar solas
+  const peso = new Map<string, bigint>();
+  const ayer = sumarDias(hoyF, -1);
+  const pesoDe = (f: FilaTenencia) => peso.get(f.id) ?? f.valor.amount;
   const sinPrecio: string[] = [];
   for (const p of plats) {
     const t = ahora.get(p.id);
@@ -732,6 +736,9 @@ export function cartera(
       // el resto que deja un exchange (0,71 USDT en Binance) no es una tenencia, como los centavos de Balanz
       if (pr && p.tipo === "cripto" && enUsd(valorar(c, pr)) < 100n) continue;
       const valor = pr ? tabla.convertir(valorar(c, pr), moneda, hoyF) : (costo ?? cero());
+      const prAyer = precio(id, ayer);
+      if (prAyer)
+        peso.set(`${p.id}:${id}`, tabla.convertir(valorar(c, prAyer), moneda, hoyF).amount);
       const unidad = pr
         ? tabla.convertir(valorar(pow10(DECIMALES_CANTIDAD), pr), moneda, hoyF)
         : null;
@@ -802,7 +809,7 @@ export function cartera(
     (a, b) =>
       (orden.get(a.plataformaId) ?? 0) - (orden.get(b.plataformaId) ?? 0) ||
       Number(a.activoId === null) - Number(b.activoId === null) ||
-      (b.valor.amount > a.valor.amount ? 1 : b.valor.amount < a.valor.amount ? -1 : 0),
+      Number(pesoDe(b) > pesoDe(a)) - Number(pesoDe(b) < pesoDe(a)),
   );
 
   const total = filas.reduce((s, f) => s + f.valor.amount, 0n);
@@ -819,10 +826,12 @@ export function cartera(
         valor: mon(valor),
         pct: total ? Number((valor * 1000n) / total) / 10 : 0,
         que: queHay(fs, p.tipo === "tradicional"),
+        peso: fs.reduce((s, f) => s + pesoDe(f), 0n),
       };
     })
     .filter((p) => p.valor.amount !== 0n)
-    .sort((a, b) => (b.valor.amount > a.valor.amount ? 1 : -1));
+    .sort((a, b) => (b.peso > a.peso ? 1 : -1))
+    .map(({ peso: _, ...p }) => p);
 
   let realizado = 0n;
   let dividendos = 0n;

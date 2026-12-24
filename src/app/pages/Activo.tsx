@@ -45,7 +45,7 @@ import {
   serieDeActivo,
   tablaDe,
 } from "../inversiones";
-import { PERIODOS, paraDibujar, pctTexto, sim, unDecimal } from "../inversionesUi";
+import { ochos, PERIODOS, paraDibujar, pctTexto, sim, unDecimal } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
 import { type AperturaPlazo, PanelPlazo } from "../panel/PanelPlazo";
 import type { BasePlazo } from "../panel/plazo";
@@ -64,6 +64,7 @@ import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
 import { LineaDePrecios } from "./LineaDePrecios";
 import { MonedaTabs } from "./MesNav";
+import { Molde } from "./Molde";
 import "./daily.css";
 import "./inversiones.css";
 
@@ -351,10 +352,17 @@ function Detalle(p: {
       key: "resultado",
       label: "Resultado",
       amount: true,
-      tone: "auto",
-      sign: "always",
       width: 150,
-      currency: s,
+      render: (_, r) => (
+        <Molde
+          importe
+          molde={
+            <Amount value={-Number(ochos(paraDibujar(r.costo)))} currency={s} size="sm" tabular />
+          }
+        >
+          <Amount money={r.resultado} currency={s} size="sm" tone="auto" sign="always" tabular />
+        </Molde>
+      ),
     },
     { key: "pctTxt", label: "%", muted: true, align: "right", width: 72, mobile: false },
   ];

@@ -223,7 +223,7 @@ function niceStep(v: number) {
  * Eje Y desde cero o ajustado a los datos (`zero: false`), con cuatro o cinco tramos redondos: las marcas son
  * múltiplos del paso (41,20 / 41,25 / 41,30 M, nunca 41,26).
  */
-function escala(vals: number[], T: number, ih: number, desdeCero: boolean) {
+export function escala(vals: number[], T: number, ih: number, desdeCero: boolean) {
   if (desdeCero) {
     const sc = escalaDesdeCero(vals, T, ih);
     return { ...sc, ticks: [0, 1, 2, 3, 4].map((k) => sc.min + ((sc.max - sc.min) * k) / 4) };
@@ -243,6 +243,14 @@ function escala(vals: number[], T: number, ih: number, desdeCero: boolean) {
   const max = min + step * n;
   const ticks = Array.from({ length: n + 1 }, (_, k) => min + step * k);
   return { min, max, ticks, y: (v: number) => T + ih - ((v - min) / (max - min)) * ih };
+}
+
+type Escala = ReturnType<typeof escala>;
+
+/** La escala de antes, si los valores todavía entran y no queda grande; si no, la nueva. */
+export function sostener(antes: Escala | null, nueva: Escala, vals: readonly number[]): Escala {
+  if (!antes || !vals.every((v) => v >= antes.min && v <= antes.max)) return nueva;
+  return nueva.max - nueva.min >= (antes.max - antes.min) / 2 ? antes : nueva;
 }
 
 const fx = (v: number) => v.toFixed(1);
@@ -330,7 +338,20 @@ export function LineChart(p: LineChartProps) {
   const base = T + ih;
   const vals = data.map((d) => d.value);
   for (const v of cmp ?? []) if (v != null) vals.push(v);
-  const sc = escala(vals.length ? vals : [0], T, ih, !!p.zero);
+  // con el último punto en vivo, la escala se queda mientras la línea entre: si no, el eje salta al cruzar una marca
+  const historia = `${data
+    .slice(0, -1)
+    .map((d) => d.value)
+    .join()}|${(cmp ?? []).join()}|${p.currency ?? ""}|${ih}|${!!p.zero}`;
+  const previa = useRef<{ historia: string; sc: Escala } | null>(null);
+  const sc = sostener(
+    previa.current?.historia === historia ? previa.current.sc : null,
+    escala(vals.length ? vals : [0], T, ih, !!p.zero),
+    vals,
+  );
+  useLayoutEffect(() => {
+    previa.current = { historia, sc };
+  });
   const ticks = sc.ticks;
   const ejeY = formatEje(ticks, p.currency);
   // el margen del eje sale del importe más largo: «US$ 25.400» no entra en los 56 de siempre

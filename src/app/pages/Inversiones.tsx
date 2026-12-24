@@ -332,6 +332,7 @@ function Contenido(p: {
                 money={c.delMes}
                 currency={s}
                 size="sm"
+                tabular
                 tone={sube ? "up" : "down"}
                 sign="always"
               />

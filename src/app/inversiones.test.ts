@@ -175,6 +175,27 @@ const mercado: Mercado = {
 
 const HOY = "2026-12-14";
 
+describe("con precios en vivo", () => {
+  it("el orden sale del cierre de ayer: un precio que se mueve no cambia nada de lugar", () => {
+    const con = (precio: string) => {
+      const vivos = new Map(mercado.vivos).set("nexo", {
+        precio,
+        moneda: "USD" as const,
+        variacion: null,
+      });
+      const c = cartera(datos, { ...mercado, vivos }, "cripto", "USD", HOY);
+      return [c.plataformas.map((p) => p.nombre), c.filas.map((f) => f.id), c.plataformas[0]?.que];
+    };
+    // ayer, 510 NEXO (US$ 561) contra 300 USDT en Nexo y 199 en Binance
+    expect(con("1.2")).toEqual([
+      ["Nexo", "Binance"],
+      ["n:nexo", "n:usdt", "x:usdt"],
+      "NEXO y USDT",
+    ]);
+    expect(con("0.1")).toEqual(con("1.2"));
+  });
+});
+
 describe("tenencias", () => {
   it("suma cantidades y el efectivo de las tradicionales", () => {
     const [t] = tenenciasEn(datos.operaciones, datos.plataformas, [HOY]);

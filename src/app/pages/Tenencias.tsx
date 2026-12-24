@@ -13,10 +13,12 @@ import {
   decimalesDePrecio,
   diaDe,
   marcaDeActivo,
+  ochos,
   pctDosDecimales,
   sim,
   unitario,
 } from "../inversionesUi";
+import { Molde } from "./Molde";
 
 interface Fila {
   id: string;
@@ -60,6 +62,21 @@ const cantidadDe = (f: FilaTenencia) =>
 /** El PPC de un fondo va con 2, como en Balanz, salvo en dólares (US$ 0,006522). */
 const decimalesDePpc = (r: Fila) =>
   r.f.clase === "fci" && r.ppc?.currency === "ARS" ? 2 : decimalesDePrecio(r.f.clase, r.ppc);
+
+/** Una variación con una cifra menos que el precio (± US$ 8.888,88 para un BTC de US$ 50.000). */
+const moldeDe = (precio: PorUnidad | null) => -Number(ochos((precio ? unitario(precio) : 0) / 10));
+
+/** Con cifras parejas y la coma en su ancho natural, como en `Amount`. */
+const pctParejo = (pct: string | null) => {
+  const [entero, dec] = (pct ?? "").split(",");
+  return (
+    <>
+      {entero}
+      {dec && <span className="fa-sep">,</span>}
+      {dec}
+    </>
+  );
+};
 
 /** Las columnas de la cartera de Balanz, en su orden (sin la fecha). */
 function columnas(unidades: string, moneda: Currency): TableColumn<Fila>[] {
@@ -130,19 +147,33 @@ function columnas(unidades: string, moneda: Currency): TableColumn<Fila>[] {
       render: (_, r) => {
         const cambio = r.f.tabla?.cambio;
         if (!cambio) return null;
+        const decimals = r.f.clase === "fci" ? 2 : decimalesDePrecio(r.f.clase, r.precio);
         return (
-          <span className="inv-cambio">
+          <Molde
+            molde={
+              <>
+                <Amount
+                  value={moldeDe(r.precio)}
+                  decimals={decimals}
+                  currency={s}
+                  size="sm"
+                  tabular
+                />
+                <span className="k">({pctParejo("− 88,88 %")})</span>
+              </>
+            }
+          >
             <Amount
               value={unitario(cambio)}
-              decimals={r.f.clase === "fci" ? 2 : decimalesDePrecio(r.f.clase, r.precio)}
+              decimals={decimals}
               currency={s}
               size="sm"
               tone="auto"
               sign="always"
               tabular
             />
-            <span className="k">({pctDosDecimales(r.cambio)})</span>
-          </span>
+            <span className="k">({pctParejo(pctDosDecimales(r.cambio))})</span>
+          </Molde>
         );
       },
     },
@@ -152,7 +183,12 @@ function columnas(unidades: string, moneda: Currency): TableColumn<Fila>[] {
       sortable: true,
       align: "right",
       width: 88,
-      render: (_, r) => pctDosDecimales(r.pct),
+      render: (_, r) =>
+        r.pct === null ? null : (
+          <Molde molde={pctParejo(`− ${ochos(Math.abs(r.pct), 2)},88 %`)}>
+            {pctParejo(pctDosDecimales(r.pct))}
+          </Molde>
+        ),
     },
   ];
 }
@@ -205,6 +241,7 @@ export function Tenencias(p: { filas: readonly FilaTenencia[]; moneda: Currency;
               : cols
           }
           rows={filas}
+          holdOrder
           groupBy={unica || cripto ? undefined : (r) => r.plataforma}
           groupBrand={(k) => marca(k)}
           groupTotal="valor"

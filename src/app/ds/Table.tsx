@@ -72,6 +72,11 @@ export interface TableProps<R extends Row = Row> {
   /** Tono del subtotal de cada grupo (`down` en los grupos de gasto). */
   groupTone?: (group: string) => Tone;
   dense?: boolean;
+  /**
+   * Con valores que cambian solos (precios en vivo): el orden que se eligió queda como estaba al tocar la columna, y
+   * se rehace recién al tocar otra o si entran o salen filas. Necesitan `id`.
+   */
+  holdOrder?: boolean;
   className?: string;
 }
 
@@ -81,6 +86,7 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
   const [sort, setSort] = useState(p.defaultSort || null);
   const tbl = useRef<HTMLTableElement>(null);
   const posRef = useRef<Record<string, number> | null>(null);
+  const ordenRef = useRef<{ sort: typeof sort; ids: string[] } | null>(null);
 
   // animateRows: FLIP de las filas que se corren; la nueva aparece
   useLayoutEffect(() => {
@@ -149,6 +155,14 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
 
   const rows = useMemo(() => {
     const r = p.rows.slice();
+    const antes = ordenRef.current;
+    if (p.holdOrder && sort && antes?.sort === sort && antes.ids.length === r.length) {
+      const lugar = new Map(antes.ids.map((id, i) => [id, i]));
+      if (r.every((x) => lugar.has(String(x.id))))
+        return r.sort(
+          (a, b) => (lugar.get(String(a.id)) as number) - (lugar.get(String(b.id)) as number),
+        );
+    }
     if (sort)
       r.sort((a, b) => {
         const x = a[sort.key];
@@ -162,7 +176,10 @@ export function Table<R extends Row = Row>(p: TableProps<R>) {
         return sort.dir === "asc" ? c : -c;
       });
     return r;
-  }, [p.rows, sort]);
+  }, [p.rows, p.holdOrder, sort]);
+  useLayoutEffect(() => {
+    ordenRef.current = { sort, ids: rows.map((r) => String(r.id)) };
+  }, [rows, sort]);
 
   const groups = useMemo(() => {
     if (!p.groupBy) return [{ key: "_", rows }];

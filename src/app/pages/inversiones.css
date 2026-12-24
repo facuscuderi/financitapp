@@ -8,6 +8,9 @@
   align-items: center;
   min-height: 24px;
 }
+.inv-donde > :first-child {
+  flex: none;
+}
 .inv-donde .fa-notice {
   flex: 1;
   min-width: 0;
@@ -78,11 +81,23 @@
   align-items: center;
   gap: 8px;
 }
-.inv-cambio {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+/* valores en vivo: el lugar del más largo ya guardado, y cifras parejas */
+.inv-molde {
+  display: inline-block;
   white-space: nowrap;
+  font-feature-settings: "tnum" 1;
+}
+.inv-molde.is-importe {
+  font-weight: 500;
+}
+.inv-molde .k {
+  margin-left: 6px;
+}
+.inv-molde__lugar {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .sec.inv-ultima {
   padding-bottom: 48px;
@@ -117,8 +132,8 @@
     flex-wrap: wrap;
     row-gap: 8px;
   }
-  /* el aviso de precios caídos baja debajo de «Dónde está», a todo el ancho */
-  .inv-donde .fa-notice {
+  /* los precios de cuándo son, siempre en su renglón: al lado del título entraban o no según los minutos, y todo saltaba */
+  .inv-donde :is(.k + .k, .fa-notice) {
     flex-basis: 100%;
   }
   .inv-ganancias {
