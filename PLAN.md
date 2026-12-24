@@ -120,7 +120,7 @@ Canvas: [Financitapp — Marca](https://claude.ai/artifact/W87C188ZzqjMhaZ3qs1GM
 
 - [x] Concepto: de 3 rutas, elegida **A "Partida doble"** (grises cálidos de papel, cobalto puntual, Schibsted Grotesk).
 - [x] Logo: **"Cuotas"**, anillo de 6 tramos con 4 pagados, siempre monocromático; versión chica a ≤20 px.
-- [x] Favicon SVG (anillo blanco sobre recuadro negro, siempre igual) en `public/`. Los PNG de PWA iOS/Android se exportan al armar la PWA (Fase 5).
+- [x] Favicon SVG (anillo blanco sobre recuadro negro, siempre igual) en `public/`. De ahí salen los PNG de iOS y Android (`scripts/iconos-pwa.mjs`).
 - [x] Color: grises 0–900 claro/oscuro, cobalto solo en la interfaz, escalas de suba/baja.
 - [x] Tipografía y cifras: Schibsted Grotesk; formato argentino; centavos al 60 % del color del número _(pedido de Facu)_; dígitos tabulares solo en tablas, con separadores de ancho normal.
 - [x] Íconos Solar lineal, lenguaje de gráficos, ilustración, movimiento y voz.

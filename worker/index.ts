@@ -1,4 +1,4 @@
-import { servirApp } from "./app";
+import { aHttps, servirApp } from "./app";
 import { recibirAtajo } from "./atajo";
 import { recibirMail } from "./mails/recibir";
 import { mercadoPago } from "./mercadopago/tarea";
@@ -78,6 +78,8 @@ async function buscar(env: Env, url: URL): Promise<Response> {
 
 export default {
   async fetch(request, env): Promise<Response> {
+    const seguro = aHttps(request);
+    if (seguro) return seguro;
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return servirApp(request, env.ASSETS);
     if (url.pathname === "/api/atajo") {

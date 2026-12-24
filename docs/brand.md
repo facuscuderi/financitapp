@@ -14,13 +14,15 @@ Este archivo resume lo que el código necesita; si hay diferencias, manda el can
 - **Favicon** (pedido de Facu, 22/12/2026): siempre la versión chica en blanco sobre un recuadro negro `#121110`, igual en claro y
   oscuro, nunca sobre transparente. El anillo ocupa el 75 % del recuadro (2 px de aire a 16 px; con 1 quedaba pegado), con esquinas de 10 en 48 y los
   tramos pendientes al 35 %: al 22 % se pierden sobre el negro.
+- **Ícono de la app** (pedido de Facu, 24/12/2026): el mismo dibujo del favicon en todos lados. `node scripts/iconos-pwa.mjs` saca los
+  PNG de `favicon.svg`: en iOS y Android el negro llega al borde porque el sistema recorta, y en Android el anillo baja al 60 %.
 - Logotipo: anillo + `financitapp` en Schibsted Grotesk 600, interletrado −0,03 em.
   El anillo mide 1,5 veces el cuerpo del texto y la separación es 0,4 veces.
 - Aire mínimo: medio diámetro del anillo. Mínimos: logotipo 96 px de ancho, anillo 16 px.
 - Animación: los tramos se completan en sentido horario, 90 ms cada uno, sin rebote. Solo en splash,
   login y primera carga. Con `prefers-reduced-motion`, aparece directo en 4 de 6.
 - Archivos: [`brand/mark.svg`](brand/mark.svg) (usa `currentColor`), [`../public/favicon.svg`](../public/favicon.svg)
-  (con su recuadro). Los PNG de PWA se exportan cuando se arme la PWA.
+  (con su recuadro), de donde salen los PNG.
 
 ## Color
 

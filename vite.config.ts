@@ -61,7 +61,7 @@ export default defineConfig({
     // nada de Supabase ni de /api: los datos siempre van a la red. Solo en el entorno del cliente, no en el Worker.
     ...VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+      includeAssets: ["favicon.svg", "favicon-48.png", "apple-touch-icon.png"],
       manifest: {
         name: "Financitapp",
         short_name: "Financitapp",
@@ -73,9 +73,14 @@ export default defineConfig({
         background_color: "#F6F5F2",
         theme_color: "#F6F5F2",
         icons: [
-          { src: "/pwa-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/pwa-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/pwa-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/pwa-192.png?v=3", sizes: "192x192", type: "image/png" },
+          { src: "/pwa-512.png?v=3", sizes: "512x512", type: "image/png" },
+          {
+            src: "/pwa-maskable-512.png?v=3",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
       workbox: {
