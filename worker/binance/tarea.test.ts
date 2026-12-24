@@ -165,6 +165,20 @@ it("avisa si la key puede más que leer", async () => {
   expect(String(sincros.at(-1)?.avisos)).toContain("enableWithdrawals");
 });
 
+it("lee todas las páginas de rendimientos y los carga juntos por mes", async () => {
+  const fila = { asset: "BTC", rewards: "0.0000001", time: Date.parse("2026-11-20T15:00:00Z") };
+  respuestas["/sapi/v1/simple-earn/flexible/history/rewardsRecord"] = {
+    total: 150,
+    rows: [fila],
+  };
+  await sincronizarBinance(env, AHORA, false);
+  // dos tramos de dos páginas
+  expect(ops.find((o) => o.origen_ref === "earn:2026-11:BTC")).toMatchObject({
+    cantidad: "0.0000004",
+    monto: "0.02",
+  });
+});
+
 it("los ids largos de Binance no pierden cifras", () => {
   expect(leerJson('{"orderId":940708407462087200,"x":[1,12345678901234567]}')).toEqual({
     orderId: "940708407462087200",

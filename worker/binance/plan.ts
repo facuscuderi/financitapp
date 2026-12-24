@@ -7,7 +7,7 @@
  *     que cobró Binance de verdad. Sus trades se juntan: una orden, una operación.
  *   - Una conversión («Convertir»), igual (`conv:<id>:<ticker>`). No cobra comisión aparte: va en el precio.
  *   - Un depósito de USDT es un pase desde Nexo (`dep:<id>`): siempre fondeás Binance así (confirmado por Facu).
- *   - El rendimiento de Simple Earn es un interés en especie, uno por día y activo (`earn:<día>:<ticker>`).
+ *   - El rendimiento de Simple Earn es un interés en especie, uno por mes cerrado y activo (`earn:<mes>:<ticker>`).
  * Lo que no se puede saber (a dónde fue un retiro, cuánto valía algo que no se pagó en dólares) no se inventa: queda
  * como aviso, y el saldo lo confirma.
  */
@@ -78,6 +78,8 @@ export interface Leido {
   readonly depositos: readonly Deposito[];
   readonly retiros: readonly Retiro[];
   readonly rendimientos: readonly Rendimiento[];
+  /** Desde cuándo están todos los rendimientos. Null si faltó leer alguno: un mes a medias no se carga. */
+  readonly rendimientosDesde: Fecha | null;
 }
 
 // ---------- las operaciones ----------
@@ -115,6 +117,11 @@ export const DOLARES: Readonly<Record<string, "USDT" | "USD">> = {
 
 /** Antes de esto no se carga nada: la primera compra en Binance es del 3/11/2026 (lo viejo quedó afuera a propósito). */
 export const DESDE: Fecha = "2026-11-01";
+/**
+ * Lo que ya había en Binance de antes de `DESDE` y la app no tiene (vale unos US$ 2): no cuenta como diferencia. El BNB
+ * lleva un poco más, porque sigue rindiendo en Simple Earn.
+ */
+const DE_ANTES: Readonly<Record<string, string>> = { BNB: "0.0043", ETHW: "0.3065" };
 /** Una orden recién tocada puede sumar trades mientras se la lee. */
 const REPOSO = 2 * 60_000;
 
@@ -299,37 +306,44 @@ function avisosDeRetiros(l: Leido, cargadas: readonly Cargada[], avisos: string[
   }
 }
 
-/** Los rendimientos de cada día ya cerrado, juntos por activo. `precio`: dólares por unidad en ese día. */
+/**
+ * Los rendimientos de cada mes ya cerrado, juntos por activo: por día son centésimas de centavo. `precio`: dólares por
+ * unidad en cada día. Solo de un mes que se leyó entero; lo que no llega al centavo, o no tiene precio, no se carga.
+ */
 function deRendimientos(
   l: Leido,
   hoy: Fecha,
   precio: (ticker: string, fecha: Fecha) => string | null,
-  avisos: string[],
 ): Nueva[] {
-  const dias = new Map<string, Cantidad>();
+  const desde = l.rendimientosDesde;
+  if (desde === null) return [];
+  // el día 1 todavía puede faltar lo del último día
+  const abierto = sumarDias(hoy, -1).slice(0, 7);
+  const meses = new Map<string, { cantidad: Cantidad; valor: Cantidad }>();
   for (const r of l.rendimientos) {
     const fecha = fechaAR(new Date(r.time));
-    if (fecha >= hoy) continue;
-    const k = `${fecha}:${r.asset}`;
-    dias.set(k, (dias.get(k) ?? 0n) + leer(r.rewards ?? r.amount ?? "0"));
+    const mes = fecha.slice(0, 7);
+    if (mes >= abierto || `${mes}-01` < desde) continue;
+    const px = precio(r.asset, fecha);
+    if (px === null) continue;
+    const c = leer(r.rewards ?? r.amount ?? "0");
+    const k = `${mes}:${r.asset}`;
+    const m = meses.get(k) ?? { cantidad: 0n, valor: 0n };
+    meses.set(k, { cantidad: m.cantidad + c, valor: m.valor + c * leer(px) });
   }
   const out: Nueva[] = [];
-  const sinPrecio = new Set<string>();
-  for (const [k, c] of dias) {
-    if (c <= 0n) continue;
-    const fecha = k.slice(0, 10);
-    const ticker = k.slice(11);
-    const px = precio(ticker, fecha);
-    if (px === null) {
-      sinPrecio.add(ticker);
-      continue;
-    }
+  for (const [k, m] of meses) {
+    const monto = plata(divRound(m.valor, UNO), "USD");
+    if (monto === "0.00") continue;
+    const mes = k.slice(0, 7);
+    const [a = 0, n = 0] = mes.split("-").map(Number);
     out.push({
       tipo: "interes",
-      fecha,
-      ticker,
-      cantidad: formatCantidad(c),
-      monto: plata(divRound(c * leer(px), UNO), "USD"),
+      // el último día del mes
+      fecha: new Date(Date.UTC(a, n, 0)).toISOString().slice(0, 10),
+      ticker: k.slice(8),
+      cantidad: formatCantidad(m.cantidad),
+      monto,
       moneda: "USD",
       comision: null,
       origen_ref: `earn:${k}`,
@@ -337,8 +351,6 @@ function deRendimientos(
       parte: null,
     });
   }
-  for (const t of sinPrecio)
-    avisos.push(`Hay rendimientos en ${t} sin precio: todavía no se cargaron.`);
   return out;
 }
 
@@ -378,7 +390,7 @@ export function planear(e: {
     ...deOrdenes(e.leido, e.ahora.getTime(), avisos),
     ...deConversiones(e.leido, e.cargadas, avisos),
     ...deDepositos(e.leido, e.cargadas, avisos),
-    ...deRendimientos(e.leido, fechaAR(e.ahora), e.precio, avisos),
+    ...deRendimientos(e.leido, fechaAR(e.ahora), e.precio),
   ]
     .filter((n) => n.fecha >= DESDE)
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
@@ -454,13 +466,15 @@ export function conciliar(
 ): Diferencia[] {
   const out: Diferencia[] = [];
   for (const ticker of [...new Set([...real.keys(), ...calculado.keys()])].sort()) {
-    const r = real.get(ticker) ?? 0n;
+    const todo = real.get(ticker) ?? 0n;
+    const antes = leer(DE_ANTES[ticker] ?? "0");
+    const r = todo > antes ? todo - antes : 0n;
     const c = calculado.get(ticker) ?? 0n;
     const dif = abs(r - c);
     if (dif === 0n) continue;
     const px = precio(ticker);
     if (px === null || divRound(dif * leer(px), UNO) >= UNO)
-      out.push({ ticker, real: r, calculado: c });
+      out.push({ ticker, real: todo, calculado: c });
   }
   return out;
 }

@@ -16,6 +16,7 @@ const VACIO: Leido = {
   depositos: [],
   retiros: [],
   rendimientos: [],
+  rendimientosDesde: "2026-10-26",
 };
 const AHORA = new Date("2026-12-24T15:00:00Z");
 const ms = (iso: string) => Date.parse(iso);
@@ -235,24 +236,37 @@ describe("conversiones, depósitos, retiros y Earn", () => {
     expect(plan({ retiros }, { cargadas }).avisos).toEqual([]);
   });
 
-  it("los rendimientos van juntos por día, y el de hoy espera a que cierre", () => {
-    const r = (iso: string, rewards: string) => ({ asset: "BTC", rewards, time: ms(iso) });
-    const { nuevas } = plan({
-      rendimientos: [
-        r("2026-12-22T10:00:00Z", "0.0000001"),
-        r("2026-12-22T20:00:00Z", "0.0000003"),
-        r("2026-12-24T10:00:00Z", "0.0000001"),
-      ],
-    });
-    expect(nuevas).toEqual([
-      expect.objectContaining({
-        tipo: "interes",
-        cantidad: "0.0000004",
-        monto: "0.02",
-        moneda: "USD",
-        origen_ref: "earn:2026-12-22:BTC",
-      }),
-    ]);
+  it("los rendimientos van juntos por mes cerrado, con el precio de cada día", () => {
+    const r = (iso: string, rewards: string, asset = "BTC") => ({ asset, rewards, time: ms(iso) });
+    const rendimientos = [
+      r("2026-11-05T10:00:00Z", "0.0000001"),
+      r("2026-11-30T20:00:00Z", "0.0000003"),
+      r("2026-11-30T20:00:00Z", "0.00001", "USDC"),
+      r("2026-12-02T10:00:00Z", "0.0000001"),
+    ];
+    const deNoviembre = {
+      tipo: "interes",
+      fecha: "2026-11-30",
+      ticker: "BTC",
+      cantidad: "0.0000004",
+      monto: "0.02",
+      moneda: "USD",
+      origen_ref: "earn:2026-11:BTC",
+    };
+    const precio = (t: string) => (t === "BTC" ? "50000" : "1");
+    const con = (extra: Partial<Leido>, ahora = AHORA) =>
+      planear({
+        leido: { ...VACIO, rendimientos, ...extra },
+        ahora,
+        cargadas: [],
+        vistas: new Set(),
+        precio,
+      }).nuevas;
+    expect(con({})).toEqual([expect.objectContaining(deNoviembre)]);
+    // el día 1 espera; un mes leído a medias no se carga
+    expect(con({}, new Date("2026-12-01T15:00:00Z"))).toEqual([]);
+    expect(con({ rendimientosDesde: "2026-11-02" })).toEqual([]);
+    expect(con({ rendimientosDesde: null })).toEqual([]);
   });
 });
 
@@ -283,6 +297,12 @@ describe("saldo", () => {
     expect(conciliar(new Map([["BTC", leer("0.09549006")]]), app, px)).toEqual([]);
     const dif = conciliar(new Map([["BTC", leer("0.1")]]), app, px);
     expect(dif.map(textoDeDiferencia)).toEqual(["BTC: en Binance hay 0.1 y acá 0.09548484."]);
+  });
+
+  it("lo que ya había de antes no se avisa; si se suma algo, sí", () => {
+    const sinPrecio = () => null;
+    expect(conciliar(new Map([["BNB", leer("0.00417301")]]), new Map(), sinPrecio)).toEqual([]);
+    expect(conciliar(new Map([["BNB", leer("0.5")]]), new Map(), sinPrecio)).toHaveLength(1);
   });
 
   it("lo que falta de un lado también cuenta", () => {

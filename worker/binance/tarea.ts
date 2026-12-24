@@ -144,14 +144,8 @@ async function leerBinance(
     fallas.push(`${que}: ${r ? motivo(r) : "sin respuesta"}`);
     return null;
   };
-  const filas = <T>(i: number, que: string): T[] => {
-    const p = valor<PorPaginas<T>>(i, que);
-    if (p && Number(p.total) > p.rows.length) fallas.push(`${que}: hay más de una página`);
-    return p?.rows ?? [];
-  };
 
   const abiertas = valor<{ orderId: number | string }[]>(0, "órdenes abiertas");
-  // sin permiso de lectura no hay nada más que hacer
   const permisos = valor<Record<string, unknown>>(1, "permisos de la key");
   const cuenta = valor<Saldos["cuenta"]>(2, "saldo spot");
   const fondos = valor<Saldos["fondos"]>(3, "saldo de fondos");
@@ -161,14 +155,32 @@ async function leerBinance(
   const retiros = valor<Retiro[]>(7, "retiros") ?? [];
   const conversiones: Conversion[] = [];
   const rendimientos: Rendimiento[] = [];
+  /** Las páginas que siguen a la primera de cada historia de rendimientos. */
+  const masPaginas: Consulta[] = [];
+  let enteros = true;
   tramos.forEach((_, i) => {
     const b = fijas.length + i * 3;
     const c = valor<{ list?: Conversion[]; moreData?: boolean }>(b, "conversiones");
     if (c?.moreData) fallas.push("conversiones: hay más de una página");
     conversiones.push(...(c?.list ?? []));
-    rendimientos.push(...filas<Rendimiento>(b + 1, "rendimientos del flexible"));
-    rendimientos.push(...filas<Rendimiento>(b + 2, "rendimientos del fijo"));
+    for (const [j, que] of ["rendimientos del flexible", "rendimientos del fijo"].entries()) {
+      const p = valor<PorPaginas<Rendimiento>>(b + 1 + j, que);
+      if (!p) enteros = false;
+      rendimientos.push(...(p?.rows ?? []));
+      const { ruta, params } = historias[i * 3 + 1 + j] as Consulta;
+      for (let n = 2; n <= Math.ceil(Number(p?.total ?? 0) / PAGINA); n++)
+        masPaginas.push({ ruta, params: { ...params, current: String(n) } });
+    }
   });
+  if (masPaginas.length)
+    for (const r of await puente(cfg, masPaginas)) {
+      if (r.status === 200)
+        rendimientos.push(...(leerJson(r.cuerpo) as PorPaginas<Rendimiento>).rows);
+      else {
+        enteros = false;
+        fallas.push(`rendimientos: ${motivo(r)}`);
+      }
+    }
 
   const saldo =
     cuenta && fondos && flexible && fijo ? saldoReal({ cuenta, fondos, flexible, fijo }) : null;
@@ -205,6 +217,8 @@ async function leerBinance(
       depositos,
       retiros,
       rendimientos,
+      // el primer día puede estar cortado por la hora: cuenta desde el siguiente
+      rendimientosDesde: enteros ? sumarDias(fechaAR(new Date(Number(desde))), 1) : null,
     },
     saldo,
     fallas: [...new Set(fallas)],
