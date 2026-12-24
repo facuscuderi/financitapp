@@ -111,18 +111,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it("en prueba no escribe la base: deja en KV lo que cargaría", async () => {
-  const r = await sincronizarBinance(env, AHORA, true);
-  expect(r.fallas).toEqual([]);
-  expect(ops).toEqual([]);
-  expect(sincros).toEqual([]);
-  const prueba = JSON.parse(kv.get("binance:prueba") ?? "{}");
-  expect(prueba.nuevas).toHaveLength(2);
-  expect(prueba.noCierra).toEqual([]);
-});
-
 it("carga la compra con su USDT, el saldo cierra y la segunda corrida no duplica", async () => {
-  const r = await sincronizarBinance(env, AHORA, false);
+  const r = await sincronizarBinance(env, AHORA);
   expect(r.ok[0]).toContain("3 operaciones nuevas");
   const compra = ops.find((o) => o.origen_ref === "900:BTC");
   expect(compra).toMatchObject({ owner_id: "yo", plataforma_id: "bin", activo_id: "btc" });
@@ -138,13 +128,13 @@ it("carga la compra con su USDT, el saldo cierra y la segunda corrida no duplica
   expect(pedidos[0]).toEqual({ region: "sa-east-1", apikey: "sb_secret_x" });
 
   const antes = ops.length;
-  await sincronizarBinance(env, AHORA, false);
+  await sincronizarBinance(env, AHORA);
   expect(ops).toHaveLength(antes);
 });
 
 it("si el saldo no cierra avisa y no carga nada para taparlo", async () => {
   respuestas["/api/v3/account"] = { balances: [{ asset: "BTC", free: "0.02", locked: "0" }] };
-  await sincronizarBinance(env, AHORA, false);
+  await sincronizarBinance(env, AHORA);
   expect(ops).toHaveLength(3);
   expect(sincros.at(-1)?.avisos).toEqual([
     "BTC: en Binance hay 0.02 y acá 0.00999.",
@@ -154,14 +144,14 @@ it("si el saldo no cierra avisa y no carga nada para taparlo", async () => {
 
 it("sin el saldo de una billetera no compara, y no queda al día", async () => {
   respuestas["/sapi/v1/asset/get-funding-asset"] = new Response(null, { status: 403 });
-  const r = await sincronizarBinance(env, AHORA, false);
+  const r = await sincronizarBinance(env, AHORA);
   expect(r.fallas).toEqual(["saldo de fondos: HTTP 403"]);
   expect(sincros.at(-1)).not.toHaveProperty("al_dia_at");
 });
 
 it("avisa si la key puede más que leer", async () => {
   respuestas["/sapi/v1/account/apiRestrictions"] = { enableWithdrawals: true };
-  await sincronizarBinance(env, AHORA, false);
+  await sincronizarBinance(env, AHORA);
   expect(String(sincros.at(-1)?.avisos)).toContain("enableWithdrawals");
 });
 
@@ -171,7 +161,7 @@ it("lee todas las páginas de rendimientos y los carga juntos por mes", async ()
     total: 150,
     rows: [fila],
   };
-  await sincronizarBinance(env, AHORA, false);
+  await sincronizarBinance(env, AHORA);
   // dos tramos de dos páginas
   expect(ops.find((o) => o.origen_ref === "earn:2026-11:BTC")).toMatchObject({
     cantidad: "0.0000004",

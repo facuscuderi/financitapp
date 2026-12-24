@@ -49,7 +49,6 @@ const cargada = (c: Partial<Cargada>): Cargada => ({
   cantidad_destino: null,
   origen: "manual",
   origen_ref: null,
-  comision: null,
   ...c,
 });
 
@@ -102,7 +101,7 @@ describe("órdenes", () => {
 });
 
 describe("lo que ya está", () => {
-  it("no repite lo importado del PDF y muestra si la comisión era otra", () => {
+  it("no repite lo importado del PDF", () => {
     const r = plan(
       { trades: [trade] },
       {
@@ -111,13 +110,11 @@ describe("lo que ya está", () => {
             origen: "binance",
             origen_ref: "900:BTC",
             cantidad: "0.00998",
-            comision: "0.5",
           }),
         ],
       },
     );
     expect(r.nuevas).toEqual([]);
-    expect(r.diferencias).toHaveLength(1);
   });
 
   it("reconoce lo cargado a mano, y cada una tapa una sola", () => {

@@ -1,5 +1,5 @@
 /**
- * Cron de Binance (cada media hora): lee órdenes, conversiones, depósitos, rendimientos y saldos, carga lo que falta
+ * Cron de Binance (cada 5 minutos): lee órdenes, conversiones, depósitos, rendimientos y saldos, carga lo que falta
  * (`plan.ts`) y compara lo que hay en Binance con lo que da la app.
  *
  * Binance no atiende al Worker (403), así que todo pasa por el puente `supabase/functions/binance`, que corre en São
@@ -37,15 +37,11 @@ import {
   textoDeDiferencia,
 } from "./plan";
 
-/** En prueba no toca la base: deja en KV (`binance:prueba`) lo que cargaría, para que Facu lo mire antes. */
-const EN_PRUEBA = true;
-
 const DIA = 86_400_000;
 /** Las historias de Binance se piden de a 30 días: se miran dos tramos, por si el cron estuvo un tiempo sin correr. */
 const TRAMO = 30 * DIA;
 const PAGINA = 100;
 const CLAVE_VISTAS = "binance:vistas";
-const CLAVE_PRUEBA = "binance:prueba";
 
 interface Consulta {
   readonly ruta: string;
@@ -226,32 +222,26 @@ async function leerBinance(
   };
 }
 
-export async function sincronizarBinance(
-  env: Env,
-  ahora = new Date(),
-  enPrueba = EN_PRUEBA,
-): Promise<Resultado> {
+export async function sincronizarBinance(env: Env, ahora = new Date()): Promise<Resultado> {
   const cfg = configSupabase(env);
   if (!cfg) return { ok: [], fallas: ["sin SUPABASE_SECRET_KEY: no se sincroniza Binance"] };
   const dueno = env.DUENO_ID;
   const estado = (avisos: string[], ok: boolean) =>
-    enPrueba
-      ? Promise.resolve()
-      : upsert(
-          cfg,
-          "sincronizaciones",
-          [
-            {
-              owner_id: dueno,
-              origen: "binance",
-              avisos,
-              ...(ok ? { al_dia_at: ahora.toISOString() } : {}),
-            },
-          ],
-          "owner_id,origen",
-        );
+    upsert(
+      cfg,
+      "sincronizaciones",
+      [
+        {
+          owner_id: dueno,
+          origen: "binance",
+          avisos,
+          ...(ok ? { al_dia_at: ahora.toISOString() } : {}),
+        },
+      ],
+      "owner_id,origen",
+    );
   try {
-    const r = await sincronizar(env, cfg, dueno, ahora, enPrueba);
+    const r = await sincronizar(env, cfg, dueno, ahora);
     await estado(r.avisos, r.fallas.length === 0);
     return { ok: r.ok, fallas: [...r.fallas, ...r.avisos.map((a) => `aviso: ${a}`)] };
   } catch (e) {
@@ -266,7 +256,6 @@ async function sincronizar(
   cfg: ConfigSupabase,
   dueno: string,
   ahora: Date,
-  enPrueba: boolean,
 ): Promise<{ ok: string[]; fallas: string[]; avisos: string[] }> {
   const [plataformas, activos, vivo, guardadas] = await Promise.all([
     seleccionar<{ id: string; nombre: string }>(
@@ -343,7 +332,7 @@ async function sincronizar(
   for (const t of faltan)
     if (!altas.some((c) => c.ticker === t))
       avisos.push(`Compraste ${t} en Binance y no está en el catálogo: todavía no se cargó.`);
-  if (altas.length && !enPrueba) {
+  if (altas.length) {
     const creados = await insertarNuevas<{ id: string; ticker: string }>(
       cfg,
       "activos",
@@ -357,7 +346,7 @@ async function sincronizar(
       "ticker,clase",
     );
     for (const a of creados) ids.set(a.ticker, a.id);
-  } else for (const c of altas) ids.set(c.ticker, `nuevo:${c.ticker}`);
+  }
 
   const cargables = plan.nuevas.filter(
     (n) =>
@@ -390,7 +379,6 @@ async function sincronizar(
 
   // lo que da la app con lo nuevo adentro, contra lo que hay de verdad
   let diferencias: string[] = [];
-  let calculado = new Map<string, Cantidad>();
   if (saldo) {
     const acc = new Acumulador(new Set());
     const nuevas = filas.map((f) => ({
@@ -402,52 +390,13 @@ async function sincronizar(
     }));
     for (const o of ordenar([...ops, ...nuevas])) acc.sumar(o);
     const deId = new Map([...ids].map(([t, id]) => [id, t]));
-    calculado = new Map(
+    const calculado = new Map(
       [...(acc.porPlataforma.get(binance)?.activos ?? [])].map(([id, c]) => [
         deId.get(id) ?? id,
         c,
       ]),
     );
     diferencias = conciliar(saldo, calculado, deAhora).map(textoDeDiferencia);
-  }
-  if (enPrueba) {
-    await env.PRECIOS.put(
-      CLAVE_PRUEBA,
-      JSON.stringify({
-        corrida: ahora.toISOString(),
-        nuevas: cargables,
-        yaCargadasDistintas: plan.diferencias,
-        avisos,
-        noCierra: diferencias,
-        saldo: [...new Set([...(saldo?.keys() ?? []), ...calculado.keys()])].map((t) => ({
-          ticker: t,
-          real: String(saldo?.get(t) ?? 0n),
-          calculado: String(calculado.get(t) ?? 0n),
-        })),
-        leido: {
-          ...leido,
-          abiertas: [...leido.abiertas],
-          depositos: leido.depositos.map(({ id, amount, coin, status, insertTime }) => ({
-            id,
-            amount,
-            coin,
-            status,
-            insertTime,
-          })),
-          retiros: leido.retiros.map(({ id, amount, transactionFee, coin, status, applyTime }) => ({
-            id,
-            amount,
-            transactionFee,
-            coin,
-            status,
-            applyTime,
-          })),
-        },
-        fallas,
-      }),
-      { expirationTtl: 7 * 86_400 },
-    );
-    return { ok: [`binance (prueba): ${cargables.length} por cargar`], fallas, avisos };
   }
 
   const nuevas = await insertarNuevas<{ id: string }>(

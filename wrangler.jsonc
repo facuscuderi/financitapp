@@ -23,8 +23,8 @@
   "triggers": {
     // Cada 15 min: precios en vivo al cache. 23:00 UTC (20 h AR): cierre del día a Supabase.
     // 06:05 UTC: devengo diario de Nexo (worker/nexo/). Cada 10 min: Mercado Pago (worker/mercadopago/).
-    // Cada media hora: Binance (worker/binance/). El plan gratis permite 5 crons por cuenta: con estos no queda ninguno libre.
-    "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *", "4-59/10 * * * *", "7,37 * * * *"]
+    // Cada 5 min: Binance (worker/binance/). El plan gratis permite 5 crons por cuenta: con estos no queda ninguno libre.
+    "crons": ["*/15 * * * *", "0 23 * * *", "5 6 * * *", "4-59/10 * * * *", "2-59/5 * * * *"]
   },
   "assets": {
     // Los archivos los sirve Cloudflare directo. El Worker corre para /api/* y para lo que no es un archivo: ahí

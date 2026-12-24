@@ -72,7 +72,7 @@ Todas se consumen **desde un Worker** (no desde el browser): cache en KV, un sol
 1. **Devengo estimado diario:** un cron calcula el interés del día con el APY de cada bolsillo (flexible y fijo) → saldo "en vivo" estimado.
 2. **Conciliación con el CSV:** cuando importás el CSV (dedupe por `Transaction ID`), los estimados se reemplazan por los reales y se muestra el desvío. El fixed term se modela como depósito con fecha de desbloqueo y pago trimestral esperado.
 
-**¿Binance?** Tiene API key de **solo lectura** gratis → sync automático de saldo y trades por cron. Por ahora: import del PDF de órdenes (5 compras de BTC) y las compras nuevas se cargan a mano.
+**¿Binance?** Tiene API key de **solo lectura** gratis → sync automático de saldo y trades por cron. Las 5 primeras compras vinieron del PDF; desde el 24/12/2026 llega solo.
 
 **¿Gastos automáticos (MP, MODO, Santander, Apple Pay)?** Viable sin pagar nada:
 
@@ -324,7 +324,7 @@ los retoques finos, si hacen falta, después.
   tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y
   minuto no se duplica. Pasos para armarlo en el iPhone: `docs/atajo-ios.md` (**falta que Facu lo arme**).
   A confirmar muestra «US$» en un pago en dólares.
-- [ ] Sync Binance con API key de solo lectura. _Construido el 24/12/2026 y en prueba: falta la key de Facu y que vea qué se va a cargar._
+- [x] Sync Binance con API key de solo lectura. _Desde el 24/12/2026, cada 5 minutos: órdenes, conversiones, pases desde Nexo y Simple Earn por mes (`worker/binance/`)._
 - [x] Devengo diario de Nexo + conciliación por CSV (20/12/2026). Cron del Worker a las 06:05 UTC (`worker/nexo/`):
   registra los intereses del flexible como los paga Nexo, en NEXO: 3 % anual compuesto sobre el NEXO y 9,5 % sobre
   el USDT libre (lo que no está en un plazo fijo) pasado a NEXO al precio del momento; el día que vence un plazo

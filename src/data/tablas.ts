@@ -31,7 +31,8 @@ export type Tabla =
   | "buzones"
   | "avisos_del_banco"
   | "mp_reglas"
-  | "pagos_mp";
+  | "pagos_mp"
+  | "sincronizaciones";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -279,6 +280,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     monto: 1,
     moneda: 0,
   },
+  sincronizaciones: { origen: 0, al_dia_at: 0, avisos: 0 },
   mp_reglas: {
     id: 0,
     clave: 0,
@@ -331,6 +333,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   avisos_del_banco: ["id"],
   mp_reglas: ["id"],
   pagos_mp: ["id"],
+  sincronizaciones: ["origen"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

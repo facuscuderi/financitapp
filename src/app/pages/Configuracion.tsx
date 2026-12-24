@@ -489,9 +489,9 @@ const ORIGENES_INV: { origen: string; nombre: string; como: string; texto: strin
   {
     origen: "binance",
     nombre: "Binance",
-    como: "Importás el PDF de órdenes",
+    como: "Solo, cada 5 minutos",
     texto:
-      "Por ahora se importa desde la compu con el PDF de órdenes spot. Con una API key de solo lectura, el saldo y las compras se van a sincronizar solos.",
+      "Las compras, las ventas, las conversiones, los pases desde Nexo y los rendimientos de cada mes llegan solos con una key que solo puede leer. El saldo se compara con el de Binance.",
   },
   {
     origen: "nexo",
@@ -519,6 +519,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
   const binance = useQuery(consultas.ultimaImportada("binance"));
   const nexo = useQuery(consultas.ultimaImportada("nexo"));
   const buzon = useQuery(consultas.buzon());
+  const sincros = useQuery(consultas.sincronizaciones());
   const imports: Record<string, string | undefined> = {
     balanz: balanz.data?.[0]?.created_at,
     binance: binance.data?.[0]?.created_at,
@@ -542,7 +543,8 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
       };
     }),
     ...ORIGENES_INV.map((o) => {
-      const ult = imports[o.origen];
+      const sincro = sincros.data?.find((s) => s.origen === o.origen);
+      const ult = sincro?.al_dia_at ?? imports[o.origen];
       return {
         id: o.origen,
         grupo: "Inversiones" as const,
@@ -550,7 +552,9 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         como: o.como,
         va: "Inversiones",
         ultimo: ult ? cuandoLlego(ult) : "Todavía no",
-        texto: o.texto,
+        texto: sincro?.avisos.length
+          ? `${o.texto} Para revisar: ${sincro.avisos.join(" ")}`
+          : o.texto,
         vacia: !ult,
       };
     }),

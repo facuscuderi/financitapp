@@ -92,7 +92,8 @@ npx tsx scripts/migracion/inversiones/cargar.ts borrar
 ```
 
 La carga es idempotente: cada operación es única por (dueño, origen, id externo), así que un export nuevo que se pisa con el
-anterior solo suma lo que falta. `borrar` saca todo lo de origen balanz, nexo, binance y sheet, y los plazos fijos de Nexo; lo manual no se toca.
+anterior solo suma lo que falta. `borrar` saca todo lo de origen balanz, nexo, binance y sheet, y los plazos fijos de Nexo; lo manual no se toca. Ojo: también saca lo que cargó solo el
+sync de Binance, que no vuelve hasta borrar la clave `binance:vistas` del KV.
 
 ## Conciliación
 
@@ -190,8 +191,8 @@ P&L cripto con el motor, en dólares, a precio de hoy (Nexo con lo importado has
 1. **NEXO: 0,58 más de lo estimado.** El interés diario de los 6 días posteriores al CSV es una estimación al ritmo de la
    última semana. Con un CSV nuevo (la carga es idempotente) queda exacto. USDT da exacto: el flexible paga en NEXO, así que
    los USDT no crecen.
-2. **BTC: 0,0000052 más que lo calculado** (unos USD 0,25). Puede ser un rendimiento de Simple Earn o un redondeo de
-   Binance. No se cargó nada para cubrirlo.
+2. **BTC: 0,0000052 más que lo calculado** (unos USD 0,25). Resuelto el 24/12/2026: eran los rendimientos de Simple Earn, que
+   ahora carga el sync (`worker/binance/`) al cerrar cada mes. La comisión del 0,1 % de las 5 compras era la real.
 3. **Devengado del fixed: USD 61,83 calculado contra 59,92 en la app** (3 %). La diferencia está en el precio de NEXO de
    cada día (CoinGecko a las 00 UTC; Nexo paga a las 06 UTC) y en el de hoy. El primer plazo (oct 2025) no tiene tasa
    porque CoinGecko gratis da solo un año de precios.

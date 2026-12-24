@@ -15,8 +15,8 @@ const CRON_CIERRE = "0 23 * * *";
 const CRON_NEXO = "5 6 * * *";
 /** Cron de Mercado Pago: cada 10 minutos, corrido del de precios. */
 const CRON_MP = "4-59/10 * * * *";
-/** Cron de Binance: cada media hora. */
-const CRON_BINANCE = "7,37 * * * *";
+/** Cron de Binance: cada 5 minutos, sin pisar a los otros. */
+const CRON_BINANCE = "2-59/5 * * * *";
 
 /** Precios: 1 min de cache en el navegador. Los errores no se cachean (si no, quedan pegados). */
 const json = (body: unknown, init?: ResponseInit) =>

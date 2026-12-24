@@ -1446,6 +1446,28 @@ export type Database = {
           },
         ];
       };
+      sincronizaciones: {
+        Row: {
+          al_dia_at: string | null;
+          avisos: string[];
+          origen: string;
+          owner_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          al_dia_at?: string | null;
+          avisos?: string[];
+          origen: string;
+          owner_id: string;
+        };
+        Update: {
+          al_dia_at?: string | null;
+          avisos?: string[];
+          origen?: string;
+          owner_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       precios_mensuales: {

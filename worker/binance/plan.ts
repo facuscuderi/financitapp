@@ -104,8 +104,6 @@ export interface Nueva {
 export interface Plan {
   readonly nuevas: Nueva[];
   readonly avisos: string[];
-  /** Ya cargadas con otra comisión o cantidad (el PDF la estimaba): se muestran, no se tocan. */
-  readonly diferencias: string[];
 }
 
 /** Dólares estables: lo que se paga o se cobra con esto ya está en dólares. */
@@ -359,7 +357,6 @@ export interface Cargada extends Pick<Op, "tipo" | "fecha" | "cantidad" | "canti
   readonly ticker: string | null;
   readonly origen: string;
   readonly origen_ref: string | null;
-  readonly comision: string | null;
 }
 
 const ENTRA: ReadonlySet<string> = new Set(["deposito", "transferencia"]);
@@ -385,7 +382,6 @@ export function planear(e: {
   precio: (ticker: string, fecha: Fecha) => string | null;
 }): Plan {
   const avisos: string[] = [];
-  const diferencias: string[] = [];
   const todas = [
     ...deOrdenes(e.leido, e.ahora.getTime(), avisos),
     ...deConversiones(e.leido, e.cargadas, avisos),
@@ -396,29 +392,19 @@ export function planear(e: {
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
   avisosDeRetiros(e.leido, e.cargadas, avisos);
 
-  const porRef = new Map(
-    e.cargadas.flatMap((c) =>
-      c.origen === "binance" && c.origen_ref ? [[c.origen_ref, c] as const] : [],
-    ),
+  const cargadas = new Set(
+    e.cargadas.flatMap((c) => (c.origen === "binance" && c.origen_ref ? [c.origen_ref] : [])),
   );
   const otras = e.cargadas.filter((c) => c.origen !== "binance");
   const nuevas: Nueva[] = [];
   for (const n of todas) {
-    const ya = porRef.get(n.origen_ref);
-    if (ya) {
-      if (ya.cantidad !== null && leer(ya.cantidad) !== leer(n.cantidad))
-        diferencias.push(
-          `${n.nota}: cargado ${formatCantidad(leer(ya.cantidad))} ${n.ticker} con comisión ${ya.comision ?? "0"}; Binance dice ${n.cantidad} con comisión ${n.comision ?? "0"}`,
-        );
-      continue;
-    }
-    if (e.vistas.has(n.origen_ref)) continue;
+    if (cargadas.has(n.origen_ref) || e.vistas.has(n.origen_ref)) continue;
     // cada una de las otras tapa una sola
     const i = otras.findIndex((c) => n.tipo === c.tipo && coincide(n, c));
     if (i >= 0) otras.splice(i, 1);
     else nuevas.push(n);
   }
-  return { nuevas, avisos: [...new Set(avisos)], diferencias };
+  return { nuevas, avisos: [...new Set(avisos)] };
 }
 
 // ---------- el saldo ----------
