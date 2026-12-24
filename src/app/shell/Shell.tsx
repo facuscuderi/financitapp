@@ -29,6 +29,7 @@ function Menu() {
 function Barra() {
   const { activo, pendientes } = useMenu();
   const navigate = useNavigate();
+  const path = useRouterState({ select: (s) => s.location.pathname });
   const items = BARRA.map((it) => (it.id === "confirmar" ? { ...it, badge: pendientes } : it));
   const enBarra = BARRA.some((i) => i.id === activo);
   return (
@@ -36,7 +37,10 @@ function Barra() {
       aria-label="Navegación"
       items={items}
       active={enBarra ? activo : "mas"}
-      onSelect={(it) => navigate({ to: it.to })}
+      // tocar la pestaña de la pantalla abierta vuelve arriba, como en iOS
+      onSelect={(it) =>
+        it.to === path ? hoja()?.scrollTo({ top: 0, behavior: "smooth" }) : navigate({ to: it.to })
+      }
     />
   );
 }
@@ -64,18 +68,7 @@ export function Shell() {
             <Outlet />
           </ScrollArea>
         </main>
-        {/* tocar la pestaña de la pantalla abierta vuelve arriba, como en iOS */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: los links de adentro son los que se tocan */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: con teclado, Enter en el link dispara el mismo click */}
-        <div
-          className="barra"
-          onClick={(e) => {
-            const a = (e.target as HTMLElement).closest("a");
-            if (a?.getAttribute("href") === path) hoja()?.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        >
-          <Barra />
-        </div>
+        <Barra />
       </div>
     </FacturaProvider>
   );

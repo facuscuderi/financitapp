@@ -342,6 +342,8 @@ los retoques finos, si hacen falta, después.
 - [x] Mobile a fondo (24/12/2026): barra flotante de vidrio como la de iOS con Dashboard, Confirmaciones, Gasto del mes, Inversiones y Más;
   «A confirmar» pasa a llamarse Confirmaciones; app instalada a pantalla completa, paneles que esquivan el teclado, tablas y encabezados sin
   cortes de 320 px a una tablet, y el teléfono acostado. _Probado en Chrome emulando el teléfono; falta que Facu lo mire en su iPhone._
+- [x] Barra del teléfono igual a la del video de Facu (24/12/2026): la de iOS 26, con la lente que agranda y curva al deslizar el dedo, en blanco
+  y negro, con nombres cortos y la hamburguesa en Más. _Probada en Chrome emulando el teléfono; falta verla en su iPhone._
 - [ ] QA visual contra Claude Design (lo valida Facu).
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 

@@ -50,16 +50,23 @@ export interface Pantalla {
 export const PANTALLAS: Pantalla[] = [
   ...SECTIONS.flatMap((s) => s.items),
   { id: "configuracion", label: "Configuración", icon: "settings", to: "/configuracion" },
-  { id: "mas", label: "Más", icon: "menu-dots", to: "/mas" },
+  { id: "mas", label: "Más", icon: "hamburger-menu", to: "/mas" },
 ];
 
-/** La barra de abajo del teléfono, en orden (pedido de Facu, 24/12/2026). Lo que no está acá aparece en Más. */
-export const BARRA: TabBarItem[] = ["dashboard", "confirmar", "mes", "inversiones", "mas"].flatMap(
-  (id) => {
-    const p = PANTALLAS.find((x) => x.id === id);
-    return p?.icon ? [{ ...p, icon: p.icon }] : [];
-  },
-);
+/** En la barra los nombres van cortos: con los del menú queda todo pegado (pedido de Facu, 24/12/2026). */
+const CORTOS: Record<string, string> = {
+  dashboard: "Inicio",
+  confirmar: "Confirmar",
+  mes: "Gastos",
+  inversiones: "Cartera",
+  mas: "Más",
+};
+
+/** La barra de abajo del teléfono, en orden. Lo que no está acá aparece en Más. */
+export const BARRA: TabBarItem[] = Object.entries(CORTOS).flatMap(([id, label]) => {
+  const p = PANTALLAS.find((x) => x.id === id);
+  return p?.icon ? [{ ...p, icon: p.icon, label }] : [];
+});
 
 // El orden del menú se puede cambiar arrastrando; se guarda por sección.
 const KEY = "fa-menu";

@@ -65,10 +65,14 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
 - Mobile es hasta 767 px y, en una pantalla táctil, hasta 1023 (teléfono acostado, tablet parada). Todo corte va con la misma consulta:
   `@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse)`.
-- Navegación en el teléfono (pedido de Facu, 24/12/2026): barra flotante de vidrio como la de iOS (`TabBar` del DS, montada en el Shell) con
-  Dashboard, Confirmaciones, Gasto del mes, Inversiones y Más (`BARRA` en `shell/nav.ts`). `/mas` (`pages/Mas.tsx`) tiene el resto del menú,
-  Configuración, el tema y Cerrar sesión: un ítem nuevo de `nav.ts` aparece ahí solo. Se toca o se desliza el dedo por la barra; tocar la abierta
-  vuelve arriba. `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
+- Navegación en el teléfono (pedido de Facu, 24/12/2026): barra flotante calcada de la de iOS 26 (`TabBar` del DS, montada en el Shell, con las
+  medidas de su video). Los nombres van cortos y solo ahí: Inicio, Confirmar, Gastos, Cartera y Más (`BARRA` en `shell/nav.ts`; en el menú y en los
+  títulos siguen los de siempre). Va en blanco y negro puros, nunca cobalto: sobre el vidrio no llega al contraste. La activa lleva una
+  pastilla; al apoyar el dedo, la barra crece y la pastilla se levanta como una lente que agranda y curva lo de abajo (`ds/lente.ts`, con tests: píxel
+  por píxel en un canvas, porque Safari no aplica filtros SVG a lo de atrás; corre en cada cuadro, así que nada de objetos nuevos ahí adentro).
+  Todo toque pasa por `onSelect`, también el de la abierta, que vuelve arriba. `/mas` (`pages/Mas.tsx`) tiene el resto del menú,
+  Configuración, el tema y Cerrar sesión: un ítem nuevo de `nav.ts` aparece ahí solo.
+  `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
 - Lo que va pegado abajo en mobile suma `--tabbar-alto`, y lo que toca un borde, `env(safe-area-inset-*)` (la app instalada va a pantalla completa).
   Con el teclado abierto, `teclado.ts` marca `<html data-teclado>` y deja el alto a la vista en `--vv-alto` y `--vv-arriba`: paneles y avisos lo usan.
 - Encabezado en mobile: la acción principal es el «+» redondo de arriba a la derecha (sale solo del botón `primary`); lo que ya está en la

@@ -979,51 +979,54 @@ a.fa-btn { text-decoration: none; }
   .fa-ringchart { flex-direction: column; align-items: stretch; gap: var(--space-5); }
 }
 
-/* Barra de navegación del teléfono (TabBar): una cápsula de vidrio que flota, con una lente detrás de la activa. */
-.fa-tabbar { display: none; }
+/* Barra de navegación del teléfono (TabBar): la de iOS, con sus medidas (las mismas están en TabBar.tsx).
+   Va en blanco y negro puros: sobre el vidrio, un color no llega al contraste. */
+.fa-tabbar { display: none; --tab-tinta: #000; --tab-tinta-inversa: #fff; --tab-tono: #f4f4f4; --tab-pagina: var(--gray-0);
+  --tab-vidrio: rgba(250, 250, 250, 0.72); --tab-pastilla: rgba(0, 0, 0, 0.09); --tab-alza: rgba(255, 255, 255, 0.35);
+  --tab-canto: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), inset 0 1px 0.5px rgba(255, 255, 255, 0.9), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.7);
+  --tab-sombra: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 8px 30px rgba(0, 0, 0, 0.14); }
+[data-theme="dark"] .fa-tabbar { --tab-tinta: #fff; --tab-tinta-inversa: #000; --tab-tono: #3f3f3e; --tab-pagina: #171615;
+  --tab-vidrio: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 60%) rgba(52, 52, 51, 0.76); --tab-pastilla: rgba(0, 0, 0, 0.42); --tab-alza: rgba(255, 255, 255, 0.07);
+  --tab-canto: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.24);
+  --tab-sombra: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 8px 30px rgba(0, 0, 0, 0.4); }
 @media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
-  :root { --tabbar-abajo: max(12px, calc(env(safe-area-inset-bottom) - 10px)); --tabbar-alto: calc(62px + var(--tabbar-abajo)); }
-  .fa-tabbar { position: fixed; z-index: 30; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right));
+  :root { --tabbar-abajo: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --tabbar-alto: calc(62px + var(--tabbar-abajo)); }
+  .fa-tabbar { position: fixed; z-index: 30; left: max(21px, env(safe-area-inset-left)); right: max(21px, env(safe-area-inset-right));
     bottom: var(--tabbar-abajo); display: flex; justify-content: center; pointer-events: none; }
   /* con el teclado abierto no estorba */
   :root[data-teclado] .fa-tabbar { visibility: hidden; }
   /* el mes y la moneda entran en un renglón */
   .fa-monthpick__btn > .fa-icon:first-child { display: none; }
   .fa-monthpick .fa-monthpick__label { min-width: 0; }
-  .fa-tabbar__lista { position: relative; display: flex; width: 100%; max-width: 440px; height: 62px;
-    padding: 4px; border-radius: var(--radius-full); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  /* el vidrio va en una capa aparte: así la lente puede tener su propio desenfoque encima */
-  .fa-tabbar__lista::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
-    background: color-mix(in srgb, var(--surface-raised) 66%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
-    outline: 0.5px solid var(--glass-edge); outline-offset: -0.5px;
-    box-shadow: var(--shadow-glass), 0 0 0 0.5px color-mix(in srgb, var(--ink) 10%, transparent), 0 8px 28px rgba(28, 27, 24, 0.14); }
-  .fa-tabbar__lente { position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--ink) 8%, transparent); transform: translateX(var(--x, 0));
-    transition: transform 360ms var(--ease-press), width 360ms var(--ease-press), scale 240ms var(--ease-press), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
-  /* apoyado el dedo, la lente crece y se vuelve transparente, como la perilla del switch */
-  .fa-tabbar__lista.is-pressed .fa-tabbar__lente { scale: 1.08 1.12; background: var(--glass-lens); box-shadow: var(--shadow-glass); }
-  .fa-tabbar__lista.is-drag .fa-tabbar__lente { transition-property: scale, background-color, box-shadow; }
-  .fa-tabbar__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    /* cada una toma lo que pide su nombre y reparte lo que sobra: «Confirmaciones» no se toca con la de al lado */
-    flex: 1 1 auto; min-width: 48px; padding: 0 2px;
-    border-radius: var(--radius-full); color: var(--ink-2); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: color var(--dur-base) var(--ease-out); }
-  .fa-tabbar__item.is-on { color: var(--accent); }
+  /* --p va de 0 (quieta) a 1 (con el dedo apoyado): lo pone TabBar en cada cuadro */
+  .fa-tabbar__barra { --p: 0; position: relative; width: 100%; max-width: 440px; height: 62px; color: var(--tab-tinta); transform: scale(calc(1 + 0.043 * var(--p)));
+    border-radius: var(--radius-full); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .fa-tabbar__vidrio { position: absolute; inset: 0; border-radius: inherit; background: var(--tab-vidrio);
+    -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8); box-shadow: var(--tab-sombra); }
+  .fa-tabbar__vidrio::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tab-alza); opacity: var(--p); }
+  .fa-tabbar__pastilla { position: absolute; top: 0; left: 0; border-radius: var(--radius-full); background: var(--tab-pastilla); opacity: calc(1 - var(--p)); }
+  /* las opciones a la misma distancia: la primera y la última dejan media pastilla más 4 px de aire hasta la punta */
+  .fa-tabbar__capa { --punta: calc(4px + min(86px, (100% - 8px) * 1.2 / (var(--n) + 0.2)) / 2); --paso: calc((100% - 2 * var(--punta)) / (var(--n) - 1));
+    position: relative; display: flex; height: 100%; padding: 0 calc(var(--punta) - var(--paso) / 2); border-radius: inherit; }
+  .fa-tabbar__capa::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--tab-canto); pointer-events: none; }
+  .fa-tabbar__item { position: relative; display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    border-radius: var(--radius-full); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .fa-tabbar__item:focus-visible { outline: none; }
   [data-fa-kbd] .fa-tabbar__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .fa-tabbar__icono { position: relative; display: flex; }
-  .fa-tabbar__texto { max-width: 100%; font-size: 10px; line-height: 13px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
-  .fa-tabbar__item.is-on .fa-tabbar__texto { font-weight: 600; }
+  .fa-tabbar__icono .fa-icon { stroke-width: 1.8; }
+  .fa-tabbar__texto { font-size: 10px; line-height: 13px; font-weight: 600; white-space: nowrap; }
   .fa-tabbar__n { position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-full);
-    background: var(--accent-fill); color: var(--on-accent); font-size: 10px; line-height: 16px; font-weight: 600; text-align: center; }
+    background: var(--tab-tinta); color: var(--tab-tinta-inversa); font-size: 10px; line-height: 16px; font-weight: 700; text-align: center; }
+  .fa-tabbar__lente { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 }
 @media (max-width: 349px) {
-  .fa-tabbar__texto { font-size: 9px; }
+  .fa-tabbar { left: 12px; right: 12px; }
   .fa-amount--xl { font-size: 40px; line-height: 44px; }
   .fa-amount--md { font-size: 18px; line-height: 24px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .fa-tabbar__lista::before { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .fa-tabbar__vidrio { background: var(--tab-tono); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* En pantallas táctiles los campos van a 16 px: menos, y el teléfono hace zoom al tocarlos. */
