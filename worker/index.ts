@@ -1,5 +1,6 @@
 import { aHttps, servirApp } from "./app";
 import { recibirAtajo } from "./atajo";
+import { sincronizarBinance } from "./binance/tarea";
 import { recibirMail } from "./mails/recibir";
 import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
@@ -14,6 +15,8 @@ const CRON_CIERRE = "0 23 * * *";
 const CRON_NEXO = "5 6 * * *";
 /** Cron de Mercado Pago: cada 10 minutos, corrido del de precios. */
 const CRON_MP = "4-59/10 * * * *";
+/** Cron de Binance: cada media hora. */
+const CRON_BINANCE = "7,37 * * * *";
 
 /** Precios: 1 min de cache en el navegador. Los errores no se cachean (si no, quedan pegados). */
 const json = (body: unknown, init?: ResponseInit) =>
@@ -130,7 +133,9 @@ export default {
           ? devengoNexo
           : controller.cron === CRON_MP
             ? mercadoPago
-            : refrescarVivo;
+            : controller.cron === CRON_BINANCE
+              ? sincronizarBinance
+              : refrescarVivo;
     ctx.waitUntil(
       tarea(env).then((r) => {
         if (r.fallas.length) console.warn(controller.cron, r);

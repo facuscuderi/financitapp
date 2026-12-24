@@ -78,4 +78,4 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
 |---|---|
 | Balanz | Import de `ordenes.xlsx` y `resultados_por_info_completa.xlsx`. Dedupe por id de orden / boleto. |
 | Nexo | Import del CSV de transacciones. Dedupe por `Transaction ID`. Interés diario estimado por cron entre imports. |
-| Binance | Import del PDF de órdenes spot (5 compras de BTC, nov-2026). Las compras nuevas se cargan a mano. |
+| Binance | Las 5 compras de nov-2026, del PDF de órdenes spot. Sync con API key de solo lectura (`worker/binance/`), **en prueba** (24/12/2026): lee y deja en KV `binance:prueba` lo que cargaría. El Worker recibe 403 de Binance (con y sin ubicación elegida), así que lee a través de la Edge Function `supabase/functions/binance` en São Paulo, que sí llega; la key está solo ahí (secretos `BINANCE_API_KEY` y `BINANCE_API_SECRET`). La función no se despliega con el push a `main`: se sube aparte a Supabase, sin verificar JWT (valida ella la clave secreta en `apikey`). |

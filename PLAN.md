@@ -324,7 +324,7 @@ los retoques finos, si hacen falta, después.
   tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y
   minuto no se duplica. Pasos para armarlo en el iPhone: `docs/atajo-ios.md` (**falta que Facu lo arme**).
   A confirmar muestra «US$» en un pago en dólares.
-- [ ] Sync Binance con API key de solo lectura.
+- [ ] Sync Binance con API key de solo lectura. _Construido el 24/12/2026 y en prueba: falta la key de Facu y que vea qué se va a cargar._
 - [x] Devengo diario de Nexo + conciliación por CSV (20/12/2026). Cron del Worker a las 06:05 UTC (`worker/nexo/`):
   registra los intereses del flexible como los paga Nexo, en NEXO: 3 % anual compuesto sobre el NEXO y 9,5 % sobre
   el USDT libre (lo que no está en un plazo fijo) pasado a NEXO al precio del momento; el día que vence un plazo

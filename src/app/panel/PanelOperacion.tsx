@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { buscarEnMercado, consultas, crear, nuevaId } from "../../data";
 import { type Currency, DECIMALS, type Fecha, type Money, partesDeFecha } from "../../domain";
+import { CRIPTO_DEL_MERCADO } from "../cripto";
 import {
   Amount,
   AmountInput,
@@ -37,7 +38,6 @@ import {
   borrarCambios,
   type Calculo,
   type Contexto,
-  CRIPTO_DEL_MERCADO,
   calcular,
   cambiosDe,
   claseCripto,

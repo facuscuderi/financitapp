@@ -257,6 +257,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones
   borra los `devengo:*` que cubre un CSV nuevo.
+- Binance (`worker/binance/`, cron `7,37 * * * *`; con ese son 5 crons, el máximo del plan gratis): en prueba (`EN_PRUEBA` en `tarea.ts`), no escribe
+  la base y deja lo que cargaría en KV, `binance:prueba`. Lee por el puente `supabase/functions/binance` (Edge Function, se despliega aparte), que
+  tiene la key: Binance le da 403 al Worker. `plan.ts` (puro, con tests) arma órdenes, conversiones, pases desde Nexo y Simple Earn, y concilia el saldo:
+  si no cierra avisa, nunca inventa una operación. La key y el secreto no se leen ni se muestran nunca.
 - El Worker escribe con la clave secreta (saltea RLS): toda fila lleva `owner_id` = `DUENO_ID` (var de
   `wrangler.jsonc`). Puede importar del front lo que es puro (`src/domain`, `src/data/motor.ts`, `src/data/reglas.ts`, `src/data/tablas.ts`,
   `src/app/inversiones.ts`); nada que arrastre `src/data/index.ts` (el cliente del navegador).
