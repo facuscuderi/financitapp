@@ -60,7 +60,7 @@ let vez = 0;
 
 /** Inversiones: lo invertido hoy, dónde está, cómo viene, las tenencias y las últimas operaciones. */
 export function Inversiones() {
-  const inv = useInversiones();
+  const inv = useInversiones({ enVivo: true });
   const [vista, setVista] = useState<Vista>("total");
   const [moneda, setMoneda] = useState<Currency>("USD");
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);

@@ -91,7 +91,7 @@ let vez = 0;
 /** El detalle de un activo: lo que tenés, cómo te va, su precio contra tu costo, las compras y las operaciones. */
 export function Activo() {
   const { ticker } = useParams({ strict: false }) as { ticker?: string };
-  const inv = useInversiones();
+  const inv = useInversiones({ enVivo: true });
   const [moneda, setMoneda] = useState<Currency>("USD");
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
   const activo = inv.datos?.activos.find((a) => a.ticker === ticker) ?? null;

@@ -172,6 +172,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   cae a la inicial). Precios en vivo del Worker y búsqueda en el mercado: `src/data/mercado.ts` (`preciosVivos`, `dolarMep`,
   `buscarEnMercado`, `fuenteDe`); un segmento sin actualizar en 45 min se da por caído (`LineaDePrecios`, «Probar de nuevo»).
   Detalle en `/inversiones/$ticker` (`Activo.tsx`; `Encabezado` con `arriba` para el link de vuelta).
+- Cripto en vivo (`src/app/envivo.ts`, con tests): el navegador se conecta directo a Binance (canal público, sin key, no gasta del Worker ni de
+  Supabase) y pisa los precios al minuto del Worker, que quedan de respaldo. Solo con `useInversiones({ enVivo: true })` (Inversiones y Activo) y la
+  pestaña a la vista; avisa cada 3 segundos porque cada cambio recalcula la cartera. Entran las de `CRIPTO_DEL_MERCADO` (`cripto.ts`); el USDT no,
+  porque Binance cotiza en USDT: su precio en dólares sale del Worker y multiplica a las demás.
 - Inversiones y el detalle de un activo abren siempre en USD (pedido de Facu, 22/12/2026).
 - Gráfico de 24 h: `useIntradia` (`src/app/useIntradia.ts`) pide los precios de cada media hora recién al elegirlo
   (`preciosIntradia`, `GET /api/precios/intradia`) y da `puntosDelDia`. Cada punto lleva `ms` (el instante) y `rueda` (el día que

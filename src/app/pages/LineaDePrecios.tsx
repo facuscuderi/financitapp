@@ -7,7 +7,7 @@ function hace(hora: string): string {
   return min < 1 ? "de recién" : `de hace ${min === 1 ? "un minuto" : `${min} minutos`}`;
 }
 
-/** «Precios de hace 5 minutos», o el aviso de que una fuente no responde. */
+/** «Precios de hace 5 minutos», «Cripto en vivo, CEDEARs de hace 5 minutos», o el aviso de que una fuente no responde. */
 export function LineaDePrecios({
   estado,
   reintentar,
@@ -17,13 +17,13 @@ export function LineaDePrecios({
 }) {
   if (estado.ok) {
     if (!estado.hora) return null;
-    const cripto = estado.horaCripto && hace(estado.horaCripto);
+    const cripto = estado.criptoEnVivo ? "en vivo" : estado.horaCripto && hace(estado.horaCripto);
     const resto = estado.horaResto && hace(estado.horaResto);
     return (
       <span className="k">
         {cripto && resto && cripto !== resto
           ? `Cripto ${cripto}, CEDEARs ${resto}`
-          : `Precios ${hace(estado.hora)}`}
+          : `Precios ${estado.criptoEnVivo ? "en vivo" : hace(estado.hora)}`}
       </span>
     );
   }

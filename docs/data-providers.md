@@ -6,6 +6,8 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
 
 ## Cómo corre (Worker `financitapp`, código en `worker/precios/`)
 
+- **Cripto en vivo** (24/12/2026): en Inversiones y el detalle de un activo, el navegador lee directo el canal público de Binance
+  (`wss://data-stream.binance.vision`, `miniTicker`) y pisa lo que sigue mientras haya conexión (`src/app/envivo.ts`).
 - **Cada 15 min** (cron `*/15 * * * *`): dólar (DolarApi), CEDEARs y acciones (Data912) y cripto (CoinGecko: BTC, USDT, NEXO y las del
   catálogo con `ids_proveedor.coingecko`; desde Cloudflare CoinGecko suele dar 429,
   así que la cadena es CoinGecko → DefiLlama (`coins.llama.fi`, mismos ids que CoinGecko, en USD) → Kraken (`/0/public/Ticker`, en USD);
