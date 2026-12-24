@@ -190,6 +190,48 @@ describe("panel de carga", () => {
     });
   });
 
+  it("confirmar desde el panel un pago que llegó solo: con saldo va al daily, aunque solo le cambies el nombre", () => {
+    const pendiente = {
+      id: "m3",
+      tipo: "gasto",
+      descripcion: "Pago con QR",
+      fecha: "2026-12-14",
+      hora: "11:29:00",
+      monto: "2000.00000000",
+      moneda: "ARS",
+      medio_id: "mp",
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [],
+      solo_mio: null,
+      // así entra todo lo que llega solo: si es daily se decide al confirmar
+      es_daily: false,
+      mes_impacto: "2026-12",
+      estado: "a_confirmar",
+      origen: "mercado_pago",
+      origen_ref: "pago:1",
+      nota: null,
+      operacion_id: null,
+      canal: null,
+      created_at: "2026-12-14T14:34:00Z",
+    } as Mov;
+    const confirmar = (fila: Mov) => {
+      const b = { kind: "mov" as const, fila };
+      const f: Form = { ...formDe(b, cat), nombre: "Verdulería", rep: "mitad", con: ["agos"] };
+      const c = calcular(f, cat, "ARS", guardadoDe(b));
+      return { va: c.va, cambio: cambiosDe(f, c, b)[0] };
+    };
+    const { va, cambio } = confirmar(pendiente);
+    expect(va).toBe("Daily de diciembre");
+    expect(cambio).toMatchObject({
+      despues: { es_daily: true, estado: "confirmado", mes_impacto: "2026-12" },
+    });
+    // con tarjeta sigue yendo a los únicos
+    expect(confirmar({ ...pendiente, medio_id: "visa" }).va).not.toContain("Daily");
+    // y lo ya confirmado fuera del daily no se mueve por editarle el nombre
+    expect(confirmar({ ...pendiente, estado: "confirmado" }).va).toBe("Únicos de diciembre");
+  });
+
   it("MODO es el canal: se guarda con el medio real y no cambia adónde va", () => {
     const nuevo = { kind: "nuevo" as const, moneda: "ARS" as const };
     const fila = (f: Form) => {

@@ -208,7 +208,8 @@ export function guardadoDe(base: Base): Guardado | undefined {
   if (base.kind === "mov")
     return {
       mes: base.fila.mes_impacto,
-      esDaily: base.fila.es_daily,
+      // en lo que está sin confirmar la marca no dice nada (entra siempre en false): se calcula con el medio
+      esDaily: base.fila.estado === "a_confirmar" ? undefined : base.fila.es_daily,
       sinMedio: !base.fila.medio_id && !base.fila.pagado_por,
     };
   if (base.kind === "plan")
