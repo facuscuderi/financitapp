@@ -4,7 +4,7 @@ import { lista } from "./lista";
 
 /**
  * Las listas que usan las pantallas, con nombre. Dos pantallas que piden lo mismo usan la misma función, así
- * comparten la clave y la cache (el badge del menú y A confirmar leen la misma lista de pendientes).
+ * comparten la clave y la cache (el badge del menú y Confirmaciones leen la misma lista de pendientes).
  * Una lista nueva va acá; si hace falta un filtro que no existe, se suma en `lista.ts` (base y `cumple`).
  */
 export const consultas = {

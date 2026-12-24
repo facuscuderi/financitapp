@@ -145,9 +145,9 @@ describe("las reglas, una por destinatario", () => {
     expect(gruposDeReglas(d).map((g) => [g.titulo, g.quien, queHace(g, HOY)])).toEqual([
       ["Edenor", "Edenor", "Actualiza el importe del fijo"],
       ["Expensas", "Usuario de Mercado Pago", "Va al fijo sin cambiar el importe"],
-      ["Clases de inglés", "Cuenta bancaria", "Va a A confirmar con este nombre"],
+      ["Clases de inglés", "Cuenta bancaria", "Va a Confirmaciones con este nombre"],
       ["Arca", "Arca", "No se anota"],
-      ["Gimnasio", "Gimnasio", "Va a A confirmar, el fijo terminó"],
+      ["Gimnasio", "Gimnasio", "Va a Confirmaciones, el fijo terminó"],
     ]);
   });
 });
@@ -244,12 +244,12 @@ describe("una regla nueva", () => {
     ignorar: false,
   };
 
-  it("a un fijo: pone el importe del mes, anota el pago y lo saca de A confirmar", () => {
+  it("a un fijo: pone el importe del mes, anota el pago y lo saca de Confirmaciones", () => {
     expect(textos(f, datos())).toEqual([
-      ["El pago de hoy", "Sale de A confirmar y va a Edenor"],
+      ["El pago de hoy", "Sale de Confirmaciones y va a Edenor"],
       ["Edenor en diciembre", "-40700.00"],
       ["Los que vienen", "Actualizan el importe del fijo"],
-      ["Otro en el mes, o de importe muy distinto", "Va a A confirmar"],
+      ["Otro en el mes, o de importe muy distinto", "Va a Confirmaciones"],
     ]);
     expect(guardar(f, datos())).toEqual([
       ["crear", "mp_reglas", nueva],
@@ -280,14 +280,14 @@ describe("una regla nueva", () => {
     ]);
   });
 
-  it("un segundo pago del mes no pisa al primero: queda en A confirmar", () => {
+  it("un segundo pago del mes no pisa al primero: queda en Confirmaciones", () => {
     const d = datos({
       pagos: [
         pago("pago:1", "nombre:edenor"),
         pago("salida:9", CUENTA, { resultado: "fijo", fijo_id: "Edenor", mes: "2026-12" }),
       ],
     });
-    expect(textos(f, d)[0]?.[1]).toBe("Queda en A confirmar, ya hay otro de Edenor");
+    expect(textos(f, d)[0]?.[1]).toBe("Queda en Confirmaciones, ya hay otro de Edenor");
     expect(guardar(f, d)).toEqual([["crear", "mp_reglas", nueva]]);
   });
 
@@ -298,15 +298,15 @@ describe("una regla nueva", () => {
     });
     const x = { ...f, fijos: ["Alquiler", "Expensas"] };
     expect(textos(x, d)).toEqual([
-      ["El pago de hoy", "Sale de A confirmar y va a Expensas"],
+      ["El pago de hoy", "Sale de Confirmaciones y va a Expensas"],
       ["Expensas en diciembre", "-150000.00"],
       ["Los que vienen", "Van al de importe más parecido y lo actualizan"],
-      ["Otro en el mes, o de importe muy distinto", "Va a A confirmar"],
+      ["Otro en el mes, o de importe muy distinto", "Va a Confirmaciones"],
     ]);
     expect(guardar(x, d).filter((c) => c[1] === "mp_reglas")).toHaveLength(2);
   });
 
-  it("solo el nombre: cambia el que está en A confirmar, sin perder las cuotas", () => {
+  it("solo el nombre: cambia el que está en Confirmaciones, sin perder las cuotas", () => {
     const d = datos({ movimientos: [mov("pago:1", "Edenor (3 cuotas)")] });
     const x = { ...f, tipo: "nombre" as const, nombre: " Luz " };
     expect(guardar(x, d)).toEqual([
@@ -315,7 +315,7 @@ describe("una regla nueva", () => {
     ]);
   });
 
-  it("no se anota: sale de A confirmar y queda como ignorado, con su nombre", () => {
+  it("no se anota: sale de Confirmaciones y queda como ignorado, con su nombre", () => {
     expect(guardar({ ...f, tipo: "nada" }, datos())).toEqual([
       ["crear", "mp_reglas", { ...nueva, nombre: "Edenor", fijo_id: null, ignorar: true }],
       ["editar", "pagos_mp", { resultado: "ignorado" }],

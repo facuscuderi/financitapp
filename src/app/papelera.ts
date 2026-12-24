@@ -77,7 +77,7 @@ function que(b: Borrado, todos: readonly Borrado[], n: Nombres): Que {
     case "movimientos":
       return {
         nombre,
-        tipo: b.estado === "a_confirmar" ? "A confirmar" : ingreso ? "Ingreso" : "Gasto",
+        tipo: b.estado === "a_confirmar" ? "Por confirmar" : ingreso ? "Ingreso" : "Gasto",
         icon: b.estado === "a_confirmar" ? "check-circle" : ingreso ? "wallet-2" : "bill-list",
         fecha: dia(b.fecha),
         monto: b.monto,

@@ -339,6 +339,9 @@ los retoques finos, si hacen falta, después.
 - [x] Accesibilidad: teclado en filas de tablas, datos de los gráficos para lectores, movimiento reducido en todo el DS. Los tres contrastes de marca que faltaban (centavos, atajo del botón primario y grises de placeholders e íconos), ajustados el 22/12/2026 (ver «Accesibilidad» en `CLAUDE.md`).
 - [x] Daily: el Concepto sugiere los nombres que ya cargaste mientras escribís (23/12/2026).
 - [x] Daily: «Solo mío» al dividir un gasto, lo que se aparta antes de dividir (23/12/2026).
+- [x] Mobile a fondo (24/12/2026): barra flotante de vidrio como la de iOS con Dashboard, Confirmaciones, Gasto del mes, Inversiones y Más;
+  «A confirmar» pasa a llamarse Confirmaciones; app instalada a pantalla completa, paneles que esquivan el teclado, tablas y encabezados sin
+  cortes de 320 px a una tablet, y el teléfono acostado. _Probado en Chrome emulando el teléfono; falta que Facu lo mire en su iPhone._
 - [ ] QA visual contra Claude Design (lo valida Facu).
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 

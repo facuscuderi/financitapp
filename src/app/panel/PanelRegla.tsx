@@ -103,8 +103,8 @@ function Formulario({
   }
   function borrarTodo() {
     if (!grupo) return;
-    // con solo el nombre ya pasaban por A confirmar: ahí no cambia adónde van
-    const sigue = grupo.tipo === "nombre" ? "" : ". Sus pagos vuelven a pasar por A confirmar";
+    // con solo el nombre ya pasaban por Confirmaciones: ahí no cambia adónde van
+    const sigue = grupo.tipo === "nombre" ? "" : ". Sus pagos vuelven a pasar por Confirmaciones";
     void guardar(borrarRegla(grupo), { aviso: `Borraste la regla de ${grupo.titulo}${sigue}` });
     onCerrar();
   }

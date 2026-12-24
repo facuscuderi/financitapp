@@ -33,7 +33,7 @@ import { useAtajo } from "../useAtajo";
 import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
-import "./aconfirmar.css";
+import "./confirmaciones.css";
 
 type Mov = Fila<"movimientos">;
 type Persona = Fila<"personas">;
@@ -181,8 +181,8 @@ interface Saliendo {
   alto: number;
 }
 
-/** A confirmar: lo que llegó solo (mails y Apple Pay) espera que digas de quién es. */
-export function AConfirmar() {
+/** Confirmaciones: lo que llegó solo (mails y Apple Pay) espera que digas de quién es. */
+export function Confirmaciones() {
   const pend = useQuery(consultas.aConfirmar());
   const hechos = useQuery(consultas.ultimosConfirmados());
   const personas = useQuery(consultas.personas());
@@ -325,7 +325,7 @@ export function AConfirmar() {
   return (
     <>
       <Encabezado
-        titulo="A confirmar"
+        titulo="Confirmaciones"
         acciones={
           <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
             Cargar movimiento

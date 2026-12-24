@@ -61,7 +61,7 @@
   line-height: 20px;
   color: var(--ink-2);
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .fijos-medio {
     display: none;
   }

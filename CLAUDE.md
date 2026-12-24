@@ -40,7 +40,7 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 
 ## Capa de datos (front)
 
-Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `src/app/pages/AConfirmar.tsx`.
+Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `src/app/pages/Confirmaciones.tsx`.
 
 - Cache: TanStack Query (`cache.ts`), persistida en IndexedDB y restaurada antes de montar la app. Un minuto fresca;
   después revalida atrás. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
@@ -63,6 +63,18 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   error sin datos, `EmptyState` con «Probar de nuevo».
 - Una columna `amount` de `Table` usa una sola moneda para todas las filas: con monedas mezcladas, `render` con `<Amount currency>`.
 - En mobile, una `Table` resigna columnas con `mobile: false` en la columna.
+- Mobile es hasta 767 px y, en una pantalla táctil, hasta 1023 (teléfono acostado, tablet parada). Todo corte va con la misma consulta:
+  `@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse)`.
+- Navegación en el teléfono (pedido de Facu, 24/12/2026): barra flotante de vidrio como la de iOS (`TabBar` del DS, montada en el Shell) con
+  Dashboard, Confirmaciones, Gasto del mes, Inversiones y Más (`BARRA` en `shell/nav.ts`). `/mas` (`pages/Mas.tsx`) tiene el resto del menú,
+  Configuración, el tema y Cerrar sesión: un ítem nuevo de `nav.ts` aparece ahí solo. Se toca o se desliza el dedo por la barra; tocar la abierta
+  vuelve arriba. `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
+- Lo que va pegado abajo en mobile suma `--tabbar-alto`, y lo que toca un borde, `env(safe-area-inset-*)` (la app instalada va a pantalla completa).
+  Con el teclado abierto, `teclado.ts` marca `<html data-teclado>` y deja el alto a la vista en `--vv-alto` y `--vv-arriba`: paneles y avisos lo usan.
+- Encabezado en mobile: la acción principal es el «+» redondo de arriba a la derecha (sale solo del botón `primary`); lo que ya está en la
+  barra lleva `className="solo-compu"`.
+- La pantalla se llama «Confirmaciones» en toda la app (24/12/2026; antes «A confirmar», cuya dirección redirige). En la base el estado sigue
+  siendo `a_confirmar`, y en el canvas todavía se llama `AConfirmar`.
 - Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,
   `planes()` y `pagosEntre(desde, hasta)`, más el catálogo (`personas()`, `medios()`, `cierres()`). Los fijos del mes salen del motor:
   `fijoVigente(f, mes)` y `montoDelFijo(f, montos, mes)` (el «solo ese mes» si hay, si no el último aumento). Un fijo con
@@ -222,7 +234,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Mercado Pago (`worker/mercadopago/`, cron cada 10 min, secreto `MP_ACCESS_TOKEN`): lee `payments/search` y decide cada pago
   una sola vez (`pagos_mp` guarda lo ya visto: uno descartado no vuelve). `decidir` (`pagos.ts`, puro, con tests): si una regla
   de `mp_reglas` dice que es un fijo, pone su importe en `fijo_montos` (del 25 en adelante, el del mes que viene) y no crea gasto;
-  si ya está cargado a mano o por Apple Pay (mismo monto, un día de diferencia), es repetido; el resto va a «A confirmar» con origen
+  si ya está cargado a mano o por Apple Pay (mismo monto, un día de diferencia), es repetido; el resto va a Confirmaciones con origen
   `mercado_pago`. Un importe de más del doble o menos de la mitad, o un segundo pago del mes, no toca el fijo: va a confirmar con nota.
   Las reglas se cargan en Configuración, Reglas de pagos. Su clave es `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
   cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
@@ -249,7 +261,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.
 - Reglas de pagos (Configuración, `#reglas`; datos con `useReglas()`, panel `PanelRegla`, lógica pura y con tests en `src/app/panel/regla.ts`):
   una fila por destinatario aunque en `mp_reglas` sean varias (una cuenta que cobra dos fijos). El CBU no se muestra nunca: una cuenta es
-  «Cuenta bancaria». Una nueva se arma desde un pago que ya llegó sin regla y, si seguía en A confirmar, lo resuelve igual que el
+  «Cuenta bancaria». Una nueva se arma desde un pago que ya llegó sin regla y, si seguía en Confirmaciones, lo resuelve igual que el
   Worker: pone el importe en el fijo, marca su fila de `pagos_mp` y borra el movimiento, todo en la misma tanda. Un segundo pago del mes no
   pisa el importe: queda para confirmar. Editar o borrar vale para los que vienen. Lo que comparten la pantalla y el Worker (`mesDelPago`,
   `destinoDelPago`, `claveDeNombre`) está en `src/data/reglas.ts`: si cambia cómo se decide un pago, se cambia ahí.
@@ -388,7 +400,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Push directo a `main`, sin ramas ni PRs. Deploy automático en Cloudflare.
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
-- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch).
+- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch) y en la barra de navegación del teléfono.
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
 - En paneles y modales, `Tabs` (de línea y segmented) ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).

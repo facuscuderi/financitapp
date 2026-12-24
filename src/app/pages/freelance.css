@@ -43,3 +43,10 @@
 .freelance .fa-cell-lead__name {
   white-space: nowrap;
 }
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  /* «Facturado en los últimos 12 meses» entra entero, en dos renglones */
+  .freelance .daily-fila__nombre {
+    padding: 8px 0;
+    white-space: normal;
+  }
+}

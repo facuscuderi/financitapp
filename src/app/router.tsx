@@ -80,12 +80,16 @@ const persona = createRoute({
 });
 
 // Las direcciones de antes, por si quedaron abiertas o guardadas.
-const viejas = ["/familia", "/agos"].map((path) =>
+const viejas = [
+  { path: "/familia", to: "/" },
+  { path: "/agos", to: "/" },
+  { path: "/a-confirmar", to: "/confirmaciones" },
+].map(({ path, to }) =>
   createRoute({
     getParentRoute: () => app,
     path,
     beforeLoad: () => {
-      throw redirect({ to: "/" });
+      throw redirect({ to });
     },
   }),
 );

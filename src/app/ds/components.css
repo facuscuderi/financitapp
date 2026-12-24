@@ -356,7 +356,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-theme__sun { left: 8px; opacity: var(--t); transform: rotate(calc((1 - var(--t)) * -60deg)); }
 .fa-theme__moon { right: 8px; opacity: calc(1 - var(--t)); transform: rotate(calc(var(--t) * 40deg)); }
 .fa-theme:hover .fa-theme__end { color: var(--ink-2); }
-/* perilla de vidrio: deja ver la pista a través, con brillo arriba. Única pieza de vidrio de la app. */
+/* perilla de vidrio: deja ver la pista a través, con brillo arriba. El vidrio va solo en las perillas y en la barra del teléfono (TabBar). */
 .fa-theme__knob { position: absolute; top: 1px; left: 1px; height: 28px; border-radius: var(--radius-full);
   background: var(--glass-fill); box-shadow: var(--shadow-glass); outline: 0.5px solid var(--glass-edge); outline-offset: -0.5px;
   -webkit-backdrop-filter: blur(3px) saturate(1.8); backdrop-filter: blur(3px) saturate(1.8); color: var(--ink);
@@ -598,7 +598,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-section__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 20px; }
 .fa-section__title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
 .fa-details { margin: 0; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.fa-details__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; }
+.fa-details__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; padding: 10px 0; }
 .fa-details__row + .fa-details__row { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
 .fa-details dt { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-details dt .fa-icon { color: var(--gray-400); }
@@ -915,21 +915,29 @@ a.fa-btn { text-decoration: none; }
   .fa-skel, .fa-ill *, .fa-amountinput__caret, .fa-step__arc, .fa-cable__signal { animation: none !important; }
 }
 
-/* ---------- mobile (no pasa por el canvas: se adapta lo de escritorio) ---------- */
+/* ---------- mobile (no pasa por el canvas: se adapta lo de escritorio) ----------
+   Es mobile hasta 767 px y, en una pantalla táctil, hasta 1023: un teléfono acostado y una tablet parada. */
 /* Los paneles laterales entran desde abajo, a todo el ancho, como una hoja. */
 @keyframes fa-sheet-up { from { transform: translateY(calc(100% + 16px)); } }
 @keyframes fa-sheet-down { to { transform: translateY(calc(100% + 16px)); } }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .fa-table .is-desk { display: none; }
   /* el nombre toma lo que queda y se corta con «…»: el monto nunca sale del borde */
   .fa-table td.is-lead { width: 100%; max-width: 0; }
+  /* si la tabla scrollea de costado (5 meses), el nombre tiene su ancho: con 0 quedaba en «Sueld…» */
+  .fa-table .is-sticky, .fa-table td.is-lead.is-sticky { width: 132px; min-width: 132px; max-width: 132px; }
   .fa-table td.is-lead .fa-cell-lead__text { overflow: hidden; }
   .fa-table td.is-lead .fa-cell-lead__name { display: block; white-space: nowrap; }
   /* un título de grupo largo («Sábado 21 de noviembre») tampoco ensancha la columna: sigue sobre su fila */
   .fa-table__group > th:first-child { max-width: 0; overflow: visible; }
-  .fa-overlay { padding: var(--space-3); }
+  /* con el teclado abierto (teclado.ts) la capa mide lo que queda a la vista: el pie del panel nunca queda tapado */
+  .fa-overlay { padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  :root[data-teclado] .fa-overlay { top: var(--vv-arriba); bottom: auto; height: var(--vv-alto); padding-bottom: var(--space-3); }
+  .fa-scrim { position: fixed; }
   .fa-overlay--right { padding: var(--space-2) 0 0; align-items: flex-end; justify-content: stretch; }
-  .fa-sheet { width: 100% !important; max-height: calc(100dvh - var(--space-6)); border-bottom: 0;
+  :root[data-teclado] .fa-overlay--right { padding-bottom: 0; }
+  :root[data-teclado] .fa-sheet { max-height: calc(var(--vv-alto) - var(--space-3)); padding-bottom: 0; }
+  .fa-sheet { width: 100% !important; max-height: calc(100dvh - env(safe-area-inset-top) - var(--space-3)); border-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);
     animation-name: fa-sheet-up; }
   .fa-overlay.is-closing .fa-sheet { animation-name: fa-sheet-down; }
@@ -944,13 +952,97 @@ a.fa-btn { text-decoration: none; }
   .fa-pair { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
   .fa-modal__head { padding-left: var(--space-5); }
   .fa-modal__body { padding: var(--space-4) var(--space-5); }
-  .fa-toaster { left: var(--space-3); right: var(--space-3); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); transform: none; }
+  /* arriba de la barra de navegación */
+  .fa-toaster { left: var(--space-3); right: var(--space-3); bottom: calc(var(--tabbar-alto, 0px) + var(--space-3)); transform: none; }
+  :root[data-teclado] .fa-toaster { bottom: auto; top: calc(var(--vv-arriba) + var(--vv-alto) - 60px); }
+  /* sin sangría a los costados: el nombre gana 24 px y queda a plomo con el título de la sección */
+  .fa-table :is(td, th):first-child { padding-left: 0; }
+  /* la última que se ve: las que siguen son de escritorio */
+  .fa-table :is(td, th):not(:has(~ :not(.is-desk))) { padding-right: 0; }
+  .fa-table .is-hl { padding-right: var(--space-2) !important; }
+  /* una fila de tabs que no entra se desliza con el dedo, nunca ensancha la hoja */
+  .fa-tabs--line { max-width: 100%; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .fa-tabs--line::-webkit-scrollbar { display: none; }
+  .fa-tabs--line .fa-tab { flex-shrink: 0; }
+  /* en un panel la línea va de borde a borde */
+  .fa-sheet__body > .fa-tabs--line { max-width: none; }
+  .fa-tabs--line .fa-tabs__ind { bottom: 0; }
+  /* acostado o en una tablet, el panel no se estira a todo el ancho */
+  .fa-sheet { max-width: 560px; margin-inline: auto; }
   .fa-toast { max-width: 100%; }
+  /* cargando, la tabla también resigna columnas: con las de escritorio se salía de la hoja */
+  .fa-skel-row { grid-template-columns: minmax(0, 1fr) 120px !important; }
+  .fa-skel-cell:not(:first-child, :last-child) { display: none; }
+  .fa-skel-cell:first-child { padding-left: 0; }
+  .fa-skel-cell:last-child { padding-right: 0; }
   .fa-empty--page { padding: var(--space-12) var(--space-2); }
   .fa-ringchart { flex-direction: column; align-items: stretch; gap: var(--space-5); }
 }
+
+/* Barra de navegación del teléfono (TabBar): una cápsula de vidrio que flota, con una lente detrás de la activa. */
+.fa-tabbar { display: none; }
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  :root { --tabbar-abajo: max(12px, calc(env(safe-area-inset-bottom) - 10px)); --tabbar-alto: calc(62px + var(--tabbar-abajo)); }
+  .fa-tabbar { position: fixed; z-index: 30; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right));
+    bottom: var(--tabbar-abajo); display: flex; justify-content: center; pointer-events: none; }
+  /* con el teclado abierto no estorba */
+  :root[data-teclado] .fa-tabbar { visibility: hidden; }
+  /* el mes y la moneda entran en un renglón */
+  .fa-monthpick__btn > .fa-icon:first-child { display: none; }
+  .fa-monthpick .fa-monthpick__label { min-width: 0; }
+  .fa-tabbar__lista { position: relative; display: flex; width: 100%; max-width: 440px; height: 62px;
+    padding: 4px; border-radius: var(--radius-full); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* el vidrio va en una capa aparte: así la lente puede tener su propio desenfoque encima */
+  .fa-tabbar__lista::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: color-mix(in srgb, var(--surface-raised) 66%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+    outline: 0.5px solid var(--glass-edge); outline-offset: -0.5px;
+    box-shadow: var(--shadow-glass), 0 0 0 0.5px color-mix(in srgb, var(--ink) 10%, transparent), 0 8px 28px rgba(28, 27, 24, 0.14); }
+  .fa-tabbar__lente { position: absolute; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--ink) 8%, transparent); transform: translateX(var(--x, 0));
+    transition: transform 360ms var(--ease-press), width 360ms var(--ease-press), scale 240ms var(--ease-press), background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+  /* apoyado el dedo, la lente crece y se vuelve transparente, como la perilla del switch */
+  .fa-tabbar__lista.is-pressed .fa-tabbar__lente { scale: 1.08 1.12; background: var(--glass-lens); box-shadow: var(--shadow-glass); }
+  .fa-tabbar__lista.is-drag .fa-tabbar__lente { transition-property: scale, background-color, box-shadow; }
+  .fa-tabbar__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    /* cada una toma lo que pide su nombre y reparte lo que sobra: «Confirmaciones» no se toca con la de al lado */
+    flex: 1 1 auto; min-width: 48px; padding: 0 2px;
+    border-radius: var(--radius-full); color: var(--ink-2); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: color var(--dur-base) var(--ease-out); }
+  .fa-tabbar__item.is-on { color: var(--accent); }
+  .fa-tabbar__item:focus-visible { outline: none; }
+  [data-fa-kbd] .fa-tabbar__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .fa-tabbar__icono { position: relative; display: flex; }
+  .fa-tabbar__texto { max-width: 100%; font-size: 10px; line-height: 13px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
+  .fa-tabbar__item.is-on .fa-tabbar__texto { font-weight: 600; }
+  .fa-tabbar__n { position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-full);
+    background: var(--accent-fill); color: var(--on-accent); font-size: 10px; line-height: 16px; font-weight: 600; text-align: center; }
+}
+@media (max-width: 349px) {
+  .fa-tabbar__texto { font-size: 9px; }
+  .fa-amount--xl { font-size: 40px; line-height: 44px; }
+  .fa-amount--md { font-size: 18px; line-height: 24px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fa-tabbar__lista::before { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
 /* En pantallas táctiles los campos van a 16 px: menos, y el teléfono hace zoom al tocarlos. */
 @media (pointer: coarse) {
   .fa-input__el, .fa-select__trigger, .fa-select__q, .fa-amountinput--md { font-size: 16px; }
   .fa-operadores { display: flex; }
+  /* lo que se toca mide 36 px o más; un link de texto suma aire alrededor sin correr nada */
+  .fa-btn--sm { height: 36px; }
+  .fa-btn--icon.fa-btn--sm { width: 36px; }
+  .fa-tabs--segmented .fa-tab { height: 32px; }
+  .lnk, .fa-th-sort { position: relative; }
+  .lnk::after, .fa-th-sort::after { content: ""; position: absolute; inset: -12px -8px; }
+  .fa-toast__action, .fa-toast__x { height: 36px; min-width: 36px; }
+  /* la barra de scroll no se agarra con el dedo: se comía los toques del borde derecho */
+  .fa-scroll__bar { pointer-events: none; }
+}
+/* Sin mouse, :hover queda pegado a lo último que tocaste: la fila se marca solo mientras la apretás. */
+@media (hover: none) {
+  .fa-table__row:hover::after { opacity: 0; }
+  .fa-table__row.is-click:active::after { opacity: 1; }
+  .fa-scroll:not(.is-scrolling):hover > .fa-scroll__bar { opacity: 0; }
 }

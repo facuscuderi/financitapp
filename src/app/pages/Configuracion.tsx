@@ -81,17 +81,6 @@ function seccionDelHash(): Seccion {
   return SECCIONES.some((s) => s.value === h) ? (h as Seccion) : "medios";
 }
 
-/** En el teléfono las tabs scrollean de costado: la activa, siempre a la vista (después de pintarse). */
-function mostrarActiva() {
-  const ver = () =>
-    document
-      .querySelector('.cfg-tabs [aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  requestAnimationFrame(ver);
-  // el ícono de la activa entra con una transición: la última tab quedaba cortada
-  setTimeout(ver, 350);
-}
-
 let vez = 0;
 
 /** Configuración: una sección por tab (medios, cierres, personas, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
@@ -109,17 +98,12 @@ export function Configuracion() {
   const cierres = useQuery(consultas.cierres());
 
   useEffect(() => {
-    mostrarActiva();
-    const alCambiar = () => {
-      setSeccion(seccionDelHash());
-      mostrarActiva();
-    };
+    const alCambiar = () => setSeccion(seccionDelHash());
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
   const elegir = (v: string) => {
     setSeccion(v as Seccion);
-    mostrarActiva();
     history.replaceState(history.state, "", `#${v}`);
   };
   const abrir = (a: QueAbrir) => setApertura({ ...a, vez: ++vez });
@@ -155,8 +139,8 @@ export function Configuracion() {
       </Button>
     ),
     integ: (
-      <Link to="/a-confirmar" className="lnk">
-        Ver A confirmar
+      <Link to="/confirmaciones" className="lnk">
+        Ver Confirmaciones
       </Link>
     ),
     reglas: <AgregarRegla abrir={(datos) => setRegla({ grupo: null, datos, vez: ++vez })} />,
@@ -450,7 +434,7 @@ function Personas(p: { personas: Fila<"personas">[]; abrir: (x: Fila<"personas">
       />
       <span className="k">Tocá una para editarla o borrarla.</span>
       <Select
-        label="Botón rápido en A confirmar"
+        label="Botón rápido en Confirmaciones"
         hint="La persona elegida va primera en todas las listas."
         options={lista.map((x) => ({ value: x.id, label: `Mitad con ${x.nombre}` }))}
         value={rapida?.id}
@@ -475,7 +459,7 @@ const ORIGENES_GASTO: {
     nombre: "Mercado Pago",
     como: "Cada pago y transferencia de tu cuenta",
     texto:
-      "Tus pagos se leen solos cada 10 minutos y llegan a A confirmar. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día, y el saldo de Cuentas se actualiza con ellas.",
+      "Tus pagos se leen solos cada 10 minutos y llegan a Confirmaciones. Los de un fijo, como la luz o las expensas, le ponen el importe del mes. Las transferencias a otros bancos pueden tardar hasta medio día, y el saldo de Cuentas se actualiza con ellas.",
   },
   {
     id: "santander",
@@ -490,7 +474,7 @@ const ORIGENES_GASTO: {
     nombre: "Apple Pay",
     como: "Atajo del iPhone en cada compra",
     texto:
-      "En el iPhone, una automatización de Atajos con tus tarjetas de Wallet manda cada compra a A confirmar.",
+      "En el iPhone, una automatización de Atajos con tus tarjetas de Wallet manda cada compra a Confirmaciones.",
   },
 ];
 
@@ -551,7 +535,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         // sin conectar todavía no se sabe qué banco es: se elige en el modal
         nombre: banco && !mio ? "Tu banco" : o.nombre,
         como: o.como,
-        va: "A confirmar",
+        va: "Confirmaciones",
         ultimo: banco ? (buzon.data ? ultimoDe(mio) : "") : ult ? cuandoLlego(ult) : "Sin conectar",
         texto: o.texto,
         vacia: !ult,
@@ -581,7 +565,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         onRowClick={(r) => p.abrir(r)}
       />
       <span className="k">
-        Los gastos llegan a A confirmar; las inversiones se suman a sus tenencias.
+        Los gastos llegan a Confirmaciones; las inversiones se suman a sus tenencias.
       </span>
     </>
   );
@@ -797,8 +781,8 @@ function Reglas(p: { abrir: (g: GrupoDeRegla, datos: DatosDeReglas) => void }) {
   if (!grupos.length)
     return (
       <p className="cfg-prosa">
-        Sin reglas, todo lo que llega solo pasa por A confirmar. Agregá una para que las expensas o
-        la luz vayan directo a su fijo.
+        Sin reglas, todo lo que llega solo pasa por Confirmaciones. Agregá una para que las expensas
+        o la luz vayan directo a su fijo.
       </p>
     );
   const hoyF = hoy();

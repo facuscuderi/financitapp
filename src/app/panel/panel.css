@@ -1,4 +1,4 @@
-/* Panel de carga y edición (Movimientos, A confirmar) y el modal para sumar personas y medios */
+/* Panel de carga y edición (Movimientos, Confirmaciones) y el modal para sumar personas y medios */
 .panel-form {
   display: flex;
   flex-direction: column;
@@ -88,7 +88,7 @@
 }
 /* en un teléfono: un pie con cuatro botones (Borrar, Cancelar, Renovar y Guardar) va sin «Cancelar», está la cruz; y en el
    contrato «Cada 6 meses» se lee entero */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .fa-btn.panel-cancelar {
     display: none;
   }

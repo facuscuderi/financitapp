@@ -17,7 +17,7 @@
     gap: 32px;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   /* en el teléfono, quién paga no entra al lado del nombre */
   .cuentas .daily-fila .cuentas-que {
     display: none;

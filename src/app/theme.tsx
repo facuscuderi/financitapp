@@ -28,13 +28,19 @@ function readPref(): ThemePref {
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-// Color de la barra del sistema (PWA instalada, Safari, Chrome en Android): el fondo de la app en cada tema.
+// Color de la barra del sistema (PWA instalada, Safari, Chrome en Android): el fondo de la app en cada tema. En el
+// teléfono la hoja ocupa toda la pantalla, así que es el de la hoja. Los mismos valores van en index.html.
 const BARRA: Record<Theme, string> = { light: "#F6F5F2", dark: "#121110" };
+const BARRA_TELEFONO: Record<Theme, string> = { light: "#FFFFFF", dark: "#1A1917" };
+const telefono = () =>
+  window.matchMedia("(max-width: 767px), (max-width: 1023px) and (pointer: coarse)").matches;
 
 /** Aplica el tema en <html>. Con `from`, el nuevo se abre en círculo desde ese elemento (View Transitions). */
 function applyTheme(next: Theme, from?: HTMLElement | null) {
   const root = document.documentElement;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BARRA[next]);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", (telefono() ? BARRA_TELEFONO : BARRA)[next]);
   if (root.getAttribute("data-theme") === next) return;
   if (!from || !document.startViewTransition || reducedMotion()) {
     root.setAttribute("data-theme", next);

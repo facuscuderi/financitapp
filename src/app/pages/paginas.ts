@@ -146,7 +146,7 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
     precargar: (qc) => precargar(qc, ...catalogo),
   },
   confirmar: {
-    component: lazyRouteComponent(() => import("./AConfirmar"), "AConfirmar"),
+    component: lazyRouteComponent(() => import("./Confirmaciones"), "Confirmaciones"),
     precargar: (qc) =>
       precargar(
         qc,
@@ -156,4 +156,5 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         ...catalogo,
       ),
   },
+  mas: { component: lazyRouteComponent(() => import("./Mas"), "Mas") },
 };

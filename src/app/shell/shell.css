@@ -145,63 +145,66 @@ body,
   bottom: 16px;
 }
 
-/* barra de arriba y cajón del menú: solo en el teléfono */
-.barra {
-  display: none;
+/* La app no se estira al llegar al final (rebote de iOS) ni marca en gris lo que tocás. */
+html {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
-.cajon__fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--scrim);
-  animation: fa-fade 320ms var(--ease-out);
-}
-.cajon {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 51;
-  display: flex;
-  flex-direction: column;
-  width: min(280px, 86vw);
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--bg);
-  box-shadow: var(--shadow-lg);
-  animation: cajon-in 420ms var(--ease-sheet);
-}
-.cajon:focus {
-  outline: none;
-}
-.cajon > .menu__nav > .fa-sidebar {
-  width: 100%;
-}
-@keyframes cajon-in {
-  from {
-    transform: translateX(-100%);
-  }
+body {
+  overscroll-behavior: none;
 }
 
-@media (max-width: 767px) {
+/* teléfono acostado: la hoja esquiva la cámara */
+.app {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* teléfono: sin menú ni marco, la hoja ocupa toda la pantalla y pasa por debajo de la barra de vidrio */
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  body,
   .app {
-    flex-direction: column;
+    background: var(--surface);
   }
   .menu {
     display: none;
   }
-  .barra {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex: 0 0 auto;
-    height: 52px;
-    padding: env(safe-area-inset-top) 6px 0 18px;
-    box-sizing: content-box;
-  }
   .hoja-marco {
-    margin: 0 6px 6px;
-    margin-bottom: max(6px, env(safe-area-inset-bottom));
+    position: relative;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .hoja > .fa-scroll__vp {
+    padding-bottom: calc(var(--tabbar-alto) + 24px);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .hoja > .fa-scroll__bar--y {
+    top: calc(env(safe-area-inset-top) + 4px);
+    bottom: var(--tabbar-alto);
+  }
+  /* la hora y la batería se leen siempre: lo que sube se pierde detrás de una franja del color de la hoja */
+  .hoja-marco::before,
+  .hoja-marco::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 11;
+    pointer-events: none;
+  }
+  .hoja-marco::before {
+    top: 0;
+    height: env(safe-area-inset-top);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
+  .hoja-marco::after {
+    bottom: 0;
+    height: calc(var(--tabbar-alto) + 8px);
+    background: linear-gradient(to top, var(--surface), transparent);
+    opacity: 0.85;
   }
 }
 
@@ -210,7 +213,7 @@ body,
 .app {
   --hoja-pad: 40px;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .app {
     --hoja-pad: 20px;
   }
@@ -251,17 +254,87 @@ body,
 .pagina--centro {
   justify-content: center;
   box-sizing: border-box;
-  min-height: calc(100dvh - 72px);
+  min-height: calc(100dvh - 72px - var(--tabbar-alto, 0px));
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .encabezado {
-    padding-top: 20px;
-    padding-bottom: 16px;
+    position: relative;
+    display: block;
+    padding-top: calc(env(safe-area-inset-top) + 20px);
+    padding-bottom: 20px;
   }
   .encabezado__titulo {
-    font-size: 26px;
-    line-height: 32px;
+    font-size: 28px;
+    line-height: 34px;
+    text-wrap: balance;
   }
+  .encabezado__acciones {
+    margin-top: 16px;
+  }
+  /* cargar va siempre en el mismo lugar: un «+» redondo a la altura del título. El texto queda para el lector */
+  .encabezado:has(.encabezado__acciones > .fa-btn--primary) > :first-child {
+    padding-right: 60px;
+  }
+  .encabezado__acciones > .fa-btn--primary {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 25px);
+    right: var(--hoja-pad);
+    gap: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  .encabezado__acciones > .fa-btn--primary > * {
+    display: none;
+  }
+  .encabezado__acciones > .fa-btn--primary::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background:
+      linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 2px 18px no-repeat;
+  }
+  .encabezado__acciones:not(:has(> :not(.fa-btn--primary, .solo-compu))) {
+    margin-top: 0;
+  }
+  /* mes y moneda en un solo renglón; con una vista al lado (Mes / 5 meses), el mes baja y ocupa el ancho */
+  .encabezado__acciones > .fa-monthpick {
+    flex: 1 1 auto;
+  }
+  .encabezado__acciones > .fa-monthpick > .fa-monthpick__btn {
+    flex: 1;
+  }
+  .encabezado__acciones > .fa-tabs + .fa-monthpick {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .encabezado__acciones > .fa-tabs {
+    flex: 1 1 auto;
+  }
+  .encabezado__acciones > .fa-tabs > .fa-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 8px;
+  }
+  /* lo que ya está en la barra de abajo */
+  .solo-compu {
+    display: none;
+  }
+}
+/* el año de Freelance: flechas y número en una línea */
+.mes-nav {
+  display: inline-flex;
+  align-items: center;
+}
+.mes-nav__label {
+  min-width: 44px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: center;
 }
 /* secciones sin tarjetas: título h2 de 20 px, 40 px entre secciones, 16 px del título al contenido */
 .sec {
@@ -305,7 +378,12 @@ body,
   color: var(--ink);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  /* si el dato de la derecha no entra al lado del título, baja entero */
+  .sec__head:not(.movs-cabeza, .cfg-cabeza, .inv-centro) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
   /* sin teclado, el atajo no se muestra */
   .encabezado .fa-kbd {
     display: none;

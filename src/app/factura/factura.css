@@ -385,7 +385,7 @@
 }
 
 /* en el teléfono: el papel arriba, chico y sin correrse; lo que encontró, abajo a todo el ancho */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .lf {
     align-items: flex-start;
     overflow-y: auto;

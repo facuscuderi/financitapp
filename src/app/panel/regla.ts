@@ -29,7 +29,7 @@ type Pago = Fila<"pagos_mp">;
 type Mov = Fila<"movimientos">;
 type Fijo = Fila<"fijos">;
 
-/** Qué se hace con el pago: va a un fijo, llega a A confirmar con un nombre o no se anota. */
+/** Qué se hace con el pago: va a un fijo, llega a Confirmaciones con un nombre o no se anota. */
 export type TipoRegla = "fijo" | "nombre" | "nada";
 
 export interface DatosDeReglas {
@@ -61,7 +61,7 @@ export interface PagoSinRegla {
   id: string;
   nombre: string;
   pago: Pago;
-  /** El movimiento que dejó en A confirmar, si sigue ahí. */
+  /** El movimiento que dejó en Confirmaciones, si sigue ahí. */
   pendiente: Mov | null;
   /** Ya lo confirmaste. */
   confirmado: boolean;
@@ -132,11 +132,11 @@ const termino = (f: Fijo, mes: Mes) => f.hasta !== null && f.hasta < mes;
 
 /** La columna «Qué se hace con el pago». */
 export function queHace(g: GrupoDeRegla, hoyF: Fecha): string {
-  if (g.tipo === "nombre") return "Va a A confirmar con este nombre";
+  if (g.tipo === "nombre") return "Va a Confirmaciones con este nombre";
   if (g.tipo === "nada") return "No se anota";
   // sin un fijo que siga, el Worker lo manda a confirmar
   if (g.fijos.every((f) => termino(f, mesDelPago(hoyF))))
-    return "Va a A confirmar, el fijo terminó";
+    return "Va a Confirmaciones, el fijo terminó";
   return g.actualiza ? "Actualiza el importe del fijo" : "Va al fijo sin cambiar el importe";
 }
 
@@ -161,7 +161,7 @@ export const importeDe = (p: Pago): Money => neg(dinero(p.monto, p.moneda));
 
 /**
  * Los destinatarios que ya cobraron algo y no tienen regla, el más nuevo primero. De cada uno va el pago que sigue
- * en A confirmar o, si no hay, el último.
+ * en Confirmaciones o, si no hay, el último.
  */
 export function pagosSinRegla(d: DatosDeReglas): PagoSinRegla[] {
   const conRegla = new Set(d.reglas.map((r) => r.clave));
@@ -335,24 +335,24 @@ export function resumenDe(
   };
   const siguen = (value: string) => out.push({ label: "Los que vienen", value });
   if (f.tipo === "nada") {
-    este("Sale de A confirmar");
-    siguen("No pasan por A confirmar ni suman");
+    este("Sale de Confirmaciones");
+    siguen("No pasan por Confirmaciones ni suman");
     return out;
   }
   if (f.tipo === "nombre") {
-    este("Cambia de nombre en A confirmar");
-    siguen("Llegan a A confirmar con este nombre");
+    este("Cambia de nombre en Confirmaciones");
+    siguen("Llegan a Confirmaciones con este nombre");
     return out;
   }
   if (p) {
     const { va, otro } = destinoDe(f, p, d);
-    if (!f.fijos.length) este("Sale de A confirmar y va al fijo");
-    else if (va) este(`Sale de A confirmar y va a ${va.fijo.descripcion}`);
+    if (!f.fijos.length) este("Sale de Confirmaciones y va al fijo");
+    else if (va) este(`Sale de Confirmaciones y va a ${va.fijo.descripcion}`);
     else
       este(
         otro
-          ? `Queda en A confirmar, ya hay otro de ${otro.descripcion}`
-          : "Queda en A confirmar, el fijo no suma ese mes",
+          ? `Queda en Confirmaciones, ya hay otro de ${otro.descripcion}`
+          : "Queda en Confirmaciones, el fijo no suma ese mes",
       );
     if (va && p.pendiente && f.actualiza)
       out.push({
@@ -365,7 +365,7 @@ export function resumenDe(
   else
     siguen(f.actualiza ? "Actualizan el importe del fijo" : "Van al fijo sin cambiar el importe");
   if (f.actualiza)
-    out.push({ label: "Otro en el mes, o de importe muy distinto", value: "Va a A confirmar" });
+    out.push({ label: "Otro en el mes, o de importe muy distinto", value: "Va a Confirmaciones" });
   return out;
 }
 
@@ -422,7 +422,7 @@ function cambiosDeFilas(
 export const cambiosDeEdicion = (f: FormRegla, g: GrupoDeRegla, ahora = new Date()): Cambio[] =>
   cambiosDeFilas(f, g.filas[0]?.clave ?? "", g.filas, g.nombre || g.titulo, ahora);
 
-/** Agregar una: la regla y, si su pago seguía en A confirmar, lo mismo que habría hecho el Worker con él. */
+/** Agregar una: la regla y, si su pago seguía en Confirmaciones, lo mismo que habría hecho el Worker con él. */
 export function cambiosDeNueva(
   f: FormRegla,
   p: PagoSinRegla,

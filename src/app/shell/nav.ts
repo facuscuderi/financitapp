@@ -1,4 +1,4 @@
-import type { IconName, NavItem, NavSection } from "../ds";
+import type { IconName, NavItem, NavSection, TabBarItem } from "../ds";
 
 // El menú validado en el canvas (Fase 3): secciones, ítems, íconos y orden. Configuración no va acá:
 // se entra desde el menú de tu cuenta, abajo.
@@ -9,7 +9,7 @@ export const SECTIONS: NavSection[] = [
     items: [
       { id: "dashboard", label: "Dashboard", icon: "widget-5", to: "/" },
       { id: "movimientos", label: "Movimientos", icon: "bill-list", to: "/movimientos" },
-      { id: "confirmar", label: "A confirmar", icon: "check-circle", to: "/a-confirmar" },
+      { id: "confirmar", label: "Confirmaciones", icon: "check-circle", to: "/confirmaciones" },
     ],
   },
   {
@@ -46,11 +46,20 @@ export interface Pantalla {
   to: string;
 }
 
-/** Todas las pantallas con ruta: las del menú y Configuración. */
+/** Todas las pantallas con ruta: las del menú, Configuración y Más (la del teléfono con el resto del menú). */
 export const PANTALLAS: Pantalla[] = [
   ...SECTIONS.flatMap((s) => s.items),
   { id: "configuracion", label: "Configuración", icon: "settings", to: "/configuracion" },
+  { id: "mas", label: "Más", icon: "menu-dots", to: "/mas" },
 ];
+
+/** La barra de abajo del teléfono, en orden (pedido de Facu, 24/12/2026). Lo que no está acá aparece en Más. */
+export const BARRA: TabBarItem[] = ["dashboard", "confirmar", "mes", "inversiones", "mas"].flatMap(
+  (id) => {
+    const p = PANTALLAS.find((x) => x.id === id);
+    return p?.icon ? [{ ...p, icon: p.icon }] : [];
+  },
+);
 
 // El orden del menú se puede cambiar arrastrando; se guarda por sección.
 const KEY = "fa-menu";

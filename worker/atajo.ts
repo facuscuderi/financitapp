@@ -1,6 +1,6 @@
 /**
  * Atajo de iOS: cuando pagás con Wallet, una automatización de Atajos («Transacción») manda el pago acá
- * y queda en «A confirmar» como un movimiento sin confirmar, con origen `apple_pay`.
+ * y queda en «Confirmaciones» como un movimiento sin confirmar, con origen `apple_pay`.
  *
  *   POST /api/atajo
  *   Authorization: Bearer <ATAJO_TOKEN>

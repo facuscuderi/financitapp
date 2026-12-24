@@ -37,6 +37,8 @@ import "./panel.css";
 
 /** Valor del cliente que sale del PDF y se crea al guardar. */
 const NUEVO = "__nuevo__";
+/** En un teléfono no se arrastran archivos: se elige. */
+const tactil = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 interface Form {
   tipo: "C" | "E";
@@ -328,13 +330,17 @@ function Formulario({
                         ? soltar.error.titulo
                         : leido
                           ? "Completado con el PDF"
-                          : "Soltá el PDF de ARCA acá"}
+                          : tactil()
+                            ? "Completala con el PDF"
+                            : "Soltá el PDF de ARCA acá"}
                 </b>
                 {soltar.error
                   ? soltar.error.texto
                   : leido
                     ? prefill?.archivo
-                    : "O elegilo. Se lee en tu navegador."}
+                    : tactil()
+                      ? "Se lee en tu navegador."
+                      : "O elegilo. Se lee en tu navegador."}
               </span>
               <Button variant="ghost" size="sm" onClick={lector.elegirPdf}>
                 {leido ? "Elegir otro" : "Elegir PDF"}

@@ -1,7 +1,7 @@
-# Atajo de iOS: Apple Pay → «A confirmar»
+# Atajo de iOS: Apple Pay → «Confirmaciones»
 
 Cada vez que pagás con Wallet (Apple Pay), una automatización de Atajos manda el pago a Financitapp. Aparece en
-**A confirmar** con el comercio, el monto, la tarjeta y el mes en que suma; vos decidís de quién es.
+**Confirmaciones** con el comercio, el monto, la tarjeta y el mes en que suma; vos decidís de quién es.
 
 Se arma una sola vez en el iPhone, en 5 minutos.
 
@@ -64,10 +64,10 @@ Listo: **OK** arriba a la derecha.
 
 ## 4. Probalo
 
-Pagá algo con Apple Pay y abrí **A confirmar**: el pago aparece con «Llegó de Apple Pay» y, arriba a la derecha,
+Pagá algo con Apple Pay y abrí **Confirmaciones**: el pago aparece con «Llegó de Apple Pay» y, arriba a la derecha,
 Apple Pay dice cuándo llegó lo último.
 
-Sin pagar, desde la Mac (crea un movimiento de prueba; descartalo en A confirmar con la ✕):
+Sin pagar, desde la Mac (crea un movimiento de prueba; descartalo en Confirmaciones con la ✕):
 
 ```bash
 curl -s -X POST https://financitapp.com/api/atajo -H "content-type: application/json" -H "Authorization: Bearer $(grep '^ATAJO_TOKEN=' .dev.vars | cut -d= -f2-)" -d '{"comercio":"Prueba del atajo","monto":"$ 1.234,56","tarjeta":"Visa Santander"}'

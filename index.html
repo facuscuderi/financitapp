@@ -23,7 +23,16 @@
         document.documentElement.setAttribute("data-theme", t);
         document
           .querySelector('meta[name="theme-color"]')
-          .setAttribute("content", t === "dark" ? "#121110" : "#F6F5F2");
+          .setAttribute(
+            "content",
+            window.matchMedia("(max-width: 767px), (max-width: 1023px) and (pointer: coarse)").matches
+              ? t === "dark"
+                ? "#1A1917"
+                : "#FFFFFF"
+              : t === "dark"
+                ? "#121110"
+                : "#F6F5F2",
+          );
       })();
     </script>
   </head>

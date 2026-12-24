@@ -1,4 +1,4 @@
-/* A confirmar (canvas: AConfirmar.dc.html) */
+/* Confirmaciones (canvas: AConfirmar.dc.html) */
 .conf-resumen {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -243,7 +243,7 @@
 }
 
 /* teléfono: el resumen en una columna y cada pendiente en dos renglones (el dato arriba, los botones abajo) */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .conf-resumen {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -280,6 +280,13 @@
     flex: 1;
     justify-content: flex-start;
   }
+  /* los cuatro entran en un renglón también en un teléfono angosto; con un nombre largo, baja el último */
+  .pend__btns {
+    flex-wrap: wrap;
+  }
+  .pend__btns > .fa-btn:not(.fa-btn--icon) {
+    padding: 0 8px;
+  }
   /* descartar, solo a la derecha: lejos de los que confirman */
   .pend__btns > :last-child {
     margin-left: auto;
@@ -287,5 +294,14 @@
   .pend__ok {
     left: 0;
     right: auto;
+  }
+}
+/* en un teléfono angosto las cuatro acciones siguen en un renglón */
+@media (max-width: 379px) {
+  .pend__btns {
+    gap: 4px;
+  }
+  .pend__btns .fa-btn:not(.fa-btn--icon) {
+    padding: 0 6px;
   }
 }

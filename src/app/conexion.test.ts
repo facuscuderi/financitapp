@@ -109,10 +109,10 @@ test("un mail que no es de un pago se dice una vez, y solo mientras probás", ()
 test("qué pasó con lo que se leyó, de uno o de varios", () => {
   const nuevo = aviso("a_confirmar");
   const repetido = aviso("repetido");
-  expect(quePaso([nuevo])).toBe("Quedó en A confirmar.");
+  expect(quePaso([nuevo])).toBe("Quedó en Confirmaciones.");
   expect(quePaso([repetido])).toBe("Ya lo tenías cargado: no se suma de nuevo.");
   expect(quePaso([nuevo, repetido, nuevo])).toBe(
-    "Quedaron 2 en A confirmar. Uno ya lo tenías cargado: no se suma de nuevo.",
+    "Quedaron 2 en Confirmaciones. Uno ya lo tenías cargado: no se suma de nuevo.",
   );
   expect(quePaso([repetido, repetido])).toBe("2 ya los tenías cargados: no se suman de nuevo.");
   expect(quePaso([aviso("fijo")])).toBe("");

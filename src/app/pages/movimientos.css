@@ -19,7 +19,7 @@
 .movs-cargando .movs-cabeza {
   min-height: 36px;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .movs-cabeza {
     flex-direction: column-reverse;
     align-items: stretch;

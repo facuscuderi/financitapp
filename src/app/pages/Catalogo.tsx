@@ -158,7 +158,7 @@ export function Catalogo() {
               Cargar movimiento
             </Button>
             <Button icon="check-circle">
-              A confirmar <Tag>3</Tag>
+              Confirmaciones <Tag>3</Tag>
             </Button>
             <Button variant="ghost" iconRight="alt-arrow-down">
               Diciembre

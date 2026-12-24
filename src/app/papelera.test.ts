@@ -109,7 +109,7 @@ describe("papelera", () => {
         ?.tipo,
     ).toBe("En 6 cuotas");
     expect(una({ tabla: "movimientos", tipo: "gasto", estado: "a_confirmar" })?.tipo).toBe(
-      "A confirmar",
+      "Por confirmar",
     );
     expect(
       una(

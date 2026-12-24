@@ -3,7 +3,7 @@
 .bancos .sec:last-child {
   padding-bottom: 48px;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .bancos .daily-fila__monto {
     min-width: 0;
   }

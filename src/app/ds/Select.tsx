@@ -63,7 +63,10 @@ export function Floating({ anchor, popRef, match, align, children }: FloatingPro
       if (!node || !anc) return;
       const r = anc.getBoundingClientRect();
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      // con el teclado del teléfono abierto, lo que se ve es más bajo que la ventana (y puede estar corrido)
+      const vv = window.visualViewport;
+      const arriba = vv?.offsetTop ?? 0;
+      const vh = vv ? arriba + vv.height : window.innerHeight;
       const gap = 6;
       // la mitad de un par es angosta en un teléfono: la lista toma lo que necesita
       if (match)
@@ -72,10 +75,10 @@ export function Floating({ anchor, popRef, match, align, children }: FloatingPro
       const hh = node.offsetHeight;
       let left = align === "right" ? r.right - w : r.left;
       left = Math.max(8, Math.min(left, vw - w - 8));
-      const up = hh > vh - r.bottom - gap - 8 && r.top > vh - r.bottom;
+      const up = hh > vh - r.bottom - gap - 8 && r.top - arriba > vh - r.bottom;
       const top = up
-        ? Math.max(8, r.top - gap - hh)
-        : Math.max(8, Math.min(r.bottom + gap, vh - hh - 8));
+        ? Math.max(arriba + 8, r.top - gap - hh)
+        : Math.max(arriba + 8, Math.min(r.bottom + gap, vh - hh - 8));
       node.style.left = `${Math.round(left)}px`;
       node.style.top = `${Math.round(top)}px`;
       // Dentro de un panel con transform (su animación de entrada), fixed se mide desde el panel y no desde
@@ -92,11 +95,13 @@ export function Floating({ anchor, popRef, match, align, children }: FloatingPro
     place();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
     ro?.observe(node);
     return () => {
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
       ro?.disconnect();
     };
   }, []);

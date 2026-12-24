@@ -168,7 +168,7 @@ export function cablesDe(paso: Paso, mov: Movida | null): readonly [Cable, Cable
   return [banco, app];
 }
 
-/** La etiqueta de un aviso en la lista. Sin etiqueta, lo esperable: quedó en A confirmar. */
+/** La etiqueta de un aviso en la lista. Sin etiqueta, lo esperable: quedó en Confirmaciones. */
 export function etiquetaDe(a: Pick<Aviso, "resultado">): string | null {
   const textos: Record<string, string> = {
     fijo: "Es un fijo",
@@ -183,12 +183,16 @@ export function etiquetaDe(a: Pick<Aviso, "resultado">): string | null {
 /** Los avisos con un pago leído: lo que se lista al terminar de conectar. */
 export const conPago = (avisos: readonly Aviso[]) => avisos.filter((a) => a.monto !== null);
 
-/** Qué pasó con lo que se leyó: «Quedó en A confirmar», o cuántos quedaron y cuántos ya tenías. */
+/** Qué pasó con lo que se leyó: «Quedó en Confirmaciones», o cuántos quedaron y cuántos ya tenías. */
 export function quePaso(avisos: readonly Aviso[]): string {
   const nuevos = avisos.filter((a) => a.resultado === "a_confirmar").length;
   const repetidos = avisos.filter((a) => a.resultado === "repetido").length;
   const frases = [
-    nuevos === 1 ? "Quedó uno en A confirmar." : nuevos ? `Quedaron ${nuevos} en A confirmar.` : "",
+    nuevos === 1
+      ? "Quedó uno en Confirmaciones."
+      : nuevos
+        ? `Quedaron ${nuevos} en Confirmaciones.`
+        : "",
     repetidos === 1
       ? "Uno ya lo tenías cargado: no se suma de nuevo."
       : repetidos
@@ -197,7 +201,7 @@ export function quePaso(avisos: readonly Aviso[]): string {
   ];
   if (avisos.length === 1)
     return nuevos
-      ? "Quedó en A confirmar."
+      ? "Quedó en Confirmaciones."
       : repetidos
         ? "Ya lo tenías cargado: no se suma de nuevo."
         : "";

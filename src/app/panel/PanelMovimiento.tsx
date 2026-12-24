@@ -64,7 +64,7 @@ export interface Apertura {
 interface Props {
   apertura: Apertura | null;
   onCerrar: () => void;
-  /** Confirmar desde A confirmar: la pantalla hace el gesto de la fila y guarda. Sin esto, guarda el panel. */
+  /** Confirmar desde Confirmaciones: la pantalla hace el gesto de la fila y guarda. Sin esto, guarda el panel. */
   onConfirmar?: (cambios: Cambio[], c: Calculo, f: Form) => void;
 }
 

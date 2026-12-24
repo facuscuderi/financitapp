@@ -82,7 +82,7 @@
 .daily-cargando {
   gap: 24px;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .daily-arriba,
   .sec.daily-abajo {
     grid-template-columns: minmax(0, 1fr);

@@ -312,8 +312,8 @@ function ModalConexion({ abierto, onCerrar, buzon, avisos }: Comun & Llegado) {
           <Button size="lg" onClick={onCerrar}>
             Cerrar
           </Button>
-          <ButtonLink to="/a-confirmar" size="lg" variant="primary">
-            Ver en A confirmar
+          <ButtonLink to="/confirmaciones" size="lg" variant="primary">
+            Ver en Confirmaciones
           </ButtonLink>
         </>
       ) : (
@@ -359,7 +359,7 @@ function ModalConexion({ abierto, onCerrar, buzon, avisos }: Comun & Llegado) {
       }
       description={
         recien
-          ? "Lo que pagues llega solo a A confirmar."
+          ? "Lo que pagues llega solo a Confirmaciones."
           : paso === "banco"
             ? "Son tres pasos en Gmail, desde la compu. Se hace una sola vez."
             : "Se hace una sola vez, desde la compu."
@@ -608,7 +608,7 @@ function MontoDe({ aviso, decimals }: { aviso: Aviso; decimals?: 0 }) {
   );
 }
 
-/** Lo que se leyó de cada mail. Lo que no fue a A confirmar lleva una etiqueta que dice por qué. */
+/** Lo que se leyó de cada mail. Lo que no fue a Confirmaciones lleva una etiqueta que dice por qué. */
 function ListaDeAvisos({ avisos }: { avisos: readonly Aviso[] }) {
   return (
     <ul className="conexion-lista">
@@ -693,7 +693,7 @@ function PanelConectado({
       )}
       <Details
         items={[
-          { label: "Llega a", value: "A confirmar" },
+          { label: "Llega a", value: "Confirmaciones" },
           ...(buzon.verificacion_de ? [{ label: "Desde", value: buzon.verificacion_de }] : []),
           {
             label: "Último aviso",

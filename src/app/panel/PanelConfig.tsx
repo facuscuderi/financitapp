@@ -398,7 +398,7 @@ function PanelPersona(
           onChange={setSumaDaily}
         />
         <Switch
-          label="Botón rápido en A confirmar"
+          label="Botón rápido en Confirmaciones"
           hint={
             fija ? "Para cambiarla, elegí a otra persona." : `El botón dice Mitad con ${n || "…"}.`
           }

@@ -48,6 +48,7 @@ export { type EmptyAction, EmptyState, Loading, Notice, Skeleton } from "./State
 export { type Step, Steps, type StepsProps } from "./Steps";
 export { SuggestField, type SuggestFieldProps } from "./SuggestField";
 export { Switch, ThemeToggle } from "./Switch";
+export { TabBar, type TabBarItem } from "./TabBar";
 export { Table, type TableColumn, type TableProps } from "./Table";
 export { type TabItem, Tabs } from "./Tabs";
 export { Toast, ToastProvider, useToast } from "./Toast";

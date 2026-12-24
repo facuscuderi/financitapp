@@ -32,7 +32,7 @@
 .cfg-corto {
   display: none;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .cfg-largo {
     display: none;
   }

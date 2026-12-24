@@ -249,7 +249,7 @@
   gap: 32px;
   padding-top: 8px;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   /* en mobile los ingresos van en filas (nombre y monto) y gasto y resto, mitad y mitad */
   .gasto-ing {
     grid-auto-flow: row;
@@ -268,6 +268,8 @@
     justify-self: start;
   }
   .gasto-ing__parte.is-tocable {
+    align-items: center;
+    min-height: 36px;
     grid-row: auto;
     grid-column: 1 / -1;
     grid-template-rows: none;

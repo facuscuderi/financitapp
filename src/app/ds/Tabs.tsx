@@ -55,6 +55,9 @@ export function Tabs(p: TabsProps) {
     const from = pos.current;
     const t0 = performance.now();
     const D = 300;
+    // en el teléfono una fila larga se desliza: la elegida queda al medio, sin mover la hoja
+    const fila = indRef.current?.parentElement;
+    const desde = fila?.scrollLeft ?? 0;
     function step(now: number) {
       const to = target();
       if (!to) return;
@@ -64,6 +67,10 @@ export function Tabs(p: TabsProps) {
         from && k < 1 ? { x: from.x + (to.x - from.x) * e, w: from.w + (to.w - from.w) * e } : to;
       pos.current = s;
       paint(s);
+      if (fila && fila.scrollWidth > fila.clientWidth) {
+        const hasta = to.x - (fila.clientWidth - to.w) / 2;
+        fila.scrollLeft = desde + (hasta - desde) * (k < 1 ? e : 1);
+      }
       if (now - t0 < D) raf.current = requestAnimationFrame(step);
     }
     step(t0);

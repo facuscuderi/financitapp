@@ -4,7 +4,7 @@
  *
  * - Un pago de un fijo (Edenor es Luz) no es un gasto nuevo: pone su importe en el mes del fijo.
  * - Lo que ya cargaste a mano, o llegó de Apple Pay, no entra dos veces.
- * - El resto va a «A confirmar».
+ * - El resto va a «Confirmaciones».
  */
 import { dinero, mesDeImpactoDe } from "../../src/data/motor";
 import { claveDeNombre, destinoDelPago } from "../../src/data/reglas";

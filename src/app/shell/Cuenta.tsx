@@ -1,8 +1,8 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { supabase } from "../../data/supabase";
 import { Icon, ThemeToggle } from "../ds";
 import { useTheme } from "../theme";
+import { useCerrarSesion } from "./useMenu";
 
 /**
  * Pie del menú: tu nombre en una pastilla que abre el menú de tu cuenta hacia arriba (Configuración y, tras un
@@ -11,9 +11,9 @@ import { useTheme } from "../theme";
 const itemsDe = (m: HTMLElement | null) =>
   Array.from(m?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
-export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
+export function PieDelMenu() {
   const { theme, setPref } = useTheme();
-  const navigate = useNavigate();
+  const cerrarSesion = useCerrarSesion();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -43,10 +43,6 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
       list[j]?.focus();
     } else if (e.key === "Tab") setOpen(false);
   }
-  const cerrar = () => {
-    setOpen(false);
-    onNavigate?.();
-  };
 
   return (
     <div className="pie">
@@ -91,7 +87,7 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
               to="/configuracion"
               className="fa-option yo-menu__item"
               role="menuitem"
-              onClick={cerrar}
+              onClick={() => setOpen(false)}
             >
               <Icon name="settings" size={18} />
               Configuración
@@ -100,11 +96,9 @@ export function PieDelMenu({ onNavigate }: { onNavigate?: () => void }) {
               type="button"
               className="fa-option fa-option--action fa-option--destructive yo-menu__item"
               role="menuitem"
-              onClick={async () => {
+              onClick={() => {
                 setOpen(false);
-                // solo este navegador: por defecto Supabase cierra todas tus sesiones (la compu, el celu)
-                await supabase.auth.signOut({ scope: "local" });
-                navigate({ to: "/bienvenida", replace: true });
+                void cerrarSesion();
               }}
             >
               <Icon name="logout-2" size={18} />
