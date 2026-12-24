@@ -245,14 +245,14 @@ los retoques finos, si hacen falta, después.
      dólares al MEP de cada día) con lo que cambió en el mes, el mes en tres filas (Ingresos, Gasto, Resto) con «Ver gasto del mes»,
      la evolución con el cierre de cada mes contra el año pasado y dónde está la plata como leyenda, lo que se viene en 30 días
      (fijos con día de pago y el vencimiento de cada tarjeta con lo que suma su resumen) y los últimos movimientos. Estados de
-     primer uso y carga; precios caídos con «Probar de nuevo». Probado en claro, oscuro y mobile. _Lo que se viene muestra poco
-     hasta que los fijos tengan su día de pago (hoy solo los SAC)._
+     primer uso y carga; precios caídos con «Probar de nuevo». Probado en claro, oscuro y mobile. _Todos los fijos ya tienen
+     su día de pago (24/12/2026)._
    - [x] Cuentas, bancos y billeteras (21/12/2026), como en `Cuentas.dc.html`: lo que hay en total (en pesos o dólares al MEP
      del día) y cuánto es de tu patrimonio, por moneda, y cada cuenta con cuándo la actualizaste y su saldo. Panel para cargar el
      saldo de un día o corregir uno, con «Así queda» y los anteriores, y para sumar o borrar una cuenta. MODO quedó como canal del
      pago (`canal`), no como medio: «Con MODO» en el panel de movimientos y «Santander con MODO» en las tablas. Probado en claro,
-     oscuro y mobile con datos de prueba. _Falta que Facu cargue los saldos de sus tres cuentas (Santander en pesos y en dólares,
-     Mercado Pago)._
+     oscuro y mobile con datos de prueba. _Los saldos de las tres cuentas (Santander en pesos y en dólares, Mercado Pago),
+     cargados desde el 21/12/2026._
 5. Freelance + Configuración.
    - [x] Configuración (20/12/2026), como en `Configuracion.dc.html`: una tab por sección (Medios de pago, Cierres de tarjetas,
      Personas, Integraciones, Acceso) con la acción de la abierta a la derecha, y el tema en el encabezado. Medios con su panel
@@ -299,7 +299,9 @@ los retoques finos, si hacen falta, después.
 - [ ] Mails de Santander → «A confirmar». Cada persona reenvía sus avisos a una dirección propia de la app (decisión de Facu,
   22/12/2026: sirve para más usuarios y no pide acceso a la casilla).
   - [x] Servidor (22/12/2026): `worker/mails/` lee consumos con tarjeta (también Apple Pay), débitos automáticos y transferencias,
-    reconoce de quién es por la dirección y no duplica lo que también llega por Mercado Pago. Con tests; sin mails reales todavía.
+    reconoce de quién es por la dirección y no duplica lo que también llega por Mercado Pago. Con tests y un aviso
+    real leído, reenviado a mano (22/12/2026). Santander no manda mail por las transferencias ni los pagos con saldo en cuenta (Facu, 24/12/2026):
+    esos se cargan a mano; por mail llega lo de las tarjetas.
   - [x] Dominio financitapp.com (22/12/2026) en Cloudflare con Email Routing: catch-all al Worker. La app pasa entera ahí (Auth, passkey y
     atajo) y la dirección de `workers.dev` queda apagada.
   - [x] Diseño en el canvas (22/12/2026): panel de Santander en Integraciones, con tres pasos (tu dirección, confirmar en Gmail y el
@@ -322,7 +324,8 @@ los retoques finos, si hacen falta, después.
 - [x] Atajo de iOS para Apple Pay (20/12/2026): `POST /api/atajo` en el Worker con token personal (secreto
   `ATAJO_TOKEN`). Crea el movimiento sin confirmar (origen `apple_pay`) con el medio reconocido por el nombre de la
   tarjeta de Wallet (o sin medio, con el nombre en la nota) y el mes de impacto del motor; el mismo comercio, monto y
-  minuto no se duplica. Pasos para armarlo en el iPhone: `docs/atajo-ios.md` (**falta que Facu lo arme**).
+  minuto no se duplica. Pasos para armarlo en el iPhone: `docs/atajo-ios.md` (Facu no lo arma
+  por ahora, 24/12/2026: lo de Apple Pay tiene que llegar por el mail).
   A confirmar muestra «US$» en un pago en dólares.
 - [x] Sync Binance con API key de solo lectura. _Desde el 24/12/2026, cada 5 minutos: órdenes, conversiones, pases desde Nexo y Simple Earn por mes (`worker/binance/`)._
 - [x] Devengo diario de Nexo + conciliación por CSV (20/12/2026). Cron del Worker a las 06:05 UTC (`worker/nexo/`):
@@ -341,10 +344,10 @@ los retoques finos, si hacen falta, después.
 - [x] Daily: «Solo mío» al dividir un gasto, lo que se aparta antes de dividir (23/12/2026).
 - [x] Mobile a fondo (24/12/2026): barra flotante de vidrio como la de iOS con Dashboard, Confirmaciones, Gasto del mes, Inversiones y Más;
   «A confirmar» pasa a llamarse Confirmaciones; app instalada a pantalla completa, paneles que esquivan el teclado, tablas y encabezados sin
-  cortes de 320 px a una tablet, y el teléfono acostado. _Probado en Chrome emulando el teléfono; falta que Facu lo mire en su iPhone._
+  cortes de 320 px a una tablet, y el teléfono acostado. _Probado en Chrome emulando el teléfono._
 - [x] Barra del teléfono igual a la del video de Facu (24/12/2026): la de iOS 26, con la lente que agranda y curva al deslizar el dedo, en blanco
-  y negro, con nombres cortos y la hamburguesa en Más. _Probada en Chrome emulando el teléfono; falta verla en su iPhone._
-- [ ] QA visual contra Claude Design (lo valida Facu).
+  y negro, con nombres cortos y la hamburguesa en Más. _Validada por Facu el 24/12/2026._
+- [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 
 ---
@@ -352,4 +355,5 @@ los retoques finos, si hacen falta, después.
 ## 6. Lo que necesito de vos
 
 1. ~~**Supabase:** switcheá el conector a la cuenta del proyecto.~~ Reemplazado por un token de la Management API en `.env.local` (19/12/2026).
-2. **Calendario de cierres** de tus tarjetas de crédito (lo cargás en Configuración cuando exista).
+2. **Calendario de cierres** de tus tarjetas de crédito: están los que se conocen; los que vienen se cargan en Configuración cuando el banco los publique
+   y mientras tanto vale la regla.

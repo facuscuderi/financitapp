@@ -257,7 +257,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Mails del banco (`worker/mails/`): cada persona reenvía los avisos de Santander a su dirección, `buzones.clave`@dominio (12 hex al
   azar, nunca `DUENO_ID`: el dueño sale de la dirección). `recibirMail` (handler `email` del Worker) guarda en `buzones` el link y el
   código con que Gmail pide verificar el reenvío, y `leerSantander` (`santander.ts`, puro, con tests de mails sintéticos: los reales
-  nunca van al repo) saca el pago. Un aviso que la persona reenvía a mano (citado o como
+  nunca van al repo) saca el pago. Santander no avisa por mail las transferencias ni los
+  pagos con saldo en cuenta (Facu, 24/12/2026): que no lleguen es normal. Un aviso que la persona reenvía a mano (citado o como
   adjunto, uno o varios) también vale, solo desde la casilla que confirmó el reenvío (`verificacion_de`): `reenviado.ts` saca el original. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. El catch-all de Email Routing
   de financitapp.com manda todo al Worker (el dominio está en `DOMINIO`, `src/app/panel/ConexionBanco.tsx`). Falta revisar con un mail real:
   el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
