@@ -162,7 +162,11 @@ function Formulario(
       width={480}
       footer={
         <>
-          <Button variant="ghost" onClick={p.onCerrar}>
+          <Button
+            variant="ghost"
+            className={base.modo === "editar" ? "panel-cancelar" : undefined}
+            onClick={p.onCerrar}
+          >
             Cancelar
           </Button>
           {base.modo === "editar" && plazo && (

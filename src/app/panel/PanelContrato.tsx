@@ -110,7 +110,7 @@ function Formulario(p: Props & { a: AperturaContrato; abierto: boolean }) {
         <>
           <Button
             variant="ghost"
-            className={editar ? "contrato-cancelar" : undefined}
+            className={editar ? "panel-cancelar" : undefined}
             onClick={p.onCerrar}
           >
             Cancelar

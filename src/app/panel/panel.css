@@ -86,9 +86,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* el contrato en un teléfono: con cuatro botones no entra «Cancelar» (está la cruz), y «Cada 6 meses» se lee entero */
+/* en un teléfono: un pie con cuatro botones (Borrar, Cancelar, Renovar y Guardar) va sin «Cancelar», está la cruz; y en el
+   contrato «Cada 6 meses» se lee entero */
 @media (max-width: 767px) {
-  .fa-btn.contrato-cancelar {
+  .fa-btn.panel-cancelar {
     display: none;
   }
   .contrato-ajuste .fa-pair {
