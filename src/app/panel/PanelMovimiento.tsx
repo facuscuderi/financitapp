@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import type { Cambio } from "../../data";
-import { miParteDe } from "../../data";
+import { consultas, miParteDe } from "../../data";
 import { type Currency, type Money, mesDe, neg } from "../../domain";
 import { enVista } from "../cambio";
 import {
@@ -13,6 +14,7 @@ import {
   Section,
   Select,
   Sheet,
+  SuggestField,
   Tabs,
   TextField,
 } from "../ds";
@@ -42,6 +44,7 @@ import {
 } from "./formulario";
 import { NuevoEnCatalogo } from "./NuevoEnCatalogo";
 import { QuienPago } from "./QuienPago";
+import { nombresUsados, sugerir } from "./sugerencias";
 import "./panel.css";
 
 /** Qué abre el panel y cómo se presenta. `vez` cambia en cada apertura: el formulario arranca de cero. */
@@ -88,6 +91,12 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
     // el medio sale del catálogo, que puede llegar después
     ...(a.daily && a.modo === "nuevo" ? { medio: null, conModo: true } : {}),
   }));
+  // en Daily se repiten los mismos lugares: el Concepto sugiere los que ya cargaste
+  const usados = useQuery({ ...consultas.ultimosDelDaily(), enabled: !!a.daily });
+  const nombres = useMemo(
+    () => (a.daily ? nombresUsados(usados.data ?? [], hoy()) : []),
+    [a.daily, usados.data],
+  );
   const [intentado, setIntentado] = useState(false);
   // mientras no toques la fecha, el medio, quién pagó, el tipo ni cada cuánto, se respeta lo guardado
   const [tocado, setTocado] = useState(false);
@@ -221,10 +230,11 @@ function Formulario(p: Props & { a: Apertura; abierto: boolean }) {
           />
         )}
         <div className="panel-form">
-          <TextField
+          <SuggestField
             label="Concepto"
-            defaultValue={f.nombre}
-            onChange={(e) => set({ nombre: e.target.value })}
+            value={f.nombre}
+            onChange={(v) => set({ nombre: v })}
+            suggestions={gasto ? sugerir(nombres, f.nombre) : []}
             placeholder={gasto ? "Ej. Verdulería Don Tito" : "Ej. Sueldo"}
             error={err.nombre}
           />

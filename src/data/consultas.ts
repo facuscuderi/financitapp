@@ -56,6 +56,16 @@ export const consultas = {
         ["hora", "desc"],
       ],
     }),
+  /** Lo último del daily, de cualquier mes: los nombres que sugiere el Concepto al cargar desde Daily. */
+  ultimosDelDaily: () =>
+    lista("movimientos", {
+      eq: { es_daily: true, estado: "confirmado" },
+      orden: [
+        ["fecha", "desc"],
+        ["hora", "desc"],
+      ],
+      limite: 1000,
+    }),
   /**
    * Los movimientos confirmados que suman entre dos meses (por `mes_impacto`). Gasto del mes pide de 11 meses atrás
    * a 4 adelante, así la vista del mes (con el gráfico del año) y la de 5 meses comparten la misma lista.

@@ -94,6 +94,7 @@ export const PAGINAS: Partial<Record<string, Pagina>> = {
         consultas.movimientosDelMes(mes),
         consultas.movimientosDelMes(sumarMeses(mes, -1)),
         consultas.aConfirmar(),
+        consultas.ultimosDelDaily(),
         ...catalogo,
       );
     },

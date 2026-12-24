@@ -18,6 +18,7 @@ import {
   Select,
   Sheet,
   Skeleton,
+  SuggestField,
   Switch,
   Table,
   type TableColumn,
@@ -26,6 +27,7 @@ import {
   TextField,
   useToast,
 } from "../ds";
+import { sugerir } from "../panel/sugerencias";
 import { Encabezado } from "./Encabezado";
 
 // Catálogo del design system en código, para revisarlo en el navegador en claro y en oscuro.
@@ -76,6 +78,13 @@ const COLS: TableColumn<Mov>[] = [
   { key: "monto", label: "Monto", amount: true, width: 180 },
 ];
 
+const LUGARES = [
+  "Fiambrería La Nonna",
+  "Farmacia del Sol",
+  "Ferretería Rivas",
+  "Kiosco La Esquina",
+];
+
 const MEDIOS = [
   { value: "mp", label: "Mercado Pago", brand: "mercadopago", group: "Billeteras" },
   { value: "modo", label: "MODO", brand: "modo", group: "Billeteras" },
@@ -95,6 +104,7 @@ export function Catalogo() {
   const [modal, setModal] = useState(false);
   const [carga, setCarga] = useState(false);
   const [cantidad, setCantidad] = useState("0,5");
+  const [concepto, setConcepto] = useState("");
   const { show } = useToast();
 
   return (
@@ -201,7 +211,13 @@ export function Catalogo() {
             }}
           >
             <AmountInput label="Monto" defaultValue={9800} />
-            <TextField label="Concepto" placeholder="Fiambrería La Nonna" />
+            <SuggestField
+              label="Concepto"
+              value={concepto}
+              onChange={setConcepto}
+              suggestions={sugerir(LUGARES, concepto)}
+              placeholder="Fiambrería La Nonna"
+            />
             <Select
               label="Medio de pago"
               options={MEDIOS}

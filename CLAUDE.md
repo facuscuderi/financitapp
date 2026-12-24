@@ -192,6 +192,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   un banco es `debito` en la base, pero se lee siempre «Saldo», nunca «Débito»: Facu no usa la tarjeta de débito.
 - Efectivo va al Daily solo si se carga desde Daily; desde el resto va a Únicos (pedido de Facu, 23/12/2026: el alquiler o un hotel
   también se pagan en efectivo). Lo decide `vaAlDaily(medio, enDaily)` (`panel/formulario.ts`), nunca el tipo de medio suelto.
+- Sugerencias del Concepto (solo gastos, desde Daily): `SuggestField` (DS, texto libre con lista mientras escribís) con la lógica en
+  `panel/sugerencias.ts`: `nombresUsados` (de `consultas.ultimosDelDaily()`, sin repetir, primero lo que más cargás en los últimos tres
+  meses) y `sugerir` (hasta 5, sin mirar tildes ni mayúsculas). Elegir una completa solo el nombre.
 - MODO es el canal del pago (`canal` en movimientos, planes de cuotas y fijos), no un medio: `conModo` en el `Form` y `puedeConModo`
   (no en efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.
