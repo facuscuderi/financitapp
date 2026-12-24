@@ -252,7 +252,7 @@ export function conQuien(f: Pick<Form, "quien" | "rep" | "con">, cat: Catalogo):
   return f.quien === VOS ? xs : [f.quien, ...xs];
 }
 
-function aMoney(n: number | null, moneda: Currency): Money | null {
+export function aMoney(n: number | null, moneda: Currency): Money | null {
   if (n === null || !(n > 0)) return null;
   return money(n.toFixed(DECIMALS[moneda]), moneda);
 }

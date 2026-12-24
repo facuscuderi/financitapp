@@ -86,3 +86,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* el contrato en un teléfono: con cuatro botones no entra «Cancelar» (está la cruz), y «Cada 6 meses» se lee entero */
+@media (max-width: 767px) {
+  .fa-btn.contrato-cancelar {
+    display: none;
+  }
+  .contrato-ajuste .fa-pair {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}

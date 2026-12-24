@@ -34,7 +34,8 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   operaciones y plazos) lo guarda un trigger 7 días y se limpia solo con el próximo borrado; lo que borran el Worker y los importadores, no.
   `restaurar(p_tabla, p_id)` lo devuelve igual, con lo que se borró junto. Una tabla nueva que se borre desde la app suma sus dos triggers.
   La pantalla es la pestaña Papelera de Configuración (`#papelera`): `papelera()` y `recuperar()` en `src/data/papelera.ts`, y qué se
-  muestra y cuándo se va en `src/app/papelera.ts` (con tests). Lo que vuelve solo con otra fila (montos de un fijo, partes de una operación) no se lista.
+  muestra y cuándo se va en `src/app/papelera.ts` (con tests). Lo que vuelve solo con otra fila (montos de un fijo, partes de una operación) no se lista;
+  un contrato, solo si se borró suelto y no con su fijo.
 - "Vos" no es una persona: `pagado_por` null = lo pagaste vos. Las cuotas y las partes de un reparto no se guardan: las calcula el motor.
 
 ## Capa de datos (front)
@@ -105,7 +106,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Contratos de alquiler (tabla `contratos`, `consultas.contratos()`): cuelgan de su fijo, con `desde` (mes), `meses` y
   `ajuste_cada` (+ `indice`, «IPC»); los montos siguen en `fijo_montos`. `contratoDelMes(contratos, fijos, montos, mes, moneda)`
   (`fijos.ts`) da el mes del contrato, cuándo vence, el próximo ajuste y su estimado (la suba del último ajuste, de este
-  contrato o del anterior, llevada a los meses de este). Todavía no hay pantalla para cargarlos: van por SQL.
+  contrato o del anterior, llevada a los meses de este). `contratosEn` da el que rige, el último que terminó y el que sigue,
+  solo de fijos que suman ese mes. Se cargan, editan, renuevan y borran desde Vivir solo: `PanelContrato` (`src/app/panel/`), con
+  su lógica en `contrato.ts`. Dos contratos del mismo fijo no se pisan: renovar antes de tiempo corta el que está en curso, en la
+  misma tanda. El alquiler nuevo se pide al renovar y solo si empieza este mes o más adelante: va a `fijo_montos` con
+  `montoDesde` (`fijo.ts`, «de acá en adelante»). Sin ajuste, el índice queda guardado (la base no lo acepta vacío).
 - Cuotas (`src/app/cuotas.ts`): `planesDesde(planes, mes, moneda, cat)` da los planes que no terminaron (cuota `2/12`, tu parte,
   lo que falta, la última cuota) y `comprometido(filas, mes, n, moneda)` lo que suman los meses que vienen. Panel: `PanelCuota`
   (`src/app/panel/`), con «Cuándo entra» en `cuota.ts` (`cuandoEntra`: compra, cierre, vencimiento y primera cuota, con una nota

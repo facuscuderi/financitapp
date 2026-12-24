@@ -65,6 +65,29 @@ describe("papelera", () => {
     expect(filas[0]?.monto && toDecimalString(filas[0].monto)).toBe("-42000.00");
   });
 
+  it("un contrato borrado solo va en su fila; el que se fue con su fijo, no", () => {
+    const contrato = { tabla: "contratos", fila_id: "c", fijo_id: "alq", desde: "2027-09" };
+    expect(una(contrato)).toMatchObject({
+      nombre: "Contrato del alquiler",
+      tipo: "Contrato",
+      fecha: "Desde septiembre 2027",
+      monto: null,
+    });
+    // el fijo se borró dos horas después: el contrato no vuelve con él
+    const fijo = (hora: number) =>
+      b({
+        tabla: "fijos",
+        fila_id: "alq",
+        tipo: "gasto",
+        descripcion: "Alquiler",
+        borrada_at: new Date(2026, 11, 14, hora, 40).toISOString(),
+      });
+    const nombres = (hora: number) =>
+      filasDePapelera([fijo(hora), b(contrato)], {}, ahora).map((f) => f.nombre);
+    expect(nombres(18)).toEqual(["Alquiler"]);
+    expect(nombres(16)).toEqual(["Alquiler", "Contrato del alquiler"]);
+  });
+
   it("de una operación va solo la principal, con el nombre del activo", () => {
     const activos = [{ id: "btc", ticker: "BTC" }];
     const op = { tabla: "operaciones", activo_id: "btc", moneda: "USD", monto: "100" };

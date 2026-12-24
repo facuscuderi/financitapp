@@ -37,6 +37,30 @@
 .tramos > .es-actual {
   background: var(--data-highlight);
 }
+/* un link que abre un panel (Editar el contrato) */
+.fijos-lnk {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.contrato__vence {
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+/* ningún contrato rige este mes: una línea con su acción */
+.sin-contrato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
 @media (max-width: 767px) {
   .fijos-medio {
     display: none;

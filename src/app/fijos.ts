@@ -232,7 +232,6 @@ export function mayorSalto(
   return mejor ? { mes: mejor.mes, fijo: mejor.fijo } : null;
 }
 
-/** Para un `Select` de Grupo. */
 export type Contrato = Fila<"contratos">;
 
 /** El contrato del alquiler visto desde un mes: en qué mes va, cuándo vence y el próximo ajuste estimado. */
@@ -250,6 +249,43 @@ export interface ContratoDelMes {
   proximo: Mes | null;
   /** El ajuste estimado (el último que hubo, llevado a los meses de este contrato), si hay con qué estimarlo. */
   estimado: { pct: number; alquiler: Money } | null;
+}
+
+/** El último mes de un contrato. */
+export const finDelContrato = (c: Pick<Contrato, "desde" | "meses">): Mes =>
+  sumarMeses(c.desde, c.meses - 1);
+
+/** Los contratos vistos desde un mes: el que rige, el último que terminó antes y el próximo que empieza. */
+export interface Contratos {
+  rige: Contrato | null;
+  previo: Contrato | null;
+  sigue: Contrato | null;
+}
+
+/**
+ * Qué contratos hay alrededor de `mes`. Solo cuentan los de un fijo de gasto que suma ese mes: si te mudaste y el
+ * alquiler viejo terminó, sus contratos ya no dicen nada del nuevo.
+ */
+export function contratosEn(
+  contratos: readonly Contrato[],
+  fijos: readonly Fijo[],
+  montos: readonly FijoMonto[],
+  mes: Mes,
+): Contratos {
+  const suman = new Set(
+    fijos.filter((f) => f.tipo === "gasto" && montoDelFijo(f, montos, mes)).map((f) => f.id),
+  );
+  const orden = contratos
+    .filter((c) => suman.has(c.fijo_id))
+    .sort((a, b) => (a.desde < b.desde ? -1 : 1));
+  // si dos se pisaran, manda el que arrancó último
+  const rige = orden.findLast((c) => c.desde <= mes && mes <= finDelContrato(c)) ?? null;
+  const delMismo = rige ? orden.filter((c) => c.fijo_id === rige.fijo_id) : orden;
+  return {
+    rige,
+    previo: delMismo.findLast((c) => finDelContrato(c) < mes) ?? null,
+    sigue: delMismo.find((c) => c.desde > mes) ?? null,
+  };
 }
 
 /** Los meses en que ajusta un contrato: cada `ajuste_cada` desde que arranca, sin contar el primero. */
@@ -298,35 +334,31 @@ export function contratoDelMes(
   moneda: Currency,
   con?: ParaConvertir,
 ): ContratoDelMes | null {
-  for (const c of contratos) {
-    const numero = mesesEntre(c.desde, mes) + 1;
-    if (numero < 1 || numero > c.meses) continue;
-    const f = fijos.find((x) => x.id === c.fijo_id);
-    if (f?.tipo !== "gasto") continue;
-    const total = montoEn(f, montos, mes, moneda, con);
-    if (!total) continue;
-    const alquiler = neg(miParteDe(f, total));
-    const proximo = ajustesDe(c).find((a) => a > mes) ?? null;
-    const ultimo = proximo && c.ajuste_cada ? ultimoAjuste(contratos, f, montos, mes) : null;
-    // la suba del último ajuste, llevada a los meses que ajusta este contrato (IPC de 4 meses → de 3)
-    const pct = ultimo
-      ? Math.round(((1 + ultimo.suba) ** ((c.ajuste_cada ?? 1) / ultimo.cada) - 1) * 100)
-      : 0;
-    return {
-      contrato: c,
-      fijo: f,
-      numero,
-      meses: c.meses,
-      vence: sumarMeses(c.desde, c.meses - 1),
-      alquiler,
-      proximo,
-      estimado:
-        pct > 0 ? { pct, alquiler: mulRatio(alquiler, { n: BigInt(100 + pct), d: 100n }) } : null,
-    };
-  }
-  return null;
+  const c = contratosEn(contratos, fijos, montos, mes).rige;
+  const f = c && fijos.find((x) => x.id === c.fijo_id);
+  const total = f && montoEn(f, montos, mes, moneda, con);
+  if (!c || !f || !total) return null;
+  const alquiler = neg(miParteDe(f, total));
+  const proximo = ajustesDe(c).find((a) => a > mes) ?? null;
+  const ultimo = proximo && c.ajuste_cada ? ultimoAjuste(contratos, f, montos, mes) : null;
+  // la suba del último ajuste, llevada a los meses que ajusta este contrato (IPC de 4 meses → de 3)
+  const pct = ultimo
+    ? Math.round(((1 + ultimo.suba) ** ((c.ajuste_cada ?? 1) / ultimo.cada) - 1) * 100)
+    : 0;
+  return {
+    contrato: c,
+    fijo: f,
+    numero: mesesEntre(c.desde, mes) + 1,
+    meses: c.meses,
+    vence: finDelContrato(c),
+    alquiler,
+    proximo,
+    estimado:
+      pct > 0 ? { pct, alquiler: mulRatio(alquiler, { n: BigInt(100 + pct), d: 100n }) } : null,
+  };
 }
 
+/** Para un `Select` de Grupo. */
 export const OPCIONES_GRUPO = GRUPOS.map((g) => ({
   value: g.value,
   label: g.label,

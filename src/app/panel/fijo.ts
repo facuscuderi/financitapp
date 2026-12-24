@@ -339,35 +339,54 @@ export function cambiosDeFijo(
   if (x.otraMoneda) return [...terminar(fijo, base.mes, base.montos), ...alta(base.mes)];
   const out: Cambio[] = [editar("fijos", fijo, campos)];
   if (!x.cambio) return out;
-  const propios = base.montos.filter((m) => m.fijo_id === fijo.id && m.mes === base.mes);
+  if (!x.soloMes) return [...out, ...montoDesde(fijo, base.montos, base.mes, importe, creado)];
+  const solo = base.montos.find(
+    (m) => m.fijo_id === fijo.id && m.mes === base.mes && m.solo_ese_mes,
+  );
+  out.push(
+    solo
+      ? editar("fijo_montos", solo, { monto: importe })
+      : montoNuevo(fijo, base.mes, importe, true, creado),
+  );
+  return out;
+}
+
+const montoNuevo = (f: Fijo, mes: Mes, monto: string, solo: boolean, creado: string) =>
+  crear("fijo_montos", {
+    id: nuevaId(),
+    fijo_id: f.id,
+    mes,
+    monto,
+    solo_ese_mes: solo,
+    created_at: creado,
+  });
+
+/**
+ * Un monto que rige de `mes` en adelante: el «solo este mes» que hubiera ya no corre, ni los aumentos de los meses
+ * que vienen.
+ */
+export function montoDesde(
+  f: Fijo,
+  montos: readonly FijoMonto[],
+  mes: Mes,
+  monto: string,
+  creado: string,
+): Cambio[] {
+  const propios = montos.filter((m) => m.fijo_id === f.id && m.mes === mes);
   const solo = propios.find((m) => m.solo_ese_mes);
   const aumento = propios.find((m) => !m.solo_ese_mes);
-  const nuevo = (soloEseMes: boolean) =>
-    crear("fijo_montos", {
-      id: nuevaId(),
-      fijo_id: fijo.id,
-      mes: base.mes,
-      monto: importe,
-      solo_ese_mes: soloEseMes,
-      created_at: creado,
-    });
-  if (x.soloMes) {
-    out.push(solo ? editar("fijo_montos", solo, { monto: importe }) : nuevo(true));
-  } else {
-    // de acá en adelante: el «solo este mes» que hubiera ya no corre, ni los aumentos de los meses que vienen
-    if (solo) out.push(borrar("fijo_montos", solo));
-    out.push(aumento ? editar("fijo_montos", aumento, { monto: importe }) : nuevo(false));
-    for (const m of aumentosDespues(fijo, base.montos, base.mes))
-      out.push(borrar("fijo_montos", m));
-  }
-  return out;
+  return [
+    ...(solo ? [borrar("fijo_montos", solo)] : []),
+    aumento ? editar("fijo_montos", aumento, { monto }) : montoNuevo(f, mes, monto, false, creado),
+    ...aumentosDespues(f, montos, mes).map((m) => borrar("fijo_montos", m)),
+  ];
 }
 
 /**
  * Los aumentos de un fijo cargados para después de `mes`. Un cambio «de acá en adelante» los reemplaza;
  * los «solo ese mes» de más adelante siguen (son de ese mes nomás).
  */
-function aumentosDespues(f: Fijo, montos: readonly FijoMonto[], mes: Mes): FijoMonto[] {
+export function aumentosDespues(f: Fijo, montos: readonly FijoMonto[], mes: Mes): FijoMonto[] {
   return montos.filter((m) => m.fijo_id === f.id && m.mes > mes && !m.solo_ese_mes);
 }
 

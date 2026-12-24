@@ -1,7 +1,7 @@
 import { type Borrado, dinero, type Fila } from "../data";
 import { diasEntre, type Fecha, type Money } from "../domain";
 import type { IconName } from "./ds";
-import { cuandoLlego, hoy, nombreDelDia } from "./formato";
+import { cuandoLlego, hoy, nombreDelDia, nombreMes } from "./formato";
 import { TIPOS_OP } from "./inversiones";
 
 /** Cuántos días queda lo borrado (los mismos que en la base). */
@@ -27,10 +27,19 @@ export interface Nombres {
   activos?: readonly Fila<"activos">[];
 }
 
+/** Un contrato que se fue con su fijo (la base junta lo borrado con hasta un minuto de diferencia) y no solo. */
+const conSuFijo = (b: Borrado, todos: readonly Borrado[]) =>
+  todos.some(
+    (f) =>
+      f.tabla === "fijos" &&
+      f.fila_id === b.fijo_id &&
+      Math.abs(Date.parse(f.borrada_at) - Date.parse(b.borrada_at)) <= 60_000,
+  );
+
 /** Lo que se borró junto con otra cosa no va en su propia fila: vuelve con ella. */
-const esParte = (b: Borrado) =>
+const esParte = (b: Borrado, todos: readonly Borrado[]) =>
   b.tabla === "fijo_montos" ||
-  b.tabla === "contratos" ||
+  (b.tabla === "contratos" && conSuFijo(b, todos)) ||
   b.tabla === "mp_reglas" ||
   (b.tabla === "operaciones" && !!b.parte_de) ||
   (b.tabla === "movimientos" && !!b.operacion_id);
@@ -115,6 +124,15 @@ function que(b: Borrado, todos: readonly Borrado[], n: Nombres): Que {
         monto: b.monto,
         sale: false,
       };
+    case "contratos":
+      return {
+        nombre: "Contrato del alquiler",
+        tipo: "Contrato",
+        icon: "document-text",
+        fecha: b.desde ? `Desde ${nombreMes(b.desde)} ${b.desde.slice(0, 4)}` : "",
+        monto: null,
+        sale: false,
+      };
     case "plazos_fijos": {
       const a = n.activos?.find((x) => x.id === b.activo_id);
       return {
@@ -148,7 +166,7 @@ export function filasDePapelera(
   ahora = new Date(),
 ): FilaPapelera[] {
   return borrados
-    .filter((b) => !esParte(b))
+    .filter((b) => !esParte(b, borrados))
     .map((b) => {
       const { monto, sale, ...x } = que(b, borrados, nombres);
       // los fijos y las cuotas guardan su moneda; el monto de un fijo sale de sus montos

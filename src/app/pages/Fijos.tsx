@@ -27,11 +27,14 @@ import {
 } from "../ds";
 import {
   type ContratoDelMes,
+  type Contratos,
   contratoDelMes,
+  contratosEn,
   esCasa,
   type FilaFijo,
   fijosDelMes,
   fijosPorMes,
+  finDelContrato,
   mayorSalto,
   type ParaConvertir,
   sueldoDelMes,
@@ -41,6 +44,8 @@ import { textoPago } from "../filas";
 import { hoy, MESES, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
+import { type BaseContrato, cadaTantos, mesConAnio } from "../panel/contrato";
+import { type AperturaContrato, PanelContrato } from "../panel/PanelContrato";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { useAtajo } from "../useAtajo";
 import { useCambio } from "../useCambio";
@@ -65,10 +70,18 @@ export function Fijos() {
   const [mes, setMes] = useState<Mes>(mesHoy);
   const [moneda, setMoneda] = useState<Currency>("ARS");
   const [apertura, setApertura] = useState<AperturaFijo | null>(null);
+  const [aperturaContrato, setAperturaContrato] = useState<AperturaContrato | null>(null);
   const fijos = useQuery(consultas.fijos());
   const montos = useQuery(consultas.fijoMontos());
   // el contrato del alquiler no frena la pantalla: aparece cuando llega
   const contratos = useQuery(consultas.contratos());
+  const alrededor = useMemo(
+    () =>
+      contratos.data
+        ? contratosEn(contratos.data, fijos.data ?? [], montos.data ?? [], mes)
+        : undefined,
+    [contratos.data, fijos.data, montos.data, mes],
+  );
   const cat = useCatalogo();
   // el año entero del mes que se mira, para «Cómo vienen»
   const { cambio, esperando, error: sinDolar } = useCambio(`${partesDeMes(mes).anio}-01`, moneda);
@@ -105,6 +118,16 @@ export function Fijos() {
       vez,
     });
   }
+
+  function abrirContrato(base: BaseContrato) {
+    vez += 1;
+    setAperturaContrato({ base, vez });
+  }
+  // de qué fijo cuelga un contrato: el que se llama alquiler va primero
+  const paraContrato = filas
+    .filter((r) => r.fijo.grupo === "alquiler_expensas")
+    .sort((a, b) => Number(/alquiler/i.test(b.desc)) - Number(/alquiler/i.test(a.desc)))
+    .map((r) => ({ value: r.id, label: r.desc }));
 
   const nombre = nombreMes(mes);
   const cargando =
@@ -186,11 +209,26 @@ export function Fijos() {
           fijos={fijos.data ?? []}
           montos={montos.data ?? []}
           contrato={contrato}
+          alrededor={alrededor}
+          alquiler={paraContrato[0]?.value ?? null}
           con={con}
           editar={editar}
+          abrirContrato={abrirContrato}
         />
       )}
       <PanelFijo apertura={apertura} onCerrar={() => setApertura(null)} />
+      <PanelContrato
+        apertura={aperturaContrato}
+        onCerrar={() => setAperturaContrato(null)}
+        onAbrir={abrirContrato}
+        opciones={paraContrato}
+        ctx={{
+          contratos: contratos.data ?? [],
+          fijos: fijos.data ?? [],
+          montos: montos.data ?? [],
+          mesHoy,
+        }}
+      />
     </>
   );
 }
@@ -203,8 +241,13 @@ function DelMes(p: {
   fijos: Parameters<typeof fijosDelMes>[0];
   montos: Parameters<typeof fijosDelMes>[1];
   contrato: ContratoDelMes | null;
+  /** Los contratos alrededor del mes; `undefined` mientras no llegaron. */
+  alrededor: Contratos | undefined;
+  /** El fijo del que colgaría el primer contrato, si hay alguno. */
+  alquiler: string | null;
   con: ParaConvertir;
   editar: (r: Fila) => void;
+  abrirContrato: (b: BaseContrato) => void;
 }) {
   const { filas, mes, moneda } = p;
   const sim = moneda === "ARS" ? "$" : "US$";
@@ -320,7 +363,26 @@ function DelMes(p: {
               Ver los próximos meses
             </Link>
           </div>
-          {p.contrato && <Contrato c={p.contrato} mes={mes} sim={sim} />}
+          {p.contrato ? (
+            <Contrato
+              c={p.contrato}
+              sigue={p.alrededor?.sigue ?? null}
+              mes={mes}
+              sim={sim}
+              abrir={p.abrirContrato}
+            />
+          ) : (
+            p.alrededor &&
+            !p.alrededor.rige && (
+              <SinContrato
+                {...p.alrededor}
+                mes={mes}
+                mesHoy={mesDe(p.hoyF)}
+                alquiler={p.alquiler}
+                abrir={p.abrirContrato}
+              />
+            )
+          )}
           {tabla(
             vivir,
             `Gastos de vivir solo en ${nombre}, con cuándo se pagan y su último aumento`,
@@ -406,17 +468,29 @@ function DelMes(p: {
 }
 
 /** El contrato del alquiler a la vista: cuánto es, el próximo ajuste estimado y en qué mes del contrato vas. */
-function Contrato({ c, mes, sim }: { c: ContratoDelMes; mes: Mes; sim: string }) {
+function Contrato({
+  c,
+  sigue,
+  mes,
+  sim,
+  abrir,
+}: {
+  c: ContratoDelMes;
+  sigue: Contratos["sigue"];
+  mes: Mes;
+  sim: string;
+  abrir: (b: BaseContrato) => void;
+}) {
   const { contrato } = c;
   const cada = contrato.ajuste_cada;
-  const vence = partesDeMes(c.vence);
+  const renovado = sigue && `Renovado hasta ${mesConAnio(finDelContrato(sigue))}`;
   return (
     <div className="contrato">
       <div className="dato">
         <span className="k">{c.fijo.descripcion}</span>
         <Amount money={c.alquiler} currency={sim} size="md" />
         <span className="k">
-          {cada ? `Ajusta por ${contrato.indice} cada ${cada} meses` : "Sin ajustes"}
+          {cada ? `Ajusta por ${contrato.indice} ${cadaTantos(cada).toLowerCase()}` : "Sin ajustes"}
         </span>
       </div>
       {c.proximo && (
@@ -440,7 +514,17 @@ function Contrato({ c, mes, sim }: { c: ContratoDelMes; mes: Mes; sim: string })
         </div>
       )}
       <div className="dato">
-        <span className="k">Contrato</span>
+        <div className="sec__head">
+          <span className="k">Contrato</span>
+          <button
+            type="button"
+            className="lnk fijos-lnk"
+            aria-label="Editar el contrato"
+            onClick={() => abrir({ modo: "editar", contrato })}
+          >
+            Editar
+          </button>
+        </div>
         <span className="dato__v">
           Mes {c.numero} de {c.meses}
         </span>
@@ -460,10 +544,65 @@ function Contrato({ c, mes, sim }: { c: ContratoDelMes; mes: Mes; sim: string })
             />
           ))}
         </div>
-        <span className="k">
-          {c.vence === mes ? "Vence este mes" : `Vence en ${nombreMes(c.vence)} ${vence.anio}`}
-        </span>
+        <div className="sec__head contrato__vence">
+          <span className="k">
+            {c.vence === mes ? "Vence este mes" : `Vence en ${mesConAnio(c.vence)}`}
+          </span>
+          {/* ya renovado: el que sigue se abre desde acá, para corregirlo o borrarlo */}
+          {sigue && (
+            <button
+              type="button"
+              className="lnk fijos-lnk"
+              aria-label={`Editar la renovación. ${renovado}`}
+              onClick={() => abrir({ modo: "editar", contrato: sigue })}
+            >
+              {renovado}
+            </button>
+          )}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** Ningún contrato rige este mes: una línea que dice por qué, con su acción. */
+function SinContrato({
+  previo,
+  sigue,
+  mes,
+  mesHoy,
+  alquiler,
+  abrir,
+}: Contratos & {
+  mes: Mes;
+  mesHoy: Mes;
+  alquiler: string | null;
+  abrir: (b: BaseContrato) => void;
+}) {
+  let texto: string;
+  let accion: { label: string; icon?: "refresh" | "add-circle"; base: BaseContrato };
+  if (sigue) {
+    texto = `El contrato ${sigue.desde <= mesHoy ? "empezó" : "empieza"} en ${mesConAnio(sigue.desde)}.`;
+    accion = { label: "Editar", base: { modo: "editar", contrato: sigue } };
+  } else if (previo) {
+    const fin = finDelContrato(previo);
+    texto = `El contrato ${fin < mesHoy ? "venció" : "vence"} en ${mesConAnio(fin)}.`;
+    accion = { label: "Renovar", icon: "refresh", base: { modo: "renovar", contrato: previo } };
+  } else if (alquiler) {
+    texto =
+      "Con el contrato cargado ves en qué mes va, cuándo vence y cuánto sería el próximo ajuste.";
+    accion = {
+      label: "Cargar contrato",
+      icon: "add-circle",
+      base: { modo: "nuevo", mes, fijo: alquiler },
+    };
+  } else return null;
+  return (
+    <div className="sin-contrato">
+      <span>{texto}</span>
+      <Button variant="secondary" size="sm" icon={accion.icon} onClick={() => abrir(accion.base)}>
+        {accion.label}
+      </Button>
     </div>
   );
 }
