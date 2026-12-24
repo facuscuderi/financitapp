@@ -27,6 +27,7 @@ import {
   type Deposito,
   DOLARES,
   type Leido,
+  mesCerrado,
   type Nueva,
   planear,
   type Rendimiento,
@@ -106,6 +107,8 @@ async function leerBinance(
   cfg: ConfigSupabase,
   ahora: Date,
   conocidos: readonly string[],
+  /** Los rendimientos son cientos de filas: solo se leen hasta cargar el mes que cerró (el plan gratis da 10 ms de CPU). */
+  conRendimientos: boolean,
 ): Promise<Lectura> {
   const fallas: string[] = [];
   const fin = ahora.getTime();
@@ -127,12 +130,17 @@ async function leerBinance(
     { ruta: "/sapi/v1/capital/deposit/hisrec", params: { startTime: desde } },
     { ruta: "/sapi/v1/capital/withdraw/history", params: { startTime: desde } },
   ];
-  const historias: Consulta[] = tramos.flatMap((t) => [
-    { ruta: "/sapi/v1/convert/tradeFlow", params: { ...t, limit: "1000" } },
-    { ruta: `${R}/flexible/history/rewardsRecord`, params: { ...t, ...paginada, type: "ALL" } },
-    { ruta: `${R}/locked/history/rewardsRecord`, params: { ...t, ...paginada } },
-  ]);
-  const respuestas = await puente(cfg, [...fijas, ...historias]);
+  const cambios: Consulta[] = tramos.map((t) => ({
+    ruta: "/sapi/v1/convert/tradeFlow",
+    params: { ...t, limit: "1000" },
+  }));
+  const historias: Consulta[] = conRendimientos
+    ? tramos.flatMap((t) => [
+        { ruta: `${R}/flexible/history/rewardsRecord`, params: { ...t, ...paginada, type: "ALL" } },
+        { ruta: `${R}/locked/history/rewardsRecord`, params: { ...t, ...paginada } },
+      ])
+    : [];
+  const respuestas = await puente(cfg, [...fijas, ...cambios, ...historias]);
 
   const valor = <T>(i: number, que: string): T | null => {
     const r = respuestas[i];
@@ -153,20 +161,18 @@ async function leerBinance(
   const rendimientos: Rendimiento[] = [];
   /** Las páginas que siguen a la primera de cada historia de rendimientos. */
   const masPaginas: Consulta[] = [];
-  let enteros = true;
-  tramos.forEach((_, i) => {
-    const b = fijas.length + i * 3;
-    const c = valor<{ list?: Conversion[]; moreData?: boolean }>(b, "conversiones");
+  let enteros = conRendimientos;
+  cambios.forEach((_, i) => {
+    const c = valor<{ list?: Conversion[]; moreData?: boolean }>(fijas.length + i, "conversiones");
     if (c?.moreData) fallas.push("conversiones: hay más de una página");
     conversiones.push(...(c?.list ?? []));
-    for (const [j, que] of ["rendimientos del flexible", "rendimientos del fijo"].entries()) {
-      const p = valor<PorPaginas<Rendimiento>>(b + 1 + j, que);
-      if (!p) enteros = false;
-      rendimientos.push(...(p?.rows ?? []));
-      const { ruta, params } = historias[i * 3 + 1 + j] as Consulta;
-      for (let n = 2; n <= Math.ceil(Number(p?.total ?? 0) / PAGINA); n++)
-        masPaginas.push({ ruta, params: { ...params, current: String(n) } });
-    }
+  });
+  historias.forEach(({ ruta, params }, i) => {
+    const p = valor<PorPaginas<Rendimiento>>(fijas.length + cambios.length + i, "rendimientos");
+    if (!p) enteros = false;
+    rendimientos.push(...(p?.rows ?? []));
+    for (let n = 2; n <= Math.ceil(Number(p?.total ?? 0) / PAGINA); n++)
+      masPaginas.push({ ruta, params: { ...params, current: String(n) } });
   });
   if (masPaginas.length)
     for (const r of await puente(cfg, masPaginas)) {
@@ -281,9 +287,13 @@ async function sincronizar(
     `operaciones?select=${selectDe("operaciones")}&owner_id=eq.${dueno}&or=(plataforma_id.eq.${binance},plataforma_destino_id.eq.${binance})&order=fecha,id`,
   );
   const tenidos = ops.flatMap((o) => (o.activo_id ? [tickers.get(o.activo_id) ?? ""] : []));
-  const { leido, saldo, fallas, deMas } = await leerBinance(cfg, ahora, [
-    ...new Set([...tenidos.filter(Boolean), ...CRIPTO_DEL_MERCADO.map((c) => c.ticker)]),
-  ]);
+  const mesDeEarn = `earn:${mesCerrado(fechaAR(ahora))}`;
+  const { leido, saldo, fallas, deMas } = await leerBinance(
+    cfg,
+    ahora,
+    [...new Set([...tenidos.filter(Boolean), ...CRIPTO_DEL_MERCADO.map((c) => c.ticker)])],
+    !vistas.has(mesDeEarn),
+  );
 
   // precio de cada día: el cierre guardado, y si todavía no está, el de ahora
   const conRendimiento = [...new Set(leido.rendimientos.map((r) => r.asset))].flatMap((t) =>
@@ -405,10 +415,10 @@ async function sincronizar(
     filas,
     "owner_id,origen,origen_ref",
   );
-  if (cargables.length) {
-    for (const n of cargables) vistas.add(n.origen_ref);
-    await env.PRECIOS.put(CLAVE_VISTAS, JSON.stringify([...vistas]));
-  }
+  const antes = vistas.size;
+  for (const n of cargables) vistas.add(n.origen_ref);
+  if (leido.rendimientosDesde !== null) vistas.add(mesDeEarn);
+  if (vistas.size > antes) await env.PRECIOS.put(CLAVE_VISTAS, JSON.stringify([...vistas]));
   return {
     ok: [`binance: ${nuevas.length} operaciones nuevas al ${fechaAR(ahora)}`],
     fallas,

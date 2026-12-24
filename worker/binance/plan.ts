@@ -304,6 +304,10 @@ function avisosDeRetiros(l: Leido, cargadas: readonly Cargada[], avisos: string[
   }
 }
 
+/** El último mes cerrado para los rendimientos. El día 1 todavía puede faltar lo del último día: cierra el 2. */
+export const mesCerrado = (hoy: Fecha): string =>
+  sumarDias(`${sumarDias(hoy, -1).slice(0, 7)}-01`, -1).slice(0, 7);
+
 /**
  * Los rendimientos de cada mes ya cerrado, juntos por activo: por día son centésimas de centavo. `precio`: dólares por
  * unidad en cada día. Solo de un mes que se leyó entero; lo que no llega al centavo, o no tiene precio, no se carga.
@@ -315,13 +319,12 @@ function deRendimientos(
 ): Nueva[] {
   const desde = l.rendimientosDesde;
   if (desde === null) return [];
-  // el día 1 todavía puede faltar lo del último día
-  const abierto = sumarDias(hoy, -1).slice(0, 7);
+  const cerrado = mesCerrado(hoy);
   const meses = new Map<string, { cantidad: Cantidad; valor: Cantidad }>();
   for (const r of l.rendimientos) {
     const fecha = fechaAR(new Date(r.time));
     const mes = fecha.slice(0, 7);
-    if (mes >= abierto || `${mes}-01` < desde) continue;
+    if (mes > cerrado || `${mes}-01` < desde) continue;
     const px = precio(r.asset, fecha);
     if (px === null) continue;
     const c = leer(r.rewards ?? r.amount ?? "0");

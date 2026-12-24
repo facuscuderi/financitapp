@@ -92,7 +92,9 @@ beforeEach(() => {
         return new Response(null, { status: 201 });
       }
       const nuevas = filas.filter((f) => !ops.some((o) => o.origen_ref === f.origen_ref));
-      ops.push(...nuevas);
+      // la base completa con null las columnas que no se mandaron
+      const vacias = { cantidad_destino: null, tipo_cambio: null, medio_id: null, created_at: "" };
+      ops.push(...nuevas.map((f) => ({ ...vacias, ...f })));
       return Response.json(nuevas);
     }
     if (tabla === "plataformas")
@@ -128,7 +130,9 @@ it("carga la compra con su USDT, el saldo cierra y la segunda corrida no duplica
   expect(pedidos[0]).toEqual({ region: "sa-east-1", apikey: "sb_secret_x" });
 
   const antes = ops.length;
-  await sincronizarBinance(env, AHORA);
+  const segunda = await sincronizarBinance(env, AHORA);
+  expect(segunda.fallas).toEqual([]);
+  expect(segunda.ok[0]).toContain("0 operaciones nuevas");
   expect(ops).toHaveLength(antes);
 });
 
@@ -167,6 +171,13 @@ it("lee todas las páginas de rendimientos y los carga juntos por mes", async ()
     cantidad: "0.0000004",
     monto: "0.02",
   });
+  // cargado el mes, no se vuelven a leer hasta que cierre otro
+  respuestas["/sapi/v1/simple-earn/flexible/history/rewardsRecord"] = new Response(null, {
+    status: 500,
+  });
+  expect((await sincronizarBinance(env, AHORA)).fallas).toEqual([]);
+  const enEnero = await sincronizarBinance(env, new Date("2027-01-02T15:00:00Z"));
+  expect(enEnero.fallas).toEqual(["rendimientos: HTTP 500"]);
 });
 
 it("los ids largos de Binance no pierden cifras", () => {
