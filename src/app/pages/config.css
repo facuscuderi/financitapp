@@ -29,7 +29,16 @@
   justify-content: center;
   margin-top: var(--space-2);
 }
+.cfg-corto {
+  display: none;
+}
 @media (max-width: 767px) {
+  .cfg-largo {
+    display: none;
+  }
+  .cfg-corto {
+    display: inline;
+  }
   .cfg-cabeza {
     flex-direction: column;
     align-items: stretch;

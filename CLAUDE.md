@@ -217,7 +217,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   de `mp_reglas` dice que es un fijo, pone su importe en `fijo_montos` (del 25 en adelante, el del mes que viene) y no crea gasto;
   si ya está cargado a mano o por Apple Pay (mismo monto, un día de diferencia), es repetido; el resto va a «A confirmar» con origen
   `mercado_pago`. Un importe de más del doble o menos de la mitad, o un segundo pago del mes, no toca el fijo: va a confirmar con nota.
-  Las reglas van por SQL (todavía sin pantalla): `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
+  Las reglas se cargan en Configuración, Reglas de pagos. Su clave es `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
   cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
   prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide a las 3 y a las 15 h, después de
   que entran los rendimientos, y se lee cuando está: de 6 a 45 minutos; el pedido queda en KV, `mp:reporte`); necesita la columna `PAYOUT_BANK_ACCOUNT_NUMBER`, ya configurada en la cuenta. Ese reporte trae
@@ -240,12 +240,18 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Lo que llega solo pasa por `procesarSalidas` (`worker/salidas.ts`), venga de Mercado Pago o del mail: mismas reglas (`mp_reglas`) y
   misma memoria (`pagos_mp`, los ids del mail empiezan con `mail:`). Un pago que llega por las dos fuentes es repetido
   (`repetido_del_pago`). Una transferencia de Santander no trae nombre: queda con el CUIT y aprende el que le pongas, por CBU.
+- Reglas de pagos (Configuración, `#reglas`; datos con `useReglas()`, panel `PanelRegla`, lógica pura y con tests en `src/app/panel/regla.ts`):
+  una fila por destinatario aunque en `mp_reglas` sean varias (una cuenta que cobra dos fijos). El CBU no se muestra nunca: una cuenta es
+  «Cuenta bancaria». Una nueva se arma desde un pago que ya llegó sin regla y, si seguía en A confirmar, lo resuelve igual que el
+  Worker: pone el importe en el fijo, marca su fila de `pagos_mp` y borra el movimiento, todo en la misma tanda. Un segundo pago del mes no
+  pisa el importe: queda para confirmar. Editar o borrar vale para los que vienen. Lo que comparten la pantalla y el Worker (`mesDelPago`,
+  `destinoDelPago`, `claveDeNombre`) está en `src/data/reglas.ts`: si cambia cómo se decide un pago, se cambia ahí.
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones
   borra los `devengo:*` que cubre un CSV nuevo.
 - El Worker escribe con la clave secreta (saltea RLS): toda fila lleva `owner_id` = `DUENO_ID` (var de
-  `wrangler.jsonc`). Puede importar del front lo que es puro (`src/domain`, `src/data/motor.ts`, `src/data/tablas.ts`,
+  `wrangler.jsonc`). Puede importar del front lo que es puro (`src/domain`, `src/data/motor.ts`, `src/data/reglas.ts`, `src/data/tablas.ts`,
   `src/app/inversiones.ts`); nada que arrastre `src/data/index.ts` (el cliente del navegador).
 - `wrangler dev` corre el build de `dist/` (config redirigida del plugin de Vite): `npm run build` antes. Escribe en
   la base real. Un cron se dispara con `curl "localhost:PUERTO/cdn-cgi/handler/scheduled?cron=5+6+*+*+*"`.
@@ -256,7 +262,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**
   (el arranque más su chunk). Lo controla el plugin `presupuesto` de `vite.config.ts` en cada build: imprime cómo
-  viene y avisa si se pasa. Hoy: arranque 190 kB, la más pesada Dashboard con 243 kB (antes, un solo chunk de 382 kB).
+  viene y avisa si se pasa. Hoy: arranque 192 kB, la más pesada Configuración con 254 kB (antes, un solo chunk de 382 kB).
 - Medición (20/12/2026, CPU 4× más lenta, 4G lenta de 150 ms y 1,6 Mbps, HTTP/2, sin service worker, mediana de 5):
   FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con

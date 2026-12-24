@@ -197,6 +197,21 @@ export const consultas = {
     ...lista("avisos_del_banco", { orden: [["llego_at", "desc"]], limite: 10 }),
     staleTime: 0,
   }),
+  /** Las reglas de los pagos que llegan solos: qué se hace con lo que le pagás a cada uno. */
+  reglas: () => lista("mp_reglas", { orden: [["created_at", "asc"]] }),
+  /** Los pagos que llegaron solos, con a quién fueron y qué se hizo con cada uno. Los escribe el Worker. */
+  pagosQueLlegaron: () => ({
+    ...lista("pagos_mp", { orden: [["fecha", "desc"]] }),
+    staleTime: 0,
+  }),
+  /** Los movimientos que dejaron esos pagos (`origen_ref` es el id del pago): de ahí sale el nombre y si falta confirmar. */
+  movimientosDePagos: () => ({
+    ...lista("movimientos", {
+      en: { origen: ["mercado_pago", "mail_santander"] },
+      orden: [["fecha", "desc"]],
+    }),
+    staleTime: 0,
+  }),
 };
 
 /** Precarga varias listas sin esperarlas (para el loader de una ruta). */

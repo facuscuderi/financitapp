@@ -6,17 +6,13 @@
  * - Lo que ya cargaste a mano, o llegó de Apple Pay, no entra dos veces.
  * - El resto va a «A confirmar».
  */
-import { dinero, fijoVigente, mesDeImpactoDe, montoVigenteDe } from "../../src/data/motor";
+import { dinero, mesDeImpactoDe } from "../../src/data/motor";
+import { claveDeNombre, destinoDelPago } from "../../src/data/reglas";
 import type { Fila } from "../../src/data/tablas";
-import {
-  type Fecha,
-  type Mes,
-  mesDe,
-  partesDeFecha,
-  sumarDias,
-  sumarMeses,
-} from "../../src/domain";
+import { type Fecha, type Mes, sumarDias } from "../../src/domain";
 import { leerFecha, reconocerMedio } from "../atajo";
+
+export { claveDeNombre, mesDelPago, nombreAprendido } from "../../src/data/reglas";
 
 /** Lo que se usa de un pago de `GET /v1/payments/search`. */
 export interface PagoApi {
@@ -70,17 +66,6 @@ export interface Salida {
 
 /** De dónde llegó: el `origen` del movimiento que queda a confirmar. */
 export type OrigenDeSalida = "mercado_pago" | "mail_santander";
-
-/** La clave de un comercio: la misma si llega por Mercado Pago o por el mail del banco. */
-export const claveDeNombre = (nombre: string) => `nombre:${normalizar(nombre)}`;
-
-const normalizar = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -266,56 +251,28 @@ export type Decision =
     }
   | { readonly que: "a_confirmar"; readonly nota: string | null; readonly nombre: string | null };
 
-/** Desde este día, lo que pagás es del mes que viene: la luz del 30/11 es la de diciembre. */
-export const DIA_DEL_MES_QUE_VIENE = 25;
-
-/** El mes de un fijo que cubre un pago hecho en `fecha`. */
-export function mesDelPago(fecha: Fecha): Mes {
-  const mes = mesDe(fecha);
-  return partesDeFecha(fecha).dia >= DIA_DEL_MES_QUE_VIENE ? sumarMeses(mes, 1) : mes;
-}
-
-/** Qué tan lejos queda un importe de otro, en milésimos: 0 es igual. Sin importe anterior, lo más lejos. */
-function distancia(pago: bigint, antes: bigint): bigint {
-  if (antes <= 0n) return 1_000_000_000n;
-  return ((pago > antes ? pago - antes : antes - pago) * 1000n) / antes;
-}
-
 export function decidir(s: Salida, ctx: Contexto): Decision {
   const clave = s.claves.find((c) => ctx.reglas.some((r) => r.clave === c));
   const reglas = ctx.reglas.filter((r) => r.clave === clave);
   if (reglas.some((r) => r.ignorar)) return { que: "ignorado" };
 
   let nota: string | null = null;
-  const mes = mesDelPago(s.fecha);
+  // una cuenta puede cobrar más de un fijo: el del importe más parecido
+  const elegido = destinoDelPago(
+    s,
+    reglas.flatMap((r) => ctx.fijos.find((f) => f.id === r.fijo_id) ?? []),
+    ctx.montos,
+  );
   const pago = dinero(s.monto, s.moneda).amount;
-  // una cuenta puede cobrar más de un fijo (los dos seguros): el del importe más parecido
-  const [elegido] = reglas
-    .flatMap((regla) => {
-      const fijo = ctx.fijos.find((f) => f.id === regla.fijo_id);
-      if (!fijo || fijo.moneda !== s.moneda || !fijoVigente(fijo, mes)) return [];
-      const rige = montoVigenteDe(fijo.id, ctx.montos, mes);
-      const antes = rige ? dinero(rige.monto, fijo.moneda).amount : 0n;
-      return [{ regla, fijo, rige, antes, lejos: distancia(pago, antes) }];
-    })
-    .sort((a, b) => (a.lejos < b.lejos ? -1 : a.lejos > b.lejos ? 1 : 0));
   if (elegido) {
-    const { regla, fijo, rige, antes } = elegido;
-    if (!regla.actualiza_monto) return { que: "fijo", fijo, mes, monto: null };
+    const { fijo, mes, antes } = elegido;
+    if (!reglas.some((r) => r.fijo_id === fijo.id && r.actualiza_monto))
+      return { que: "fijo", fijo, mes, monto: null };
     if (ctx.fijosPagos.has(`${fijo.id}|${mes}`)) nota = `Otro pago de ${fijo.descripcion} este mes`;
     // más del doble o menos de la mitad no es una factura más: que lo mires vos
     else if (antes > 0n && (pago > antes * 2n || pago * 2n < antes))
       nota = `Parece ${fijo.descripcion}, con un importe muy distinto`;
-    else
-      return {
-        que: "fijo",
-        fijo,
-        mes,
-        monto:
-          pago === antes
-            ? null
-            : { monto: s.monto, solo_ese_mes: rige?.solo_ese_mes === true && rige.mes === mes },
-      };
+    else return { que: "fijo", fijo, mes, monto: elegido.importe };
   }
 
   const desde = sumarDias(s.fecha, -1);
@@ -334,11 +291,6 @@ export function decidir(s: Salida, ctx: Contexto): Decision {
     nombre: reglas.find((r) => r.nombre)?.nombre ?? elegido?.fijo.descripcion ?? null,
   };
 }
-
-const EN_CUOTAS = / \(\d+ cuotas\)$/;
-
-/** El nombre que le pusiste antes a ese destinatario, sin las cuotas de aquella compra. */
-export const nombreAprendido = (descripcion: string) => descripcion.replace(EN_CUOTAS, "").trim();
 
 /** El movimiento sin confirmar de una salida, para insertar en `movimientos`. */
 export function movimientoDe(

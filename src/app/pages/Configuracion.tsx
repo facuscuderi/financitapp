@@ -10,6 +10,7 @@ import {
   recuperar,
   supabase,
 } from "../../data";
+import type { Money } from "../../domain";
 import { SANTANDER, ultimoDe } from "../conexion";
 import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe, textoDeCierre } from "../config";
 import {
@@ -28,7 +29,7 @@ import {
   Tabs,
   useToast,
 } from "../ds";
-import { cuandoLlego, hoy, nombreMes } from "../formato";
+import { cuandoLlego, diaReciente, hoy, nombreMes } from "../formato";
 import {
   type AperturaConfig,
   type Integracion,
@@ -38,20 +39,32 @@ import {
   type QueAbrir,
 } from "../panel/PanelConfig";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { type AperturaRegla, PanelRegla } from "../panel/PanelRegla";
+import {
+  type DatosDeReglas,
+  type GrupoDeRegla,
+  gruposDeReglas,
+  iconoDeRegla,
+  importeDe,
+  queHace,
+  queHaceCorto,
+} from "../panel/regla";
 import { DIAS_DE_PAPELERA, type FilaPapelera, filasDePapelera } from "../papelera";
 import { enCompartido } from "../personas";
 import { type ThemePref, useTheme } from "../theme";
 import { useCambios } from "../useCambios";
+import { useReglas } from "../useReglas";
 import { Encabezado } from "./Encabezado";
 import "./config.css";
 
-type Seccion = "medios" | "cierres" | "personas" | "integ" | "acceso" | "papelera";
+type Seccion = "medios" | "cierres" | "personas" | "integ" | "reglas" | "acceso" | "papelera";
 
 const SECCIONES: TabItem[] = [
   { value: "medios", label: "Medios de pago", icon: "card" },
   { value: "cierres", label: "Cierres de tarjetas", icon: "calendar" },
   { value: "personas", label: "Personas", icon: "users-group-rounded" },
   { value: "integ", label: "Integraciones", icon: "plug-circle" },
+  { value: "reglas", label: "Reglas de pagos", icon: "filter" },
   { value: "acceso", label: "Acceso", icon: "passkey" },
   { value: "papelera", label: "Papelera", icon: "trash-bin-minimalistic" },
 ];
@@ -81,13 +94,14 @@ function mostrarActiva() {
 
 let vez = 0;
 
-/** Configuración: una sección por tab (medios, cierres, personas, integraciones, acceso y papelera) y el tema arriba. */
+/** Configuración: una sección por tab (medios, cierres, personas, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
 export function Configuracion() {
   const { pref, setPref } = useTheme();
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
   const [resumen, setResumen] = useState<FilaCierre | null>(null);
   const [mov, setMov] = useState<Apertura | null>(null);
+  const [regla, setRegla] = useState<AperturaRegla | null>(null);
   const [pkFallo, setPkFallo] = useState(false);
   const conPasskeys = (usePasskeys().data ?? []).length > 0;
   const personas = useQuery(consultas.personas());
@@ -145,6 +159,7 @@ export function Configuracion() {
         Ver A confirmar
       </Link>
     ),
+    reglas: <AgregarRegla abrir={(datos) => setRegla({ grupo: null, datos, vez: ++vez })} />,
     // sin passkeys, el botón va abajo, en el vacío
     acceso: conPasskeys ? <CrearPasskey onFallo={setPkFallo} /> : null,
   };
@@ -184,6 +199,8 @@ export function Configuracion() {
             />
           ) : seccion === "integ" ? (
             <Integraciones abrir={(integ) => abrir({ kind: "integ", integ })} />
+          ) : seccion === "reglas" ? (
+            <Reglas abrir={(grupo, datos) => setRegla({ grupo, datos, vez: ++vez })} />
           ) : seccion === "papelera" ? (
             <Papelera />
           ) : error ? (
@@ -234,6 +251,7 @@ export function Configuracion() {
         {...datos}
       />
       <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
+      <PanelRegla apertura={regla} onCerrar={() => setRegla(null)} />
       <ModalResumen resumen={resumen} cierres={datos.cierres} onCerrar={() => setResumen(null)} />
     </>
   );
@@ -680,6 +698,137 @@ function Acceso(p: { fallo: boolean; onFallo: (v: boolean) => void; abrir: (k: P
           <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>
         </div>
       )}
+    </>
+  );
+}
+
+/** El botón de Reglas de pagos: el panel necesita los pagos que ya llegaron, así que espera a tenerlos. */
+function AgregarRegla(p: { abrir: (datos: DatosDeReglas) => void }) {
+  const { datos } = useReglas();
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      icon="add-circle"
+      disabled={!datos}
+      onClick={() => datos && p.abrir(datos)}
+    >
+      Agregar regla
+    </Button>
+  );
+}
+
+interface FilaRegla {
+  id: string;
+  titulo: string;
+  quien: string;
+  hace: string;
+  corto: string;
+  ultimo: string;
+  monto: Money | null;
+  icon: IconName;
+  [k: string]: unknown;
+}
+
+const COLS_REGLAS: TableColumn<FilaRegla>[] = [
+  {
+    key: "titulo",
+    label: "Concepto",
+    lead: { brand: (r) => marca(r.titulo), icon: (r) => r.icon },
+  },
+  { key: "quien", label: "A quién le pagás", muted: true, width: 210, mobile: false },
+  {
+    key: "hace",
+    label: <EnDosLargos largo="Qué se hace con el pago" corto="Qué se hace" />,
+    muted: true,
+    width: 270,
+    render: (_, r) => <EnDosLargos largo={r.hace} corto={r.corto} />,
+  },
+  { key: "ultimo", label: "Último pago", muted: true, width: 130, mobile: false },
+  {
+    key: "monto",
+    label: "Monto",
+    align: "right",
+    width: 150,
+    mobile: false,
+    // cada fila en su moneda: la de una columna `amount` es una sola para toda la tabla
+    render: (_, r) =>
+      r.monto && (
+        <Amount
+          money={r.monto}
+          currency={r.monto.currency === "ARS" ? "$" : "US$"}
+          size="sm"
+          tabular
+        />
+      ),
+  },
+];
+
+/** Un texto que en el teléfono va más corto. */
+function EnDosLargos(p: { largo: string; corto: string }) {
+  return (
+    <>
+      <span className="cfg-largo">{p.largo}</span>
+      <span className="cfg-corto">{p.corto}</span>
+    </>
+  );
+}
+
+/** Qué se hace con cada pago que llega solo (Mercado Pago y el mail del banco), según a quién se le paga. */
+function Reglas(p: { abrir: (g: GrupoDeRegla, datos: DatosDeReglas) => void }) {
+  const { datos, error, reintentar } = useReglas();
+  if (!datos)
+    return error ? (
+      <div className="cfg-aviso">
+        <Notice tone="error">
+          No se pudieron traer las reglas. Revisá la conexión y{" "}
+          <button type="button" className="lnk" onClick={reintentar}>
+            probá de nuevo
+          </button>
+          .
+        </Notice>
+      </div>
+    ) : (
+      <Loading label="Cargando las reglas de pagos">
+        <Skeleton kind="table" rows={6} columns={["1fr", 210, 270, 130, 150]} />
+      </Loading>
+    );
+  const grupos = gruposDeReglas(datos);
+  if (!grupos.length)
+    return (
+      <p className="cfg-prosa">
+        Sin reglas, todo lo que llega solo pasa por A confirmar. Agregá una para que las expensas o
+        la luz vayan directo a su fijo.
+      </p>
+    );
+  const hoyF = hoy();
+  return (
+    <>
+      <Table
+        caption="Reglas de los pagos que llegan solos: a quién le pagás y qué se hace con el pago"
+        columns={COLS_REGLAS}
+        rows={grupos.map(
+          (g): FilaRegla => ({
+            id: g.id,
+            titulo: g.titulo,
+            quien: g.quien,
+            hace: queHace(g, hoyF),
+            corto: queHaceCorto(g, hoyF),
+            ultimo: g.ultimo ? diaReciente(g.ultimo.fecha, hoyF) : "",
+            monto: g.ultimo && importeDe(g.ultimo),
+            icon: iconoDeRegla(g),
+          }),
+        )}
+        animateRows
+        onRowClick={(r) => {
+          const g = grupos.find((x) => x.id === r.id);
+          if (g) p.abrir(g, datos);
+        }}
+      />
+      <span className="k">
+        Valen para lo que llega de Mercado Pago y del mail del banco. Desde el 25, un pago cuenta
+        para el fijo del mes que viene.
+      </span>
     </>
   );
 }
