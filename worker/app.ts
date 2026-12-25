@@ -37,11 +37,15 @@ export async function servirApp(
     return new Response(null, { status: 301, headers: { location: "/" } });
 
   // igual para todos, con sesión o sin ella
-  if (conPrivacidad && url.pathname === "/privacidad") return archivos.fetch(request);
+  const archivo = (nombre: string) => archivos.fetch(new Request(new URL(nombre, url), request));
+  if (conPrivacidad && url.pathname === "/privacidad.html")
+    return new Response(null, { status: 301, headers: { location: "/privacidad" } });
+  if (conPrivacidad && url.pathname === "/privacidad") return archivo("/privacidad.html");
 
   const entrada = url.pathname === "/";
   const conLanding = entrada && !estaDentro(request.headers.get("cookie"));
-  const r = await archivos.fetch(new Request(new URL(conLanding ? "/landing" : "/", url), request));
+  // el archivo por su nombre: Cloudflare no lo busca solo (`html_handling` en wrangler.jsonc)
+  const r = await archivo(conLanding ? "/landing.html" : "/index.html");
   const respuesta = new Response(r.body, r);
   // la misma dirección da una cosa u otra: que nadie guarde una y se la dé al que le toca la otra
   if (entrada) respuesta.headers.append("vary", "Cookie");

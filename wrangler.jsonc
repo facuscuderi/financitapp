@@ -32,6 +32,16 @@
     // http, pasa a https. Con "single-page-application", un archivo que falta respondía 200 con HTML.
     "binding": "ASSETS",
     "not_found_handling": "none",
-    "run_worker_first": ["/", "/landing", "/landing.html", "/privacidad", "/api/*"]
+    // Cada archivo en su dirección, sin redirigir /index.html a la entrada: ahí, sin la cookie, va la landing, y el service
+    // worker la guardaba como si fuera la app (25/12/2026: la app instalada quedó en la landing y «Entrar» no hacía nada).
+    "html_handling": "none",
+    "run_worker_first": [
+      "/",
+      "/landing",
+      "/landing.html",
+      "/privacidad",
+      "/privacidad.html",
+      "/api/*"
+    ]
   }
 }

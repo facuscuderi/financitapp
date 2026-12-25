@@ -373,6 +373,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Un archivo del build que no está responde 404, nunca la app (`worker/app.ts`): con el 200 de `single-page-application`, el service
   worker guardaba HTML como JS en medio de un deploy y la app quedaba en blanco al refrescar (con Shift + F5 andaba). Si una copia
   guardada queda rota, cambiar `cacheId` en `vite.config.ts`: todos la bajan de cero.
+- `/index.html` tiene que dar siempre la app: de ahí la copia el service worker. Por eso `html_handling` va en `none` (`wrangler.jsonc`) y el
+  Worker pide cada página con su `.html`. Con el valor de fábrica redirigía a `/`, que sin la cookie es la landing, y la app instalada quedó
+  mostrando la landing hasta en `/login` (25/12/2026). Lo que toque `/`, la cookie o el service worker se prueba también con la app ya instalada de antes.
 
 ## Entrar en desarrollo (sin mail)
 

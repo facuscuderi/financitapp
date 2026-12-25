@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import wrangler from "../wrangler.jsonc?raw";
 import { aHttps, servirApp } from "./app";
 
 const archivos = { fetch: async (r: Request) => new Response(`app en ${new URL(r.url).pathname}`) };
@@ -10,19 +11,19 @@ describe("servirApp", () => {
     for (const ruta of ["/movimientos", "/inversiones/BRK.B", "/no-existe?x=1"]) {
       const r = await pedir(ruta);
       expect(r.status).toBe(200);
-      expect(await r.text()).toBe("app en /");
+      expect(await r.text()).toBe("app en /index.html");
       expect(r.headers.get("x-robots-tag")).toBe("noindex");
     }
   });
 
   it("en la entrada da la landing, que Google puede mostrar, y con sesión la app", async () => {
     const afuera = await pedir("/?utm_source=x", { cookie: "otra=1; fa-dentro=" });
-    expect(await afuera.text()).toBe("app en /landing");
+    expect(await afuera.text()).toBe("app en /landing.html");
     expect(afuera.headers.has("x-robots-tag")).toBe(false);
     expect(afuera.headers.get("vary")).toBe("Cookie");
 
     const adentro = await pedir("/", { cookie: "otra=1; fa-dentro=1" });
-    expect(await adentro.text()).toBe("app en /");
+    expect(await adentro.text()).toBe("app en /index.html");
     expect(adentro.headers.get("x-robots-tag")).toBe("noindex");
     expect(adentro.headers.get("vary")).toBe("Cookie");
   });
@@ -39,12 +40,18 @@ describe("servirApp", () => {
     const pedido = () =>
       new Request("https://financitapp.com/privacidad", { headers: { cookie: "fa-dentro=1" } });
     const prendida = await servirApp(pedido(), archivos, true);
-    expect(await prendida.text()).toBe("app en /privacidad");
+    expect(await prendida.text()).toBe("app en /privacidad.html");
     expect(prendida.headers.has("x-robots-tag")).toBe(false);
 
     const apagada = await servirApp(pedido(), archivos, false);
-    expect(await apagada.text()).toBe("app en /");
+    expect(await apagada.text()).toBe("app en /index.html");
     expect(apagada.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it("la app se puede pedir por su archivo: Cloudflare no la redirige a la entrada, que sin sesión es la landing", () => {
+    // de ahí la guarda el service worker; con un redirect, la app instalada se quedaba con la landing
+    expect(wrangler).toContain('"html_handling": "none"');
+    expect(/"run_worker_first": \[[^\]]*\]/.exec(wrangler)?.[0]).not.toContain("index.html");
   });
 
   it("un archivo del build que ya no está da 404 y no se cachea, nunca la app", async () => {

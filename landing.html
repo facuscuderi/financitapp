@@ -5,12 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // Con sesión guardada, `/` es la app. El Worker lo sabe por la cookie; si se venció (Safari la borra a los 7 días) o
-      // todavía no estaba, se pone acá y se vuelve a pedir. Sin cookies no recarga: queda la landing con «Entrar».
+      // todavía no estaba, se pone acá y se vuelve a pedir, una sola vez: si viene de nuevo la landing, queda con «Entrar» en
+      // lugar de recargar sin parar. Sin cookies no recarga.
       try {
         if (localStorage.getItem("sb-omddarsajjgyhezclhvn-auth-token")) {
           // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store no está en todos los navegadores
           document.cookie = "fa-dentro=1; path=/; max-age=31536000; samesite=lax";
-          if (location.pathname === "/" && document.cookie.includes("fa-dentro=1")) {
+          if (
+            location.pathname === "/" &&
+            document.cookie.includes("fa-dentro=1") &&
+            Date.now() - Number(sessionStorage.getItem("fa-recarga")) > 10_000
+          ) {
+            sessionStorage.setItem("fa-recarga", String(Date.now()));
             document.documentElement.style.visibility = "hidden";
             location.reload();
           }
