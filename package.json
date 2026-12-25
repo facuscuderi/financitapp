@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
-    "migracion": "node --import ./scripts/migracion/resolver.mjs scripts/migracion/cli.ts"
+    "migracion": "node --import ./scripts/migracion/resolver.mjs scripts/migracion/cli.ts",
+    "respaldo": "node --import ./scripts/migracion/resolver.mjs scripts/base/respaldo.ts"
   },
   "dependencies": {
     "@solar-icons/react": "^2.8.0",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@cloudflare/vite-plugin": "^1.72.2",
+    "@electric-sql/pglite": "0.3.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

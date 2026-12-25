@@ -1,0 +1,172 @@
+# Plan: multiusuario y grupos
+
+> Aprobado por Facu el 25/12/2026. Hecha la etapa 1. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
+
+## Qué queremos
+
+- Agos crea su cuenta y tiene sus finanzas e inversiones, privadas: nadie más las ve.
+- Facu y Agos comparten un **grupo**, que reemplaza Splitwise. Al cargar o confirmar un gasto se elige «Dividir con» y pasan tres cosas:
+  la parte de cada uno entra en su Daily, el gasto entra en el grupo y se mueve el saldo.
+- **Un solo saldo**, con el daily y lo del mes juntos. Casi nunca se pasan plata: el que debe paga lo que sigue.
+- Lo compartido es de los dos: cualquiera lo edita o lo borra.
+- El grupo arranca en cero. Lo de antes no se convierte.
+- Hoy son dos personas, pero el modelo sirve para más personas, más grupos y registro abierto.
+
+Ejemplo que tiene que dar bien (y va como test): Facu paga una cena de $ 100.000 a medias y Agos le debe $ 50.000. Al otro día Agos paga
+$ 20.000 a medias: le debe $ 40.000. El Daily de cada uno suma $ 60.000.
+
+## Decisiones de diseño
+
+### El gasto del grupo es la fuente, y cada uno tiene su fila
+
+- **`gastos_de_grupo`** guarda el gasto una sola vez, sin punto de vista: concepto, fecha, total, quién pagó, la parte de cada miembro y
+  el mes en que suma.
+- **Cada miembro tiene su propia fila en `movimientos`**, ligada a ese gasto. Por eso Daily, Gasto del mes y Movimientos siguen andando
+  casi sin cambios, y los permisos de `movimientos` no se abren: cada uno lee solo lo suyo.
+- **Compartido** (concepto, fecha, total, quién pagó, partes): lo cambia cualquiera y cambia para todos. **Privado** (medio de pago, MODO,
+  nota): queda en la fila de cada uno y el otro no lo ve.
+- Descartado: el espejo de una cuenta a la otra (con dos dueños habría que sincronizar en los dos sentidos) y abrir los permisos de
+  `movimientos` (las listas no filtran por dueño: lo ajeno aparecería en todas las pantallas).
+
+### Tablas nuevas
+
+| Tabla | Qué guarda |
+| --- | --- |
+| `grupos` | Nombre, quién lo creó y `desde`, el mes en que arranca: lo anterior no suma |
+| `miembros` | Grupo, usuario y nombre. Si alguien borra su cuenta, queda el nombre y el historial del otro no se rompe |
+| `gastos_de_grupo` | El gasto, con `cantidad` (1 = una vez; más = cuotas), `mes`, `version` y `borrado_at` |
+| `partes` | Cuánto le toca a cada miembro. Las calcula el motor y la base controla que sumen el total |
+| `pagos_de_grupo` | Cuando uno le pasa plata al otro. Mueve el saldo, no es gasto |
+| `actividad_de_grupo` | Quién cargó, cambió o borró qué: con dos dueños hace falta |
+| `invitaciones` | Link de un solo uso, con vencimiento |
+
+En `movimientos`: `gasto_id` (el gasto del grupo) y `mi_parte` (lo que suma a tu gasto; null = la calcula el reparto, como hoy). `mi_parte`
+se lee en un solo lugar, `miParteDe` (`src/data/motor.ts`), y lo siguen todas las pantallas. Igual en `planes_de_cuotas` en la etapa 7.
+
+Se guardan las partes, a diferencia del resto de la app: así los dos ven los mismos centavos y más adelante entran porcentajes o montos
+exactos sin cambiar la base.
+
+### Cómo se escribe
+
+- Todo cambio compartido va por funciones de la base (`guardar_gasto`, `borrar_gasto`, `restaurar_gasto`): controlan que seas miembro y
+  escriben el gasto, las partes, la fila de cada uno y la actividad **todo junto o nada**. Las tablas del grupo no se escriben directo.
+- `version`: si Agos lo cambió mientras lo tenías abierto, tu guardado no lo pisa: avisa y trae lo nuevo.
+- Sigue siendo instantáneo: la cache cambia en el acto y vuelve atrás si la base rechaza. El otro lo ve al volver a la app o al minuto.
+
+### Saldo
+
+- Lo que pagaste menos tu parte, más o menos los pagos, de todo lo que suma **hasta el mes en curso**. Mismo criterio que hoy usa
+  `cuentaAl`.
+- Lo del daily suma el día que se paga. Lo de crédito y cada cuota, el mes en que vence: por eso el 1 de cada mes el saldo se mueve solo.
+- La pantalla muestra el saldo y, abajo, cuánto viene del daily y cuánto del mes. Lo que está en dólares lleva su saldo aparte, como hoy.
+
+### Cuotas
+
+- Entran **de a una por mes**: el saldo se mueve solo con la cuota que vence, nunca con el total de la compra.
+- En la lista del mes, una fila por cuota con su número (`3/12 Heladera`) y la parte de cada uno. El total, cuánto falta y la última cuota se ven
+  al abrirla. «Próximos meses» muestra lo que suma cada mes que viene.
+- **Las que ya están en curso con Agos** pasan al grupo con su número de cuota: suman las que vencen desde el mes de arranque (`desde`) y las
+  anteriores se dan por saldadas. Se editan una sola vez y no hay que cargarlas de nuevo.
+- Hasta la etapa 7 siguen en la cuenta de antes, que se ve aparte en la pestaña de Agos.
+
+### Casos que hay que resolver bien
+
+- **Llega de Mercado Pago:** al confirmar con «Con Agos», tu movimiento se liga al grupo y conserva su origen. No se duplica.
+- **El pago del otro** entra directo en tu Daily, sin pasar por Confirmaciones.
+- **Lo cargan los dos:** si ya hay un gasto del grupo por el mismo monto, con un día de diferencia, avisa antes de guardar.
+- **Borrar** lo borra para los dos y queda 7 días en la Papelera de ambos. Si la fila de quien pagó vino del banco, vuelve a sus
+  Confirmaciones: la plata salió igual. **Sacar del grupo** lo deja como todo tuyo.
+- **«Solo mío»** sigue igual: se aparta y se divide el resto.
+- **Repetidos de Mercado Pago** (`worker/salidas.ts`): la fila que te creó la otra persona también cuenta como ya cargada.
+
+### Personas sin cuenta
+
+Agustina y Yami siguen como hoy, en Compartido. Al entrar a un grupo, cada miembro queda ligado a una fila de `personas` del otro, así se lee
+«Paga Agos» y «Mitad con Agos». La cuenta vieja con Agos queda como historial y no suma en el grupo: `lineasDe` saltea lo que tiene
+`gasto_id`.
+
+### Registro
+
+El registro de Supabase sigue cerrado. Un link de invitación abre «Creá tu cuenta» y el Worker crea el usuario si la invitación vale. Abrirlo a
+cualquiera más adelante es sacar ese control, no rehacer nada.
+
+### Mails
+
+- El mail incluido de Supabase solo les escribe a los miembros del equipo del proyecto: a Agos no le llegaría.
+- **Ahora: Cloudflare, gratis.** El plan gratis manda solo a direcciones verificadas en la cuenta: Agos y Facu verifican la suya una vez, antes
+  del cambio (el SMTP propio reemplaza al de Supabase para todos). Va por SMTP (`smtp.mx.cloudflare.net`, puerto 465). Está en beta y falta
+  probar que Supabase lo acepte: si no, Resend.
+- **Al abrirlo:** mandar a cualquiera pide el plan pago (US$ 5 por mes, 3.000 mails), que también sube los topes de crons y CPU. Resend gratis
+  (3.000 por mes, 100 por día) es la alternativa. Cambiar de uno a otro es cambiar los datos del SMTP.
+- Con SMTP propio se puede escribir el mail en español.
+
+## Etapas
+
+Cada una se entrega sola. Opus en las que tocan la base, permisos o producción; las pantallas, Sonnet con la tarea cerrada.
+
+### 1. Respaldo y pruebas ✅ 25/12/2026
+- `npm run respaldo` baja toda la base a `datos/respaldos/` y la restaura en una base local para comprobar que sirve. El plan gratis no tiene
+  copias: se corre antes de cada migración.
+- Los permisos se prueban en una base en memoria armada con las migraciones, con dos usuarios inventados (`scripts/base/`, corre en `npm test`).
+- Comprobado: 29 tablas y 26.592 filas volvieron iguales, y la estructura de producción es la de las migraciones.
+
+### 2. Cerrar la seguridad
+- Que toda referencia (medio, persona, fijo, cuenta, plataforma…) sea a una fila del mismo dueño: claves compuestas con `owner_id`, y un
+  trigger para `reparto_con`.
+- La clave de `papelera` suma `owner_id`. Sacar `truncate`, `references` y `trigger` a `anon` y `authenticated`, también para las tablas que vengan.
+- El alta de `activos` pasa por una función que controla lo que entra.
+- **Hecho:** tests con dos usuarios que intentan referenciar lo del otro y fallan (leer y cambiar ya se prueban desde la etapa 1). La app de Facu sigue igual.
+
+### 3. Sacar lo fijo de Facu
+- Nombre e inicial del menú desde `perfiles.nombre`; textos del login y de Integraciones.
+- La cache guardada lleva el id del usuario. `sesion-dev.mjs` acepta otro mail.
+- Binance, Nexo y el atajo siguen siendo solo de `DUENO_ID`, y a los demás no se les muestran.
+- Crear plataformas de inversión desde la app: hoy no se puede. Agos carga sus operaciones a mano.
+- **Hecho:** un usuario nuevo recorre todas las pantallas sin errores y sin ver nada de Facu.
+
+### 4. Cuenta de Agos
+- Mails por Cloudflare, invitación, «Creá tu cuenta» y primer uso (nombre y medios de pago). **Canvas antes de codear.**
+- Antes de invitarla: la aceptación y `/privacidad` de `docs/plan-admin.md` (etapa 6 de ese plan).
+- **Hecho:** Agos entra desde su teléfono, crea su passkey y carga un gasto propio.
+
+### 5. Grupo y daily dividido
+- Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.
+- Pantalla del grupo: saldo, gastos, actividad, pasarse plata. **Canvas antes de codear.** Va en la pestaña de Agos.
+- **Hecho:** el ejemplo de arriba da igual en las dos cuentas, y también editando, borrando y deshaciendo desde las dos.
+
+### 6. Arranque real
+- Grupo en cero, con lo más reciente cargado a mano. Unas semanas en paralelo con Splitwise.
+- **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.
+
+### 7. Lo del mes
+- Compras con crédito, cuotas y fijos divididos entran al mismo saldo. Vista de lo que viene, como la de Compartido hoy.
+- **Hecho:** el saldo del 1 de cada mes suma lo que vence ese mes, igual para los dos.
+
+### Más adelante, si se abre a otros
+Grupos de tres o más, porcentajes, registro abierto, borrar la cuenta, términos y privacidad, y plan pago. No se construye ahora; el modelo no lo
+impide.
+
+## Riesgos y cómo volver atrás
+
+| Riesgo | Qué se hace |
+| --- | --- |
+| Una migración daña datos | Primero en la base local, cargada con el respaldo del día, y recién después en producción. Las tablas y columnas nuevas solo se agregan |
+| Una función escribe en la cuenta equivocada | Es lo más delicado: solo toca filas con ese `gasto_id`, de miembros del grupo, con tests de intrusos |
+| La fila de uno se separa del gasto | Se escriben juntas, y una consulta de control compara partes, filas y saldo |
+| El Daily de Facu sube | Es esperado: suma su parte de lo que paga Agos, que hoy no entra |
+| Hay que apagarlo | Se oculta «Dividir con». Las filas propias quedan como gastos comunes con su `mi_parte`; el grupo se borra sin tocar lo anterior |
+| Borrar un usuario de Auth | Borra todos sus datos: nunca a mano sin respaldo |
+
+## Para Mercado Pago y otros bancos
+
+- Pueden arrancar después de la etapa 4. Hasta que Agos conecte lo suyo, carga a mano lo que paga ella.
+- Un pago que llega se divide igual venga de donde venga: el grupo no sabe de bancos.
+
+## Cruce con el panel de administración
+
+`docs/plan-admin.md` prevé que Facu, como administrador, vea la plata de una persona que lo aceptó. Agos tiene que tener sus finanzas privadas:
+aceptar es optativo y, si no acepta, Facu ve solo su uso. Las tablas del grupo no abren nada más: el resto de su cuenta sigue cerrado.
+
+## Falta decidir
+
+1. Antes de la etapa 4: si Agos va a poder aceptar que Facu vea su plata, o si en su cuenta esa opción ni aparece.

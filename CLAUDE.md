@@ -17,6 +17,12 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   `database/migrations` para aplicar y listar migraciones, `types/typescript` para los tipos y `config/auth` para Auth.
 - Migraciones en `supabase/migrations/`: el archivo lleva la versión que devuelve el listado de migraciones después de aplicarla.
   Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar `src/data/database.types.ts`.
+- Respaldo: `npm run respaldo` antes de cada migración (el plan gratis no hace copias). Solo lee: baja todo a `datos/respaldos/` del checkout
+  principal, lo restaura en una base local y compara filas y estructura; falla si producción y las migraciones del repo no son iguales, así que
+  se corre antes de escribir la migración nueva. No incluye KV (la memoria de Binance) ni los passkeys. Restaurar producción no es un comando: se decide con Facu.
+- Base local (`scripts/base/`): `baseLocal()` arma toda la base en memoria con las migraciones (PGlite 0.3, Postgres 17 como producción: no subirlo de
+  versión mayor) y `comoUsuario` consulta con los permisos de una persona. `base.test.ts` prueba que nadie ve ni toca lo de otro, tabla por tabla:
+  una tabla nueva con `owner_id` suma su fila en `sembrar.ts`, y una función `security definer` nueva, su nombre en el test. No hay otro proyecto de Supabase para pruebas.
 - Front: cliente en `src/data/supabase.ts` con la clave publicable (es pública; los datos los protege RLS). La secreta solo en el Worker
   (`SUPABASE_SECRET_KEY`, en local en `.dev.vars`).
 - Auth: link mágico con PKCE, registro cerrado (`disable_signup`), el link vence a los 15 min, URLs permitidas: producción y
