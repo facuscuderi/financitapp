@@ -91,6 +91,7 @@ body{margin:0;background:var(--bg)}
 .pie__b{position:absolute;left:32px;right:32px;bottom:24px;display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:var(--ink-3);pointer-events:none}
 .pie__b a{color:var(--ink-2);text-decoration:none;pointer-events:auto}
 .pie__b a:hover{color:var(--ink)}
+.pie__p{margin-left:12px}
 
 @media (max-width:767px),(max-width:1023px) and (pointer:coarse){
 .h1{font-size:32px;line-height:38px}
@@ -187,7 +188,7 @@ body{margin:0;background:var(--bg)}
 <h2 class="h2">Fijate cómo venís este mes</h2>
 <a class="fa-btn fa-btn--primary fa-btn--lg ent" href="Login.dc.html" data-dc-link>Entrar</a>
 <svg class="pie__r" viewBox="4 4 40 40" aria-hidden="true"><sc-for list="{{ anillo }}" as="a" hint-placeholder-count="6"><path d="{{ a.d }}" class="{{ a.k }}"></path></sc-for></svg>
-<div class="pie__b"><span>© 2026 Financitapp</span><a href="#arriba">Volver arriba</a></div>
+<div class="pie__b"><span>© 2026 Financitapp <a class="pie__p" href="Privacidad.dc.html">Privacidad</a></span><a href="#arriba">Volver arriba</a></div>
 </footer>
 
 </div>

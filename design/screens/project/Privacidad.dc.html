@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Privacidad</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* Privacidad: la hoja de la landing con una sola columna. Filas de «qué» y «cómo», para encontrar algo sin leer todo */
+body{margin:0;background:var(--bg)}
+.pv{padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:23px;-webkit-font-smoothing:antialiased}
+.pv *{box-sizing:border-box}
+.hoja{min-height:calc(100vh - 16px);border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--surface)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:24px 32px}
+.logo{display:block;color:inherit;text-decoration:none;border-radius:var(--radius-sm)}
+.col{width:100%;max-width:720px;margin:0 auto;padding:56px 0 96px}
+.h1{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-0.02em}
+.p{margin:8px 0 0;max-width:560px;color:var(--ink-2);text-wrap:pretty}
+.k{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.sec{margin-top:56px}
+.sec h2{margin:0 0 8px;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.filas{margin:0}
+.fila{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:16px 0;border-top:1px solid var(--line)}
+.fila:first-child{border-top:0}
+.fila dt{font-weight:500}
+.fila dd{margin:0;color:var(--ink-2);text-wrap:pretty}
+/* el aviso de muestra: marcado, lo único que queda */
+.aviso{margin:12px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--sunken);font-size:14px;line-height:24px;color:var(--ink-3)}
+.aviso mark{padding:2px 4px;border-radius:4px;background:var(--accent-soft);color:var(--ink);font-weight:500;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.aviso__k{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lnk{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+.pie{display:flex;justify-content:space-between;gap:16px;padding:24px 32px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.pie a{color:var(--ink-2);text-decoration:none}
+.pie a:hover{color:var(--ink)}
+@media (max-width:767px),(max-width:1023px) and (pointer:coarse){
+.top{padding:16px}
+.col{padding:32px 16px 64px}
+.h1{font-size:28px;line-height:34px}
+.sec{margin-top:48px}
+.fila{grid-template-columns:1fr;gap:2px}
+.pie{padding:14px 16px;border-top:1px solid var(--line)}
+}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="pv">
+<div class="hoja" id="arriba">
+<header class="top">
+<a class="logo" href="Landing.dc.html" aria-label="Financitapp, ir a la entrada"><x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 20 }}" label="Financitapp"></x-import></a>
+<x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</header>
+
+<main class="col">
+<h1 class="h1">Qué pasa con tus datos</h1>
+<p class="p">Financitapp guarda lo que hace falta para sacar tus cuentas. No los vende, no muestra publicidad y nunca te pide la clave del banco.</p>
+<p class="k">Actualizado el 25 de diciembre de 2026</p>
+
+<section class="sec">
+<h2>Qué se guarda</h2>
+<dl class="filas">
+<div class="fila"><dt>Tu cuenta</dt><dd>Tu nombre y el mail con que entrás.</dd></div>
+<div class="fila"><dt>Lo que cargás</dt><dd>Gastos, ingresos, cuotas, cuentas, inversiones y facturas, y el nombre de las personas con quienes compartís gastos. El PDF de una factura se lee en tu navegador y no se sube.</dd></div>
+<div class="fila"><dt>Los avisos del banco</dt><dd>Solo si los conectás. Tu Gmail reenvía esos avisos, y de cada uno queda el pago; el mail, no.
+<p class="aviso">Pagaste <mark>$ 18.400,00</mark> en <mark>Panadería Sol</mark> el <mark>14/12/2026</mark> a las <mark>18:42</mark> con tu <mark>tarjeta de crédito</mark> terminada en 4821. Si no reconocés este consumo, comunicate con nosotros.</p>
+<p class="aviso__k">Queda lo marcado y la dirección que reenvía los avisos. En una transferencia, también el CUIT y el CBU de quien la recibe.</p></dd></div>
+<div class="fila"><dt>Cómo la usás</dt><dd>Qué pantallas abrís, cuántas veces por día y si es desde el teléfono o la compu. Sin montos ni nombres.</dd></div>
+</dl>
+</section>
+
+<section class="sec">
+<h2>Quién los ve</h2>
+<dl class="filas">
+<div class="fila"><dt>Vos</dt><dd>Nadie más que use Financitapp puede ver lo tuyo, tampoco las personas con quienes compartís gastos.</dd></div>
+<div class="fila"><dt>Facu, si lo aceptás</dt><dd>Administra Financitapp. Con tu permiso puede ver tus movimientos, tus saldos y tus inversiones, para ayudarte si algo falla y mejorar la app. Solo los mira, y cada vez que los abre queda registrado. Lo cambiás cuando quieras en Configuración.</dd></div>
+<div class="fila"><dt>Si no lo aceptás</dt><dd>Usás la app igual y Facu ve solo cuánto la usás. Como mantiene la base de datos, podría llegar a lo demás, pero no lo abre sin tu permiso.</dd></div>
+</dl>
+</section>
+
+<section class="sec">
+<h2>Dónde están</h2>
+<dl class="filas">
+<div class="fila"><dt>Supabase</dt><dd>Guarda la base de datos y maneja la entrada con tu mail. Sus servidores están en Estados Unidos.</dd></div>
+<div class="fila"><dt>Cloudflare</dt><dd>Sirve la página, recibe los avisos del banco y cuenta las visitas sin usar cookies.</dd></div>
+<div class="fila"><dt>Parqet y Binance</dt><dd>Solo para tus inversiones: tu navegador les pide logos y precios. Ven tu dirección IP y qué activos pide, nunca cuánto tenés.</dd></div>
+<div class="fila"><dt>Tu navegador</dt><dd>Una copia para que la app abra rápido, que se borra al cerrar sesión, y una cookie propia que recuerda que entraste.</dd></div>
+</dl>
+</section>
+
+<section class="sec">
+<h2>Qué podés pedir</h2>
+<dl class="filas">
+<div class="fila"><dt>Una copia</dt><dd>De todo lo que hay sobre vos, gratis y en hasta 10 días.</dd></div>
+<div class="fila"><dt>Que se corrija</dt><dd>Casi todo lo cambiás vos en la app. Lo que no puedas, en hasta 5 días hábiles.</dd></div>
+<div class="fila"><dt>Que se borre</dt><dd>Tu cuenta y todo lo tuyo, en hasta 5 días hábiles. No se puede deshacer.</dd></div>
+<div class="fila"><dt>Cómo</dt><dd>Escribí a <a class="lnk" href="mailto:privacidad@financitapp.com">privacidad@financitapp.com</a> desde el mail con que entrás. Responde Facundo Scuderi, responsable de estos datos. Si no te responde o no estás de acuerdo, podés reclamar ante la <a class="lnk" href="https://www.argentina.gob.ar/aaip" target="_blank" rel="noopener">Agencia de Acceso a la Información Pública</a>, que controla la ley 25.326.</dd></div>
+</dl>
+</section>
+
+<section class="sec">
+<h2>Si algo cambia</h2>
+<p class="p">Se actualiza esta página y su fecha. Si cambia quién ve tus datos o para qué, la app te vuelve a preguntar antes.</p>
+</section>
+</main>
+
+<footer class="pie"><a href="Landing.dc.html">Ir a la entrada</a><a href="#arriba">Volver arriba</a></footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema, el mismo de todas las pantallas (fa-theme)
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  renderVals() {
+    return { theme: this.tema(), setTheme: this.setTheme };
+  }
+}
+</script>
+</body>
+</html>
