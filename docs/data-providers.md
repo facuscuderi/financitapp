@@ -13,6 +13,9 @@ Regla: **el browser nunca llama a estas APIs**. Las consume un Worker con cron, 
   así que la cadena es CoinGecko → DefiLlama (`coins.llama.fi`, mismos ids que CoinGecko, en USD) → Kraken (`/0/public/Ticker`, en USD);
   cada una completa lo que faltó. Binance quedó afuera: desde Cloudflare da 403) al KV `financitapp-precios`. El FCI (ArgentinaDatos, las 5 categorías) cada 3 horas. Si una
   fuente falla, su segmento no se pisa: queda el último precio con su hora (`actualizado`).
+- **MEP que no es creíble** (25/12/2026): si la compra y la venta se separan más de un 5 % (`mepCreible`; desde 2023 nunca pasó del 4 %), el Worker
+  lo descarta, en vivo y en el cierre diario, y lo anota en `/api/precios/estado` o en el log. En vivo queda el último bueno; sin uno, la respuesta va
+  sin MEP y la app usa el del último cierre. Pasó el 24/12/2026: DolarApi y ArgentinaDatos dieron 1597 / 1928,8 y las inversiones bajaron US$ 1.000.
 - **Cierre oficial**: Data912 da el último operado, que al terminar la rueda queda unas décimas corrido del cierre oficial de
   BYMA, el que muestra Balanz. Con la rueda cerrada (Yahoo sin precios nuevos en 30 min), los CEDEARs y acciones del catálogo toman
   precio y cierre anterior de Yahoo (`/v7/finance/spark`, tickers `.BA`): el 21/12/2026 coincidió en los 12 CEDEARs con Balanz.

@@ -113,6 +113,31 @@ export function leerDolaresArgentinaDatos(json: unknown): DolarDelDia[] {
   return out;
 }
 
+/**
+ * Lo máximo que se separan la compra y la venta de un MEP que sirve, en % de la más baja. Desde 2023 nunca pasó del
+ * 4 %; el 24/12/2026 la fuente dio 1597 y 1928,8 (21 %).
+ */
+const BRECHA_MEP = 5;
+
+/** El MEP tiene las dos puntas cerca: si no, el dato vino mal. */
+export function mepCreible(d: Pick<Dolar, "compra" | "venta">): boolean {
+  const compra = Number(d.compra);
+  const venta = Number(d.venta);
+  const baja = Math.min(compra, venta);
+  return baja > 0 && (Math.abs(venta - compra) / baja) * 100 <= BRECHA_MEP;
+}
+
+/**
+ * Las cotizaciones nuevas, con el MEP anterior si el nuevo no es creíble. Si el anterior tampoco, van sin MEP: la app
+ * usa el del último cierre guardado.
+ */
+export function conMepCreible(nuevos: Dolares, anteriores: Dolares | null): Dolares {
+  if (nuevos.mep && mepCreible(nuevos.mep)) return nuevos;
+  const { mep: _, ...resto } = nuevos;
+  const antes = anteriores?.mep;
+  return antes && mepCreible(antes) ? { ...resto, mep: antes } : resto;
+}
+
 /** Data912 `/live/arg_cedears` o `/live/arg_stocks`: ticker → último precio. */
 export function leerData912(json: unknown): Record<string, PrecioTicker> {
   const out: Record<string, PrecioTicker> = {};

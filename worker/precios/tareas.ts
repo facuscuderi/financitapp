@@ -11,6 +11,8 @@ import { type Guardado, guardar, leer, type NombreSegmento, type Segmentos } fro
 import {
   CASAS,
   conCierreOficial,
+  conMepCreible,
+  mepCreible,
   type ParesKraken,
   type PrecioCripto,
   type PrecioTicker,
@@ -121,8 +123,15 @@ export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resul
     return conCierreOficial(vivos, byma, ahora);
   };
 
+  const dolares = async () => {
+    const [nuevos, guardados] = await Promise.all([traerDolares(), leer(env.PRECIOS, "dolar")]);
+    const { mep } = nuevos;
+    if (mep && !mepCreible(mep)) fallas.push(`mep descartado: ${mep.compra} / ${mep.venta}`);
+    return conMepCreible(nuevos, guardados?.datos ?? null);
+  };
+
   await Promise.all([
-    correr("dolar", traerDolares),
+    correr("dolar", dolares),
     correr("cedears", () => conCierre("cedear", traerCedears)),
     correr("acciones", () => conCierre("accion", traerAcciones)),
     correr("cripto", () => traerCriptoDe(activos)),
@@ -153,23 +162,26 @@ export async function cierreDiario(env: Env, ahora = new Date()): Promise<Result
   const hoy = fechaAR(ahora);
   const activos = await catalogo(cfg);
 
-  // Dólar: hoy y ayer (ArgentinaDatos a veces completa el día siguiente). tasa = venta.
+  // Dólar: hoy y ayer (ArgentinaDatos a veces completa el día siguiente). tasa = venta. Un MEP que no es creíble no
+  // se guarda: ese día queda con el del anterior.
   try {
     const tipos = Object.keys(CASAS) as TipoDolar[];
     const dias = await Promise.all(
       tipos.flatMap((t) => [sumarDias(hoy, -1), hoy].map((f) => traerDolarDelDia(t, f))),
     );
-    const filas = dias
-      .filter((d) => d !== null)
-      .map((d) => ({
-        tipo: d.tipo,
-        de: "USD",
-        a: "ARS",
-        fecha: d.fecha,
-        tasa: d.venta,
-        fuente: "argentinadatos",
-        actualizada_at: ahora.toISOString(),
-      }));
+    const leidos = dias.filter((d) => d !== null);
+    const sirve = (d: (typeof leidos)[number]) => d.tipo !== "mep" || mepCreible(d);
+    for (const d of leidos)
+      if (!sirve(d)) fallas.push(`mep descartado (${d.fecha}): ${d.compra} / ${d.venta}`);
+    const filas = leidos.filter(sirve).map((d) => ({
+      tipo: d.tipo,
+      de: "USD",
+      a: "ARS",
+      fecha: d.fecha,
+      tasa: d.venta,
+      fuente: "argentinadatos",
+      actualizada_at: ahora.toISOString(),
+    }));
     await upsert(cfg, "cotizaciones", filas, "tipo,de,a,fecha");
     ok.push(`dólar: ${filas.length}`);
   } catch (e) {

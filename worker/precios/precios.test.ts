@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { criptoAlMomento } from "./cripto";
 import {
   conCierreOficial,
+  conMepCreible,
   leerCoinGecko,
   leerData912,
   leerDefiLlama,
@@ -10,9 +11,10 @@ import {
   leerFci,
   leerKraken,
   leerYahoo,
+  mepCreible,
   traerCripto,
 } from "./proveedores";
-import { precioDeCierre } from "./tareas";
+import { cierreDiario, precioDeCierre, refrescarVivo } from "./tareas";
 import { aDecimal, correrComa, fechaAR, sumarDias } from "./util";
 
 // Muestras recortadas de respuestas reales (16/12/2026).
@@ -93,6 +95,70 @@ describe("DolarApi", () => {
   it("falla si no viene nada útil", () => {
     expect(() => leerDolarApi([])).toThrow();
     expect(() => leerDolarApi({ error: "x" })).toThrow();
+  });
+});
+
+describe("MEP que no es creíble", () => {
+  const dolar = (compra: string, venta: string) => ({ compra, venta, fecha: "2026-12-24" });
+  const malo = dolar("1597", "1928.8");
+  const bueno = dolar("1655.9", "1663.1");
+  const ccl = dolar("1748.8", "1751.3");
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("pasa la brecha de un día movido y descarta la del 24/12/2026, para cualquier lado", () => {
+    expect(mepCreible(bueno)).toBe(true);
+    expect(mepCreible(dolar("817.87", "850.8"))).toBe(true);
+    expect(mepCreible(malo)).toBe(false);
+    expect(mepCreible(dolar("1928.8", "1597"))).toBe(false);
+    expect(mepCreible(dolar("0", "1663.1"))).toBe(false);
+  });
+
+  it("queda el último bueno y lo demás se actualiza; sin uno bueno, va sin MEP", () => {
+    expect(conMepCreible({ mep: bueno, ccl }, { mep: malo })).toEqual({ mep: bueno, ccl });
+    expect(conMepCreible({ mep: malo, ccl }, { mep: bueno })).toEqual({ mep: bueno, ccl });
+    expect(conMepCreible({ mep: malo, ccl }, { mep: malo })).toEqual({ ccl });
+    expect(conMepCreible({ mep: malo, ccl }, null)).toEqual({ ccl });
+  });
+
+  it("el cron en vivo no lo deja en el cache y lo anota", async () => {
+    const guardado = new Map<string, string>();
+    const kv = {
+      get: async (k: string) => JSON.parse(guardado.get(k) ?? "null"),
+      put: async (k: string, v: string) => void guardado.set(k, v),
+    };
+    guardado.set("vivo:dolar", JSON.stringify({ actualizado: "x", datos: { mep: bueno } }));
+    vi.stubGlobal("fetch", async (url: string) =>
+      String(url).startsWith("https://dolarapi.com")
+        ? Response.json([{ casa: "bolsa", compra: 1597, venta: 1928.8 }])
+        : new Response(null, { status: 500 }),
+    );
+    const r = await refrescarVivo({ PRECIOS: kv } as unknown as Env);
+    expect(JSON.parse(guardado.get("vivo:dolar") ?? "").datos.mep).toEqual(bueno);
+    expect(r.ok).toContain("dolar");
+    expect(r.fallas).toContain("mep descartado: 1597 / 1928.8");
+  });
+
+  it("el cierre diario no lo guarda en la base, y las otras cotizaciones sí", async () => {
+    const filas: { tipo: string; tasa: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/bolsa/2026/12/24"))
+        return Response.json({ casa: "bolsa", compra: 1597, venta: 1928.8, fecha: "2026-12-24" });
+      if (u.endsWith("/blue/2026/12/24"))
+        return Response.json({ casa: "blue", compra: 1685, venta: 1705, fecha: "2026-12-24" });
+      if (u.includes("argentinadatos")) return new Response(null, { status: 404 });
+      if (u.includes("/rest/v1/cotizaciones")) filas.push(...JSON.parse(String(init?.body)));
+      return u.includes("/rest/v1/") ? Response.json([]) : new Response(null, { status: 500 });
+    });
+    const env = {
+      SUPABASE_URL: "https://base.test",
+      SUPABASE_SECRET_KEY: "sb_secret_de_prueba",
+      PRECIOS: { get: async () => null, put: async () => undefined },
+    } as unknown as Env;
+    const r = await cierreDiario(env, new Date("2026-12-25T23:00:00Z"));
+    expect(filas.map((f) => [f.tipo, f.tasa])).toEqual([["blue", "1705"]]);
+    expect(r.fallas).toContain("mep descartado (2026-12-24): 1597 / 1928.8");
   });
 });
 
