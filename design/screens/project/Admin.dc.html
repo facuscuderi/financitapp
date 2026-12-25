@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Administración</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* tu cuenta: el nombre abre un menú con Configuración y Cerrar sesión */
+.yo{box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 5px;border:0;border-radius:var(--radius-full);background:color-mix(in srgb, var(--nav-hover) 50%, transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}
+.yo:hover,.yo[aria-expanded="true"]{background:var(--nav-active)}
+.yo__av{flex:0 0 28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.yo__nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-fondo{position:fixed;inset:0;z-index:40}
+.yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
+.yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
+.yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
+[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.monto{min-width:88px;text-align:right}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.fila__t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fila__i{flex:0 0 18px;display:flex;color:var(--ink-3)}
+.tabs-fila{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0 24px}
+.lista{display:flex;flex-direction:column}
+.sec--1{border-top:0;padding-top:8px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="ninguno" style="height: 100%;"></x-import>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
+<button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
+<span class="yo__av">F</span>
+<span class="yo__nombre">Facu</span>
+</button>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+<sc-if value="{{ menuAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
+<div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
+<a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
+<a class="fa-option yo-menu__item" role="menuitem" href="Admin.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="users-group-rounded" size="{{ 18 }}"></x-import>Administración</a>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">Administración</h1>
+</div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+<div class="tabs-fila"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ secciones }}" value="{{ seccion }}" variant="line" aria-label="Secciones de Administración"></x-import><span class="k">{{ alLado }}</span></div>
+<sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Loading" label="Cargando la administración">
+<div style="display: flex; flex-direction: column;">
+<section class="sec sec--1"><div class="dos">
+<div style="display: flex; flex-direction: column; gap: 8px;"><span class="k">Usuarios activos en diciembre</span><x-import component-from-global-scope="Financitapp.Skeleton" kind="amount-xl" ></x-import><x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 240 }}"></x-import></div>
+<div><x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 4 }}" columns="{{ colsSk }}"></x-import></div>
+</div></section>
+<section class="sec"><div class="sec__head"><h2 class="h2">Para atender</h2></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 3 }}" columns="{{ colsSk }}"></x-import></section>
+<section class="sec"><div class="sec__head"><h2 class="h2">Activos por día</h2></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="chart" height="{{ 240 }}"></x-import></section>
+</div>
+</x-import>
+</sc-if>
+<sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" tone="error" illustration="error" title="No se pudieron traer los datos" actions="{{ reintentar }}">Puede ser tu conexión o la base. Probá de nuevo en un rato.</x-import>
+</sc-if>
+<sc-if value="{{ enResumen }}" hint-placeholder-val="{{ true }}">
+<!-- 1. Cuánta gente usa la app: un solo número grande -->
+<section class="sec sec--1">
+<div class="dos">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Usuarios activos en diciembre</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ r.mes }}" currency="{{ nada }}" decimals="{{ 0 }}" size="xl"></x-import>
+<span class="k">{{ r.nota }}</span>
+</div>
+<div class="lista">
+<sc-for list="{{ r.filas }}" as="f" hint-placeholder-count="4">
+<div class="fila"><span class="fila__t">{{ f.t }}</span><span class="k">{{ f.k }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ f.n }}" currency="{{ nada }}" decimals="{{ 0 }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</div>
+</section>
+<!-- 2. Lo que pide que hagas algo, cada cosa con su link -->
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Para atender</h2></div>
+<sc-if value="{{ r.hay }}" hint-placeholder-val="{{ true }}">
+<div class="lista">
+<sc-for list="{{ r.atender }}" as="a" hint-placeholder-count="4">
+<div class="fila"><span class="fila__i"><x-import component-from-global-scope="Financitapp.Icon" name="{{ a.icon }}" size="{{ 18 }}"></x-import></span><span class="fila__t">{{ a.t }}</span><span class="k" style="flex: 0 0 260px;">{{ a.k }}</span><span style="flex: 0 0 96px; text-align: right;"><a class="lnk" href="{{ a.href }}">{{ a.ver }}</a></span></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ r.nadaHay }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="check-circle" title="Nada para atender.">Si falla una tarea o no se lee un mail, aparece acá.</x-import>
+</sc-if>
+</section>
+<!-- 3. Los últimos 30 días -->
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Activos por día</h2><span class="k">{{ r.periodo }}</span></div>
+<x-import component-from-global-scope="Financitapp.LineChart" data="{{ r.dias }}" currency="{{ nada }}" decimals="{{ 0 }}" zero="{{ true }}" height="{{ 240 }}" label="Usuarios activos por día"></x-import>
+</section>
+
+</sc-if>
+<sc-if value="{{ enUsuarios }}" hint-placeholder-val="{{ false }}">
+<!-- Una fila por persona; al tocarla se abre su ficha -->
+<section class="sec sec--1">
+<x-import component-from-global-scope="Financitapp.Table" caption="Usuarios de Financitapp" columns="{{ colsUsuarios }}" rows="{{ usuarios }}" on-row-click="{{ verUsuario }}" default-sort="{{ ordenUsuarios }}"></x-import>
+<sc-if value="{{ solo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="lock-keyhole-minimalistic" title="El registro está cerrado.">Cuando invites a alguien, aparece acá con su primer ingreso.</x-import>
+</sc-if>
+<sc-if value="{{ conGente }}" hint-placeholder-val="{{ true }}">
+<span class="k">Días activos y movimientos, de los últimos 30 días. «Solo uso» es quien todavía no aceptó que veas sus datos: ves cuánto usa la app, nunca su plata.</span>
+</sc-if>
+</section>
+
+</sc-if>
+<sc-if value="{{ enUso }}" hint-placeholder-val="{{ false }}">
+<!-- 1. Cuánto se abre la app y cómo entran los movimientos -->
+<section class="sec sec--1">
+<div class="dos">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Pantallas abiertas en 30 días</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ u.total }}" currency="{{ nada }}" decimals="{{ 0 }}" size="xl"></x-import>
+<span class="k">{{ u.nota }}</span>
+</div>
+<div class="lista">
+<div class="sec__head" style="margin-bottom: 4px;"><span class="k">Cómo entran los movimientos</span></div>
+<sc-for list="{{ u.origen }}" as="o" hint-placeholder-count="4">
+<div class="fila"><span class="fila__i"><x-import component-from-global-scope="Financitapp.Icon" name="{{ o.icon }}" size="{{ 18 }}"></x-import></span><span class="fila__t">{{ o.t }}</span><span class="k">{{ o.pct }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ o.n }}" currency="{{ nada }}" decimals="{{ 0 }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</div>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Pantallas más abiertas</h2><span class="k">Últimos 30 días</span></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Pantallas más abiertas" columns="{{ colsPantallas }}" rows="{{ pantallas }}" footer="{{ piePantallas }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Movimientos cargados por mes</h2><span class="k">De todos los usuarios</span></div>
+<x-import component-from-global-scope="Financitapp.BarChart" data="{{ u.meses }}" currency="{{ nada }}" decimals="{{ 0 }}" height="{{ 240 }}" label="Movimientos cargados por mes"></x-import>
+</section>
+
+</sc-if>
+<sc-if value="{{ enSistema }}" hint-placeholder-val="{{ false }}">
+<!-- 1. Lo que corre solo, con su última pasada -->
+<section class="sec sec--1">
+<div class="sec__head"><h2 class="h2">Tareas</h2><span class="k">{{ s.nota }}</span></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Tareas automáticas" columns="{{ colsTareas }}" rows="{{ tareas }}" ></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Mails del banco</h2><span class="k">Últimos 30 días</span></div>
+<sc-if value="{{ conGente }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Mails del banco por usuario" columns="{{ colsMails }}" rows="{{ mails }}" on-row-click="{{ verUsuario }}"></x-import>
+
+</sc-if>
+<sc-if value="{{ solo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Mails del banco por usuario" columns="{{ colsMails }}" rows="{{ mails }}" ></x-import>
+
+</sc-if>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Base de datos</h2><span class="k">{{ s.base }}</span></div>
+<div role="img" aria-label="{{ s.base }}" style="height: 8px; border-radius: var(--radius-full); background: var(--sunken); overflow: hidden;"><div style="height: 100%; width: {{ s.pct }}; border-radius: var(--radius-full); background: var(--ink);"></div></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Tamaño por tabla" columns="{{ colsTablas }}" rows="{{ tablas }}" ></x-import>
+</section>
+
+</sc-if>
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["resumen","usuarios","uso","sistema"],"default":"resumen"},"estado":{"editor":"enum","options":["datos","solo","cargando","error"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
+  // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    document.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('keydown', this.onKey);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
+  abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
+  cerrarMenu = () => this.setState({ yoMenu: false });
+  // una fila que lleva a otra lámina: hace clic en un link, porque con window.location el canvas corta la lámina
+  irA(href) {
+    const a = document.createElement('a');
+    a.href = href; a.setAttribute('data-dc-link', ''); a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  // gente inventada. dias: días activos en los últimos 30; movs: movimientos cargados en los últimos 30
+  gente() {
+    const f = (m, d) => new Date(2026, m - 1, d);
+    return [
+      { id: 'u1', nombre: 'Facu (vos)', mail: 'tu@mail.com', alta: f(8, 1), ultima: f(12, 14), dias: 30, movs: 96, conex: 'Mercado Pago, Santander, Binance', acepta: true, leidos: 31, sinLeer: 0, mail0: 'Hoy' },
+      { id: 'u2', nombre: 'Martina Ruiz', mail: 'martina@mail.com', alta: f(9, 12), ultima: f(12, 14), dias: 27, movs: 74, conex: 'Santander', acepta: true, leidos: 38, sinLeer: 1, mail0: 'Hoy' },
+      { id: 'u3', nombre: 'Tomás Ferreyra', mail: 'tomas@mail.com', alta: f(9, 20), ultima: f(12, 14), dias: 24, movs: 58, conex: 'Santander', acepta: true, leidos: 24, sinLeer: 0, mail0: 'Domingo 13' },
+      { id: 'u4', nombre: 'Lucía Paz', mail: 'lucia@mail.com', alta: f(10, 3), ultima: f(12, 14), dias: 21, movs: 52, conex: '', acepta: true },
+      { id: 'u5', nombre: 'Nicolás Acosta', mail: 'nicolas@mail.com', alta: f(10, 11), ultima: f(12, 14), dias: 18, movs: 41, conex: 'Santander', acepta: true, leidos: 16, sinLeer: 0, mail0: 'Sábado 12' },
+      { id: 'u6', nombre: 'Carolina Vega', mail: 'carolina@mail.com', alta: f(10, 18), ultima: f(12, 13), dias: 15, movs: 37, conex: '', acepta: true },
+      { id: 'u7', nombre: 'Julián Soto', mail: 'julian@mail.com', alta: f(10, 26), ultima: f(12, 11), dias: 11, movs: 22, conex: 'Santander', acepta: true, leidos: 9, sinLeer: 0, mail0: 'Viernes 11' },
+      { id: 'u8', nombre: 'Valentina Ríos', mail: 'valentina@mail.com', alta: f(11, 2), ultima: f(12, 9), dias: 9, movs: 18, conex: '', acepta: true },
+      { id: 'u9', nombre: 'Bruno Castro', mail: 'bruno@mail.com', alta: f(11, 15), ultima: f(12, 4), dias: 5, movs: 9, conex: '', acepta: true },
+      { id: 'u10', nombre: 'Sofía Molina', mail: 'sofia@mail.com', alta: f(12, 5), ultima: f(12, 14), dias: 8, movs: 14, conex: '', acepta: false },
+      { id: 'u11', nombre: 'Ignacio Luna', mail: 'ignacio@mail.com', alta: f(12, 9), ultima: f(12, 12), dias: 3, movs: 6, conex: '', acepta: false },
+      { id: 'u12', nombre: 'Camila Torres', mail: 'camila@mail.com', alta: f(10, 8), ultima: f(11, 21), dias: 2, movs: 3, conex: '', acepta: true }
+    ];
+  }
+  dia(d) {
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const dias = Math.round((new Date(2026, 11, 14) - d) / 864e5);
+    return dias === 0 ? 'Hoy' : dias < 7 ? DIAS[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + M[d.getMonth()];
+  }
+  renderVals() {
+    const R = window.React, F = window.Financitapp, h = R.createElement;
+    const seccion = this.props.seccion || 'resumen', estado = this.props.estado || 'datos';
+    const solo = estado === 'solo', cargando = estado === 'cargando', error = estado === 'error', ver = !cargando && !error;
+    const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const todos = this.gente(), g = solo ? todos.slice(0, 1).map((x) => ({ ...x, dias: 3, movs: 24 })) : todos;
+    const desde = (n) => g.filter((x) => (new Date(2026, 11, 14) - x.ultima) / 864e5 < n).length;
+    const suma = (xs, k) => xs.reduce((s, x) => s + (x[k] || 0), 0);
+    const pct = (a, b) => Math.round(a / b * 100) + ' %';
+    // conteos: enteros, a la derecha, con los mismos números que los montos
+    const n = (v, extra) => h(F.Amount, { value: v, currency: null, decimals: 0, size: 'sm', tabular: true, ...(extra || {}) });
+    const cuenta = (key, label, width) => ({ key, label, width, align: 'right', render: (v) => (v == null ? '' : n(v)) });
+    const activos = solo ? [1, 1, 1] : [5, 6, 6, 5, 6, 5, 4, 6, 6, 7, 6, 5, 5, 4, 6, 7, 6, 6, 5, 5, 6, 7, 7, 6, 6, 7, 7, 5, 5, 6];
+    const dias = activos.map((value, i) => { const atras = activos.length - 1 - i, d = new Date(2026, 11, 14 - atras);
+      return { value, title: d.getDate() + ' ' + M[d.getMonth()], label: atras % 5 === 0 || solo ? d.getDate() + ' ' + M[d.getMonth()] : '' }; });
+    const todasP = [
+      ['Dashboard', 'widget-5', 12, 486, 71], ['Daily', 'cart-large-minimalistic', 11, 398, 88], ['Gasto del mes', 'pie-chart-2', 11, 264, 52],
+      ['Confirmaciones', 'check-circle', 8, 171, 90], ['Movimientos', 'bill-list', 10, 148, 61], ['Cuotas', 'calendar', 8, 82, 48],
+      ['Recurrentes y fijos', 'refresh', 9, 76, 41], ['Inversiones', 'graph-up', 4, 74, 45], ['Compartido', 'user-circle', 5, 52, 73],
+      ['Cuentas', 'wallet-2', 6, 44, 50], ['Freelance', 'document-text', 2, 19, 21], ['Configuración', 'settings', 9, 17, 35]];
+    const pantallas = (solo ? todasP.slice(0, 4).map((p, i) => [p[0], p[1], 1, [14, 9, 6, 3][i], p[4]]) : todasP)
+      .map((p) => ({ id: p[0], pantalla: p[0], icon: p[1], personas: p[2], veces: p[3], tel: p[4], telefono: p[4] + ' %' }));
+    const total = suma(pantallas, 'veces'), tel = Math.round(pantallas.reduce((s, p) => s + p.veces * p.tel / 100, 0));
+    const origen = (solo ? [11, 0, 13, 0] : [214, 118, 61, 37]), cargados = origen.reduce((a, b) => a + b, 0);
+    const estadoTag = (ok, t) => h('span', { className: 'fa-tag', style: ok ? null : { color: 'var(--down)' } }, t);
+    return {
+      theme: this.tema(), themePref: this.pref(),
+      setTheme: this.setTheme,
+      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      nada: null, seccion, solo, conGente: !solo, cargando, error,
+      enResumen: ver && seccion === 'resumen', enUsuarios: ver && seccion === 'usuarios', enUso: ver && seccion === 'uso', enSistema: ver && seccion === 'sistema',
+      secciones: [
+        { value: 'resumen', label: 'Resumen', icon: 'widget-5', href: 'Admin.dc.html' },
+        { value: 'usuarios', label: 'Usuarios', icon: 'users-group-rounded', href: 'AdminUsuarios.dc.html' },
+        { value: 'uso', label: 'Uso', icon: 'chart-2', href: 'AdminUso.dc.html' },
+        { value: 'sistema', label: 'Sistema', icon: 'monitor', href: 'AdminSistema.dc.html' }],
+      alLado: !ver ? '' : seccion === 'usuarios' ? (g.length === 1 ? '1 usuario' : g.length + ' usuarios') : '',
+      reintentar: [{ label: 'Probar de nuevo', icon: 'refresh', href: 'Admin.dc.html' }],
+      colsSk: ['1fr', 160, 88],
+      r: {
+        mes: desde(14), nota: solo ? 'Por ahora sos el único usuario.' : 'De ' + g.length + ' usuarios. En todo noviembre, 10.',
+        filas: [
+          { t: 'Activos hoy', k: '', n: desde(1) },
+          { t: 'Activos en los últimos 7 días', k: '', n: desde(7) },
+          { t: 'Altas en diciembre', k: solo ? '' : 'Sofía e Ignacio', n: solo ? 0 : 2 },
+          { t: 'Movimientos cargados en 30 días', k: '', n: suma(g, 'movs') }],
+        hay: !solo, nadaHay: solo,
+        atender: [
+          { icon: 'letter', t: 'No se pudo leer un mail de Santander', k: 'Martina Ruiz, ayer 21:14', ver: 'Ver usuario', href: 'AdminUsuario.dc.html' },
+          { icon: 'refresh', t: 'Mercado Pago falló dos veces seguidas', k: 'La última que anduvo, hoy 9:20', ver: 'Ver sistema', href: 'AdminSistema.dc.html' },
+          { icon: 'lock-keyhole-minimalistic', t: 'Dos usuarios sin aceptar que veas sus datos', k: 'Sofía Molina e Ignacio Luna', ver: 'Ver usuarios', href: 'AdminUsuarios.dc.html' },
+          { icon: 'clock-circle', t: 'Camila Torres no entra hace 23 días', k: 'Desde el 21 de noviembre', ver: 'Ver usuarios', href: 'AdminUsuarios.dc.html' }],
+        periodo: solo ? 'Desde el 12 de diciembre' : 'Últimos 30 días', dias
+      },
+      usuarios: g.map((x) => ({ ...x, desde: x.alta.getDate() + ' ' + M[x.alta.getMonth()], vez: this.dia(x.ultima), altaMs: +x.alta, ultimaMs: +x.ultima, acceso: x.acepta ? 'Completo' : 'Solo uso' })),
+      ordenUsuarios: { key: 'dias', dir: 'desc' },
+      colsUsuarios: [
+        { key: 'nombre', label: 'Usuario', lead: { icon: () => 'user-circle' } },
+        { key: 'mail', label: 'Mail', muted: true, width: 180 },
+        { key: 'conex', label: 'Conexiones', muted: true, width: 270, render: (v) => v || 'Ninguna' },
+        { key: 'acceso', label: 'Qué ves', tag: true, width: 110 },
+        { key: 'altaMs', label: 'Alta', muted: true, width: 90, render: (v, r) => r.desde },
+        { key: 'ultimaMs', label: 'Última vez', muted: true, width: 120, render: (v, r) => r.vez },
+        cuenta('dias', 'Días activos', 110), cuenta('movs', 'Movimientos', 120)
+      ],
+      verUsuario: (r) => this.irA(r && r.acepta === false ? 'AdminUsuarioSinAceptar.dc.html' : 'AdminUsuario.dc.html'),
+      u: {
+        total, nota: pct(tel, total) + ' desde el teléfono y ' + pct(total - tel, total) + ' desde la compu.',
+        origen: [['A mano', 'pen'], ['Por mail del banco', 'letter'], ['Mercado Pago', 'refresh'], ['Apple Pay', 'card']]
+          .map((o, i) => ({ t: o[0], icon: o[1], n: origen[i], pct: pct(origen[i], cargados) })),
+        meses: solo ? [{ label: 'dic', value: 24, title: 'dic 2026, hasta hoy' }]
+          : [['ago', 62], ['sep', 118], ['oct', 241], ['nov', 396], ['dic', 203]].map((m) => ({ label: m[0], value: m[1], title: m[0] + ' 2026' + (m[0] === 'dic' ? ', hasta hoy' : '') }))
+      },
+      pantallas,
+      colsPantallas: [
+        { key: 'pantalla', label: 'Pantalla', lead: { icon: (r) => r.icon } },
+        cuenta('personas', 'Usuarios', 140),
+        { key: 'telefono', label: 'Desde el teléfono', muted: true, align: 'right', width: 180 },
+        cuenta('veces', 'Veces', 140)
+      ],
+      piePantallas: { pantalla: 'Total', telefono: pct(tel, total), veces: String(total).replace(/\B(?=(\d{3})+$)/g, '.') },
+      s: { nota: solo ? 'Todas al día' : 'Una con fallas', base: solo ? '21,3 MB de 500 MB del plan gratis' : '24,4 MB de 500 MB del plan gratis', pct: '5%' },
+      tareas: [
+        ['Precios del mercado', 'graph-up', 'Cada 15 minutos', 'Todos', 'Hoy 9:45', true],
+        ['Cierre del día', 'history', 'Una vez por día', 'Todos', 'Hoy 0:05', true],
+        ['Mercado Pago', 'refresh', 'Cada 10 minutos', 'Tu cuenta', solo ? 'Hoy 9:40' : 'Hoy 9:20', solo],
+        ['Binance', 'refresh', 'Cada 5 minutos', 'Tu cuenta', 'Hoy 9:42', true],
+        ['Intereses de Nexo', 'sale', 'Una vez por día', 'Tu cuenta', 'Hoy 3:05', true]
+      ].map((t) => ({ id: t[0], tarea: t[0], icon: t[1], cada: t[2], para: t[3], ultima: t[4], ok: t[5] })),
+      colsTareas: [
+        { key: 'tarea', label: 'Tarea', lead: { icon: (r) => r.icon } },
+        { key: 'para', label: 'Para', muted: true, width: 160 },
+        { key: 'cada', label: 'Cuándo corre', muted: true, width: 200 },
+        { key: 'ultima', label: 'Última que anduvo', muted: true, width: 180 },
+        { key: 'ok', label: 'Estado', width: 130, render: (ok) => estadoTag(ok, ok ? 'Al día' : 'Falló 2 veces') }
+      ],
+      mails: g.filter((x) => x.leidos).map((x) => ({ ...x, banco: 'Santander' })),
+      colsMails: [
+        { key: 'nombre', label: 'Usuario', lead: { icon: () => 'user-circle' } },
+        { key: 'banco', label: 'Banco', muted: true, width: 200, brand: (r) => this.marca(r.banco) },
+        { key: 'mail0', label: 'Último aviso', muted: true, width: 180 },
+        cuenta('leidos', 'Leídos', 120), cuenta('sinLeer', 'Sin leer', 120)
+      ],
+      tablas: [['Precios', 41280, 14.2], ['Movimientos', 3912, 3.1], ['Operaciones', 1204, 1.4], ['Uso', 2140, 0.6], ['Papelera', 48, 0.2], ['Las demás', 5310, 4.9]]
+        .map((t) => ({ id: t[0], tabla: t[0], filas: t[1], mb: solo ? Math.round(t[2] * 8.73) / 10 : t[2] })),
+      colsTablas: [
+        { key: 'tabla', label: 'Tabla' }, cuenta('filas', 'Filas', 160),
+        { key: 'mb', label: 'Tamaño', width: 160, align: 'right', render: (v) => n(v, { decimals: 1, unit: 'MB', fadeCents: false }) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

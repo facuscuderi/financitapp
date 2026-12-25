@@ -352,7 +352,7 @@ los retoques finos, si hacen falta, después.
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
-  - [ ] Pantallas en el canvas, a validar.
+  - [ ] Pantallas en el canvas (página «Administración», 25/12/2026): armadas, falta que Facu las valide.
 
 ---
 

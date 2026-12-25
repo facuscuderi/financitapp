@@ -206,6 +206,8 @@ export interface LineChartProps {
   data: Datum[]; currency?: string | null; height?: number; highlight?: number; label?: string; zero?: boolean;
   /** Valores del período anterior, alineados con `data`; se dibujan punteados. */
   compare?: Array<number | null>; seriesLabel?: string; compareLabel?: string;
+  /** Decimales del globo. Con 0 (conteos, junto a `currency: null` y, en línea, `zero`) el eje marca solo enteros. */
+  decimals?: number;
 }
 export declare function LineChart(props: LineChartProps): React.ReactElement;
 export interface BarChartProps extends LineChartProps { barWidth?: number }

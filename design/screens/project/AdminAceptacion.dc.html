@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Aceptación al entrar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* la misma hoja del Login, con una sola columna al centro */
+.ac{box-sizing:border-box;display:flex;height:100vh;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);overflow:hidden}
+.ac__hoja{box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;padding:32px 64px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--surface);overflow:auto}
+.ac__top,.ac__pie{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ac__cuerpo{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:480px;margin:0 auto;padding:32px 0}
+.ac__h1{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-0.02em}
+.ac__p{margin:8px 0 0;font-size:15px;line-height:23px;color:var(--ink-2)}
+.ac__lista{display:flex;flex-direction:column;gap:12px;margin:24px 0 0;padding:0;list-style:none;font-size:14px;line-height:20px}
+.ac__lista li{display:flex;gap:10px}
+.ac__lista .fa-icon{flex:0 0 18px;margin-top:1px;color:var(--ink-3)}
+.ac__acciones{display:flex;flex-direction:column;gap:12px;margin-top:32px}
+.ac__acciones .fa-btn{box-sizing:border-box;width:100%;justify-content:center;text-decoration:none}
+.k{margin:0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="ac">
+<div class="ac__hoja">
+<header class="ac__top">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 22 }}" label="Financitapp"></x-import>
+<x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</header>
+<div class="ac__cuerpo">
+<h1 class="ac__h1">Quién puede ver tus datos</h1>
+<p class="ac__p">Financitapp la administra Facu. Con tu permiso, puede ver tus movimientos, tus saldos y tus inversiones para ayudarte si algo falla y mejorar la app.</p>
+<ul class="ac__lista">
+<li><x-import component-from-global-scope="Financitapp.Icon" name="check-circle" size="{{ 18 }}"></x-import><span>Solo los mira: no puede cambiar ni borrar nada tuyo.</span></li>
+<li><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import><span>Cada vez que abre tus datos queda registrado.</span></li>
+<li><x-import component-from-global-scope="Financitapp.Icon" name="lock-keyhole-minimalistic" size="{{ 18 }}"></x-import><span>Su panel no muestra tu CBU ni las claves de tus conexiones.</span></li>
+</ul>
+<div class="ac__acciones">
+<x-import component-from-global-scope="Financitapp.CheckTile" label="Acepto que Facu vea mis datos" checked="{{ acepto }}" on-change="{{ setAcepto }}"></x-import>
+<sc-if value="{{ acepto }}" hint-placeholder-val="{{ false }}"><a class="fa-btn fa-btn--primary fa-btn--lg" href="Main.dc.html">Aceptar y entrar</a></sc-if>
+<sc-if value="{{ sinAceptar }}" hint-placeholder-val="{{ true }}"><a class="fa-btn fa-btn--secondary fa-btn--lg" href="Main.dc.html">Entrar sin aceptar</a></sc-if>
+<p class="k">Si no aceptás, usás la app igual y Facu ve solo cuánto la usás. Lo cambiás cuando quieras en Configuración.</p>
+</div>
+</div>
+<footer class="ac__pie">
+<a class="lnk" href="Login.dc.html">Cerrar sesión</a>
+<a class="lnk" href="#">Política de privacidad</a>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"acepto":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema. Lo cambia la perilla de esta pantalla; se guarda para las demás
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  renderVals() {
+    // la casilla arranca siempre sin marcar: aceptar es una decisión aparte de entrar
+    const s = this.state || {}, acepto = s.acepto != null ? s.acepto : this.props.acepto === true || this.props.acepto === 'true';
+    return { theme: this.tema(), setTheme: this.setTheme, acepto, sinAceptar: !acepto, setAcepto: (on) => this.setState({ acepto: on }) };
+  }
+}
+</script>
+</body>
+</html>

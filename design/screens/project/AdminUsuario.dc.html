@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Un usuario, en Administración</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* tu cuenta: el nombre abre un menú con Configuración y Cerrar sesión */
+.yo{box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 14px 0 5px;border:0;border-radius:var(--radius-full);background:color-mix(in srgb, var(--nav-hover) 50%, transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}
+.yo:hover,.yo[aria-expanded="true"]{background:var(--nav-active)}
+.yo__av{flex:0 0 28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.yo__nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-fondo{position:fixed;inset:0;z-index:40}
+.yo-menu{position:absolute;left:0;right:0;bottom:calc(100% - 4px);z-index:41;display:flex;flex-direction:column;padding:5px;transform-origin:bottom center}
+.yo-menu__item{box-sizing:border-box;width:100%;border:0;background:transparent;font:inherit;font-size:14px;text-align:left;text-decoration:none}
+.yo-menu__item:hover{background:var(--sunken);color:var(--ink)}
+[data-fa-kbd] :is(.yo,.yo-menu__item):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hoja{height:100%}
+.hoja > .fa-scroll__bar--y{top:16px;bottom:16px}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
+.sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+/* filas con la misma medida y divisores que la tabla */
+.fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
+.fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.monto{min-width:88px;text-align:right}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.fila__t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fila__i{flex:0 0 18px;display:flex;color:var(--ink-3)}
+.tabs-fila{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0 24px}
+.lista{display:flex;flex-direction:column}
+.sec--1{border-top:0;padding-top:8px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+
+<!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
+<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div style="flex: 1; min-height: 0; display: flex;">
+<x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="ninguno" style="height: 100%;"></x-import>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px 16px 0; margin: 0 12px;">
+<button type="button" class="yo" onClick="{{ abrirMenu }}" aria-haspopup="menu" aria-expanded="{{ menuAbierto }}">
+<span class="yo__av">F</span>
+<span class="yo__nombre">Facu</span>
+</button>
+<span style="display: flex; justify-content: flex-end; flex: 0 0 64px; width: 64px;"><x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import></span>
+<sc-if value="{{ menuAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ cerrarMenu }}"></div>
+<div class="fa-pop yo-menu" role="menu" aria-label="Tu cuenta">
+<a class="fa-option yo-menu__item" role="menuitem" href="Configuracion.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="settings" size="{{ 18 }}"></x-import>Configuración</a>
+<a class="fa-option yo-menu__item" role="menuitem" href="Admin.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="users-group-rounded" size="{{ 18 }}"></x-import>Administración</a>
+<button type="button" class="fa-option fa-option--action fa-option--destructive yo-menu__item" role="menuitem" onClick="{{ cerrarMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="logout-2" size="{{ 18 }}"></x-import>Cerrar sesión</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<!-- Hoja de contenido -->
+<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 24px;">
+<div>
+<div class="k" style="margin-bottom: 2px;"><a class="lnk" href="AdminUsuarios.dc.html">Usuarios</a></div>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em;">{{ nombre }}</h1>
+</div>
+<sc-if value="{{ conPlata }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+<x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mes }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ setMoneda }}" variant="segmented" aria-label="Moneda"></x-import>
+</div>
+</sc-if>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+<sc-if value="{{ conPlata }}" hint-placeholder-val="{{ true }}">
+<div class="tabs-fila"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ secciones }}" value="{{ seccion }}" on-change="{{ setSeccion }}" variant="line" aria-label="Datos del usuario"></x-import><span class="k">Solo lectura. Queda registrado que lo viste.</span></div>
+</sc-if>
+<sc-if value="{{ enResumen }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ conPlata }}" hint-placeholder-val="{{ true }}">
+<!-- 1. Su patrimonio y su mes -->
+<section class="sec sec--1">
+<div class="dos">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<span class="k">Patrimonio</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ p.total }}" currency="{{ sim }}" size="xl"></x-import>
+<span class="k">Al 14 de diciembre. Los dólares, al MEP del día.</span>
+</div>
+<div class="lista">
+<div class="sec__head" style="margin-bottom: 4px;"><span class="k">Diciembre, hasta hoy</span></div>
+<div class="fila"><span class="fila__t">Ingresos</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.ingresos }}" currency="{{ sim }}" size="sm" tabular="{{ true }}" tone="up"></x-import></span></div>
+<div class="fila"><span class="fila__t">Gasto</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.gasto }}" currency="{{ sim }}" size="sm" tabular="{{ true }}" tone="down"></x-import></span></div>
+<div class="fila"><span class="fila__t">Resto</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ p.resto }}" currency="{{ sim }}" size="sm" tabular="{{ true }}" tone="up"></x-import></span></div>
+</div>
+</div>
+</section>
+
+</sc-if>
+<sc-if value="{{ sinPlata }}" hint-placeholder-val="{{ false }}">
+<!-- Sin aceptación: la base no devuelve su plata, solo el uso -->
+<section class="sec sec--1">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="lock-keyhole-minimalistic" title="{{ corto }} todavía no aceptó que veas sus datos.">Ves solo cuánto usa la app. Si lo acepta, acá aparecen su mes, sus movimientos y su patrimonio.</x-import>
+</section>
+
+</sc-if>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Cómo usa la app</h2><span class="k">Últimos 30 días</span></div>
+<div class="dos">
+<div class="lista">
+<div class="sec__head" style="margin-bottom: 4px;"><span class="k">Actividad</span></div>
+<sc-for list="{{ uso }}" as="f" hint-placeholder-count="5">
+<div class="fila"><span class="fila__t">{{ f.t }}</span><span>{{ f.v }}</span></div>
+</sc-for>
+</div>
+<div class="lista">
+<div class="sec__head" style="margin-bottom: 4px;"><span class="k">Pantallas que más abre</span></div>
+<sc-for list="{{ pantallas }}" as="f" hint-placeholder-count="5">
+<div class="fila"><span class="fila__i"><x-import component-from-global-scope="Financitapp.Icon" name="{{ f.icon }}" size="{{ 18 }}"></x-import></span><span class="fila__t">{{ f.t }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ f.n }}" currency="{{ nada }}" decimals="{{ 0 }}" size="sm" tabular="{{ true }}"></x-import></span></div>
+</sc-for>
+</div>
+</div>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Conexiones</h2></div>
+<sc-if value="{{ conPlata }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Conexiones" columns="{{ colsConex }}" rows="{{ conex }}" ></x-import>
+
+</sc-if>
+<sc-if value="{{ sinPlata }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="plug-circle" title="Sin conexiones.">Todo lo carga a mano.</x-import>
+</sc-if>
+</section>
+
+</sc-if>
+<sc-if value="{{ enMovs }}" hint-placeholder-val="{{ false }}">
+<section class="sec sec--1">
+<div class="sec__head"><h2 class="h2">Movimientos de diciembre</h2><span class="k">{{ cuantosMovs }}</span></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Movimientos de diciembre" columns="{{ colsMovs }}" rows="{{ movs }}" group-by="{{ porDia }}"></x-import>
+</section>
+
+</sc-if>
+<sc-if value="{{ enFijos }}" hint-placeholder-val="{{ false }}">
+<section class="sec sec--1">
+<div class="sec__head"><h2 class="h2">Fijos</h2></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Fijos de diciembre" columns="{{ colsFijos }}" rows="{{ fijos }}" footer="{{ pieFijos }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Cuotas</h2></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Cuotas de diciembre" columns="{{ colsCuotas }}" rows="{{ cuotas }}" footer="{{ pieCuotas }}"></x-import>
+</section>
+
+</sc-if>
+<sc-if value="{{ enPatrimonio }}" hint-placeholder-val="{{ false }}">
+<section class="sec sec--1">
+<div class="sec__head"><h2 class="h2">Bancos y billeteras</h2></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Bancos y billeteras" columns="{{ colsBancos }}" rows="{{ bancos }}" footer="{{ pieBancos }}"></x-import>
+</section>
+<section class="sec">
+<div class="sec__head"><h2 class="h2">Inversiones</h2></div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Inversiones" columns="{{ colsInv }}" rows="{{ inversiones }}" footer="{{ pieInv }}"></x-import>
+</section>
+
+</sc-if>
+</div>
+</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"acepta":{"editor":"boolean","default":true},"seccion":{"editor":"enum","options":["resumen","movimientos","fijos","patrimonio"],"default":"resumen"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
+  marca(t) {
+    const s = String(t || '').toLowerCase(), B = (window.Financitapp && window.Financitapp.brands) || [];
+    if (!s) return null;
+    const L = 'abcdefghijklmnopqrstuvwxyzáéíóúüñ0123456789';
+    const en = (n) => { let i = s.indexOf(n); while (i >= 0) { const a = s[i - 1], z = s[i + n.length];
+      if ((!a || L.indexOf(a) < 0) && (!z || L.indexOf(z) < 0)) return true; i = s.indexOf(n, i + 1); } return false; };
+    const alias = { master: 'mastercard', amex: 'amex', bna: 'nacion', mp: 'mercadopago' };
+    const ids = [];
+    for (const k in alias) if (en(k)) ids.push(alias[k]);
+    B.forEach((b) => { if (en(b.name.toLowerCase()) && ids.indexOf(b.id) < 0) ids.push(b.id); });
+    const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
+    return red || (ids.length === 1 ? ids[0] : null);
+  }
+  // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
+    document.addEventListener('keydown', this.onKey);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('keydown', this.onKey);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  // menú de tu cuenta, al tocar tu nombre: Configuración y Cerrar sesión
+  abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
+  cerrarMenu = () => this.setState({ yoMenu: false });
+  // el dólar MEP del día, para ver todo en la moneda elegida
+  MEP = 1180;
+  renderVals() {
+    const R = window.React, F = window.Financitapp, h = R.createElement, s = this.state || {};
+    const acepta = this.props.acepta !== false && this.props.acepta !== 'false';
+    const seccion = acepta ? s.seccion || this.props.seccion || 'resumen' : 'resumen';
+    const moneda = s.moneda || 'ars', usd = moneda === 'usd', sim = usd ? 'US$' : '$';
+    const v = (x) => Math.round((usd ? x / this.MEP : x) * 100) / 100;
+    const suma = (xs, k) => Math.round(xs.reduce((t, x) => t + x[k], 0) * 100) / 100;
+    const plata = (key, label, extra) => ({ key, label, amount: true, currency: sim, width: 180, ...(extra || {}) });
+    const casa = 'home-smile', sus = 'refresh';
+    const fijos = [['Alquiler', casa, 'Santander', 540000], ['Expensas', casa, 'Santander', 96000], ['Edenor', casa, 'Mercado Pago', 28400], ['Metrogas', casa, 'Mercado Pago', 14200], ['Personal', sus, 'Visa Santander', 22500], ['Netflix', sus, 'Visa Santander', 13627]]
+      .map((f) => ({ id: f[0], desc: f[0], icon: f[1], medio: f[2], monto: -v(f[3]) }));
+    const cuotas = [['5/12', 'Heladera', 'Visa Santander', 78300, 548100], ['3/6', 'Zapatillas', 'Visa Santander', 24500, 73500]]
+      .map((c) => ({ id: c[1], pre: c[0], desc: c[1], medio: c[2], falta: -v(c[4]), monto: -v(c[3]) }));
+    const gastos = [['Hoy', 'Café Martínez', 'Mercado Pago', 5400], ['Domingo 13', 'Coto', 'Santander', 48210], ['Domingo 13', 'Verdulería', 'Mercado Pago', 9300], ['Viernes 11', 'Cena en Parrilla Peña', 'Visa Santander', 36800],
+      ['Jueves 10', 'Uber', 'Visa Santander', 8650], ['Martes 8', 'Farmacity', 'Santander', 12400], ['Lunes 7', 'Carga de SUBE', 'Mercado Pago', 10000]];
+    const auto = { Coto: 'Mail del banco', Farmacity: 'Mail del banco', Uber: 'Mail del banco', 'Cena en Parrilla Peña': 'Mail del banco' };
+    const movs = gastos.map((g) => ({ id: g[1], dia: g[0], desc: g[1], medio: g[2], origen: auto[g[1]] || 'A mano', monto: -v(g[3]) }))
+      .concat([{ id: 'sueldo', dia: 'Martes 1', desc: 'Sueldo', medio: 'Santander', origen: 'A mano', monto: v(1850000) }]);
+    const bancos = [['Santander', 'Banco', 'Hoy', 684200.35], ['Mercado Pago', 'Billetera', 'Sábado 12', 212480.1], ['Santander en dólares', 'Banco', '30 nov', 1150 * this.MEP]]
+      .map((b) => ({ id: b[0], nombre: b[0], tipo: b[1], cuando: b[2], saldo: v(b[3]) }));
+    const inversiones = [['Bitcoin', 'Cripto', 'Binance', 2310500], ['SPY', 'CEDEAR', 'Balanz', 1240000], ['Fondo de Mercado Pago', 'Fondo', 'Mercado Pago', 950000]]
+      .map((x) => ({ id: x[0], nombre: x[0], tipo: x[1], donde: x[2], valor: v(x[3]) }));
+    const ingresos = v(1850000), gasto = suma(fijos, 'monto') + suma(cuotas, 'monto') + suma(movs.filter((m) => m.monto < 0), 'monto');
+    const estado = (ok, t) => h('span', { className: 'fa-tag' }, t);
+    const medio = { key: 'medio', label: 'Medio', muted: true, width: 240, brand: (r) => this.marca(r.medio) };
+    return {
+      theme: this.tema(), themePref: this.pref(),
+      setTheme: this.setTheme,
+      menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
+      sections: [
+        { id: 'general', label: null, items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'widget-5', href: 'Main.dc.html' },
+          { id: 'movimientos', label: 'Movimientos', icon: 'bill-list', href: 'Movimientos.dc.html' },
+          { id: 'confirmar', label: 'A confirmar', icon: 'check-circle', badge: 3, href: 'AConfirmar.dc.html' }] },
+        { id: 'gastos', label: 'Gastos', items: [
+          { id: 'mes', label: 'Gasto del mes', icon: 'pie-chart-2', href: 'GastoDelMes.dc.html' },
+          { id: 'daily', label: 'Daily', icon: 'cart-large-minimalistic', href: 'Daily.dc.html' },
+          { id: 'fijos', label: 'Recurrentes y fijos', icon: 'refresh', href: 'Fijos.dc.html' },
+          { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
+        { id: 'compartido', label: 'Compartido', items: [
+          { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [
+          { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
+          { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
+          { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
+      ],
+      nada: null, acepta, conPlata: acepta, sinPlata: !acepta, sim, moneda, setMoneda: (x) => this.setState({ moneda: x }),
+      nombre: acepta ? 'Martina Ruiz' : 'Sofía Molina', corto: acepta ? 'Martina' : 'Sofía',
+      mes: '2026-12', monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+      seccion, setSeccion: (x) => this.setState({ seccion: x }),
+      secciones: [
+        { value: 'resumen', label: 'Resumen', icon: 'widget-5' },
+        { value: 'movimientos', label: 'Movimientos', icon: 'bill-list' },
+        { value: 'fijos', label: 'Fijos y cuotas', icon: 'refresh' },
+        { value: 'patrimonio', label: 'Patrimonio', icon: 'graph-up' }],
+      enResumen: seccion === 'resumen', enMovs: seccion === 'movimientos', enFijos: seccion === 'fijos', enPatrimonio: seccion === 'patrimonio',
+      p: { total: Math.round((suma(bancos, 'saldo') + suma(inversiones, 'valor')) * 100) / 100, ingresos, gasto: Math.round(gasto * 100) / 100, resto: Math.round((ingresos + gasto) * 100) / 100 },
+      uso: acepta
+        ? [{ t: 'Alta', v: '12 de septiembre' }, { t: 'Última vez', v: 'Hoy 9:42, desde el teléfono' }, { t: 'Días activos', v: '27 de 30' }, { t: 'Movimientos cargados', v: '74' }, { t: 'Aceptó que veas sus datos', v: '12 de septiembre' }]
+        : [{ t: 'Alta', v: '5 de diciembre' }, { t: 'Última vez', v: 'Hoy 8:10, desde la compu' }, { t: 'Días activos', v: '8 de 10' }, { t: 'Movimientos cargados', v: '14' }, { t: 'Aceptó que veas sus datos', v: 'Todavía no' }],
+      pantallas: (acepta
+        ? [['Daily', 'cart-large-minimalistic', 71], ['Dashboard', 'widget-5', 64], ['Confirmaciones', 'check-circle', 39], ['Gasto del mes', 'pie-chart-2', 28], ['Cuotas', 'calendar', 12]]
+        : [['Dashboard', 'widget-5', 17], ['Gasto del mes', 'pie-chart-2', 11], ['Daily', 'cart-large-minimalistic', 9], ['Cuotas', 'calendar', 4], ['Cuentas', 'wallet-2', 2]]).map((x) => ({ t: x[0], icon: x[1], n: x[2] })),
+      conex: [{ id: 'c1', nombre: 'Santander', como: 'Por mail', ultimo: 'Hoy 8:15', leidos: 38, sinLeer: 1 }],
+      colsConex: [
+        { key: 'nombre', label: 'Conexión', lead: { brand: (r) => this.marca(r.nombre) } },
+        { key: 'como', label: 'Cómo', muted: true, width: 180 }, { key: 'ultimo', label: 'Último aviso', muted: true, width: 180 },
+        { key: 'leidos', label: 'Leídos en 30 días', align: 'right', width: 160 }, { key: 'sinLeer', label: 'Sin leer', align: 'right', width: 120 }],
+      movs, cuantosMovs: movs.length + ' movimientos', porDia: (r) => r.dia,
+      colsMovs: [{ key: 'desc', label: 'Concepto' }, { key: 'origen', label: 'Cómo entró', muted: true, width: 200 }, medio, plata('monto', 'Su parte', { tone: 'auto' })],
+      fijos, colsFijos: [{ key: 'desc', label: 'Concepto', lead: { icon: (r) => r.icon } }, medio, plata('monto', 'Su parte')], pieFijos: { desc: 'Total', monto: suma(fijos, 'monto') },
+      cuotas, colsCuotas: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre } }, medio, plata('falta', 'Le falta pagar'), plata('monto', 'Este mes')], pieCuotas: { desc: 'Total', falta: suma(cuotas, 'falta'), monto: suma(cuotas, 'monto') },
+      bancos, colsBancos: [{ key: 'nombre', label: 'Cuenta', lead: { brand: (r) => this.marca(r.nombre) } }, { key: 'tipo', label: 'Tipo', tag: true, width: 140 }, { key: 'cuando', label: 'Actualizado', muted: true, width: 200 }, plata('saldo', 'Saldo')], pieBancos: { nombre: 'Total', saldo: suma(bancos, 'saldo') },
+      inversiones, colsInv: [{ key: 'nombre', label: 'Activo', lead: { brand: (r) => this.marca(r.nombre), icon: () => 'graph-up' } }, { key: 'tipo', label: 'Tipo', tag: true, width: 140 }, { key: 'donde', label: 'Dónde', muted: true, width: 200, brand: (r) => this.marca(r.donde) }, plata('valor', 'Valor')], pieInv: { nombre: 'Total', valor: suma(inversiones, 'valor') }
+    };
+  }
+}
+</script>
+</body>
+</html>

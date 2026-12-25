@@ -1279,13 +1279,15 @@
     var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
   }
-  function scaleY(data, T, ih, zero) {
+  // entero: conteos (personas, veces); las marcas del eje caen siempre en números enteros
+  function scaleY(data, T, ih, zero, entero) {
     var vals = data.map(function (d) { return d.value; });
     var min, max;
     if (zero) {
       max = niceMax(Math.max.apply(null, vals.concat([0])));
       var minv = Math.min.apply(null, vals.concat([0]));
       min = minv < 0 ? -niceMax(-minv) : 0;
+      if (entero && !min) max = 4 * Math.max(1, Math.ceil(niceStep(Math.max(1, Math.max.apply(null, vals)) / 4)));
     } else {
       var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
       var step = niceStep(((hi - lo) || Math.abs(hi) || 1) / 4);
@@ -1317,7 +1319,7 @@
     var uid = 'fa' + useId().replace(/[^a-zA-Z0-9]/g, '');
     var L = 56, R = 12, T = 14, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B, base = T + ih;
     var all = data.concat(cmp ? cmp.filter(function (v) { return v != null; }).map(function (v) { return { value: v }; }) : []);
-    var sc = scaleY(all, T, ih, !!p.zero), y = sc.y;
+    var sc = scaleY(all, T, ih, !!p.zero, p.decimals === 0), y = sc.y;
     var step = iw / Math.max(1, data.length - 1);
     function x(i) { return data.length < 2 ? L + iw / 2 : L + i * step; }
     var hi = p.highlight == null ? data.length - 1 : p.highlight;
@@ -1372,7 +1374,7 @@
             h('circle', { cx: x(show), cy: y(data[show].value), r: 10, className: cx('fa-chart__halo', show !== hi && 'is-hov') }),
             h('circle', { cx: x(show), cy: y(data[show].value), r: 4.5, className: cx('fa-chart__dot', show === hi && 'is-hi') }))),
         show != null && h(Tip, { x: x(show), y: y(data[show].value), W: W, H: H, side: 'auto', title: data[show].title || data[show].label },
-          h('div', { className: 'fa-tip__value' }, h(Amount, { value: data[show].value, currency: p.currency, size: 'sm' })),
+          h('div', { className: 'fa-tip__value' }, h(Amount, { value: data[show].value, currency: p.currency, decimals: p.decimals, size: 'sm' })),
           (pct != null || (cmp && cmp[show] != null)) && h('div', { className: 'fa-tip__rows' },
             pct != null && h('div', { className: 'fa-tip__row' },
               h('span', null, 'vs. ' + String(prev.title || prev.label).toLowerCase().split(' ')[0]),
@@ -1392,7 +1394,7 @@
   function BarChart(p) {
     var data = p.data || [], H = p.height || 220, ref = useRef(null), W = useWidth(ref, 560);
     var L = 64, R = 8, T = 12, B = 28, iw = Math.max(10, W - L - R), ih = H - T - B;
-    var sc = scaleY(data, T, ih, true), y = sc.y, base = y(0);
+    var sc = scaleY(data, T, ih, true, p.decimals === 0), y = sc.y, base = y(0);
     var n = Math.max(1, data.length), slot = iw / n, bw = Math.min(p.barWidth || 28, slot * 0.62);
     var hi = p.highlight == null ? data.length - 1 : p.highlight;
     var shv = useState(null), hov = shv[0], setHov = shv[1];
@@ -1415,7 +1417,7 @@
             h('text', { x: bx(i) + bw / 2, y: H - 8, textAnchor: 'middle', className: cx('fa-chart__xlab', i === hi && 'is-hi') }, d.label));
         })),
       hov != null && h(Tip, { x: bx(hov) + bw / 2, y: y(Math.max(0, data[hov].value)) - 10, W: W, title: data[hov].title || data[hov].label },
-        h(Amount, { value: data[hov].value, currency: p.currency, size: 'sm' })));
+        h(Amount, { value: data[hov].value, currency: p.currency, decimals: p.decimals, size: 'sm' })));
   }
 
   var RING_SHADES = ['var(--gray-900)', 'var(--gray-700)', 'var(--gray-500)', 'var(--gray-400)', 'var(--gray-300)', 'var(--gray-200)'];

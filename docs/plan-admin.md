@@ -70,10 +70,14 @@ Con el Shell y los componentes del DS. Un número grande solo en Resumen; el res
 ## Etapas
 
 1. **Registrar.** ✅ 25/12/2026. Migración de `uso` y `procesos`, el aviso desde el router y el Worker. No depende del diseño.
-2. **Canvas.** Resumen, Usuarios, Uso, Sistema, una persona, la aceptación y sus estados. Facu valida.
+2. **Canvas.** Armado el 25/12/2026, falta que Facu lo valide: página «Administración», 14 láminas (`Admin*.dc.html`; las que se editan
+   son `Admin`, `AdminUsuario` y `AdminAceptacion`, las demás las importan). Propuesto ahí y a confirmar: aceptar es optativo, quien no
+   acepta usa la app igual y Facu ve solo su uso.
 3. **Base del panel.** `admins`, `aceptaciones`, `admin_accesos` y las funciones. Probar con un segundo usuario de prueba: que uno común no
    vea nada, que sin aceptación no salga la plata y que el Dashboard de Facu dé igual que antes.
-4. **Resumen, Usuarios, Uso y Sistema.** Pantallas con carga diferida, dentro del presupuesto de 270 kB.
+4. **Resumen, Usuarios, Uso y Sistema.** Pantallas con carga diferida, dentro del presupuesto de 270 kB. Los gráficos cuentan personas y
+   veces: pasar a `ds/Chart.tsx` el `decimals={0}` que ya tiene el design system (eje en enteros y globo sin centavos). Un MEP descartado
+   no es una falla de «Precios»: hoy llega en `fallas` y deja la tarea sin `ultima_ok_at` (pasó el 25/12/2026, feriado); separarlo.
 5. **Una persona**, con su plata.
 6. **Aceptación y `/privacidad`.** Obligatorio antes de invitar al primer usuario.
 
