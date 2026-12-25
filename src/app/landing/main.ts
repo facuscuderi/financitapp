@@ -1,11 +1,13 @@
 import "../ds/tokens.css";
 import "../ds/components.css";
 import "./landing.css";
+import "./privacidad.css";
 import { installKeyboardModality } from "../ds/kbd";
 import { applyTheme, darkQuery, guardarPref, KEY, readPref } from "../tema";
 import { activarLanding } from "./activar";
 
-// La landing suelta (landing.html), la que da el Worker en `/` sin sesión: sin React, sin router y sin service worker.
+// La landing suelta (landing.html), la que da el Worker en `/` sin sesión, y `/privacidad` (privacidad.html): sin React, sin
+// router y sin service worker.
 installKeyboardModality();
 
 const aplicar = () => {

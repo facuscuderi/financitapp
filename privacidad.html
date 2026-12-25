@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Privacidad: qué pasa con tus datos en Financitapp</title>
+    <meta
+      name="description"
+      content="Qué guarda Financitapp, quién lo ve, dónde está y cómo pedir una copia, corregirlo o borrarlo."
+    />
+    <link rel="canonical" href="https://financitapp.com/privacidad" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Financitapp" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:url" content="https://financitapp.com/privacidad" />
+    <meta property="og:title" content="Qué pasa con tus datos" />
+    <meta
+      property="og:description"
+      content="Qué guarda Financitapp, quién lo ve, dónde está y cómo pedir una copia, corregirlo o borrarlo."
+    />
+    <meta property="og:image" content="https://financitapp.com/compartir.png" />
+    <!-- ?v: subirlo si cambia el dibujo, porque el navegador guarda el favicon por dirección -->
+    <link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/favicon.svg?v=3" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <meta name="apple-mobile-web-app-title" content="Financitapp" />
+    <meta name="theme-color" content="#F6F5F2" />
+    <link
+      rel="preload"
+      href="/src/app/ds/fonts/SchibstedGrotesk-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script>
+      // El tema guardado se aplica antes de pintar, sin destello. Los colores son los de tema.ts.
+      (() => {
+        var t = "system";
+        try {
+          t = localStorage.getItem("fa-theme") || "system";
+        } catch {}
+        if (t !== "light" && t !== "dark")
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", t === "dark" ? "#121110" : "#F6F5F2");
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- lo escribe el build desde src/app/landing/Privacidad.tsx -->
+    <div id="landing"></div>
+    <script type="module" src="/src/app/landing/main.ts"></script>
+  </body>
+</html>

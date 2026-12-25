@@ -339,7 +339,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   No protege nada, solo elige la página. El script de `landing.html` la repone si falta. Todo lo que no es la landing lleva `X-Robots-Tag: noindex`.
 - Tope de 30 kB de JS (hoy 5): no puede arrastrar React ni `src/data/index.ts`. No registra el service worker.
 - `public/compartir.png` (1200 × 630) sale de `LandingCompartir.dc.html`. Una página pública nueva va en `public/sitemap.xml`.
-- Plan, textos descartados y lo que falta (`/privacidad`): `docs/plan-landing.md`.
+- `/privacidad` (`Privacidad.tsx`, escrita en `privacidad.html`, con el mismo `main.ts`) está hecha pero **apagada**: `PRIVACIDAD_PUBLICA`
+  (`publica.ts`). Apagada no sale en el build ni se linkea; en desarrollo se ve siempre en `/privacidad`. Prenderla es pasarla a `true` y sumarla
+  a `public/sitemap.xml` (un test exige las dos cosas juntas). Si cambia qué se guarda o a quién se le pide algo, se cambian el texto y su fecha.
+- Plan, textos descartados y lo que falta: `docs/plan-landing.md`.
 
 ## Accesibilidad
 

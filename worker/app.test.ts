@@ -35,6 +35,18 @@ describe("servirApp", () => {
     }
   });
 
+  it("la privacidad da su página con sesión o sin ella solo si está publicada", async () => {
+    const pedido = () =>
+      new Request("https://financitapp.com/privacidad", { headers: { cookie: "fa-dentro=1" } });
+    const prendida = await servirApp(pedido(), archivos, true);
+    expect(await prendida.text()).toBe("app en /privacidad");
+    expect(prendida.headers.has("x-robots-tag")).toBe(false);
+
+    const apagada = await servirApp(pedido(), archivos, false);
+    expect(await apagada.text()).toBe("app en /");
+    expect(apagada.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
   it("un archivo del build que ya no está da 404 y no se cachea, nunca la app", async () => {
     for (const ruta of ["/assets/index-viejo.js", "/assets/logo-viejo.webp", "/workbox-viejo.js"]) {
       const r = await pedir(ruta);

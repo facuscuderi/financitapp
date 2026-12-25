@@ -407,6 +407,9 @@
 .lnd__base a:hover {
   color: var(--ink);
 }
+.lnd__priv {
+  margin-left: 12px;
+}
 
 @media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .lnd__h1 {
@@ -490,5 +493,12 @@
     padding: 14px 16px;
     border-top: 1px solid var(--line);
     background: var(--surface);
+  }
+}
+
+/* En el teléfono más angosto, el pie no da para los dos links: queda el que lleva a otra página. */
+@media (max-width: 359px) {
+  .lnd__base:has(.lnd__priv) > a {
+    display: none;
   }
 }

@@ -1,9 +1,10 @@
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, runnerImport } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { PRIVACIDAD_PUBLICA } from "./src/app/landing/publica.ts";
 
 // Los componentes del DS no hacen nada al importarse. Dicho explícito, el barrel (`ds/index.ts`, que importa
 // los CSS) deja de arrastrarlos a todos al arranque: los gráficos, el DatePicker o las ilustraciones viajan
@@ -17,11 +18,11 @@ const dsSinEfectos: Plugin = {
 
 // La landing sale escrita en el HTML: Google y quien llega con mala señal la leen sin JS. `Marcado.tsx` corre acá, en el
 // build, y su HTML va a dos lados: a landing.html, la que da el Worker en `/` sin sesión, y a `virtual:landing`, para
-// mostrarla igual adentro de la app (el service worker siempre abre index.html).
+// mostrarla igual adentro de la app (el service worker siempre abre index.html). `/privacidad` sale igual, en privacidad.html.
 const CARPETA_LANDING = "src/app/landing";
-const htmlDeLanding = async () =>
+const escribir = async (cual: "html" | "privacidad") =>
   (
-    await runnerImport<{ html: () => string }>(`./${CARPETA_LANDING}/html.tsx`, {
+    await runnerImport<Record<typeof cual, () => string>>(`./${CARPETA_LANDING}/html.tsx`, {
       configFile: false,
       logLevel: "error",
       // los estilos no hacen falta para escribir el HTML
@@ -34,35 +35,43 @@ const htmlDeLanding = async () =>
         },
       ],
     })
-  ).module.html();
+  ).module[cual]();
+
+/** Las páginas que se leen sin la app, y qué escribe cada una. */
+const SUELTAS = new Map<string, "html" | "privacidad">([
+  ["landing.html", "html"],
+  ["privacidad.html", "privacidad"],
+]);
 
 const landing: Plugin = {
   name: "landing",
   resolveId: (id) => (id === "virtual:landing" ? "\0landing" : undefined),
   async load(id) {
     if (id !== "\0landing") return;
-    for (const f of ["Marcado.tsx", "datos.ts"]) this.addWatchFile(resolve(CARPETA_LANDING, f));
-    return `export default ${JSON.stringify(await htmlDeLanding())}`;
+    for (const f of ["Marcado.tsx", "datos.ts", "publica.ts"])
+      this.addWatchFile(resolve(CARPETA_LANDING, f));
+    return `export default ${JSON.stringify(await escribir("html"))}`;
   },
   transformIndexHtml: {
     order: "pre",
-    async handler(html, { path }) {
-      if (!path.endsWith("/landing.html")) return;
-      const cuerpo = await htmlDeLanding();
+    async handler(html, { filename }) {
+      const cual = SUELTAS.get(basename(filename));
+      if (!cual) return;
+      const cuerpo = await escribir(cual);
       // con una función: un «$ 4» del texto no es un reemplazo
       return html.replace('<div id="landing"></div>', () => `<div id="landing">${cuerpo}</div>`);
     },
   },
 };
 
-/** Quien solo pasa a mirar la landing no se baja la app entera: ahí no se registra el service worker. */
+/** Quien solo pasa a mirar la landing o la privacidad no se baja la app entera: ahí no se registra el service worker. */
 const landingSinSW: Plugin = {
   name: "landing-sin-sw",
   enforce: "post", // después de VitePWA, que es quien lo agrega
   transformIndexHtml: {
     order: "post",
-    handler(html, { path }) {
-      if (!path.endsWith("/landing.html")) return;
+    handler(html, { filename }) {
+      if (!SUELTAS.has(basename(filename))) return;
       return html.replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/, "");
     },
   },
@@ -158,23 +167,37 @@ export default defineConfig({
         globIgnores: [
           "**/pdfjs-openjpeg*",
           "**/pdfjs-jbig2*",
-          // la landing suelta y su imagen para compartir: adentro de la app va la de pages/Landing.tsx
+          // las páginas sueltas, su JS (`main` si son dos) y la imagen para compartir: en la app va pages/Landing.tsx
           "landing.html",
+          "privacidad.html",
           "assets/landing-*",
+          "assets/main-*",
           "compartir.png",
         ],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/(robots\.txt|sitemap\.xml|compartir\.png)$/],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png)$/,
+        ],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
       },
     }).map((p): Plugin => ({ ...p, applyToEnvironment: (env) => env.name === "client" })),
     landingSinSW,
   ],
-  // Dos entradas: la app y la landing suelta. Solo para el navegador, el Worker tiene la suya.
+  // Dos entradas: la app y la landing suelta, y la privacidad cuando esté publicada. Solo para el navegador, el Worker tiene
+  // la suya.
   environments: {
     client: {
-      build: { rolldownOptions: { input: { index: "index.html", landing: "landing.html" } } },
+      build: {
+        rolldownOptions: {
+          input: {
+            index: "index.html",
+            landing: "landing.html",
+            ...(PRIVACIDAD_PUBLICA && { privacidad: "privacidad.html" }),
+          },
+        },
+      },
     },
   },
   build: {

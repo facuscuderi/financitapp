@@ -6,6 +6,7 @@ import "./panel/panel.css";
 import "./pages/daily.css";
 import "./pages/inversiones.css";
 import "./landing/landing.css";
+import "./landing/privacidad.css";
 import "./pages/login.css";
 import "./pages/confirmaciones.css";
 import "./panel/imagen.css";

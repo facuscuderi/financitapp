@@ -25,6 +25,7 @@ import {
   queda,
   TOTAL_A_MEDIAS,
 } from "./datos";
+import { PRIVACIDAD_PUBLICA } from "./publica";
 
 // La landing validada en el canvas (Landing.dc.html, 25/12/2026). Este componente corre una sola vez, en el build
 // (`html.tsx`): de acá sale el HTML, sin React en el navegador. Por eso no lleva estado ni eventos: lo que se toca
@@ -299,7 +300,14 @@ export function Marcado({ hoy }: { hoy: Fecha }) {
         <Entrar />
         <Anillo />
         <div className="lnd__base">
-          <span>© {anio} Financitapp</span>
+          <span>
+            © {anio} Financitapp
+            {PRIVACIDAD_PUBLICA && (
+              <a className="lnd__priv" href="/privacidad">
+                Privacidad
+              </a>
+            )}
+          </span>
           <a href="#arriba" data-lnd="arriba">
             Volver arriba
           </a>

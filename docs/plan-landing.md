@@ -1,7 +1,7 @@
 # Plan: landing pública
 
-Estado (25/12/2026): validada en el canvas (quinta versión, página Landing) y **en código** (`src/app/landing/`). Faltan `/privacidad` y el alta en
-Google Search Console.
+Estado (25/12/2026): validada en el canvas (quinta versión, página Landing) y **en código** (`src/app/landing/`). `/privacidad` está en código
+sin publicar (etapa 5). Falta el alta en Google Search Console.
 
 Láminas: `Landing.dc.html` (la página entera; en Play se scrollea), `LandingAbajo.dc.html` (la misma, sin el hero, para ver el resto
 de un vistazo) y `LandingCompartir.dc.html` (la imagen para compartir).
@@ -44,7 +44,7 @@ los nombres sin los montos: no entran.
 | `/` sin sesión | La landing | Sí |
 | `/` con sesión | El Dashboard, como hoy | No aplica |
 | `/bienvenida` | Redirige a `/` (301) | No |
-| `/privacidad` | Qué datos se leen (mails del banco, Mercado Pago) y para qué. Falta escribirla; el link va al lado de «Por ahora se entra con invitación» | Sí |
+| `/privacidad` | Qué se guarda, quién lo ve, dónde está y qué se puede pedir. El link va en el pie | Sí, cuando se publique |
 | `/login` y todo lo de adentro | La app | No |
 
 ## SEO
@@ -86,8 +86,8 @@ los nombres sin los montos: no entran.
 2. [x] `Landing.tsx` y `landing.css` nuevos con los componentes del DS, y la lógica del mes en un archivo puro con tests (lo que queda, las cuotas por mes, la cifra).
 3. [x] Landing en el HTML del build, `/` según la sesión, redirección de `/bienvenida`. Probar: con sesión, sin sesión, app instalada y sin red.
 4. [x] Cabecera, JSON-LD, imagen para compartir, `robots.txt`, `sitemap.xml` y `noindex` por dirección.
-5. [ ] `/privacidad`: texto y pantalla en el canvas (página Privacidad, 25/12/2026), **a validar por Facu**. En código: sale escrita en el HTML
-   del build como la landing, con su link en el pie, en el sitemap y sin `noindex`. Antes de subirla:
+5. [ ] `/privacidad`: validada en el canvas (página Privacidad) y en código desde el 25/12/2026, **sin publicar**. Sale escrita en el HTML del build
+   como la landing, con su link en el pie. Se prende con `PRIVACIDAD_PUBLICA` (`src/app/landing/publica.ts`) y su línea en el sitemap. Antes:
    - Decidir la casilla de contacto. El texto usa `privacidad@financitapp.com`, que todavía no existe: hoy el Worker rechaza lo que llega ahí.
    - Decidir con qué nombre y domicilio figura el responsable (la ley 25.326 pide los dos; el texto dice solo «Financitapp», pedido de Facu, 25/12/2026).
    - Sale junto con la aceptación del panel de administración (`docs/plan-admin.md`, etapa 6): el permiso, el registro de cada vista y el cambio
