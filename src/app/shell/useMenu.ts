@@ -41,6 +41,6 @@ export function useCerrarSesion() {
   const navigate = useNavigate();
   return async () => {
     await supabase.auth.signOut({ scope: "local" });
-    navigate({ to: "/bienvenida", replace: true });
+    navigate({ to: "/", replace: true });
   };
 }

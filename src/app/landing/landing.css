@@ -1,0 +1,494 @@
+/* Landing (Landing.dc.html): un hero del alto de la ventana con la app asomando desde abajo, cortada por el borde de la
+   hoja. Después, los meses que vienen, tres detalles y el pie. Quieta: lo único que se mueve es lo que tocás. */
+.lnd {
+  padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--ink);
+}
+.lnd,
+.lnd * {
+  box-sizing: border-box;
+}
+.lnd__hoja {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow: hidden;
+}
+.lnd__centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.lnd__h1 {
+  margin: 0;
+  max-width: 560px;
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lnd__h2 {
+  margin: 0;
+  max-width: 480px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lnd__p {
+  margin: 12px 0 0;
+  max-width: 420px;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.lnd__nota {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lnd__entrar {
+  min-width: 168px;
+  margin-top: 28px;
+}
+
+/* El toggle sale del HTML en claro: en oscuro lo acomoda el tema, sin esperar al JS. */
+[data-theme="dark"] .lnd .fa-theme {
+  /* biome-ignore lint/complexity/noImportantStyles: le gana al estilo en línea del componente */
+  --t: 1 !important;
+}
+[data-theme="dark"] .lnd .fa-theme__knob {
+  /* biome-ignore lint/complexity/noImportantStyles: ídem */
+  transform: translateX(32px) !important;
+}
+
+/* ---- Hero ---- */
+.lnd__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(100svh - 16px - env(safe-area-inset-top));
+  min-height: 600px;
+}
+.lnd__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 24px 32px;
+}
+.lnd__texto {
+  padding: clamp(16px, 5vh, 56px) 24px clamp(32px, 6vh, 64px);
+}
+
+/* La app: los componentes de verdad con un mes de ejemplo. No se toca (`inert`). */
+.lnd__app {
+  flex: 1;
+  min-height: 0;
+  width: calc(100% - 64px);
+  max-width: 1120px;
+  user-select: none;
+  animation: lnd-sube var(--dur-reveal) var(--ease-out) both;
+}
+@keyframes lnd-sube {
+  from {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+.lnd__ventana {
+  display: flex;
+  height: 820px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.lnd__menu.fa-sidebar {
+  width: 244px;
+}
+.lnd__menu .fa-navitem.is-on {
+  background: var(--nav-active);
+}
+.lnd__pantalla {
+  flex: 1;
+  min-width: 0;
+  margin: 8px 8px 8px 0;
+  padding: 28px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.lnd__cab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lnd__k {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.lnd__titulo {
+  margin-top: 2px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lnd__ingresos {
+  margin-top: 24px;
+}
+.lnd__barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 14px 0;
+}
+.lnd__barra i {
+  border-radius: 2px;
+}
+.lnd__cifras {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  white-space: nowrap;
+}
+.lnd__cifras > :last-child {
+  text-align: right;
+}
+
+/* ---- Secciones ---- */
+.lnd__sec {
+  padding: 112px 24px 0;
+}
+.lnd__cuando {
+  margin-top: 40px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.lnd__queda {
+  margin-top: 4px;
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+/* Seis meses: los gastos cuelgan de arriba y lo que queda sube desde el piso. Cada tramo mide lo que vale. */
+.lnd__cols {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  max-width: 720px;
+  height: 440px;
+  margin: 24px auto 0;
+}
+.lnd__m {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 400 13px / 18px var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+  transition: flex-grow var(--dur-slow) var(--ease-out);
+}
+.lnd__m.is-on {
+  flex-grow: 4;
+  color: var(--ink);
+  font-weight: 500;
+}
+.lnd__m:focus {
+  outline: none;
+}
+[data-fa-kbd] .lnd__m:focus-visible .lnd__q {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--focus);
+}
+.lnd__pila {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+.lnd__g,
+.lnd__q {
+  flex-basis: 0;
+  min-height: 0;
+  border-radius: 4px;
+}
+.lnd__g {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lnd__g > * {
+  opacity: 0;
+}
+.lnd__g em {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--ink-3);
+}
+.lnd__g b {
+  font-weight: 500;
+}
+.is-on .lnd__g {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.is-on .lnd__g > * {
+  opacity: 1;
+  transition: opacity var(--dur-base) linear 120ms;
+}
+.lnd__q {
+  background: var(--line-strong);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+.is-on .lnd__q {
+  background: var(--accent-fill);
+}
+.lnd__pie-mes {
+  padding-top: 10px;
+}
+
+/* Tres detalles: filas, como en la app, con la pieza de verdad a la derecha. */
+.lnd__detalles {
+  width: 100%;
+  max-width: 720px;
+  margin: 32px auto 0;
+  padding: 0;
+  list-style: none;
+}
+.lnd__detalles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 88px;
+  padding: 16px 0;
+}
+.lnd__detalles li + li {
+  border-top: 1px solid var(--line);
+}
+.lnd__detalles h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 23px;
+  font-weight: 600;
+}
+.lnd__detalles p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.lnd__pieza {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  font-weight: 500;
+  text-align: right;
+}
+.lnd__pieza small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.lnd__importe {
+  min-width: 112px;
+}
+.lnd__importe[hidden] {
+  display: none;
+}
+.lnd__total {
+  width: 144px;
+  font-weight: 400;
+  text-align: left;
+}
+/* El campo del DS dibuja lo escrito en un espejo que maneja React. Acá, mientras escribís se ve el del navegador. */
+.lnd__total .fa-amountinput:focus-within .fa-amountinput__mirror {
+  visibility: hidden;
+}
+.lnd__total .fa-amountinput__el:focus {
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.lnd__total .fa-amountinput__el:focus::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+/* La pastilla de la moneda elegida, sin medirla con JS. */
+.lnd .fa-tabs__ind {
+  display: none;
+}
+.lnd .fa-tab.is-on {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Pie: el anillo de la marca asoma como la app arriba. Al pasar se pagan las dos cuotas que faltan ---- */
+.lnd__pie {
+  position: relative;
+  margin-top: 112px;
+  height: 420px;
+  padding-top: 72px;
+}
+.lnd__anillo {
+  position: absolute;
+  left: 50%;
+  top: 276px;
+  width: 232px;
+  height: 232px;
+  margin-left: -116px;
+}
+.lnd__anillo path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  opacity: 0.22;
+  transition: opacity var(--dur-ring) linear;
+}
+.lnd__anillo .is-paga {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .lnd__anillo:hover path {
+    opacity: 1;
+  }
+  .lnd__anillo:hover .is-ultima {
+    transition-delay: var(--dur-ring);
+  }
+}
+.lnd__base {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.lnd__base a {
+  color: var(--ink-2);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.lnd__base a:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .lnd__h1 {
+    font-size: 32px;
+    line-height: 38px;
+  }
+  .lnd__h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .lnd__top {
+    padding: 16px;
+  }
+  .lnd__texto {
+    padding: 24px 20px 32px;
+  }
+  .lnd__app {
+    width: calc(100% - 32px);
+  }
+  .lnd__menu.fa-sidebar,
+  .lnd__mes {
+    display: none;
+  }
+  .lnd__pantalla {
+    margin: 0;
+    padding: 20px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .lnd__cifras .fa-amount {
+    font-size: 15px;
+    line-height: 23px;
+    font-weight: 500;
+  }
+  .lnd__sec {
+    padding: 80px 12px 0;
+  }
+  .lnd__cols {
+    gap: 4px;
+  }
+  .lnd__m.is-on {
+    flex-grow: 4.4;
+  }
+  .lnd__g {
+    padding: 0 8px;
+  }
+  .lnd__g b,
+  .lnd__g em {
+    display: none;
+  }
+  .lnd__detalles li {
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    padding: 20px 0;
+  }
+  .lnd__pieza {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .lnd__importe {
+    min-width: 0;
+  }
+  .lnd__pie {
+    margin-top: 80px;
+    height: 392px;
+    padding-top: 56px;
+  }
+  .lnd__anillo {
+    top: 252px;
+    width: 200px;
+    height: 200px;
+    margin-left: -100px;
+  }
+  .lnd__base {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+}

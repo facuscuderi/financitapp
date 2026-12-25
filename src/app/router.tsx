@@ -9,6 +9,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { queryClient } from "../data";
+import { cookieDentro } from "../data/dentro";
 import { sesionActual } from "../data/supabase";
 import "./estilos";
 import { PAGINAS } from "./pages/paginas";
@@ -24,13 +25,14 @@ const root = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   notFoundComponent: () => <NoEncontrada />,
 });
 
-// Sin sesión se entra por la landing; con sesión no tiene sentido verla y va directo al dashboard.
-const landing = createRoute({
+const Landing = lazyRouteComponent(() => import("./pages/Landing"), "Landing");
+
+// La dirección que tenía la landing antes de estar en la entrada.
+const bienvenida = createRoute({
   getParentRoute: () => root,
   path: "/bienvenida",
-  component: lazyRouteComponent(() => import("./pages/Landing"), "Landing"),
-  beforeLoad: async () => {
-    if (await sesionActual()) throw redirect({ to: "/" });
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
   },
 });
 
@@ -40,15 +42,24 @@ const login = createRoute({
   component: lazyRouteComponent(() => import("./pages/Login"), "Login"),
 });
 
-// Todo lo de adentro pide sesión: sin ella, a la landing (y de ahí, «Entrar» lleva al login).
+// Todo lo de adentro pide sesión: sin ella, a la entrada, que ahí muestra la landing (y de ahí, «Entrar» lleva al login).
+// La cookie le avisa al Worker qué dar en `/` la próxima vez.
 const app = createRoute({
   getParentRoute: () => root,
   id: "app",
-  component: Shell,
-  beforeLoad: async () => {
-    if (!(await sesionActual())) throw redirect({ to: "/bienvenida" });
+  component: Entrada,
+  beforeLoad: async ({ location }) => {
+    const dentro = !!(await sesionActual());
+    // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store no está en todos los navegadores
+    document.cookie = cookieDentro(dentro);
+    if (!dentro && location.pathname !== "/") throw redirect({ to: "/" });
+    return { dentro };
   },
 });
+
+function Entrada() {
+  return app.useRouteContext().dentro ? <Shell /> : <Landing />;
+}
 
 // Una ruta por ítem del menú (y Configuración): la pantalla de `PAGINAS` o, si todavía no está, una vacía.
 // El loader precarga sus datos en la cache sin esperarlos: con el preload por intención corre al pasar el mouse
@@ -59,7 +70,9 @@ const pantallas = PANTALLAS.map((p) => {
     getParentRoute: () => app,
     path: p.to,
     component: pagina?.component ?? (() => <Vacia titulo={p.label} />),
-    loader: ({ context }) => pagina?.precargar?.(context.queryClient),
+    loader: ({ context }) => {
+      if (context.dentro) pagina?.precargar?.(context.queryClient);
+    },
   });
 });
 
@@ -109,7 +122,7 @@ const noEncontrada = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([
-    landing,
+    bienvenida,
     login,
     app.addChildren([...pantallas, activo, persona, ...viejas, catalogo, noEncontrada]),
   ]),

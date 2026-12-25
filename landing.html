@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // Con sesión guardada, `/` es la app. El Worker lo sabe por la cookie; si se venció (Safari la borra a los 7 días) o
+      // todavía no estaba, se pone acá y se vuelve a pedir. Sin cookies no recarga: queda la landing con «Entrar».
+      try {
+        if (localStorage.getItem("sb-omddarsajjgyhezclhvn-auth-token")) {
+          // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store no está en todos los navegadores
+          document.cookie = "fa-dentro=1; path=/; max-age=31536000; samesite=lax";
+          if (location.pathname === "/" && document.cookie.includes("fa-dentro=1")) {
+            document.documentElement.style.visibility = "hidden";
+            location.reload();
+          }
+        }
+      } catch {}
+    </script>
+    <title>Financitapp: app de gastos, cuotas y cuentas compartidas</title>
+    <meta
+      name="description"
+      content="Sabé cuánto te queda cada mes. Tus gastos, las cuotas de la tarjeta, lo que compartís y tus inversiones, en pesos y en dólares al MEP."
+    />
+    <link rel="canonical" href="https://financitapp.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Financitapp" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:url" content="https://financitapp.com/" />
+    <meta property="og:title" content="Cuánto te queda este mes, y los que vienen" />
+    <meta
+      property="og:description"
+      content="Sabé cuánto te queda cada mes. Tus gastos, las cuotas de la tarjeta, lo que compartís y tus inversiones, en pesos y en dólares al MEP."
+    />
+    <meta property="og:image" content="https://financitapp.com/compartir.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Seis meses en columnas: a medida que terminan las cuotas, cada mes queda más plata"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://financitapp.com/#sitio",
+            "url": "https://financitapp.com/",
+            "name": "Financitapp",
+            "inLanguage": "es-AR"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://financitapp.com/#app",
+            "url": "https://financitapp.com/",
+            "name": "Financitapp",
+            "description": "App para saber cuánto te queda cada mes: gastos, cuotas de la tarjeta, cuentas compartidas e inversiones.",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "es-AR",
+            "image": "https://financitapp.com/compartir.png"
+          }
+        ]
+      }
+    </script>
+    <!-- ?v: subirlo si cambia el dibujo, porque el navegador guarda el favicon por dirección -->
+    <link rel="icon" href="/favicon-48.png?v=3" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/favicon.svg?v=3" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <meta name="apple-mobile-web-app-title" content="Financitapp" />
+    <meta name="theme-color" content="#F6F5F2" />
+    <link
+      rel="preload"
+      href="/src/app/ds/fonts/SchibstedGrotesk-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script>
+      // El tema guardado se aplica antes de pintar, sin destello. Los colores son los de tema.ts.
+      (() => {
+        var t = "system";
+        try {
+          t = localStorage.getItem("fa-theme") || "system";
+        } catch {}
+        if (t !== "light" && t !== "dark")
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", t === "dark" ? "#121110" : "#F6F5F2");
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- lo escribe el build desde src/app/landing/Marcado.tsx -->
+    <div id="landing"></div>
+    <script type="module" src="/src/app/landing/main.ts"></script>
+  </body>
+</html>

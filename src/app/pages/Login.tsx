@@ -295,7 +295,7 @@ export function Login() {
           </div>
 
           <footer className="lg__pie">
-            <Link to="/bienvenida" className="lg__volver">
+            <Link to="/" className="lg__volver">
               <Icon name="alt-arrow-left" size={16} />
               Volver a la landing
             </Link>

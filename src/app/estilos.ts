@@ -5,7 +5,7 @@
 import "./panel/panel.css";
 import "./pages/daily.css";
 import "./pages/inversiones.css";
-import "./pages/landing.css";
+import "./landing/landing.css";
 import "./pages/login.css";
 import "./pages/confirmaciones.css";
 import "./panel/imagen.css";

@@ -28,9 +28,10 @@
   },
   "assets": {
     // Los archivos los sirve Cloudflare directo. El Worker corre para /api/* y para lo que no es un archivo: ahí
-    // da la app (worker/app.ts). También para la entrada, que si llega por http pasa a https. Con "single-page-application", un archivo que falta respondía 200 con HTML.
+    // da la app (worker/app.ts). También para la entrada, que da la landing o la app según la sesión y, si llega por
+    // http, pasa a https. Con "single-page-application", un archivo que falta respondía 200 con HTML.
     "binding": "ASSETS",
     "not_found_handling": "none",
-    "run_worker_first": ["/", "/api/*"]
+    "run_worker_first": ["/", "/landing", "/landing.html", "/api/*"]
   }
 }

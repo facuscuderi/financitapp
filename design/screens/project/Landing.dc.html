@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-AR">
 <head>
 <meta charset="utf-8">
 <title>Landing</title>
@@ -12,43 +12,221 @@
 <x-dc>
 <helmet>
 <style>
+/* Landing: un hero del alto de la ventana con la app asomando desde abajo, cortada por el borde de la hoja.
+   Después, los meses que vienen, tres detalles y el pie. Quieta: lo único que se mueve es lo que tocás */
 body{margin:0;background:var(--bg)}
-/* sin sesión: no hay menú. Misma hoja con radio que el resto de la app, con el logo arriba y el mes a la derecha */
-.lnd{box-sizing:border-box;display:flex;flex-direction:column;height:100vh;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
-.lnd__hoja{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
-.lnd__top{display:flex;align-items:center;justify-content:space-between;padding:24px 40px}
-.lnd__cuerpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:80px;padding:0 80px 56px}
-.lnd__texto{display:flex;flex-direction:column;align-items:flex-start;gap:24px;max-width:560px}
-.lnd__h{margin:0;font-size:56px;line-height:60px;font-weight:600;letter-spacing:-0.03em}
-.lnd__p{margin:0;font-size:22px;line-height:28px;font-weight:400;color:var(--ink-2)}
-.lnd__accion{margin-top:8px}
+.ld{padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+.ld *{box-sizing:border-box}
+.hoja{border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--surface);overflow:hidden}
+.centro{display:flex;flex-direction:column;align-items:center;text-align:center}
+.h1{margin:0;max-width:560px;font-size:44px;line-height:50px;font-weight:600;letter-spacing:-0.025em;text-wrap:balance}
+.h2{margin:0;max-width:480px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.02em;text-wrap:balance}
+.p{margin:12px 0 0;max-width:420px;font-size:15px;line-height:23px;color:var(--ink-2);text-wrap:balance}
+.k{margin:12px 0 0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.ent{min-width:168px;margin-top:28px}
+
+/* Hero */
+.hero{display:flex;flex-direction:column;align-items:center;height:calc(100vh - 16px);height:calc(100svh - 16px);min-height:600px}
+.top{display:flex;align-items:center;justify-content:space-between;width:100%;padding:24px 32px}
+.hero__txt{padding:clamp(16px,5vh,56px) 24px clamp(32px,6vh,64px)}
+
+/* La app, de verdad: los mismos componentes, con un mes de ejemplo. No se toca (inert) */
+.app{flex:1;min-height:0;width:calc(100% - 64px);max-width:1120px;animation:sube var(--dur-reveal) var(--ease-out) both}
+@keyframes sube{from{transform:translateY(48px);opacity:0}}
+.app__v{display:flex;height:820px;border:1px solid var(--line-strong);border-radius:var(--radius-xl);background:var(--bg);box-shadow:var(--shadow-lg);overflow:hidden;text-align:left;pointer-events:none;user-select:none}
+.app__menu{flex:0 0 224px;overflow:hidden}
+.app__menu .fa-sidebar{width:224px}
+.app__h{flex:1;min-width:0;margin:8px 8px 8px 0;padding:28px 32px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);overflow:hidden}
+.app__cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.app__f{font-size:13px;line-height:18px;color:var(--ink-3)}
+.app__t{margin-top:2px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.02em}
+.bar{display:flex;gap:2px;height:8px;margin:14px 0}
+.bar i{border-radius:2px}
+.cif{display:grid;grid-template-columns:81fr 19fr;gap:2px;margin-bottom:24px}
+.cif>*{white-space:nowrap}
+.cif>:last-child{justify-self:end;text-align:right}
+.ing{margin-top:24px}
+
+/* Secciones */
+.sec{padding:112px 24px 0}
+.cab__n{margin-top:40px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.cab__m{margin-top:4px;font-size:40px;line-height:46px;font-weight:600;letter-spacing:-0.03em}
+
+/* Los seis meses: los gastos cuelgan de arriba y lo que te queda sube desde el piso. Pasar o tocar abre uno */
+.cols{display:flex;gap:6px;width:100%;max-width:720px;height:440px;margin:24px auto 0;text-align:left}
+.m{flex:1 1 0;min-width:0;display:flex;flex-direction:column;padding:0;border:0;background:none;color:var(--ink-3);font:400 13px/18px var(--font-sans);text-align:center;cursor:pointer;transition:flex-grow var(--dur-slow) var(--ease-out)}
+.m.is-on{flex-grow:4;color:var(--ink);font-weight:500}
+.m:focus{outline:none}
+.m:focus-visible .q{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--focus)}
+.m__p{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;width:100%}
+.g{flex-basis:0;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-radius:4px;background:var(--sunken);font-weight:400;color:var(--ink);white-space:nowrap;overflow:hidden}
+.is-on .g{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.g>*{opacity:0}
+.is-on .g>*{opacity:1;transition:opacity var(--dur-base) linear 120ms}
+.g em{margin-left:6px;font-style:normal;color:var(--ink-3)}
+.g b{font-weight:500}
+.q{flex-basis:0;min-height:0;border-radius:4px;background:var(--line-strong);transition:background-color var(--dur-base) var(--ease-out)}
+.is-on .q{background:var(--accent-fill)}
+.m__b{padding:10px 0 0}
+
+/* Detalles: filas, como en la app; a la derecha, la pieza de verdad */
+.det{width:100%;max-width:720px;margin:32px auto 0;padding:0;list-style:none}
+.det li{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:88px;padding:16px 0;border-top:1px solid var(--line)}
+.det li:first-child{border-top:0}
+.det h3{margin:0;font-size:15px;line-height:23px;font-weight:600}
+.det p{margin:0;font-size:14px;line-height:20px;color:var(--ink-2)}
+.det__v{flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:16px;font-size:15px;line-height:23px;font-weight:500;text-align:right}
+.det__v small{font-size:14px;font-weight:400;color:var(--ink-2)}
+.det__c{width:144px;text-align:left}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.det__i{min-width:112px}
+
+/* Pie: el anillo de la marca asomando, como la app arriba. Al pasar, se pagan las dos cuotas que faltan */
+.pie{position:relative;margin-top:112px;height:420px;padding-top:72px}
+.pie__r{position:absolute;left:50%;top:276px;width:232px;height:232px;margin-left:-116px}
+.pie__r path{fill:none;stroke:var(--ink);stroke-width:5;opacity:.22;transition:opacity var(--dur-ring) linear}
+.pie__r .si{opacity:1}
+.pie__r .u{transition-delay:var(--dur-ring)}
+@media (hover:hover){.pie__r:hover path{opacity:1}}
+.pie__b{position:absolute;left:32px;right:32px;bottom:24px;display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:var(--ink-3);pointer-events:none}
+.pie__b a{color:var(--ink-2);text-decoration:none;pointer-events:auto}
+.pie__b a:hover{color:var(--ink)}
+
+@media (max-width:767px),(max-width:1023px) and (pointer:coarse){
+.h1{font-size:32px;line-height:38px}
+.h2{font-size:24px;line-height:30px}
+.top{padding:16px}
+.hero__txt{padding:24px 20px 32px}
+.app{width:calc(100% - 32px)}
+.app__menu,.app__mes{display:none}
+.app .fa-scroll__vp{-webkit-mask-image:none!important;mask-image:none!important}
+.cif{grid-template-columns:auto auto;justify-content:space-between}
+.app__h{margin:0;padding:20px 16px;border:0;border-radius:0}
+.sec{padding:80px 12px 0}
+.cols{gap:4px}
+.m.is-on{flex-grow:4.4}
+.g{padding:0 8px}
+.g b,.g em{display:none}
+.det li{flex-wrap:wrap;gap:10px 24px;padding:20px 0}
+.det__v{flex-shrink:1;flex-wrap:wrap;gap:8px 16px;justify-content:flex-start;text-align:left}
+.det__i{min-width:0}
+.det__c{width:136px}
+.pie{margin-top:80px;height:392px;padding-top:56px}
+.pie__r{top:252px;width:200px;height:200px;margin-left:-100px}
+.pie__b{left:0;right:0;bottom:0;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface)}
+}
+@media (prefers-reduced-motion:reduce){.ld *{transition:none!important;animation:none!important}}
 </style>
 </helmet>
-<div data-theme="{{ theme }}" class="lnd">
-<div class="lnd__hoja">
-<div class="lnd__top">
-<x-import component-from-global-scope="Financitapp.Logo" size="{{ 20 }}"></x-import>
+<div data-theme="{{ theme }}" class="ld">
+
+<!-- parte="abajo" saca el hero: es la lámina que muestra el resto sin scrollear -->
+<sc-if value="{{ hero }}" hint-placeholder-val="{{ true }}">
+<div class="hoja hero" id="arriba">
+<header class="top">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 20 }}" label="Financitapp"></x-import>
 <x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</header>
+<div class="hero__txt centro">
+<h1 class="h1">Cuánto te queda este mes, y los que vienen</h1>
+<p class="p">Tus gastos, las cuotas y lo que compartís, cada cosa en el mes en que la pagás.</p>
+<a class="fa-btn fa-btn--primary fa-btn--lg ent" href="Login.dc.html" data-dc-link>Entrar</a>
+<p class="k">Por ahora se entra con invitación.</p>
 </div>
-<div class="lnd__cuerpo">
-<div class="lnd__texto">
-<h1 class="lnd__h">Cuánto te queda cada mes.</h1>
-<p class="lnd__p">Cargás cada gasto una vez. El mes se arma solo: tu parte, las cuotas que vienen y lo que te deben o debés.</p>
-<a class="fa-btn fa-btn--primary fa-btn--lg lnd__accion" href="Login.dc.html">Entrar</a>
+<div class="app" aria-hidden="true">
+<div class="app__v">
+<div class="app__menu"><x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ menu }}" default-active="mes" style="height: 100%;"></x-import></div>
+<div class="app__h">
+<div class="app__cab">
+<div><div class="app__f">Lunes 14 de diciembre</div><div class="app__t">Gasto del mes</div></div>
+<div class="app__mes"><x-import component-from-global-scope="Financitapp.MonthPicker" value="2026-12"></x-import></div>
 </div>
-<!-- Ilustración de landing: un gasto entra al mes y queda confirmado. Se anima; queda quieta con movimiento reducido -->
-<x-import component-from-global-scope="Financitapp.Illustration" name="landing" label="Un gasto entra al mes y queda confirmado"></x-import>
+<div class="ing"><div class="app__f">Ingresos</div><x-import component-from-global-scope="Financitapp.Amount" value="{{ 2450000 }}" size="md"></x-import></div>
+<div class="bar"><i style="flex: 81; background: var(--down);"></i><i style="flex: 19; background: var(--up);"></i></div>
+<div class="cif">
+<div><div class="app__f">Gasto, tu parte</div><x-import component-from-global-scope="Financitapp.Amount" value="{{ gasto }}" size="{{ cifra }}" tone="down"></x-import></div>
+<div><div class="app__f">Resto</div><x-import component-from-global-scope="Financitapp.Amount" value="{{ 423200 }}" size="{{ cifra }}" tone="up"></x-import></div>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos de diciembre" columns="{{ cols }}" rows="{{ filas }}" group-by="{{ porTipo }}" group-total="parte" group-tone="{{ tonoGrupo }}"></x-import>
 </div>
 </div>
+</div>
+</div>
+</sc-if>
+
+<main>
+<section class="sec centro">
+<h2 class="h2">Cuándo te sacás las cuotas de encima</h2>
+<p class="p">Las que ya tenés, el alquiler y los fijos, mes por mes hasta mayo.</p>
+<div class="cab__n">{{ cuando }}</div>
+<div class="cab__m">{{ queda }}</div>
+<div class="cols" role="group" aria-label="Seis meses de ejemplo">
+<sc-for list="{{ meses }}" as="m" hint-placeholder-count="6">
+<button type="button" class="{{ m.cls }}" aria-label="{{ m.al }}" aria-pressed="{{ m.on }}" onPointerEnter="{{ m.entra }}" onClick="{{ m.abre }}" onFocus="{{ m.abre }}">
+<span class="m__p">
+<sc-for list="{{ m.g }}" as="g" hint-placeholder-count="8"><span class="g" style="{{ g.st }}"><span>{{ g.n }}<em>{{ g.cuota }}</em></span><b>{{ g.m }}</b></span></sc-for>
+<span class="q" style="{{ m.q }}"></span>
+</span>
+<span class="m__b">{{ m.n }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section class="sec">
+<div class="centro"><h2 class="h2">También lleva la cuenta de esto</h2></div>
+<ul class="det">
+<li><div><h3>Lo que compartís</h3><p>Ponés el total y te dice cuánto es tuyo.</p></div><div class="det__v"><label class="sr" for="total">Total de un gasto a medias</label><div class="det__c"><x-import component-from-global-scope="Financitapp.AmountInput" id="total" size="md" default-value="{{ 38600 }}" on-change="{{ divide }}"></x-import></div><small>A medias</small><span class="det__i"><x-import component-from-global-scope="Financitapp.Amount" value="{{ parte }}" size="sm"></x-import></span></div></li>
+<li><div><h3>El alquiler</h3><p>Sabe cuándo ajusta y estima en cuánto queda.</p></div><div class="det__v"><small>En marzo, cerca de</small><x-import component-from-global-scope="Financitapp.Amount" value="{{ 688200 }}" size="sm"></x-import></div></li>
+<li><div><h3>Tus inversiones</h3><p>En pesos o en dólares, con el cambio de cada fecha.</p></div><div class="det__v"><span class="det__i"><x-import component-from-global-scope="Financitapp.Amount" value="{{ inv.v }}" currency="{{ inv.c }}" size="sm"></x-import></span><x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ cambia }}" variant="segmented" aria-label="Moneda"></x-import></div></li>
+</ul>
+</section>
+</main>
+
+<footer class="hoja pie centro">
+<h2 class="h2">Fijate cómo venís este mes</h2>
+<a class="fa-btn fa-btn--primary fa-btn--lg ent" href="Login.dc.html" data-dc-link>Entrar</a>
+<svg class="pie__r" viewBox="4 4 40 40" aria-hidden="true"><sc-for list="{{ anillo }}" as="a" hint-placeholder-count="6"><path d="{{ a.d }}" class="{{ a.k }}"></path></sc-for></svg>
+<div class="pie__b"><span>© 2026 Financitapp</span><a href="#arriba">Volver arriba</a></div>
+</footer>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"parte":{"editor":"enum","options":["todo","abajo"],"default":"todo"},"$preview":{"width":1440,"height":900}}'>
+const NB = '\u00a0';
+const plata = (v) => '$' + NB + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+const ENTRA = 2450000;
+const MESES = [['dic', 'diciembre'], ['ene', 'enero'], ['feb', 'febrero'], ['mar', 'marzo'], ['abr', 'abril'], ['may', 'mayo']];
+// Datos inventados. desde/de: la cuota de diciembre y cuántas son; al terminar, no va más. De lo que sigue a lo que termina antes
+const GASTOS = [
+  { n: 'Alquiler', icon: 'home-smile', medio: 'Transferencia', tipo: 'Fijos', v: (m) => (m < 3 ? 620000 : 688200) },
+  { n: 'Daily', icon: 'cart-large-minimalistic', medio: 'Saldo', tipo: 'Fijos', v: () => 412000 },
+  { n: 'Servicios', icon: 'home-smile', medio: 'Débito automático', tipo: 'Fijos', v: () => 148600 },
+  { n: 'Colchón', monto: 121750, desde: 2, de: 6 },
+  { n: 'Notebook', monto: 186900, desde: 3, de: 6 },
+  { n: 'Heladera', monto: 231400, desde: 10, de: 12 },
+  { n: 'Vuelo', monto: 142350, desde: 2, de: 3 },
+  { n: 'Regalos', icon: 'bill-list', medio: 'A medias con Juli', tipo: 'Únicos del mes', v: (m) => (m ? 0 : 163800) },
+].map((g) => (g.de ? { ...g, medio: 'Crédito', tipo: 'Cuotas', v: (m) => (g.desde + m <= g.de ? g.monto : 0), cuota: (m) => g.desde + m + '/' + g.de } : g));
+const resto = (m) => ENTRA - GASTOS.reduce((t, g) => t + g.v(m), 0);
+
+/** Los seis tramos del anillo de la marca, cuatro pagados. */
+const ANILLO = Array.from({ length: 6 }, (_, i) => {
+  const p = (g) => { const a = ((g - 90) * Math.PI) / 180; return (24 + 15 * Math.cos(a)).toFixed(2) + ' ' + (24 + 15 * Math.sin(a)).toFixed(2); };
+  return { d: 'M' + p(i * 60 + 7) + 'A15 15 0 0 1 ' + p((i + 1) * 60 - 7), k: i < 4 ? 'si' : i === 5 ? 'u' : '' };
+});
+
 class Component extends DCLogic {
-  // tema: claro, oscuro o el del sistema. La perilla lo guarda en localStorage (fa-theme) para todas las pantallas
+  state = { m: 0, moneda: 'ars', total: 38600 };
+
+  // tema: claro, oscuro o el del sistema, el mismo de todas las pantallas (fa-theme)
   setTheme = (t) => {
     this.setState({ themePref: t });
     try { localStorage.setItem('fa-theme', t); } catch (e) {}
   };
+  pref() { return this.state.themePref || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
   componentDidMount() {
     const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
     try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
@@ -56,16 +234,53 @@ class Component extends DCLogic {
     window.addEventListener('storage', this.onStorage);
     this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     this.onMq = () => this.forceUpdate();
-    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.chica = window.matchMedia ? window.matchMedia('(max-width: 767px), (max-width: 1023px) and (pointer: coarse)') : null;
+    [this.mq, this.chica].forEach((q) => { if (q && q.addEventListener) q.addEventListener('change', this.onMq); });
+    this.forceUpdate();
+    // la app de muestra no recibe el foco
+    document.querySelectorAll('.app').forEach((a) => { a.inert = true; });
   }
   componentWillUnmount() {
     window.removeEventListener('storage', this.onStorage);
-    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+    [this.mq, this.chica].forEach((q) => { if (q && q.removeEventListener) q.removeEventListener('change', this.onMq); });
   }
-  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
-  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+
+  abre = (m) => () => { if (this.state.m !== m) this.setState({ m }); };
+
   renderVals() {
-    return { theme: this.tema(), setTheme: this.setTheme };
+    const { m: visto, moneda, total } = this.state;
+    const chica = !!(this.chica && this.chica.matches);
+    const it = (id, label, icon, badge) => ({ id, label, icon, badge });
+    return {
+      theme: this.tema(), setTheme: this.setTheme, anillo: ANILLO, hero: this.props.parte !== 'abajo',
+      // la app del hero
+      gasto: resto(0) - ENTRA, cifra: chica ? 'sm' : 'md',
+      menu: [
+        { id: 'general', label: null, items: [it('dashboard', 'Dashboard', 'widget-5'), it('movimientos', 'Movimientos', 'bill-list'), it('confirmar', 'Confirmaciones', 'check-circle', 3)] },
+        { id: 'gastos', label: 'Gastos', items: [it('mes', 'Gasto del mes', 'pie-chart-2'), it('daily', 'Daily', 'cart-large-minimalistic'), it('fijos', 'Recurrentes y fijos', 'refresh'), it('cuotas', 'Cuotas', 'calendar')] },
+        { id: 'compartido', label: 'Compartido', items: [it('juli', 'Juli', 'user-circle')] },
+        { id: 'patrimonio', label: 'Patrimonio', items: [it('inversiones', 'Inversiones', 'graph-up'), it('cuentas', 'Cuentas', 'wallet-2'), it('freelance', 'Freelance', 'document-text')] },
+      ],
+      cols: [
+        { key: 'desc', label: 'Concepto', lead: { icon: (r) => r.icon || null, pre: (r) => r.pre || null } },
+        ...(chica ? [] : [{ key: 'medio', label: 'Medio', muted: true, width: 200 }]),
+        { key: 'parte', label: 'Tu parte', amount: true, width: chica ? 130 : 150 },
+      ],
+      filas: GASTOS.map((g, i) => ({ id: 'g' + i, desc: g.n, icon: g.icon, pre: g.cuota ? g.cuota(0) : null, medio: g.medio, tipo: g.tipo, parte: -g.v(0) })),
+      porTipo: (r) => r.tipo, tonoGrupo: () => 'down',
+      // los seis meses
+      cuando: 'En ' + MESES[visto][1] + (visto ? ' te quedarían' : ' te quedan'), queda: plata(resto(visto)),
+      meses: MESES.map(([n, largo], m) => ({
+        n, on: m === visto ? 'true' : 'false', cls: 'm' + (m === visto ? ' is-on' : ''), al: largo + ', te quedan ' + plata(resto(m)),
+        entra: (e) => { if (e.pointerType === 'mouse') this.abre(m)(); }, abre: this.abre(m), q: { flexGrow: resto(m) },
+        g: GASTOS.filter((g) => g.v(m)).map((g) => ({ n: g.n, cuota: g.cuota ? g.cuota(m) : '', m: '−' + NB + plata(g.v(m)), st: { flexGrow: g.v(m) } })),
+      })),
+      // a medias: tu parte de lo que escribas
+      divide: (v) => this.setState({ total: v || 0 }), parte: total / 2,
+      // las inversiones, en la moneda que elijas
+      moneda, cambia: (v) => this.setState({ moneda: v }), inv: moneda === 'ars' ? { v: 6148200, c: '$' } : { v: 4120.5, c: 'US$' },
+      monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+    };
   }
 }
 </script>

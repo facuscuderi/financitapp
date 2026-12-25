@@ -1,3 +1,4 @@
+import { estaDentro } from "../data/dentro";
 import { supabase } from "../data/supabase";
 import { PANTALLAS } from "./shell/nav";
 
@@ -6,7 +7,7 @@ import { PANTALLAS } from "./shell/nav";
  * uno a la de hoy (`registrar_uso`). Va solo el id de la pantalla, nunca la dirección: lleva tickers y nombres.
  */
 
-/** El id de la pantalla de una dirección; null si no se cuenta (la landing, el login, una que no existe). */
+/** El id de la pantalla de una dirección; null si no se cuenta (el login, una que no existe). */
 export function pantallaDe(path: string): string | null {
   if (path.startsWith("/compartido/")) return "persona";
   const pantalla =
@@ -34,7 +35,8 @@ export function contarUso(router: Navegacion) {
   let ultima = 0;
   const contar = (path: string) => {
     const p_pantalla = pantallaDe(path);
-    if (!p_pantalla) return;
+    // sin sesión, `/` es la landing y no el dashboard
+    if (!p_pantalla || !estaDentro(document.cookie)) return;
     ultima = Date.now();
     // la misma consulta con que la app decide si es un teléfono (ver «Capa de datos» en CLAUDE.md)
     const tactil = "(max-width: 767px), (max-width: 1023px) and (pointer: coarse)";

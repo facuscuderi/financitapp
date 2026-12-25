@@ -323,6 +323,18 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Logos (`ds/Brand.tsx`) con `?no-inline`: viajan como `.webp` y no en base64 dentro del JS.
 - `vite preview` (con workerd) se queda con los assets del build con que arrancó: después de buildear, reiniciarlo.
 
+## Landing (`src/app/landing/`)
+
+- Es lo que da `/` sin sesión. `Marcado.tsx` usa los componentes del DS, pero corre solo en el build (plugin `landing` de `vite.config.ts`): sale
+  escrita en `landing.html` y en `virtual:landing`, que la muestra igual adentro de la app (`pages/Landing.tsx`), porque el service worker
+  siempre abre `index.html`. No lleva estado ni eventos: lo que se toca está en `activar.ts`, sin React, que busca cada pieza por su `data-lnd`.
+- Los meses salen del día del build: cambian con cada deploy. Los datos de ejemplo están en `datos.ts` (con tests).
+- `/` según la sesión: el Worker (`worker/app.ts`) mira la cookie `fa-dentro` (`src/data/dentro.ts`), que el router pone con sesión y borra sin ella.
+  No protege nada, solo elige la página. El script de `landing.html` la repone si falta. Todo lo que no es la landing lleva `X-Robots-Tag: noindex`.
+- Tope de 30 kB de JS (hoy 5): no puede arrastrar React ni `src/data/index.ts`. No registra el service worker.
+- `public/compartir.png` (1200 × 630) sale de `LandingCompartir.dc.html`. Una página pública nueva va en `public/sitemap.xml`.
+- Plan, textos descartados y lo que falta (`/privacidad`): `docs/plan-landing.md`.
+
 ## Accesibilidad
 
 - Todo el texto pasa AA (4,5:1) en claro y oscuro, y los íconos y líneas, 3:1 (22/12/2026). `--gray-400` es solo para íconos y líneas,

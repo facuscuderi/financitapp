@@ -31,12 +31,19 @@ describe("contarUso", () => {
   function navegador(hostname: string, tactil = false) {
     vi.useFakeTimers({ now: new Date("2026-12-25T12:00:00Z") });
     const router = { state: { location: { pathname: "/daily" } }, subscribe: vi.fn() };
-    const document = { visibilityState: "visible", addEventListener: vi.fn() };
+    const document = {
+      visibilityState: "visible",
+      addEventListener: vi.fn(),
+      cookie: "fa-dentro=1",
+    };
     vi.stubGlobal("window", { location: { hostname }, matchMedia: () => ({ matches: tactil }) });
     vi.stubGlobal("document", document);
     contarUso(router);
     return {
       router,
+      salir: () => {
+        document.cookie = "";
+      },
       ir: (pathname: string, pathChanged = true) =>
         router.subscribe.mock.calls[0]?.[1]({ pathChanged, toLocation: { pathname } }),
       volver: () => document.addEventListener.mock.calls[0]?.[1](),
@@ -60,6 +67,14 @@ describe("contarUso", () => {
     n.ir("/inversiones/META", false);
     n.ir("/login");
     expect(contadas()).toEqual([{ p_pantalla: "inversiones", p_dispositivo: "telefono" }]);
+  });
+
+  it("sin sesión, la entrada es la landing y no se cuenta", () => {
+    const n = navegador("financitapp.com");
+    n.ir("/");
+    n.salir();
+    n.ir("/");
+    expect(contadas()).toEqual([{ p_pantalla: "dashboard", p_dispositivo: "compu" }]);
   });
 
   it("volver a la app cuenta de nuevo solo después de un rato", () => {

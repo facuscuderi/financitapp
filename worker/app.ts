@@ -1,3 +1,5 @@
+import { estaDentro } from "../src/data/dentro";
+
 /** Archivos del build: llevan un hash en el nombre y cambian en cada deploy. */
 const ARCHIVO = /^\/(assets\/|workbox-)/;
 
@@ -12,8 +14,12 @@ export function aHttps(request: Request): Response | null {
   return new Response(null, { status: 308, headers: { location: url.href } });
 }
 
+/** Direcciones viejas o internas de la landing: hay una sola, la entrada. */
+const OTRAS_DE_LA_LANDING = new Set(["/bienvenida", "/landing", "/landing.html"]);
+
 /**
- * Lo que no es un archivo ni /api: la app (index.html), que resuelve la dirección del lado del navegador.
+ * Lo que no es un archivo ni /api: la app (index.html), que resuelve la dirección del lado del navegador. En la entrada,
+ * sin sesión en ese navegador (`src/data/dentro.ts`), la landing: es lo único que Google puede mostrar.
  * Un archivo del build que no está da 404, nunca la app: en medio de un deploy, el service worker guardaba ese HTML
  * como si fuera el JS y la pantalla quedaba en blanco en cada refresco. Con un 404 no lo guarda y prueba después.
  */
@@ -24,5 +30,15 @@ export async function servirApp(
   const url = new URL(request.url);
   if (ARCHIVO.test(url.pathname))
     return new Response("No existe", { status: 404, headers: { "cache-control": "no-store" } });
-  return archivos.fetch(new Request(new URL("/", url), request));
+  if (OTRAS_DE_LA_LANDING.has(url.pathname))
+    return new Response(null, { status: 301, headers: { location: "/" } });
+
+  const entrada = url.pathname === "/";
+  const conLanding = entrada && !estaDentro(request.headers.get("cookie"));
+  const r = await archivos.fetch(new Request(new URL(conLanding ? "/landing" : "/", url), request));
+  const respuesta = new Response(r.body, r);
+  // la misma dirección da una cosa u otra: que nadie guarde una y se la dé al que le toca la otra
+  if (entrada) respuesta.headers.append("vary", "Cookie");
+  if (!conLanding) respuesta.headers.set("x-robots-tag", "noindex");
+  return respuesta;
 }

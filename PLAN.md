@@ -176,6 +176,7 @@ Canvas: [Financitapp — Pantallas](https://claude.ai/artifact/1pAzciTLddJhh5h7M
 - Landing lista en el canvas de Pantallas (`Landing.dc.html`, primera del orden): logo, una línea de qué es, la ilustración animada del mes (lienzo nuevo de landing en el DS, 400×240) y «Entrar».
 - Login en el canvas de Pantallas (`Login.dc.html`, entre la Landing y el Dashboard): link mágico por mail o passkey, tema claro, oscuro y sistema. Estados en láminas: revisá tu mail, entrando y error (link vencido o usado, passkey cancelada, mail sin acceso). Dibujos nuevos en el DS: `ingresar` y `enviado`.
 - ✅ _Validado por Facu el 16/12/2026._
+- [x] Landing nueva, pública y con SEO (25/12/2026), en `/` para quien no entró: hero centrado del alto de la ventana con la app asomando desde abajo, los seis meses que vienen, tres detalles y un pie. Sale escrita en el HTML desde el build y carga 5 kB de JS. Faltan `/privacidad` y el alta en Google Search Console. Todo en `docs/plan-landing.md`.
 
 ### Fase 5 — Construcción de UI _(los carriles se juntan)_
 

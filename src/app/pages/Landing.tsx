@@ -1,35 +1,24 @@
-import { ButtonLink, Illustration, Logo, ThemeToggle } from "../ds";
+import html from "virtual:landing";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { activarLanding } from "../landing/activar";
 import { useTheme } from "../theme";
-import "./landing.css";
 
-// Landing sin sesión (Landing.dc.html): logo y tema arriba, qué es la app, «Entrar» y el mes armándose solo.
+/**
+ * La landing adentro de la app: la ve quien ya la tiene guardada en el navegador (service worker) y no entró, o recién
+ * cerró sesión. Es el mismo HTML que da el Worker en `/`, con la misma vida (`landing/`).
+ */
 export function Landing() {
-  const { theme, setPref } = useTheme();
-  return (
-    <div className="lnd">
-      <div className="lnd__hoja">
-        <header className="lnd__top">
-          <Logo size={20} />
-          <ThemeToggle theme={theme} onChange={(t, from) => setPref(t, from)} />
-        </header>
-        <main className="lnd__cuerpo">
-          <div className="lnd__texto">
-            <h1 className="lnd__h">Cuánto te queda cada mes.</h1>
-            <p className="lnd__p">
-              Cargás cada gasto una vez. El mes se arma solo: tu parte, las cuotas que vienen y lo
-              que te deben o debés.
-            </p>
-            <ButtonLink to="/login" variant="primary" size="lg" className="lnd__accion">
-              Entrar
-            </ButtonLink>
-          </div>
-          <Illustration
-            name="landing"
-            className="lnd__dibujo"
-            label="Un gasto entra al mes y queda confirmado"
-          />
-        </main>
-      </div>
-    </div>
-  );
+  const { setPref } = useTheme();
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    return activarLanding(ref.current, {
+      tema: setPref,
+      entrar: () => void navigate({ to: "/login" }),
+    });
+  }, [setPref, navigate]);
+  // biome-ignore lint/security/noDangerouslySetInnerHtml: es nuestro, lo escribe el build desde Marcado.tsx
+  return <div ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
 }

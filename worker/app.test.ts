@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { aHttps, servirApp } from "./app";
 
 const archivos = { fetch: async (r: Request) => new Response(`app en ${new URL(r.url).pathname}`) };
-const pedir = (ruta: string) => servirApp(new Request(`https://financitapp.com${ruta}`), archivos);
+const pedir = (ruta: string, headers?: HeadersInit) =>
+  servirApp(new Request(`https://financitapp.com${ruta}`, { headers }), archivos);
 
 describe("servirApp", () => {
   it("da la app en cualquier dirección, también con un punto en el nombre", async () => {
@@ -10,6 +11,27 @@ describe("servirApp", () => {
       const r = await pedir(ruta);
       expect(r.status).toBe(200);
       expect(await r.text()).toBe("app en /");
+      expect(r.headers.get("x-robots-tag")).toBe("noindex");
+    }
+  });
+
+  it("en la entrada da la landing, que Google puede mostrar, y con sesión la app", async () => {
+    const afuera = await pedir("/?utm_source=x", { cookie: "otra=1; fa-dentro=" });
+    expect(await afuera.text()).toBe("app en /landing");
+    expect(afuera.headers.has("x-robots-tag")).toBe(false);
+    expect(afuera.headers.get("vary")).toBe("Cookie");
+
+    const adentro = await pedir("/", { cookie: "otra=1; fa-dentro=1" });
+    expect(await adentro.text()).toBe("app en /");
+    expect(adentro.headers.get("x-robots-tag")).toBe("noindex");
+    expect(adentro.headers.get("vary")).toBe("Cookie");
+  });
+
+  it("la dirección vieja y el archivo de la landing van a la entrada", async () => {
+    for (const ruta of ["/bienvenida", "/landing", "/landing.html"]) {
+      const r = await pedir(ruta);
+      expect(r.status).toBe(301);
+      expect(r.headers.get("location")).toBe("/");
     }
   });
 

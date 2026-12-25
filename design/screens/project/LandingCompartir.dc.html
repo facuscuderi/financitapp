@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Landing, imagen para compartir</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* og:image, 1200 × 630: el título y los seis meses de la landing, más grandes porque se ve en chico en un chat */
+body{margin:0}
+.og{box-sizing:border-box;display:flex;width:1200px;height:630px;padding:12px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+.og *{box-sizing:border-box}
+.og__hoja{flex:1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:24px;background:var(--surface);overflow:hidden}
+.og__izq{display:flex;flex-direction:column;justify-content:space-between;padding:52px 40px 52px 56px}
+.og__h1{margin:0;font-size:52px;line-height:58px;font-weight:600;letter-spacing:-0.025em;text-wrap:balance}
+.og__der{display:flex;flex-direction:column;margin:12px;padding:44px 44px 40px;border-radius:14px;background:var(--sunken)}
+.og__k{font-size:22px;line-height:28px;color:var(--ink-2)}
+.og__n{margin-top:6px;font-size:64px;line-height:70px;font-weight:600;letter-spacing:-0.03em;white-space:nowrap}
+.og__c{flex:1;display:flex;gap:8px;margin-top:28px}
+.og__c div{flex:1;display:flex;flex-direction:column;gap:3px}
+.og__c i{border-radius:6px;background:color-mix(in srgb,var(--surface) 55%,var(--sunken))}
+.og__c b{border-radius:6px;background:var(--line-strong)}
+.og__c .on{flex:3.4}
+.og__c .on i{background:var(--surface)}
+.og__c .on b{background:var(--accent-fill)}
+</style>
+</helmet>
+<div data-theme="light" class="og">
+<div class="og__hoja">
+<div class="og__izq">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 32 }}" label="Financitapp"></x-import>
+<p class="og__h1">Cuánto te queda este mes, y los que vienen</p>
+</div>
+<div class="og__der">
+<span class="og__k">En diciembre te quedan</span>
+<span class="og__n">$ 423.200</span>
+<div class="og__c">
+<div class="on"><i style="flex: 6200"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><i style="flex: 1217"></i><i style="flex: 1869"></i><i style="flex: 2314"></i><i style="flex: 1423"></i><i style="flex: 1638"></i><b style="flex: 4232"></b></div>
+<div><i style="flex: 6200"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><i style="flex: 1217"></i><i style="flex: 1869"></i><i style="flex: 2314"></i><i style="flex: 1423"></i><b style="flex: 5870"></b></div>
+<div><i style="flex: 6200"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><i style="flex: 1217"></i><i style="flex: 1869"></i><i style="flex: 2314"></i><b style="flex: 7293"></b></div>
+<div><i style="flex: 6882"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><i style="flex: 1217"></i><i style="flex: 1869"></i><b style="flex: 8925"></b></div>
+<div><i style="flex: 6882"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><i style="flex: 1217"></i><b style="flex: 10794"></b></div>
+<div><i style="flex: 6882"></i><i style="flex: 4120"></i><i style="flex: 1486"></i><b style="flex: 12012"></b></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":630}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

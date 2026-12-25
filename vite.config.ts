@@ -1,7 +1,8 @@
+import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, runnerImport } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 // Los componentes del DS no hacen nada al importarse. Dicho explícito, el barrel (`ds/index.ts`, que importa
@@ -14,9 +15,63 @@ const dsSinEfectos: Plugin = {
   },
 };
 
+// La landing sale escrita en el HTML: Google y quien llega con mala señal la leen sin JS. `Marcado.tsx` corre acá, en el
+// build, y su HTML va a dos lados: a landing.html, la que da el Worker en `/` sin sesión, y a `virtual:landing`, para
+// mostrarla igual adentro de la app (el service worker siempre abre index.html).
+const CARPETA_LANDING = "src/app/landing";
+const htmlDeLanding = async () =>
+  (
+    await runnerImport<{ html: () => string }>(`./${CARPETA_LANDING}/html.tsx`, {
+      configFile: false,
+      logLevel: "error",
+      // los estilos no hacen falta para escribir el HTML
+      plugins: [
+        {
+          name: "sin-css",
+          enforce: "pre",
+          resolveId: (id) => (id.endsWith(".css") ? "\0sin-css" : undefined),
+          load: (id) => (id === "\0sin-css" ? "" : undefined),
+        },
+      ],
+    })
+  ).module.html();
+
+const landing: Plugin = {
+  name: "landing",
+  resolveId: (id) => (id === "virtual:landing" ? "\0landing" : undefined),
+  async load(id) {
+    if (id !== "\0landing") return;
+    for (const f of ["Marcado.tsx", "datos.ts"]) this.addWatchFile(resolve(CARPETA_LANDING, f));
+    return `export default ${JSON.stringify(await htmlDeLanding())}`;
+  },
+  transformIndexHtml: {
+    order: "pre",
+    async handler(html, { path }) {
+      if (!path.endsWith("/landing.html")) return;
+      const cuerpo = await htmlDeLanding();
+      // con una función: un «$ 4» del texto no es un reemplazo
+      return html.replace('<div id="landing"></div>', () => `<div id="landing">${cuerpo}</div>`);
+    },
+  },
+};
+
+/** Quien solo pasa a mirar la landing no se baja la app entera: ahí no se registra el service worker. */
+const landingSinSW: Plugin = {
+  name: "landing-sin-sw",
+  enforce: "post", // después de VitePWA, que es quien lo agrega
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { path }) {
+      if (!path.endsWith("/landing.html")) return;
+      return html.replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/, "");
+    },
+  },
+};
+
 // Presupuesto de carga (CLAUDE.md, «Performance»): el JS comprimido que baja antes de ver algo. El arranque es lo
-// que pide index.html (la app y sus librerías); cada pantalla suma su archivo y lo que comparte con otras.
-const PRESUPUESTO = { arranque: 210, pantalla: 270 }; // kB en gzip
+// que pide index.html (la app y sus librerías); cada pantalla suma su archivo y lo que comparte con otras. La landing
+// va aparte: landing.html pide solo lo suyo, sin React.
+const PRESUPUESTO = { arranque: 210, pantalla: 270, landing: 30 }; // kB en gzip
 
 const presupuesto: Plugin = {
   name: "presupuesto",
@@ -32,10 +87,16 @@ const presupuesto: Plugin = {
       for (const i of chunks.get(desde)?.imports ?? []) conImports(i, sumar);
       return sumar;
     };
-    const entrada = Object.values(bundle).find((c) => c.type === "chunk" && c.isEntry);
-    if (!entrada) return;
-    const arranque = conImports(entrada.fileName);
+    const entradaDe = (html: string) =>
+      Object.values(bundle).find(
+        (c) => c.type === "chunk" && c.isEntry && c.facadeModuleId?.endsWith(html),
+      )?.fileName;
+    const entrada = entradaDe("/index.html");
+    const deLanding = entradaDe("/landing.html");
+    if (!entrada || !deLanding) this.error("Presupuesto: falta index.html o landing.html");
+    const arranque = conImports(entrada);
     const total = kb(arranque);
+    const suelta = kb(conImports(deLanding));
     const pantallas = Object.values(bundle)
       .filter(
         (c) =>
@@ -44,8 +105,12 @@ const presupuesto: Plugin = {
       .map((c) => ({ nombre: c.name, kb: kb(conImports(c.fileName, new Set(arranque))) }))
       .sort((a, b) => b.kb - a.kb);
     const peor = pantallas[0];
-    const linea = `Presupuesto de carga (gzip): arranque ${total.toFixed(0)} de ${PRESUPUESTO.arranque} kB; la pantalla más pesada, ${peor?.nombre} con ${peor?.kb.toFixed(0)} de ${PRESUPUESTO.pantalla} kB`;
-    if (total > PRESUPUESTO.arranque || (peor && peor.kb > PRESUPUESTO.pantalla))
+    const linea = `Presupuesto de carga (gzip): arranque ${total.toFixed(0)} de ${PRESUPUESTO.arranque} kB; la pantalla más pesada, ${peor?.nombre} con ${peor?.kb.toFixed(0)} de ${PRESUPUESTO.pantalla} kB; la landing ${suelta.toFixed(0)} de ${PRESUPUESTO.landing} kB`;
+    if (
+      total > PRESUPUESTO.arranque ||
+      (peor && peor.kb > PRESUPUESTO.pantalla) ||
+      suelta > PRESUPUESTO.landing
+    )
       this.warn(`${linea}. ¡Se pasó! Ver «Performance» en CLAUDE.md.`);
     else this.info(linea);
   },
@@ -55,6 +120,7 @@ export default defineConfig({
   plugins: [
     react(),
     dsSinEfectos,
+    landing,
     presupuesto,
     cloudflare(),
     // PWA instalable. El service worker guarda solo la app (JS, CSS, fuentes, íconos) para abrir al instante;
@@ -89,14 +155,28 @@ export default defineConfig({
         cacheId: "financitapp-2",
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         // los decodificadores de pdf.js (JPEG 2000 y JBIG2) solo sirven para PDFs escaneados: se bajan si hacen falta
-        globIgnores: ["**/pdfjs-openjpeg*", "**/pdfjs-jbig2*"],
+        globIgnores: [
+          "**/pdfjs-openjpeg*",
+          "**/pdfjs-jbig2*",
+          // la landing suelta y su imagen para compartir: adentro de la app va la de pages/Landing.tsx
+          "landing.html",
+          "assets/landing-*",
+          "compartir.png",
+        ],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/(robots\.txt|sitemap\.xml|compartir\.png)$/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
       },
     }).map((p): Plugin => ({ ...p, applyToEnvironment: (env) => env.name === "client" })),
+    landingSinSW,
   ],
+  // Dos entradas: la app y la landing suelta. Solo para el navegador, el Worker tiene la suya.
+  environments: {
+    client: {
+      build: { rolldownOptions: { input: { index: "index.html", landing: "landing.html" } } },
+    },
+  },
   build: {
     // Lo único que pasa de 500 kB es pdf.js (unpdf), que baja solo al leer una factura. La app la cuida el presupuesto.
     chunkSizeWarningLimit: 1400,
