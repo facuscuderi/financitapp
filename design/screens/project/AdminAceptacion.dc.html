@@ -38,22 +38,22 @@ body{margin:0;background:var(--bg)}
 </header>
 <div class="ac__cuerpo">
 <h1 class="ac__h1">Quién puede ver tus datos</h1>
-<p class="ac__p">Financitapp la administra Facu. Con tu permiso, puede ver tus movimientos, tus saldos y tus inversiones para ayudarte si algo falla y mejorar la app.</p>
+<p class="ac__p">Con tu permiso, Financitapp puede ver tus movimientos, tus saldos y tus inversiones para ayudarte si algo falla y mejorar la app.</p>
 <ul class="ac__lista">
 <li><x-import component-from-global-scope="Financitapp.Icon" name="check-circle" size="{{ 18 }}"></x-import><span>Solo los mira: no puede cambiar ni borrar nada tuyo.</span></li>
 <li><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import><span>Cada vez que abre tus datos queda registrado.</span></li>
-<li><x-import component-from-global-scope="Financitapp.Icon" name="lock-keyhole-minimalistic" size="{{ 18 }}"></x-import><span>Su panel no muestra tu CBU ni las claves de tus conexiones.</span></li>
+<li><x-import component-from-global-scope="Financitapp.Icon" name="lock-keyhole-minimalistic" size="{{ 18 }}"></x-import><span>El panel de Financitapp no muestra tu CBU ni las claves de tus conexiones.</span></li>
 </ul>
 <div class="ac__acciones">
-<x-import component-from-global-scope="Financitapp.CheckTile" label="Acepto que Facu vea mis datos" checked="{{ acepto }}" on-change="{{ setAcepto }}"></x-import>
+<x-import component-from-global-scope="Financitapp.CheckTile" label="Acepto que Financitapp vea mis datos" checked="{{ acepto }}" on-change="{{ setAcepto }}"></x-import>
 <sc-if value="{{ acepto }}" hint-placeholder-val="{{ false }}"><a class="fa-btn fa-btn--primary fa-btn--lg" href="Main.dc.html">Aceptar y entrar</a></sc-if>
 <sc-if value="{{ sinAceptar }}" hint-placeholder-val="{{ true }}"><a class="fa-btn fa-btn--secondary fa-btn--lg" href="Main.dc.html">Entrar sin aceptar</a></sc-if>
-<p class="k">Si no aceptás, usás la app igual y Facu ve solo cuánto la usás. Lo cambiás cuando quieras en Configuración.</p>
+<p class="k">Si no aceptás, usás la app igual y Financitapp ve solo cuánto la usás. Lo cambiás cuando quieras en Configuración.</p>
 </div>
 </div>
 <footer class="ac__pie">
 <a class="lnk" href="Login.dc.html">Cerrar sesión</a>
-<a class="lnk" href="#">Política de privacidad</a>
+<a class="lnk" href="Privacidad.dc.html">Política de privacidad</a>
 </footer>
 </div>
 </div>

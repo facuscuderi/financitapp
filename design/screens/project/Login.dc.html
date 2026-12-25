@@ -140,7 +140,7 @@ class Component extends DCLogic {
       inicio, enviado, entrando, formulario: inicio || error, vencido, passkey, sinAcceso,
       // el mail que se escribió: el de muestra en los errores que lo necesitan
       mailVal: sinAcceso ? 'alguien@mail.com' : vencido ? 'tu@mail.com' : '',
-      errorMail: sinAcceso ? 'Ese mail no tiene acceso. Por ahora la app es solo para Facu.' : undefined,
+      errorMail: sinAcceso ? 'Ese mail no tiene acceso. Por ahora se entra con invitación.' : undefined,
       ilustracion: enviado ? 'enviado' : 'ingresar',
       textoDibujo: enviado ? 'Un link saliendo de un mail, con el visto' : 'Un mail que se escribe y un link que llega a la app'
     };

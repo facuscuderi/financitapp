@@ -139,7 +139,7 @@ export function Login() {
 
   const errorMail =
     falla === "sinAcceso"
-      ? "Ese mail no tiene acceso. Por ahora la app es solo para Facu."
+      ? "Ese mail no tiene acceso. Por ahora se entra con invitación."
       : mailInvalido
         ? "Escribí un mail completo, como tu@mail.com."
         : undefined;

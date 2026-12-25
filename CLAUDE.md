@@ -433,6 +433,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 ## Reglas de Facu
 
 - Hablar siempre en español rioplatense, con voseo.
+- Los textos que lee un usuario hablan de «Financitapp», nunca de «Facu» (privacidad, aceptación, errores, mails; pedido de Facu, 25/12/2026).
 - Push directo a `main`, sin ramas ni PRs. Deploy automático en Cloudflare.
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
