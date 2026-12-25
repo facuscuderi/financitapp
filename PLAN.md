@@ -351,6 +351,7 @@ los retoques finos, si hacen falta, después.
 - [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
+  - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [ ] Pantallas en el canvas (página «Administración», 25/12/2026): armadas, falta que Facu las valide.

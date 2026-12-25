@@ -177,10 +177,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "cierres_de_tarjeta_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -259,10 +259,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "contratos_fijo_id_fkey";
-            columns: ["fijo_id"];
+            columns: ["owner_id", "fijo_id"];
             isOneToOne: false;
             referencedRelation: "fijos";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -428,17 +428,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "facturas_cliente_id_fkey";
-            columns: ["cliente_id"];
+            columns: ["owner_id", "cliente_id"];
             isOneToOne: false;
             referencedRelation: "clientes";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "facturas_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "facturas_moneda_fkey";
@@ -484,10 +484,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "fijo_montos_fijo_id_fkey";
-            columns: ["fijo_id"];
+            columns: ["owner_id", "fijo_id"];
             isOneToOne: false;
             referencedRelation: "fijos";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -562,10 +562,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "fijos_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "fijos_moneda_fkey";
@@ -576,10 +576,10 @@ export type Database = {
           },
           {
             foreignKeyName: "fijos_pagado_por_fkey";
-            columns: ["pagado_por"];
+            columns: ["owner_id", "pagado_por"];
             isOneToOne: false;
             referencedRelation: "personas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -633,10 +633,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "medios_de_pago_cuenta_id_fkey";
-            columns: ["cuenta_id"];
+            columns: ["owner_id", "cuenta_id"];
             isOneToOne: false;
             referencedRelation: "cuentas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -742,10 +742,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "movimientos_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "movimientos_moneda_fkey";
@@ -756,17 +756,17 @@ export type Database = {
           },
           {
             foreignKeyName: "movimientos_operacion_id_fkey";
-            columns: ["operacion_id"];
+            columns: ["owner_id", "operacion_id"];
             isOneToOne: false;
             referencedRelation: "operaciones";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "movimientos_pagado_por_fkey";
-            columns: ["pagado_por"];
+            columns: ["owner_id", "pagado_por"];
             isOneToOne: false;
             referencedRelation: "personas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -808,10 +808,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "mp_reglas_fijo_id_fkey";
-            columns: ["fijo_id"];
+            columns: ["owner_id", "fijo_id"];
             isOneToOne: false;
             referencedRelation: "fijos";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -893,10 +893,10 @@ export type Database = {
           },
           {
             foreignKeyName: "operaciones_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "operaciones_moneda_fkey";
@@ -907,24 +907,24 @@ export type Database = {
           },
           {
             foreignKeyName: "operaciones_parte_de_fkey";
-            columns: ["parte_de"];
+            columns: ["owner_id", "parte_de"];
             isOneToOne: false;
             referencedRelation: "operaciones";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "operaciones_plataforma_destino_id_fkey";
-            columns: ["plataforma_destino_id"];
+            columns: ["owner_id", "plataforma_destino_id"];
             isOneToOne: false;
             referencedRelation: "plataformas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "operaciones_plataforma_id_fkey";
-            columns: ["plataforma_id"];
+            columns: ["owner_id", "plataforma_id"];
             isOneToOne: false;
             referencedRelation: "plataformas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -978,10 +978,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "pagos_entre_personas_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "pagos_entre_personas_moneda_fkey";
@@ -992,10 +992,10 @@ export type Database = {
           },
           {
             foreignKeyName: "pagos_entre_personas_persona_id_fkey";
-            columns: ["persona_id"];
+            columns: ["owner_id", "persona_id"];
             isOneToOne: false;
             referencedRelation: "personas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -1049,10 +1049,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "pagos_mp_fijo_id_fkey";
-            columns: ["fijo_id"];
+            columns: ["owner_id", "fijo_id"];
             isOneToOne: false;
             referencedRelation: "fijos";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "pagos_mp_moneda_fkey";
@@ -1235,10 +1235,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "planes_de_cuotas_medio_id_fkey";
-            columns: ["medio_id"];
+            columns: ["owner_id", "medio_id"];
             isOneToOne: false;
             referencedRelation: "medios_de_pago";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
           {
             foreignKeyName: "planes_de_cuotas_moneda_fkey";
@@ -1249,10 +1249,10 @@ export type Database = {
           },
           {
             foreignKeyName: "planes_de_cuotas_pagado_por_fkey";
-            columns: ["pagado_por"];
+            columns: ["owner_id", "pagado_por"];
             isOneToOne: false;
             referencedRelation: "personas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -1357,10 +1357,10 @@ export type Database = {
           },
           {
             foreignKeyName: "plazos_fijos_plataforma_id_fkey";
-            columns: ["plataforma_id"];
+            columns: ["owner_id", "plataforma_id"];
             isOneToOne: false;
             referencedRelation: "plataformas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };
@@ -1461,10 +1461,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "saldos_cuenta_id_fkey";
-            columns: ["cuenta_id"];
+            columns: ["owner_id", "cuenta_id"];
             isOneToOne: false;
             referencedRelation: "cuentas";
-            referencedColumns: ["id"];
+            referencedColumns: ["owner_id", "id"];
           },
         ];
       };

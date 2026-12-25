@@ -1,6 +1,6 @@
 # Plan: multiusuario y grupos
 
-> Aprobado por Facu el 25/12/2026. Hecha la etapa 1. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
+> Aprobado por Facu el 25/12/2026. Hechas las etapas 1 y 2. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
 
 ## Qué queremos
 
@@ -110,12 +110,13 @@ Cada una se entrega sola. Opus en las que tocan la base, permisos o producción;
 - Los permisos se prueban en una base en memoria armada con las migraciones, con dos usuarios inventados (`scripts/base/`, corre en `npm test`).
 - Comprobado: 29 tablas y 26.592 filas volvieron iguales, y la estructura de producción es la de las migraciones.
 
-### 2. Cerrar la seguridad
-- Que toda referencia (medio, persona, fijo, cuenta, plataforma…) sea a una fila del mismo dueño: claves compuestas con `owner_id`, y un
-  trigger para `reparto_con`.
-- La clave de `papelera` suma `owner_id`. Sacar `truncate`, `references` y `trigger` a `anon` y `authenticated`, también para las tablas que vengan.
-- El alta de `activos` pasa por una función que controla lo que entra.
-- **Hecho:** tests con dos usuarios que intentan referenciar lo del otro y fallan (leer y cambiar ya se prueban desde la etapa 1). La app de Facu sigue igual.
+### 2. Cerrar la seguridad ✅ 25/12/2026
+- Toda referencia (medio, persona, fijo, cuenta, plataforma…) es a una fila del mismo dueño: claves compuestas con `owner_id`, y un trigger para
+  `reparto_con`. Antes, sabiendo el id, se podía apuntar a la de otra cuenta.
+- La papelera es por dueño. La app ya no tiene `truncate` ni los demás permisos que Supabase da solo, tampoco en las tablas que vengan.
+- Al catálogo de activos entra solo lo que arma la app. En vez de una función, lo exige la política: no hizo falta tocar el front. Queda para cuando
+  se abra el registro: que un ticker inventado no entre (se controla contra el mercado) y un tope de altas por persona.
+- Comprobado: 18 pruebas con dos usuarios, ensayo sobre los datos reales sin cambiar ninguna fila y, ya en producción, guardar, borrar y restaurar.
 
 ### 3. Sacar lo fijo de Facu
 - Nombre e inicial del menú desde `perfiles.nombre`; textos del login y de Integraciones.

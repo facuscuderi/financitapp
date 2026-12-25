@@ -3,34 +3,16 @@
  * una base local armada con las migraciones y compara. Solo lee producción.
  * Uso: npm run respaldo. Queda en `datos/respaldos/` del checkout principal, fuera de git: son los datos reales.
  */
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { abrir, carpetaDeRespaldos, type Respaldo } from "./archivos";
 import { baseLocal, migraciones } from "./local";
 import { restaurar } from "./restaurar";
 import { ESTRUCTURA, TABLAS, type Volcado, volcar } from "./tablas";
 
 const API = "https://api.supabase.com/v1/projects/omddarsajjgyhezclhvn/database";
 const RAIZ = join(import.meta.dirname, "../..");
-
-interface Respaldo {
-  creado: string;
-  migraciones: string[];
-  volcado: Volcado[];
-}
-
-/** El checkout principal: un worktree se borra al terminar y se llevaría los respaldos. */
-const principal = () =>
-  dirname(
-    resolve(
-      RAIZ,
-      execFileSync("git", ["rev-parse", "--git-common-dir"], {
-        cwd: RAIZ,
-        encoding: "utf8",
-      }).trim(),
-    ),
-  );
 
 async function pedir<T>(ruta: string, query?: string): Promise<T> {
   const env = readFileSync(join(RAIZ, ".env.local"), "utf8");
@@ -61,7 +43,7 @@ const respaldo: Respaldo = {
   volcado: await leer<Volcado>(volcar(tablas)),
 };
 
-const carpeta = join(principal(), "datos/respaldos");
+const carpeta = carpetaDeRespaldos();
 mkdirSync(carpeta, { recursive: true });
 const archivo = join(carpeta, `${respaldo.creado.slice(0, 19).replaceAll(":", "-")}.json.gz`);
 const contenido = gzipSync(JSON.stringify(respaldo));
@@ -72,7 +54,7 @@ console.log(
 );
 
 // Desde acá, solo con lo que quedó en el archivo
-const guardado = JSON.parse(gunzipSync(readFileSync(archivo)).toString("utf8")) as Respaldo;
+const guardado = abrir(archivo);
 const problemas: string[] = [];
 const enRepo = migraciones();
 for (const m of enRepo) if (!aplicadas.includes(m)) problemas.push(`Sin aplicar: ${m}`);

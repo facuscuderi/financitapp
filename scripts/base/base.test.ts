@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CRIPTO_DEL_MERCADO } from "../../src/app/cripto";
 import { baseLocal, comoUsuario } from "./local";
 import { enOrden, restaurar } from "./restaurar";
 import { conDueno, idDe, OTRA, sembrar, UNA } from "./sembrar";
@@ -86,7 +87,7 @@ describe("permisos entre dos personas", () => {
   });
 
   it("nadie carga ni pasa una fila a nombre de la otra", async () => {
-    const rechazo = /row-level security|permission denied/;
+    const rechazo = /row-level security|permission denied|no está en tus personas/;
     for (const t of conDueno) {
       const copiar = comoUsuario(db, OTRA, (sql) =>
         sql(
@@ -110,6 +111,162 @@ describe("permisos entre dos personas", () => {
         sql("select public.restaurar('movimientos', $1)", [idDe(UNA, 18)]),
       ),
     ).rejects.toThrow("Ya no está en la papelera");
+  });
+
+  it("toda referencia entre tablas con dueño incluye al dueño", async () => {
+    const sin = await consulta(
+      `select conname from pg_constraint k
+       where contype = 'f' and connamespace = 'public'::regnamespace
+         and 2 = (select count(*) from pg_attribute a
+                  where a.attrelid in (k.conrelid, k.confrelid) and a.attname = 'owner_id' and k.conrelid <> k.confrelid)
+         and not exists (select 1 from pg_attribute a
+                  where a.attrelid = k.conrelid and a.attname = 'owner_id' and a.attnum = any (k.conkey))
+       or conname = 'operaciones_parte_de_fkey' and cardinality(conkey) <> 2`,
+    );
+    expect(sin).toEqual([]);
+  });
+
+  it("nadie ata lo suyo a algo de la otra", async () => {
+    const casos = [
+      ["movimientos", "medio_id", 4],
+      ["movimientos", "pagado_por", 1],
+      ["saldos", "cuenta_id", 2],
+      ["medios_de_pago", "cuenta_id", 2],
+      ["fijo_montos", "fijo_id", 6],
+      ["pagos_entre_personas", "persona_id", 1],
+      ["facturas", "cliente_id", 12],
+      ["operaciones", "plataforma_id", 14],
+      ["operaciones", "parte_de", 15],
+    ] as const;
+    // lo que hay que cambiar junto con la columna para que solo quede en juego la referencia
+    const aparte: Record<string, string> = {
+      "movimientos.pagado_por": ", medio_id = null",
+      "medios_de_pago.cuenta_id": ", tipo = 'saldo', dia_cierre = null",
+      "saldos.cuenta_id": ", fecha = '2026-11-01'",
+      "fijo_montos.fijo_id": ", mes = '2026-11'",
+    };
+    for (const [tabla, columna, n] of casos) {
+      const atar = (id: string) =>
+        comoUsuario(db, OTRA, (sql) =>
+          sql(
+            `update public.${tabla} set ${columna} = $1${aparte[`${tabla}.${columna}`] ?? ""} returning 1`,
+            [id],
+          ),
+        );
+      await expect(atar(idDe(UNA, n)), `${tabla}.${columna}`).rejects.toThrow("foreign key");
+      expect(await atar(idDe(OTRA, n)), `${tabla}.${columna}`).toHaveLength(1);
+    }
+  });
+
+  it("nadie divide un gasto con una persona de la otra", async () => {
+    for (const t of ["movimientos", "fijos", "planes_de_cuotas"]) {
+      const dividir = (id: string) =>
+        comoUsuario(db, OTRA, (sql) =>
+          sql(
+            `update public.${t} set reparto = 'mitad', reparto_con = array[$1::uuid] returning 1`,
+            [id],
+          ),
+        );
+      await expect(dividir(idDe(UNA, 1)), t).rejects.toThrow("no está en tus personas");
+      expect(await dividir(idDe(OTRA, 1)), t).toHaveLength(1);
+    }
+  });
+
+  it("borrar una fila con el id de otra ajena no le pisa la papelera", async () => {
+    const id = idDe(UNA, 18); // lo que UNA tiene en su papelera
+    const quedan = await comoUsuario(db, OTRA, async (sql) => {
+      await sql(
+        `insert into public.movimientos (id, tipo, descripcion, fecha, monto, mes_impacto)
+         values ($1, 'gasto', 'Pisar', '2026-12-01', 1, '2026-12')`,
+        [id],
+      );
+      await sql("delete from public.movimientos where id = $1", [id]);
+      await db.exec("reset role");
+      return sql(
+        "select owner_id, fila ->> 'descripcion' as que from public.papelera where fila_id = $1 order by 1",
+        [id],
+      );
+    });
+    expect(quedan).toEqual([
+      { owner_id: UNA, que: null },
+      { owner_id: OTRA, que: "Pisar" },
+    ]);
+  });
+
+  it("lo que borra una vuelve entero con «restaurar»", async () => {
+    const vuelta = await comoUsuario(db, UNA, async (sql) => {
+      const antes = await sql("select * from public.fijo_montos");
+      await sql("delete from public.fijos");
+      expect(await sql("select 1 from public.fijo_montos")).toEqual([]);
+      await sql("select public.restaurar('fijos', $1)", [idDe(UNA, 6)]);
+      return [antes, await sql("select * from public.fijo_montos")];
+    });
+    expect(vuelta[1]).toEqual(vuelta[0]);
+  });
+
+  it("borrar una cuenta de usuario se lleva todo lo suyo y nada de la otra", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("delete from auth.users where id = $1", [UNA]);
+      for (const t of conDueno) {
+        const quedan = await consulta<{ owner_id: string }>(`select owner_id from public.${t}`);
+        expect([...new Set(quedan.map((q) => q.owner_id))], t).toEqual([OTRA]);
+      }
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
+  it("al catálogo de activos entra solo lo que arma la app", async () => {
+    const alta = (a: Record<string, unknown>) =>
+      comoUsuario(db, OTRA, (sql) =>
+        sql(
+          `insert into public.activos (id, ticker, nombre, clase, moneda, logo_url, ids_proveedor)
+           values (gen_random_uuid(), $1, $2, $3, $4, $5, $6) returning 1`,
+          [
+            a.ticker,
+            a.nombre,
+            a.clase,
+            a.moneda,
+            a.logo_url ?? null,
+            JSON.stringify(a.ids_proveedor),
+          ],
+        ),
+      );
+    const cedear = {
+      ticker: "KO",
+      nombre: "KO",
+      clase: "cedear",
+      moneda: "ARS",
+      ids_proveedor: { data912: "KO", parqet: "KO" },
+    };
+    expect(await alta(cedear)).toHaveLength(1);
+    for (const { coingecko, precio: _, ...c } of CRIPTO_DEL_MERCADO)
+      expect(
+        await alta({ ...c, moneda: "USD", ids_proveedor: { coingecko } }),
+        c.ticker,
+      ).toHaveLength(1);
+    for (const mal of [
+      { nombre: "Coca" },
+      { logo_url: "https://ejemplo.test/x.png" },
+      { ids_proveedor: { data912: "PEP", parqet: "KO" } },
+      { clase: "cripto", moneda: "USD", ids_proveedor: { coingecko: "bitcoin" } },
+    ])
+      await expect(alta({ ...cedear, ...mal }), JSON.stringify(mal)).rejects.toThrow(
+        "row-level security",
+      );
+  });
+
+  it("la app no puede vaciar tablas, tampoco las que se creen después", async () => {
+    await db.exec("begin; create table public.nueva (id uuid)");
+    try {
+      for (const t of [...tablas, "nueva"])
+        for (const rol of ["anon", "authenticated"])
+          for (const p of ["truncate", "references", "trigger", "maintain"])
+            expect(await puede(t, p, rol), `${t} ${rol} ${p}`).toBe(false);
+    } finally {
+      await db.exec("rollback");
+    }
   });
 
   it("las funciones que saltean los permisos son solo las revisadas", async () => {

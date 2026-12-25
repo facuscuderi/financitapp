@@ -31,16 +31,22 @@ export const migraciones = () =>
     .sort()
     .map((f) => f.replace(/\.sql$/, ""));
 
-export async function baseLocal(): Promise<PGlite> {
-  const db = await PGlite.create();
-  await db.exec(SUPABASE);
-  for (const m of migraciones()) {
+/** Aplica las migraciones, cada una entera o nada, como en producción. */
+export async function migrar(db: PGlite, nombres: readonly string[]) {
+  for (const m of nombres) {
+    const sql = readFileSync(join(MIGRACIONES, `${m}.sql`), "utf8");
     try {
-      await db.exec(readFileSync(join(MIGRACIONES, `${m}.sql`), "utf8"));
+      await db.transaction((tx) => tx.exec(sql));
     } catch (error) {
       throw new Error(`Falló la migración ${m}: ${(error as Error).message}`);
     }
   }
+}
+
+export async function baseLocal(nombres: readonly string[] = migraciones()): Promise<PGlite> {
+  const db = await PGlite.create();
+  await db.exec(SUPABASE);
+  await migrar(db, nombres);
   return db;
 }
 
