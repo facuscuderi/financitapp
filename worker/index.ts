@@ -8,6 +8,7 @@ import { leer, type NombreSegmento } from "./precios/cache";
 import { criptoAlMomento, type GuardadoCripto } from "./precios/cripto";
 import { intradia } from "./precios/intradia";
 import { CLAVE_ESTADO, cierreDiario, refrescarVivo } from "./precios/tareas";
+import { conRegistro } from "./procesos";
 
 /** Cron del cierre diario: 23:00 UTC = 20:00 en Argentina. */
 const CRON_CIERRE = "0 23 * * *";
@@ -126,20 +127,21 @@ export default {
   },
 
   async scheduled(controller, env, ctx): Promise<void> {
+    const { cron } = controller;
     const tarea =
-      controller.cron === CRON_CIERRE
-        ? cierreDiario
-        : controller.cron === CRON_NEXO
-          ? devengoNexo
-          : controller.cron === CRON_MP
-            ? mercadoPago
-            : controller.cron === CRON_BINANCE
-              ? sincronizarBinance
-              : refrescarVivo;
+      cron === CRON_CIERRE
+        ? conRegistro("cierre", cierreDiario, env)
+        : cron === CRON_NEXO
+          ? conRegistro("nexo", devengoNexo, env)
+          : cron === CRON_MP
+            ? conRegistro("mercado_pago", mercadoPago, env)
+            : cron === CRON_BINANCE
+              ? sincronizarBinance(env)
+              : conRegistro("precios", refrescarVivo, env);
     ctx.waitUntil(
-      tarea(env).then((r) => {
-        if (r.fallas.length) console.warn(controller.cron, r);
-        else console.log(controller.cron, r);
+      tarea.then((r) => {
+        if (r.fallas.length) console.warn(cron, r);
+        else console.log(cron, r);
       }),
     );
   },

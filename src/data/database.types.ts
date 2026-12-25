@@ -1407,6 +1407,28 @@ export type Database = {
           },
         ];
       };
+      procesos: {
+        Row: {
+          fallas: string[];
+          nombre: string;
+          ultima_at: string;
+          ultima_ok_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          fallas?: string[];
+          nombre: string;
+          ultima_at: string;
+          ultima_ok_at?: string | null;
+        };
+        Update: {
+          fallas?: string[];
+          nombre?: string;
+          ultima_at?: string;
+          ultima_ok_at?: string | null;
+        };
+        Relationships: [];
+      };
       saldos: {
         Row: {
           created_at: string;
@@ -1468,6 +1490,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      uso: {
+        Row: {
+          dia: string;
+          dispositivo: string;
+          owner_id: string;
+          pantalla: string;
+          ultima_at: string;
+          veces: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          dia: string;
+          dispositivo: string;
+          owner_id: string;
+          pantalla: string;
+          ultima_at?: string;
+          veces?: number;
+        };
+        Update: {
+          dia?: string;
+          dispositivo?: string;
+          owner_id?: string;
+          pantalla?: string;
+          ultima_at?: string;
+          veces?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       precios_mensuales: {
@@ -1483,6 +1533,10 @@ export type Database = {
       };
     };
     Functions: {
+      registrar_uso: {
+        Args: { p_dispositivo: string; p_pantalla: string };
+        Returns: undefined;
+      };
       restaurar: { Args: { p_id: string; p_tabla: string }; Returns: undefined };
     };
     Enums: {

@@ -277,6 +277,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Worker: pone el importe en el fijo, marca su fila de `pagos_mp` y borra el movimiento, todo en la misma tanda. Un segundo pago del mes no
   pisa el importe: queda para confirmar. Editar o borrar vale para los que vienen. Lo que comparten la pantalla y el Worker (`mesDelPago`,
   `destinoDelPago`, `claveDeNombre`) está en `src/data/reglas.ts`: si cambia cómo se decide un pago, se cambia ahí.
+- Uso y tareas, para el panel de administración (`docs/plan-admin.md`): cada pantalla que se abre suma uno en `uso` (`contarUso`,
+  `src/app/uso.ts`; solo en producción y solo el id del menú, nunca la dirección), con `registrar_uso`. Cada tarea del Worker deja su última
+  pasada en `procesos` (`conRegistro`, `worker/procesos.ts`; Binance, en `sincronizaciones`). La app no puede leer ninguna de las dos.
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones

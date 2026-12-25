@@ -5,9 +5,11 @@ import { installKeyboardModality, ToastProvider } from "./ds";
 import { router } from "./router";
 import { seguirTeclado } from "./teclado";
 import { ThemeProvider } from "./theme";
+import { contarUso } from "./uso";
 
 installKeyboardModality();
 seguirTeclado();
+contarUso(router);
 
 export function App() {
   return (

@@ -349,6 +349,9 @@ los retoques finos, si hacen falta, después.
   y negro, con nombres cortos y la hamburguesa en Más. _Validada por Facu el 24/12/2026._
 - [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
 - [ ] Base para multiusuario (cuenta de Agos, daily compartido).
+- [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
+  - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
+  - [ ] Pantallas en el canvas, a validar.
 
 ---
 
