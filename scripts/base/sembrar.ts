@@ -100,6 +100,8 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
     ["avisos_del_banco", { id: id(17), resultado: "otro" }],
     ["sincronizaciones", { origen: "binance" }],
     ["uso", { dia: "2026-12-01", pantalla: "daily", dispositivo: "compu" }],
+    ["aceptaciones", { version: 1, acepta: false }],
+    ["admin_accesos", { id: id(19), admin_id: dueno }],
     ["papelera", { tabla: "movimientos", fila_id: id(18), fila: "{}" }],
   ];
 }

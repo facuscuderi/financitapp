@@ -276,7 +276,12 @@ describe("permisos entre dos personas", () => {
          and (has_function_privilege('authenticated', oid, 'execute') or has_function_privilege('anon', oid, 'execute'))
        order by 1`,
     );
-    expect(abiertas.map((x) => x.f)).toEqual(["registrar_uso", "restaurar"]);
+    // las del panel de administración, en admin.test.ts
+    expect(abiertas.map((x) => x.f).filter((f) => !f.startsWith("admin_"))).toEqual([
+      "registrar_uso",
+      "restaurar",
+      "soy_admin",
+    ]);
   });
 });
 

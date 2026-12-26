@@ -292,6 +292,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Uso y tareas, para el panel de administración (`docs/plan-admin.md`): cada pantalla que se abre suma uno en `uso` (`contarUso`,
   `src/app/uso.ts`; solo en producción y solo el id del menú, nunca la dirección), con `registrar_uso`. Cada tarea del Worker deja su última
   pasada en `procesos` (`conRegistro`, `worker/procesos.ts`; Binance, en `sincronizaciones`). La app no puede leer ninguna de las dos.
+- Base del panel de administración (migración `panel_admin`, pruebas en `scripts/base/admin.test.ts`): se lee solo por funciones `admin_*`, que
+  controlan `admins` (por id; no se toca desde la API). Nunca abrir la RLS a un admin: su propio Dashboard sumaría lo de todos. La plata de otra persona
+  pide que su última respuesta en `aceptaciones` sea sí a la versión vigente (`version_de_aceptacion()`) y abrirla con `admin_abrir`, que lo anota y vale
+  una hora. Una función `admin_*` nueva empieza por `exigir_admin()` (o `exigir_acceso(p_de)` si da plata) y suma su nombre en el test. Los CBU
+  (`mp_reglas`, `pagos_mp`), `buzones` y los avisos de Binance quedan afuera.
 - Devengo de Nexo (`worker/nexo/`, cron `5 6 * * *`): intereses diarios del flexible como operaciones `interes` en
   NEXO, con la nota del CSV y `origen_ref` `devengo:AAAA-MM-DD:NEXO|USDT` (o `devengo:plazo:<id>` el día que vence
   un fixed). Tasas en `TASAS` (`devengo.ts`): si Nexo las cambia, se actualizan ahí. El importador de inversiones

@@ -1,6 +1,6 @@
 # Plan: panel de administración (`/admin`)
 
-Estado (25/12/2026): etapa 1 hecha (se registra el uso y cada tarea). **Pantallas sin validar; el panel no está en código.**
+Estado (26/12/2026): etapas 1 a 3 hechas (se registra el uso, pantallas validadas por Facu y base lista). **El panel no está en código.**
 
 ## Qué es
 
@@ -57,7 +57,7 @@ Con el Shell y los componentes del DS. Un número grande solo en Resumen; el res
 - **Abrir la plata de alguien** es una función aparte (`admin_abrir`), que verifica la aceptación y anota en `admin_accesos`. Las demás piden
   que haya una apertura de la última hora.
 - **Cache:** estas consultas no se guardan en IndexedDB (`shouldDehydrateQuery`) y se descartan al salir de `/admin`.
-- Para quien no es admin, `/admin` es «No encontrada», y las funciones responden lo mismo que si no existieran.
+- Para quien no es admin, `/admin` es «No encontrada» y las funciones contestan 404. La única que le contesta es `soy_admin`, con false.
 
 ## Qué se empieza a registrar
 
@@ -70,16 +70,39 @@ Con el Shell y los componentes del DS. Un número grande solo en Resumen; el res
 ## Etapas
 
 1. **Registrar.** ✅ 25/12/2026. Migración de `uso` y `procesos`, el aviso desde el router y el Worker. No depende del diseño.
-2. **Canvas.** Armado el 25/12/2026, falta que Facu lo valide: página «Administración», 14 láminas (`Admin*.dc.html`; las que se editan
-   son `Admin`, `AdminUsuario` y `AdminAceptacion`, las demás las importan). Propuesto ahí y a confirmar: aceptar es optativo, quien no
-   acepta usa la app igual y Facu ve solo su uso.
-3. **Base del panel.** `admins`, `aceptaciones`, `admin_accesos` y las funciones. Probar con un segundo usuario de prueba: que uno común no
-   vea nada, que sin aceptación no salga la plata y que el Dashboard de Facu dé igual que antes.
+2. **Canvas.** ✅ Validado por Facu el 26/12/2026: página «Administración», 14 láminas (`Admin*.dc.html`; las que se editan son `Admin`,
+   `AdminUsuario` y `AdminAceptacion`, las demás las importan). Aceptar es **optativo** (decisión de Facu): quien no acepta usa la app igual
+   y se ve solo su uso.
+3. **Base del panel.** ✅ 26/12/2026. Migración `panel_admin`: `admins`, `aceptaciones`, `admin_accesos` y las funciones. Lo que da cada una,
+   abajo. Probado en la base local con tres cuentas (`scripts/base/admin.test.ts`) y en producción con la de Facu: los mismos movimientos y
+   operaciones que la app. La RLS no cambió, así que su Dashboard tampoco. Falta ver por la API, ya con sesión, que el 404 y el 403 lleguen
+   como tales (etapa 4).
 4. **Resumen, Usuarios, Uso y Sistema.** Pantallas con carga diferida, dentro del presupuesto de 270 kB. Los gráficos cuentan personas y
    veces: pasar a `ds/Chart.tsx` el `decimals={0}` que ya tiene el design system (eje en enteros y globo sin centavos). Un MEP descartado
    no es una falla de «Precios»: hoy llega en `fallas` y deja la tarea sin `ultima_ok_at` (pasó el 25/12/2026, feriado); separarlo.
 5. **Una persona**, con su plata.
 6. **Aceptación y `/privacidad`.** Obligatorio antes de invitar al primer usuario.
+
+## La base (etapa 3)
+
+| Función | Qué da |
+|---|---|
+| `soy_admin()` | Si se muestra «Administración» |
+| `admin_resumen()` | Una fila: usuarios, activos (hoy, 7 días, este mes, el anterior), movimientos cargados y desde cuándo se registra el uso |
+| `admin_activos()` | Personas por día, 30 días, con los días en cero |
+| `admin_usuarios()` | Una fila por persona: mail, alta, última vez, días activos, movimientos, conexiones, sus mails y `aceptada_at` (null = solo uso) |
+| `admin_pantallas(p_de)` | Aperturas por pantalla en 30 días, de todos o de una persona |
+| `admin_cargas()` | Movimientos por mes y origen, sin los de la planilla |
+| `admin_tareas()` | `procesos` y la hora de Binance, sin sus avisos: dicen cuánta plata difiere |
+| `admin_base()` | Filas y tamaño por tabla; la fila sin tabla es la base entera |
+| `admin_abrir(p_de)` | Abre la plata de una persona y lo anota. Vale una hora: después, 403 y se vuelve a llamar |
+| `admin_<tabla>(p_de)` | Las filas de esa persona, de 12 tablas, para calcular con el mismo motor |
+
+- **La aceptación** se contesta con un `insert` en `aceptaciones` (`version` y `acepta`; el dueño y la hora los pone la base). Cada respuesta es una
+  fila y vale la última. La versión vigente es `version_de_aceptacion()`: si cambia el texto en algo de fondo, sube en una migración y hay
+  que volver a preguntar. Arrepentirse corta en el acto, también con la plata abierta.
+- Lo propio se lee sin aceptar ni anotar. Sumar un admin es una migración.
+- No hay cuenta de fallas seguidas en `procesos`: «Falló 2 veces» de la lámina pasa a ser «Con fallas».
 
 ## Afuera de este plan
 

@@ -15,6 +15,28 @@ export type Database = {
   };
   public: {
     Tables: {
+      aceptaciones: {
+        Row: {
+          acepta: boolean;
+          owner_id: string;
+          respondida_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acepta: boolean;
+          owner_id?: string;
+          respondida_at?: string;
+          version: number;
+        };
+        Update: {
+          acepta?: boolean;
+          owner_id?: string;
+          respondida_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       activos: {
         Row: {
           clase: string;
@@ -59,6 +81,44 @@ export type Database = {
             referencedColumns: ["codigo"];
           },
         ];
+      };
+      admin_accesos: {
+        Row: {
+          abierto_at: string;
+          admin_id: string | null;
+          id: string;
+          owner_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          abierto_at?: string;
+          admin_id?: string | null;
+          id?: string;
+          owner_id: string;
+        };
+        Update: {
+          abierto_at?: string;
+          admin_id?: string | null;
+          id?: string;
+          owner_id?: string;
+        };
+        Relationships: [];
+      };
+      admins: {
+        Row: {
+          created_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       avisos_del_banco: {
         Row: {
@@ -1529,15 +1589,395 @@ export type Database = {
           moneda: string;
           precio: number;
         };
+        ComputedFields: never;
         Relationships: [];
       };
     };
     Functions: {
+      aceptada_at: { Args: { p_de: string }; Returns: string };
+      admin_abrir: { Args: { p_de: string }; Returns: undefined };
+      admin_activos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          activos: number;
+          dia: string;
+        }[];
+      };
+      admin_base: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bytes: number;
+          filas: number;
+          tabla: string;
+        }[];
+      };
+      admin_cargas: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cargados: number;
+          en_30_dias: number;
+          mes: string;
+          origen: string;
+        }[];
+      };
+      admin_cierres_de_tarjeta: {
+        Args: { p_de: string };
+        Returns: {
+          cierre: string;
+          created_at: string;
+          medio_id: string;
+          mes: string;
+          owner_id: string;
+          updated_at: string;
+          vencimiento: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "cierres_de_tarjeta";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_cuentas: {
+        Args: { p_de: string };
+        Returns: {
+          borrada_at: string | null;
+          created_at: string;
+          id: string;
+          moneda: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "cuentas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_facturas: {
+        Args: { p_de: string };
+        Returns: {
+          cliente_id: string;
+          created_at: string;
+          cuit: string | null;
+          descripcion: string | null;
+          fecha: string;
+          fecha_cobro: string | null;
+          id: string;
+          impuestos: number;
+          medio_id: string | null;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          numero: number;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          razon_social: string | null;
+          tipo: string;
+          tipo_cambio: number | null;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "facturas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_fijo_montos: {
+        Args: { p_de: string };
+        Returns: {
+          created_at: string;
+          fijo_id: string;
+          id: string;
+          mes: string;
+          monto: number;
+          owner_id: string;
+          solo_ese_mes: boolean;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "fijo_montos";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_fijos: {
+        Args: { p_de: string };
+        Returns: {
+          canal: string | null;
+          created_at: string;
+          descripcion: string;
+          desde: string;
+          dia_pago: number | null;
+          grupo: string | null;
+          hasta: string | null;
+          id: string;
+          medio_id: string | null;
+          meses: number[] | null;
+          moneda: string;
+          orden: number;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          pagado_por: string | null;
+          reparto: string;
+          reparto_con: string[];
+          tipo: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "fijos";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_medios_de_pago: {
+        Args: { p_de: string };
+        Returns: {
+          banco: string | null;
+          borrado_at: string | null;
+          cierre_ultimo: number | null;
+          created_at: string;
+          cuenta_id: string | null;
+          dia_cierre: number | null;
+          dia_vencimiento: number | null;
+          id: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "medios_de_pago";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_movimientos: {
+        Args: { p_de: string };
+        Returns: {
+          canal: string | null;
+          created_at: string;
+          descripcion: string;
+          es_daily: boolean;
+          estado: string;
+          fecha: string;
+          hora: string | null;
+          id: string;
+          medio_id: string | null;
+          mes_impacto: string;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          operacion_id: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          pagado_por: string | null;
+          reparto: string;
+          reparto_con: string[];
+          solo_mio: number | null;
+          tipo: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "movimientos";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_operaciones: {
+        Args: { p_de: string };
+        Returns: {
+          activo_id: string | null;
+          cantidad: number | null;
+          cantidad_destino: number | null;
+          comision: number | null;
+          created_at: string;
+          fecha: string;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          parte_de: string | null;
+          plataforma_destino_id: string | null;
+          plataforma_id: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "operaciones";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_pantallas: {
+        Args: { p_de?: string };
+        Returns: {
+          pantalla: string;
+          personas: number;
+          telefono: number;
+          veces: number;
+        }[];
+      };
+      admin_personas: {
+        Args: { p_de: string };
+        Returns: {
+          borrada_at: string | null;
+          boton_rapido: boolean;
+          created_at: string;
+          cuenta: string | null;
+          daily_suma_a_cuenta: boolean;
+          id: string;
+          nombre: string;
+          orden: number;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "personas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_planes_de_cuotas: {
+        Args: { p_de: string };
+        Returns: {
+          canal: string | null;
+          cantidad: number;
+          created_at: string;
+          descripcion: string;
+          fecha_compra: string;
+          id: string;
+          medio_id: string | null;
+          moneda: string;
+          nota: string | null;
+          origen: string;
+          origen_ref: string | null;
+          owner_id: string;
+          pagado_por: string | null;
+          primer_mes: string;
+          reparto: string;
+          reparto_con: string[];
+          total: number;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "planes_de_cuotas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_plataformas: {
+        Args: { p_de: string };
+        Returns: {
+          borrada_at: string | null;
+          created_at: string;
+          id: string;
+          nombre: string;
+          orden: number;
+          owner_id: string;
+          tipo: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "plataformas";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_resumen: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          activos_7_dias: number;
+          activos_hoy: number;
+          activos_mes: number;
+          activos_mes_anterior: number;
+          movimientos_30_dias: number;
+          uso_desde: string;
+          usuarios: number;
+        }[];
+      };
+      admin_saldos: {
+        Args: { p_de: string };
+        Returns: {
+          created_at: string;
+          cuenta_id: string;
+          fecha: string;
+          id: string;
+          monto: number;
+          owner_id: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "saldos";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      admin_tareas: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          fallas: string[];
+          nombre: string;
+          ultima_at: string;
+          ultima_ok_at: string;
+        }[];
+      };
+      admin_usuarios: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          aceptada_at: string;
+          alta: string;
+          conexiones: string[];
+          dias_activos: number;
+          id: string;
+          mail: string;
+          mail_sin_leer_at: string;
+          mail_ultimo_at: string;
+          mails_leidos: number;
+          mails_sin_leer: number;
+          movimientos: number;
+          nombre: string;
+          ultima_at: string;
+          ultimo_dispositivo: string;
+        }[];
+      };
+      exigir_acceso: { Args: { p_de: string }; Returns: undefined };
+      exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       registrar_uso: {
         Args: { p_dispositivo: string; p_pantalla: string };
         Returns: undefined;
       };
       restaurar: { Args: { p_id: string; p_tabla: string }; Returns: undefined };
+      soy_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      version_de_aceptacion: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
     };
     Enums: {
       [_ in never]: never;
