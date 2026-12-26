@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { consultas } from "../../data";
+import { soyAdmin } from "../../data/admin";
 import { Icon, ThemeToggle } from "../ds";
 import { useTheme } from "../theme";
 import { useCerrarSesion } from "./useMenu";
 
 /**
- * Pie del menú: tu nombre en una pastilla que abre el menú de tu cuenta hacia arriba (Configuración y, tras un
- * divisor, Cerrar sesión), y el toggle de tema en su caja fija de 64 px.
+ * Pie del menú: tu nombre en una pastilla que abre el menú de tu cuenta hacia arriba (Configuración, Administración si
+ * sos admin y, tras un divisor, Cerrar sesión), y el toggle de tema en su caja fija de 64 px.
  */
 const itemsDe = (m: HTMLElement | null) =>
   Array.from(m?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
@@ -17,6 +18,7 @@ export function PieDelMenu() {
   const { theme, setPref } = useTheme();
   const cerrarSesion = useCerrarSesion();
   const nombre = useQuery(consultas.perfil()).data?.[0]?.nombre?.trim();
+  const admin = !!useQuery(soyAdmin()).data;
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -97,6 +99,17 @@ export function PieDelMenu() {
               <Icon name="settings" size={18} />
               Configuración
             </Link>
+            {admin && (
+              <Link
+                to="/admin"
+                className="fa-option yo-menu__item"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                <Icon name="users-group-rounded" size={18} />
+                Administración
+              </Link>
+            )}
             <button
               type="button"
               className="fa-option fa-option--action fa-option--destructive yo-menu__item"

@@ -9,6 +9,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { queryClient } from "../data";
+import { precargarAdmin } from "../data/admin";
 import { cookieDentro } from "../data/dentro";
 import { sesionActual } from "../data/supabase";
 import "./estilos";
@@ -92,6 +93,16 @@ const persona = createRoute({
   loader: ({ context }) => PAGINAS.persona?.precargar?.(context.queryClient),
 });
 
+// El panel de administración: no está en `PANTALLAS`, así que no cuenta como uso ni aparece en el menú de nadie más.
+const admin = createRoute({
+  getParentRoute: () => app,
+  path: "/admin",
+  component: lazyRouteComponent(() => import("./pages/Admin"), "Admin"),
+  loader: ({ context }) => {
+    if (context.dentro) precargarAdmin(context.queryClient);
+  },
+});
+
 // Las direcciones de antes, por si quedaron abiertas o guardadas.
 const viejas = [
   { path: "/familia", to: "/" },
@@ -124,7 +135,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     bienvenida,
     login,
-    app.addChildren([...pantallas, activo, persona, ...viejas, catalogo, noEncontrada]),
+    app.addChildren([...pantallas, activo, persona, admin, ...viejas, catalogo, noEncontrada]),
   ]),
   context: { queryClient },
   defaultPreload: "intent",

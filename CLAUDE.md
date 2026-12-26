@@ -294,6 +294,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Uso y tareas, para el panel de administración (`docs/plan-admin.md`): cada pantalla que se abre suma uno en `uso` (`contarUso`,
   `src/app/uso.ts`; solo en producción y solo el id del menú, nunca la dirección), con `registrar_uso`. Cada tarea del Worker deja su última
   pasada en `procesos` (`conRegistro`, `worker/procesos.ts`; Binance, en `sincronizaciones`). La app no puede leer ninguna de las dos.
+- Panel de administración (`/admin`, `pages/Admin.tsx`; una sección por hash: `#usuarios`, `#uso`, `#sistema`): consultas en `src/data/admin.ts`
+  (clave `admin`: nunca se guardan en el navegador) y lógica pura con tests en `src/app/admin.ts` («Para atender», tareas, uso, base). La entrada
+  sale con `soyAdmin()` en el menú de tu cuenta y en Más; a los demás, `/admin` les da «No encontrada». No está en `PANTALLAS`: no cuenta como uso.
+  Una tarea nueva del Worker se suma en `TAREAS`, con su `tope` (pasado ese rato sin correr, «Atrasada»). En `Resultado`, lo que se descartó
+  como corresponde va en `avisos`, no en `fallas`. Gráficos de conteos: `decimals={0}` (eje en enteros).
 - Base del panel de administración (migración `panel_admin`, pruebas en `scripts/base/admin.test.ts`): se lee solo por funciones `admin_*`, que
   controlan `admins` (por id; no se toca desde la API). Nunca abrir la RLS a un admin: su propio Dashboard sumaría lo de todos. La plata de otra persona
   pide que su última respuesta en `aceptaciones` sea sí a la versión vigente (`version_de_aceptacion()`) y abrirla con `admin_abrir`, que lo anota y vale

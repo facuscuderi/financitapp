@@ -20,3 +20,4 @@ import "./pages/gasto.css";
 import "./pages/movimientos.css";
 import "./pages/bancos.css";
 import "./pages/mas.css";
+import "./pages/admin.css";

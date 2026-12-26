@@ -356,6 +356,9 @@ los retoques finos, si hacen falta, después.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.
   - [x] Base (26/12/2026): quién administra, aceptaciones, registro de accesos y las funciones que leen, con pruebas de permisos.
+  - [x] `/admin` con Resumen, Usuarios, Uso y Sistema (26/12/2026).
+  - [ ] Una persona, con su plata si aceptó.
+  - [ ] Aceptación y `/privacidad`, antes de invitar a alguien.
 
 ---
 

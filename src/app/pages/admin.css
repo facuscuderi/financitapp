@@ -1,0 +1,71 @@
+/* Administración (canvas: Admin.dc.html). Las filas y lo de arriba salen de daily.css; la fila de tabs, de config.css */
+.adm {
+  padding-top: 8px;
+  padding-bottom: 48px;
+}
+.adm-seccion {
+  padding-top: 24px;
+}
+.adm-icono {
+  flex: none;
+  color: var(--ink-3);
+}
+.adm-n {
+  flex: none;
+  min-width: 56px;
+  text-align: right;
+}
+.adm-atender__texto {
+  flex: 1;
+  min-width: 0;
+}
+.adm-atender__dato {
+  flex: 0 0 280px;
+}
+.adm-atender__ver {
+  flex: 0 0 96px;
+  text-align: right;
+}
+/* todas del ancho de la más larga */
+.adm-estado {
+  box-sizing: border-box;
+  width: 76px;
+  justify-content: center;
+  text-align: center;
+}
+.fa-tag.adm-mal {
+  color: var(--down);
+}
+.adm-fallas {
+  overflow-wrap: anywhere;
+}
+.adm-barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--sunken);
+}
+.adm-barra > div {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+}
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  /* el dato baja a su línea, alineado con el texto */
+  .adm-atender {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 10px 0;
+  }
+  .adm-atender__ver {
+    flex: none;
+  }
+  .adm-atender__dato {
+    order: 1;
+    flex: 0 0 100%;
+    padding-left: 30px;
+  }
+  .adm-atender__dato:empty {
+    display: none;
+  }
+}

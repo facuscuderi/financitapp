@@ -2,6 +2,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { QueryClient } from "@tanstack/react-query";
 import { type Persister, persistQueryClient } from "@tanstack/react-query-persist-client";
 import { del, get, set } from "idb-keyval";
+import { CLAVE_ADMIN } from "./admin";
 import { supabase, usuarioGuardado } from "./supabase";
 
 const MINUTO = 60_000;
@@ -55,7 +56,10 @@ export function restaurarCache(tope = 800): Promise<void> {
       persister,
       maxAge: 7 * DIA,
       buster: sello(),
-      dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
+      // lo del panel de administración es de otras personas: no queda en este navegador
+      dehydrateOptions: {
+        shouldDehydrateQuery: (q) => q.state.status === "success" && q.queryKey[0] !== CLAVE_ADMIN,
+      },
     });
     restaurada = Promise.race([
       restore.catch(() => undefined),

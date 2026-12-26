@@ -79,11 +79,14 @@ export const CLAVE_ESTADO = "vivo:_estado";
 export interface Resultado {
   readonly ok: string[];
   readonly fallas: string[];
+  /** Para saber, sin que nada haya fallado: un MEP que no era creíble y se descartó, como corresponde. */
+  readonly avisos?: string[];
 }
 
 export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resultado> {
   const ok: string[] = [];
   const fallas: string[] = [];
+  const avisos: string[] = [];
   const activos = await catalogo(configSupabase(env)).catch((e: unknown) => {
     fallas.push(`catálogo: ${String(e)}`);
     return [] as Activo[];
@@ -126,7 +129,7 @@ export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resul
   const dolares = async () => {
     const [nuevos, guardados] = await Promise.all([traerDolares(), leer(env.PRECIOS, "dolar")]);
     const { mep } = nuevos;
-    if (mep && !mepCreible(mep)) fallas.push(`mep descartado: ${mep.compra} / ${mep.venta}`);
+    if (mep && !mepCreible(mep)) avisos.push(`mep descartado: ${mep.compra} / ${mep.venta}`);
     return conMepCreible(nuevos, guardados?.datos ?? null);
   };
 
@@ -137,8 +140,11 @@ export async function refrescarVivo(env: Env, ahora = new Date()): Promise<Resul
     correr("cripto", () => traerCriptoDe(activos)),
     fciViejo ? correr("fci", traerFci) : Promise.resolve(),
   ]);
-  await env.PRECIOS.put(CLAVE_ESTADO, JSON.stringify({ hora: ahora.toISOString(), ok, fallas }));
-  return { ok, fallas };
+  await env.PRECIOS.put(
+    CLAVE_ESTADO,
+    JSON.stringify({ hora: ahora.toISOString(), ok, fallas, avisos }),
+  );
+  return { ok, fallas, avisos };
 }
 
 const HORA = 60 * 60 * 1000;
@@ -159,6 +165,7 @@ export async function cierreDiario(env: Env, ahora = new Date()): Promise<Result
 
   const ok: string[] = [];
   const fallas: string[] = [];
+  const avisos: string[] = [];
   const hoy = fechaAR(ahora);
   const activos = await catalogo(cfg);
 
@@ -172,7 +179,7 @@ export async function cierreDiario(env: Env, ahora = new Date()): Promise<Result
     const leidos = dias.filter((d) => d !== null);
     const sirve = (d: (typeof leidos)[number]) => d.tipo !== "mep" || mepCreible(d);
     for (const d of leidos)
-      if (!sirve(d)) fallas.push(`mep descartado (${d.fecha}): ${d.compra} / ${d.venta}`);
+      if (!sirve(d)) avisos.push(`mep descartado (${d.fecha}): ${d.compra} / ${d.venta}`);
     const filas = leidos.filter(sirve).map((d) => ({
       tipo: d.tipo,
       de: "USD",
@@ -241,7 +248,7 @@ export async function cierreDiario(env: Env, ahora = new Date()): Promise<Result
     fallas.push(`precios: ${String(e)}`);
   }
 
-  return { ok, fallas };
+  return { ok, fallas, avisos };
 }
 
 interface Fuentes {

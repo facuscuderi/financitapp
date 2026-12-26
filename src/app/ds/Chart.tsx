@@ -28,11 +28,12 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
 
-/** Eje Y desde cero, con un máximo redondo. */
-function escalaDesdeCero(vals: number[], T: number, ih: number) {
-  const max = niceMax(Math.max(0, ...vals));
+/** Eje Y desde cero, con un máximo redondo. `entero`: conteos (personas, veces), con las cuatro marcas en enteros. */
+function escalaDesdeCero(vals: number[], T: number, ih: number, entero = false) {
+  let max = niceMax(Math.max(0, ...vals));
   const minv = Math.min(0, ...vals);
   const min = minv < 0 ? -niceMax(-minv) : 0;
+  if (entero && !min) max = 4 * Math.ceil(niceStep(Math.max(1, ...vals) / 4));
   return { min, max, y: (v: number) => T + ih - ((v - min) / (max - min)) * ih };
 }
 
@@ -71,7 +72,12 @@ interface FilaSr {
  * Lo que dice el gráfico, para lectores de pantalla: el dibujo es una imagen con su nombre y esto son los datos.
  * Una serie larga (los días de seis meses) va resumida: el primero, el más bajo, el más alto y el último.
  */
-function DatosSr(p: { filas: FilaSr[]; currency?: string | null; cmpLabel?: string }) {
+function DatosSr(p: {
+  filas: FilaSr[];
+  currency?: string | null;
+  decimals?: number;
+  cmpLabel?: string;
+}) {
   let filas = p.filas;
   if (filas.length > 24) {
     const porValor = [...filas].sort((a, b) => a.value - b.value);
@@ -82,7 +88,14 @@ function DatosSr(p: { filas: FilaSr[]; currency?: string | null; cmpLabel?: stri
     <ul className="fa-sr">
       {filas.map((f, i) => (
         <li key={`${f.k}${String(i)}`}>
-          {f.k}: <Amount money={f.money} value={f.value} currency={p.currency} size="sm" />
+          {f.k}:{" "}
+          <Amount
+            money={f.money}
+            value={f.value}
+            currency={p.currency}
+            decimals={p.decimals}
+            size="sm"
+          />
           {f.cmp != null && (
             <>
               {" "}
@@ -119,6 +132,8 @@ export interface BarChartProps {
   highlight?: number;
   barWidth?: number;
   currency?: string | null;
+  /** 0 para conteos: el eje marca solo enteros y el globo va sin centavos. */
+  decimals?: number;
   label?: string;
   className?: string;
 }
@@ -139,6 +154,7 @@ export function BarChart(p: BarChartProps) {
     data.map((d) => d.value),
     T,
     ih,
+    p.decimals === 0,
   );
   const base = sc.y(0);
   const slot = iw / Math.max(1, data.length);
@@ -198,6 +214,7 @@ export function BarChart(p: BarChartProps) {
       <DatosSr
         filas={data.map((x) => ({ k: x.title ?? x.label, value: x.value, money: x.money }))}
         currency={p.currency}
+        decimals={p.decimals}
       />
       {d && hov != null && (
         <Tip
@@ -206,7 +223,13 @@ export function BarChart(p: BarChartProps) {
           W={W}
           title={d.title ?? d.label}
         >
-          <Amount money={d.money} value={d.value} currency={p.currency} size="sm" />
+          <Amount
+            money={d.money}
+            value={d.value}
+            currency={p.currency}
+            decimals={p.decimals}
+            size="sm"
+          />
         </Tip>
       )}
     </div>
@@ -223,9 +246,9 @@ function niceStep(v: number) {
  * Eje Y desde cero o ajustado a los datos (`zero: false`), con cuatro o cinco tramos redondos: las marcas son
  * múltiplos del paso (41,20 / 41,25 / 41,30 M, nunca 41,26).
  */
-export function escala(vals: number[], T: number, ih: number, desdeCero: boolean) {
+export function escala(vals: number[], T: number, ih: number, desdeCero: boolean, entero = false) {
   if (desdeCero) {
-    const sc = escalaDesdeCero(vals, T, ih);
+    const sc = escalaDesdeCero(vals, T, ih, entero);
     return { ...sc, ticks: [0, 1, 2, 3, 4].map((k) => sc.min + ((sc.max - sc.min) * k) / 4) };
   }
   const lo = Math.min(...vals);
@@ -305,6 +328,8 @@ export interface LineChartProps {
   seriesLabel?: string;
   compareLabel?: string;
   currency?: string | null;
+  /** 0 para conteos, con `zero`: el eje marca solo enteros y el globo va sin centavos. */
+  decimals?: number;
   height?: number;
   /** Punto resaltado; por defecto, el último. */
   highlight?: number;
@@ -346,7 +371,7 @@ export function LineChart(p: LineChartProps) {
   const previa = useRef<{ historia: string; sc: Escala } | null>(null);
   const sc = sostener(
     previa.current?.historia === historia ? previa.current.sc : null,
-    escala(vals.length ? vals : [0], T, ih, !!p.zero),
+    escala(vals.length ? vals : [0], T, ih, !!p.zero, p.decimals === 0),
     vals,
   );
   useLayoutEffect(() => {
@@ -501,12 +526,19 @@ export function LineChart(p: LineChartProps) {
             cmp: cmp?.[i],
           }))}
           currency={p.currency}
+          decimals={p.decimals}
           cmpLabel={p.compareLabel ?? "Año anterior"}
         />
         {d && show != null && (
           <Tip x={x(show)} y={sc.y(d.value)} W={W} H={H} side="auto" title={d.title ?? d.label}>
             <div className="fa-tip__value">
-              <Amount money={d.money} value={d.value} currency={p.currency} size="sm" />
+              <Amount
+                money={d.money}
+                value={d.value}
+                currency={p.currency}
+                decimals={p.decimals}
+                size="sm"
+              />
             </div>
             {(pct != null || (cmp && cmp[show] != null)) && (
               <div className="fa-tip__rows">

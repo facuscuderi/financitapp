@@ -15,3 +15,12 @@ it("la escala se queda mientras el último punto entre, y se rehace si no entra 
   expect(sostener(mayor, chica, [100, 110])).toBe(chica);
   expect(sostener(null, chica, [100, 110])).toBe(chica);
 });
+
+it("los conteos marcan solo enteros en el eje, también con muy poca gente", () => {
+  const marcas = (vals: number[]) => escala(vals, 14, 178, true, true).ticks;
+  expect(marcas([0, 0])).toEqual([0, 1, 2, 3, 4]);
+  expect(marcas([1, 1])).toEqual([0, 1, 2, 3, 4]);
+  expect(marcas([7, 5])).toEqual([0, 2, 4, 6, 8]);
+  expect(marcas([10])).toEqual([0, 3, 6, 9, 12]);
+  expect(marcas([396])).toEqual([0, 100, 200, 300, 400]);
+});

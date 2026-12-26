@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { soyAdmin } from "../../data/admin";
 import { Icon, type NavItem, ThemeToggle } from "../ds";
 import { BARRA } from "../shell/nav";
 import { useCerrarSesion, useMenu } from "../shell/useMenu";
@@ -23,6 +25,7 @@ export function Mas() {
   const { sections } = useMenu();
   const { theme, setPref } = useTheme();
   const cerrarSesion = useCerrarSesion();
+  const admin = !!useQuery(soyAdmin()).data;
   const grupos = sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !enBarra.has(i.id)) }))
     .filter((s) => s.items.length);
@@ -41,6 +44,9 @@ export function Mas() {
         <section className="mas-grupo" aria-label="Tu cuenta">
           <h2 className="k mas-grupo__titulo">Tu cuenta</h2>
           <Fila item={{ label: "Configuración", icon: "settings", to: "/configuracion" }} />
+          {admin && (
+            <Fila item={{ label: "Administración", icon: "users-group-rounded", to: "/admin" }} />
+          )}
           <div className="mas-fila">
             <Icon name="sun-2" size={22} />
             <span className="mas-fila__texto">Tema</span>

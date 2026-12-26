@@ -136,7 +136,8 @@ describe("MEP que no es creíble", () => {
     const r = await refrescarVivo({ PRECIOS: kv } as unknown as Env);
     expect(JSON.parse(guardado.get("vivo:dolar") ?? "").datos.mep).toEqual(bueno);
     expect(r.ok).toContain("dolar");
-    expect(r.fallas).toContain("mep descartado: 1597 / 1928.8");
+    expect(r.avisos).toContain("mep descartado: 1597 / 1928.8");
+    expect(r.fallas.join()).not.toContain("mep");
   });
 
   it("el cierre diario no lo guarda en la base, y las otras cotizaciones sí", async () => {
@@ -158,7 +159,8 @@ describe("MEP que no es creíble", () => {
     } as unknown as Env;
     const r = await cierreDiario(env, new Date("2026-12-25T23:00:00Z"));
     expect(filas.map((f) => [f.tipo, f.tasa])).toEqual([["blue", "1705"]]);
-    expect(r.fallas).toContain("mep descartado (2026-12-24): 1597 / 1928.8");
+    expect(r.avisos).toContain("mep descartado (2026-12-24): 1597 / 1928.8");
+    expect(r.fallas.join()).not.toContain("mep");
   });
 });
 

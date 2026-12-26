@@ -1,6 +1,6 @@
 # Plan: panel de administración (`/admin`)
 
-Estado (26/12/2026): etapas 1 a 3 hechas (se registra el uso, pantallas validadas por Facu y base lista). **El panel no está en código.**
+Estado (26/12/2026): etapas 1 a 4 hechas: `/admin` anda con Resumen, Usuarios, Uso y Sistema. **Falta ver a una persona (5) y la aceptación (6).**
 
 ## Qué es
 
@@ -77,9 +77,10 @@ Con el Shell y los componentes del DS. Un número grande solo en Resumen; el res
    abajo. Probado en la base local con tres cuentas (`scripts/base/admin.test.ts`) y en producción con la de Facu: los mismos movimientos y
    operaciones que la app. La RLS no cambió, así que su Dashboard tampoco. Falta ver por la API, ya con sesión, que el 404 y el 403 lleguen
    como tales (etapa 4).
-4. **Resumen, Usuarios, Uso y Sistema.** Pantallas con carga diferida, dentro del presupuesto de 270 kB. Los gráficos cuentan personas y
-   veces: pasar a `ds/Chart.tsx` el `decimals={0}` que ya tiene el design system (eje en enteros y globo sin centavos). Un MEP descartado
-   no es una falla de «Precios»: hoy llega en `fallas` y deja la tarea sin `ultima_ok_at` (pasó el 25/12/2026, feriado); separarlo.
+4. **Resumen, Usuarios, Uso y Sistema.** ✅ 26/12/2026. `pages/Admin.tsx`, con la lógica en `src/app/admin.ts` y las consultas en
+   `src/data/admin.ts`. Diferencias con la lámina: el estado «Atrasada» (una tarea que dejó de correr no llega a anotar que falló) y las filas
+   de Usuarios, que se van a poder tocar recién en la etapa 5. Un MEP descartado ya no cuenta como falla de «Precios» ni de «Cierre». Se
+   revisó con respuestas inventadas; falta que Facu la abra con su cuenta.
 5. **Una persona**, con su plata.
 6. **Aceptación y `/privacidad`.** Obligatorio antes de invitar al primer usuario.
 
