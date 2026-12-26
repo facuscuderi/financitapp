@@ -62,6 +62,10 @@ export const supabase = { auth, from: rest.from.bind(rest), rpc: rest.rpc.bind(r
 export async function sesionActual(): Promise<Session | null> {
   const { data, error } = await supabase.auth.getSession();
   if (data.session || !isAuthRetryableFetchError(error)) return data.session;
+  return sesionGuardada();
+}
+
+function sesionGuardada(): Session | null {
   try {
     const guardada = JSON.parse(localStorage.getItem(CLAVE_SESION) ?? "null") as Session | null;
     return guardada?.refresh_token ? guardada : null;
@@ -69,3 +73,6 @@ export async function sesionActual(): Promise<Session | null> {
     return null;
   }
 }
+
+/** De quién es la sesión guardada en este navegador, sin esperar al cliente ni a la red. */
+export const usuarioGuardado = (): string | null => sesionGuardada()?.user?.id ?? null;

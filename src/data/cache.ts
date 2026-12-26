@@ -1,8 +1,8 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { QueryClient } from "@tanstack/react-query";
-import { persistQueryClient } from "@tanstack/react-query-persist-client";
+import { type Persister, persistQueryClient } from "@tanstack/react-query-persist-client";
 import { del, get, set } from "idb-keyval";
-import { supabase } from "./supabase";
+import { supabase, usuarioGuardado } from "./supabase";
 
 const MINUTO = 60_000;
 const DIA = 24 * 60 * MINUTO;
@@ -28,11 +28,19 @@ export const queryClient = new QueryClient({
   },
 });
 
-const persister = createAsyncStoragePersister({
+// La cache guardada lleva de quién es: si en este navegador ahora entra otra persona, no se restaura.
+const sello = () => `${VERSION}:${usuarioGuardado() ?? ""}`;
+
+const guardada = createAsyncStoragePersister({
   storage: { getItem: get, setItem: set, removeItem: del },
   key: "financitapp-cache",
   throttleTime: 1000,
 });
+const persister: Persister = {
+  ...guardada,
+  // el sello se pone al guardar y no al abrir la app: en el medio pudo entrar otra persona
+  persistClient: (c) => guardada.persistClient({ ...c, buster: sello() }),
+};
 
 let restaurada: Promise<void> | null = null;
 
@@ -46,7 +54,7 @@ export function restaurarCache(tope = 800): Promise<void> {
       queryClient,
       persister,
       maxAge: 7 * DIA,
-      buster: VERSION,
+      buster: sello(),
       dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
     });
     restaurada = Promise.race([
@@ -60,13 +68,13 @@ export function restaurarCache(tope = 800): Promise<void> {
 // De quién son los datos de la cache. Al cerrar sesión no queda nada en el navegador. Al entrar con otro usuario (o
 // después de haber salido) se tira todo: mientras salías, lo que seguía montado pudo pedir datos sin sesión, y RLS
 // contesta listas vacías que quedarían como si fueran tus datos hasta recargar.
-let usuario: string | null | undefined;
+let usuario: string | null | undefined = usuarioGuardado() ?? undefined;
 supabase.auth.onAuthStateChange((evento, sesion) => {
   const id = sesion?.user.id ?? null;
   if (evento === "SIGNED_OUT") {
     queryClient.clear();
     void persister.removeClient();
-  } else if (usuario !== undefined && id !== usuario) {
+  } else if (id && usuario !== undefined && id !== usuario) {
     void queryClient.resetQueries();
   }
   usuario = id;

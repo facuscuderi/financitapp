@@ -89,7 +89,7 @@ body{margin:0;background:var(--bg)}
 
 <!-- Sin inversiones: la pantalla entera, con una cotización que se dibuja -->
 <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cotizacion" title="Sin inversiones cargadas" actions="{{ accionesVacio }}">Conectá Balanz, Binance o Nexo y entran tus tenencias con su precio, o cargá una compra a mano.</x-import>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cotizacion" title="Sin inversiones cargadas" actions="{{ accionesVacio }}">Cargá una compra y acá ves cuánto vale hoy, con el precio al día.</x-import>
 </sc-if>
 
 <!-- Cargando: títulos reales, datos en gris con la misma grilla -->
@@ -202,11 +202,11 @@ body{margin:0;background:var(--bg)}
 </div>
 </sc-if>
 <div class="f2">
-<x-import component-from-global-scope="Financitapp.Select" label="Plataforma" options="{{ f.plataformas }}" value="{{ f.plat }}" on-change="{{ f.setPlat }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Plataforma" options="{{ f.plataformas }}" value="{{ f.plat }}" on-change="{{ f.setPlat }}" placeholder="Elegí una plataforma" action="{{ f.agregarPlat }}"></x-import>
 <x-import component-from-global-scope="Financitapp.DatePicker" label="Fecha" time="{{ true }}" default-value="{{ f.fecha }}" on-change="{{ f.setFecha }}"></x-import>
 </div>
 <sc-if value="{{ f.conActivo }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Select" label="Activo" options="{{ f.activos }}" value="{{ f.activo }}" on-change="{{ f.setActivo }}" hint="{{ f.activoHint }}" search="Buscá por ticker o nombre" show-hint="{{ true }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Activo" options="{{ f.activos }}" value="{{ f.activo }}" on-change="{{ f.setActivo }}" placeholder="{{ f.activoPh }}" hint="{{ f.activoHint }}" search="Buscá por ticker o nombre" show-hint="{{ true }}"></x-import>
 </sc-if>
 <sc-if value="{{ f.esCompraVenta }}" hint-placeholder-val="{{ true }}">
 <div class="f2">
@@ -222,7 +222,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Select" label="{{ f.cuentaLabel }}" options="{{ f.cuentas }}" value="{{ f.cuenta }}" on-change="{{ f.setCuenta }}"></x-import>
 </sc-if>
 <sc-if value="{{ f.conHacia }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.Select" label="A qué plataforma" options="{{ f.hacias }}" value="{{ f.hacia }}" on-change="{{ f.setHacia }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="A qué plataforma" options="{{ f.hacias }}" value="{{ f.hacia }}" on-change="{{ f.setHacia }}" placeholder="Elegí una plataforma" action="{{ f.agregarHacia }}"></x-import>
 </sc-if>
 </div>
 <sc-if value="{{ f.esVenta }}" hint-placeholder-val="{{ true }}">
@@ -239,11 +239,23 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" on-change="{{ f.setNota }}" placeholder="Opcional"></x-import>
 </x-import>
 
+<!-- Plataforma nueva: se suma sin salir de la carga. Con la primera operación, sin ninguna todavía, se abre sola -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ m.abierto }}" on-close="{{ m.cerrar }}" title="Nueva plataforma" description="Donde tenés tus inversiones. Queda en tu lista." footer="{{ m.footer }}" size="sm">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.TextField" label="Nombre" placeholder="Ej. Balanz" default-value="{{ m.nombre }}" on-change="{{ m.setNombre }}" error="{{ m.error }}"></x-import>
+<div class="campo">
+<span class="fa-field__label">Qué tenés ahí</span>
+<div><x-import component-from-global-scope="Financitapp.Tabs" items="{{ m.tipos }}" value="{{ m.tipo }}" on-change="{{ m.setTipo }}" variant="segmented" aria-label="Qué tenés ahí"></x-import></div>
+<span class="fa-field__hint">{{ m.queEs }}</span>
+</div>
+</div>
+</x-import>
+
 <!-- Avisos: cargada, guardada, borrada, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","precios"],"default":"datos"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["datos","vacio","cargando","precios"],"default":"datos"},"primera":{"editor":"enum","options":["no","nueva","lista"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -267,6 +279,13 @@ class Component extends DCLogic {
   componentDidMount() {
     const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
     try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    // primera operación de alguien sin plataformas: el modal abierto (nueva) o la plataforma recién sumada (lista)
+    if (this.esPrimera()) {
+      const lista = this.props.primera === 'lista';
+      this.setState({ ...this.estadoDe({ ...this.selVacio(), plat: lista ? 'cocos' : null }),
+        sumadas: lista ? [this.plataforma('cocos', 'Cocos', 'trad')] : [], modal: lista ? null : 'plat', nuevoNombre: 'Cocos', nuevoTipo: null });
+      if (lista) this.avisar('Sumaste Cocos a tus plataformas');
+    }
     this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
     window.addEventListener('storage', this.onStorage);
     this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -322,14 +341,18 @@ class Component extends DCLogic {
   }
   // ---- panel de operación: el mismo para cargar y editar ----
   // Lo disponible es la plata sin invertir de cada plataforma (pesos en Balanz, USDT en Nexo y Binance): un activo más
+  esPrimera() { return this.props.primera === 'nueva' || this.props.primera === 'lista'; }
+  plataforma(value, label, tipo) { return { value, label, brand: this.marca(label), mon: tipo === 'cripto' ? 'US$' : '$', disp: 0 }; }
   plats() {
+    const sumadas = (this.state && this.state.sumadas) || [];
+    if (this.esPrimera()) return sumadas;
     return [
       { value: 'balanz', label: 'Balanz', brand: 'balanz', mon: '$', disp: 312640.5 },
       { value: 'nexo', label: 'Nexo', brand: 'nexo', mon: 'US$', disp: 11200 },
       { value: 'binance', label: 'Binance', brand: 'binance', mon: 'US$', disp: 186.4 }
-    ];
+    ].concat(sumadas);
   }
-  platDe(v) { return this.plats().filter((p) => p.value === v)[0] || this.plats()[0]; }
+  platDe(v) { return this.plats().filter((p) => p.value === v)[0] || this.plats()[0] || { value: null, label: '', mon: '$', disp: 0 }; }
   cuentas() { return [{ value: 'santander', label: 'Santander', brand: 'santander' }, { value: 'mp', label: 'Mercado Pago', brand: 'mercadopago' }]; }
   cuentaDe(v) { return this.cuentas().filter((c) => c.value === v)[0] || this.cuentas()[0]; }
   // lo que se puede operar en cada plataforma, con precio de hace 5 minutos en su moneda. En la app sale de las APIs de mercado
@@ -353,7 +376,8 @@ class Component extends DCLogic {
   // activos de una plataforma, con precio y costo en su moneda: primero lo que tenés, después el resto del mercado
   activosDe(plat) {
     const P = this.platDe(plat), k = P.mon === 'US$' ? this.MEP : 1, r2 = (x) => Math.round(x * 100) / 100;
-    const tenes = this.base().filter((x) => x.plataforma === P.label).map((x) => ({ pre: x.pre, desc: x.desc, tipo: x.tipo, dec: x.dec, cant: x.cant,
+    if (!P.value) return [];
+    const tenes = (this.esPrimera() ? [] : this.base()).filter((x) => x.plataforma === P.label).map((x) => ({ pre: x.pre, desc: x.desc, tipo: x.tipo, dec: x.dec, cant: x.cant,
       precio: r2(x.precio / k), costo: (x.valor - x.resultado) / k }));
     const resto = this.mercado(plat).filter(([pre]) => !tenes.some((t) => t.pre === pre))
       .map(([pre, desc, tipo, precio]) => ({ pre, desc, tipo, dec: tipo === 'Cripto' ? 5 : tipo === 'Stable' ? 2 : 0, cant: 0, precio, costo: 0 }));
@@ -369,7 +393,7 @@ class Component extends DCLogic {
     return ls;
   }
   selVacio() {
-    const act = this.activosDe('balanz')[0];
+    const act = this.esPrimera() ? { pre: null } : this.activosDe('balanz')[0];
     return { modo: 'nuevo', titulo: 'Nueva operación', op: 'compra', plat: 'balanz', activo: act.pre,
       cant: null, precio: null, com: null, monto: null, fecha: new Date(2026, 11, 14, 11, 20), cobro: 'dividendo', mover: 'depositar',
       cuenta: 'santander', hacia: 'binance', plata: 'queda', nota: '' };
@@ -401,7 +425,7 @@ class Component extends DCLogic {
     const r2 = (x) => Math.round(x * 100) / 100;
     const P0 = this.platDe(st.plat);
     const acts = this.activosDe(st.plat).map((x) => ({ ...x }));
-    const A = acts.filter((x) => x.pre === st.activo)[0] || acts[0] || null;
+    const A = acts.filter((x) => x.pre === st.activo)[0] || (this.esPrimera() ? null : acts[0]) || null;
     // al editar, la operación original sale de lo que tenés y de lo disponible: si no, contaría dos veces
     let vuelve = 0, P = P0;
     if (orig) {
@@ -450,12 +474,12 @@ class Component extends DCLogic {
     const cuenta = this.cuentaDe(st.cuenta), hacia = this.platDe(st.hacia);
     const resumen = [];
     const pesos = () => { if (mon === 'US$' && c.total) resumen.push({ label: 'En pesos, al MEP de hoy', value: $(c.total * this.MEP, { currency: '$' }) }); };
-    const queda = (v) => resumen.push({ label: 'Te queda en ' + P.label, value: v < 0 ? h('span', null, 'Te faltan ', $(-v)) : $(v) });
+    const queda = (v) => P.value && resumen.push({ label: 'Te queda en ' + P.label, value: v < 0 ? h('span', null, 'Te faltan ', $(-v)) : $(v) });
     if (st.op === 'compra') {
       resumen.push({ label: 'Pagás', value: $s(-c.total) });
       pesos();
       queda(r2(P.disp - c.total));
-      resumen.push({ label: 'Vas a tener', value: tenes(c.quedan) });
+      if (A) resumen.push({ label: 'Vas a tener', value: tenes(c.quedan) });
       if (c.prom) resumen.push({ label: 'Tu costo promedio', value: $(c.prom) });
     } else if (st.op === 'venta') {
       resumen.push({ label: 'Cobrás', value: $s(c.total) });
@@ -496,20 +520,23 @@ class Component extends DCLogic {
       op: st.op, setOp: (v) => this.setState((x) => {
         const cambio = { op: v };
         // vender o cobrar: de algo que ya tenés
-        if (v !== 'compra' && !this.activosDe(x.plat).some((a) => a.pre === x.activo && a.cant > 0)) cambio.activo = this.activosDe(x.plat)[0].pre;
+        if (v !== 'compra' && !this.activosDe(x.plat).some((a) => a.pre === x.activo && a.cant > 0)) cambio.activo = this.esPrimera() ? null : this.activosDe(x.plat)[0].pre;
         if (v === 'cobro') cambio.cobro = x.plat === 'balanz' ? 'dividendo' : 'interes';
         return cambio;
       }),
       esCompraVenta: compraVenta, esVenta: st.op === 'venta', esCobro: st.op === 'cobro', esMover: st.op === 'mover',
       plataformas: this.plats().map((p) => ({ value: p.value, label: p.label, brand: p.brand })),
-      plat: st.plat, setPlat: (v) => this.setState((x) => ({ plat: v, activo: this.activosDe(v)[0].pre, hacia: x.hacia === v ? this.plats().filter((p) => p.value !== v)[0].value : x.hacia })),
+      plat: st.plat, setPlat: (v) => this.setState((x) => ({ plat: v, activo: this.esPrimera() ? null : this.activosDe(v)[0].pre, hacia: x.hacia === v ? (this.plats().filter((p) => p.value !== v)[0] || { value: null }).value : x.hacia })),
+      agregarPlat: { label: 'Agregar plataforma', onClick: () => this.pedirPlataforma('plat') },
+      agregarHacia: { label: 'Agregar plataforma', onClick: () => this.pedirPlataforma('hacia') },
       fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
       conActivo: compraVenta || st.op === 'cobro',
       // en la compra, todo el mercado agrupado (lo que tenés primero); en ventas y cobros, solo lo que tenés
       activos: (st.op === 'compra' ? acts : acts.filter((a) => a.cant > 0)).map((a) => ({ value: a.pre, label: a.desc, hint: a.pre,
         keywords: a.tipo, group: st.op !== 'compra' ? undefined : a.cant > 0 ? 'Lo que tenés' : ({ CEDEAR: 'CEDEARs', 'Acción': 'Acciones', Bono: 'Bonos', Cripto: 'Cripto', Stable: 'Stables' })[a.tipo] })),
       activo: A ? A.pre : null, setActivo: (v) => this.setState({ activo: v }),
-      activoHint: A && A.cant ? 'Tenés ' + tenes(A.cant) + ' en ' + P.label : 'Todavía no tenés',
+      activoHint: A && A.cant ? 'Tenés ' + tenes(A.cant) + ' en ' + P.label : A ? 'Todavía no tenés' : null,
+      activoPh: P.value ? 'Elegí un activo' : 'Primero, la plataforma',
       ticker: tk,
       cantTxt: sel.cant == null ? '' : this.num(sel.cant, A ? A.dec : 0, true),
       setCant: (e) => {
@@ -542,6 +569,31 @@ class Component extends DCLogic {
       plata: st.plata, setPlata: (v) => this.setState({ plata: v }), retira: st.plata === 'retiro',
       nota: sel.nota || '', setNota: (e) => this.setState({ nota: e.target.value }),
       resumen
+    };
+  }
+  pedirPlataforma = (donde) => { this.setState({ modal: donde, nuevoNombre: '', nuevoTipo: null, nuevoError: false }); };
+  // el modal: el nombre y si es tradicional o cripto, que decide qué se puede comprar ahí y en qué moneda
+  modalVals() {
+    const s = this.state || {}, h = window.React.createElement, F = window.Financitapp;
+    const CRIPTO = /binance|nexo|lemon|ripio|bitso|buenbit|satoshi|belo|kraken|coinbase|okx|bybit/i;
+    const tipo = s.nuevoTipo || (CRIPTO.test(s.nuevoNombre || '') ? 'cripto' : 'trad');
+    const cerrar = () => this.setState({ modal: null });
+    const agregar = () => {
+      const n = (this.state.nuevoNombre || '').trim();
+      if (!n) { this.setState({ nuevoError: true }); return; }
+      const id = 'p' + Date.now(), donde = this.state.modal;
+      this.setState((x) => ({ modal: null, sumadas: (x.sumadas || []).concat([this.plataforma(id, n, tipo)]), [donde]: id,
+        activo: donde === 'plat' ? null : x.activo }));
+      this.avisar('Sumaste ' + n + ' a tus plataformas');
+    };
+    return {
+      abierto: !!s.modal, cerrar, nombre: s.nuevoNombre || '', error: s.nuevoError && !(s.nuevoNombre || '').trim() ? 'Poné un nombre' : null,
+      setNombre: (e) => this.setState({ nuevoNombre: e.target.value }),
+      tipos: [{ value: 'trad', label: 'Tradicional', icon: 'buildings-2' }, { value: 'cripto', label: 'Cripto', icon: 'bitcoin' }],
+      tipo, setTipo: (v) => this.setState({ nuevoTipo: v }),
+      queEs: tipo === 'cripto' ? 'Criptomonedas, en dólares.' : 'CEDEARs y acciones, en pesos.',
+      footer: h(window.React.Fragment, null, h(F.Button, { variant: 'ghost', onClick: cerrar }, 'Cancelar'),
+        h(F.Button, { variant: 'primary', onClick: agregar }, 'Agregar'))
     };
   }
   // operaciones de muestra, con los datos que abre el panel al tocarlas
@@ -636,16 +688,15 @@ class Component extends DCLogic {
     const borradas = st.borradas || {}, editadas = st.editadas || {};
     const ops = (st.nuevas || []).concat(this.operaciones()).filter((r) => !borradas[r.id]).map((r) => editadas[r.id] || r)
       .sort((a, b) => b.data.fecha - a.data.fecha).map((r) => ({ ...r, dia: nombreDia(r.data.fecha) }));
-    const f = this.formVals();
+    const f = this.formVals(), m = this.modalVals();
     // estado de la pantalla (Tweak): datos, vacio (sin inversiones), cargando o precios (una API de precios caída)
-    const estado = this.props.estado || 'datos';
+    const estado = this.esPrimera() ? 'vacio' : this.props.estado || 'datos';
     const vacio = estado === 'vacio', cargando = estado === 'cargando';
     return {
       vacio, cargando, hayDatos: !vacio, conTabla: !vacio && !cargando,
       precios: estado === 'precios', preciosOk: estado !== 'precios',
       reintentar: { label: 'Probar de nuevo', onClick: () => {} },
-      accionesVacio: [{ label: 'Cargar una compra', icon: 'add-circle', variant: 'primary', onClick: () => this.abrir(this.selVacio()) },
-        { label: 'Conectar plataformas', href: 'Configuracion.dc.html' }],
+      accionesVacio: [{ label: 'Cargar una compra', icon: 'add-circle', variant: 'primary', onClick: () => { this.abrir(this.selVacio()); if (!this.plats().length) this.pedirPlataforma('plat'); } }],
       colsSkDonde: ['1fr', 120, 56, 150], colsSkTen: ['1fr', 120, 150, 150, 150],
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
@@ -707,7 +758,7 @@ class Component extends DCLogic {
       ops,
       editarOp: (r) => this.abrir(this.selDe(r)),
       cargar: () => this.abrir(this.selVacio()),
-      f,
+      f, m,
       avisos: st.avisos || []
     };
   }

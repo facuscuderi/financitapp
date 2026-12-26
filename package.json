@@ -16,7 +16,8 @@
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts",
     "migracion": "node --import ./scripts/migracion/resolver.mjs scripts/migracion/cli.ts",
     "respaldo": "node --import ./scripts/migracion/resolver.mjs scripts/base/respaldo.ts",
-    "probar-migracion": "node --import ./scripts/migracion/resolver.mjs scripts/base/probar.ts"
+    "probar-migracion": "node --import ./scripts/migracion/resolver.mjs scripts/base/probar.ts",
+    "recorrer": "node --import ./scripts/migracion/resolver.mjs scripts/base/recorrer.ts"
   },
   "dependencies": {
     "@solar-icons/react": "^2.8.0",

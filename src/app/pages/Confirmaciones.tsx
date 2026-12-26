@@ -13,6 +13,7 @@ import {
 } from "../../data";
 import { DECIMALS, type Money, mesDe, neg, sum } from "../../domain";
 import { enVista } from "../cambio";
+import { disponibles, useEsDelWorker } from "../conexiones";
 import {
   Amount,
   Button,
@@ -43,7 +44,7 @@ type Reparto = Pick<Mov, "reparto" | "reparto_con">;
 const FUENTES = [
   { origen: "mercado_pago", nombre: "Mercado Pago", como: "Cada pago y transferencia" },
   { origen: "mail_modo", nombre: "MODO", como: "Mail de cada pago con QR" },
-  { origen: "mail_santander", nombre: "Santander", como: "Mail de cada pago con saldo" },
+  { origen: "mail_santander", nombre: "Santander", como: "Mail de cada pago" },
   { origen: "apple_pay", nombre: "Apple Pay", como: "Atajo del iPhone en cada compra" },
 ];
 
@@ -189,6 +190,7 @@ export function Confirmaciones() {
   const medios = useQuery(consultas.medios());
   const cierres = useQuery(consultas.cierres());
   const autos = useQuery(consultas.ultimosAutomaticos());
+  const delWorker = useEsDelWorker();
   const guardar = useCambios();
 
   const cat: Catalogo = useMemo(
@@ -372,7 +374,7 @@ export function Confirmaciones() {
             </div>
             <div className="conf-fuentes">
               <span className="k conf-fuentes__titulo">Llegan solos de</span>
-              {FUENTES.map((f) => {
+              {disponibles(FUENTES, delWorker).map((f) => {
                 const u = ultimoDe(f.origen);
                 return (
                   <div key={f.origen} className="fila">
@@ -416,8 +418,10 @@ export function Confirmaciones() {
               </div>
             ) : (
               <EmptyState size="page" illustration="al-dia" title="Estás al día">
-                No queda nada para confirmar. Lo próximo que pagues con Mercado Pago, MODO,
-                Santander o Apple Pay aparece acá.
+                No queda nada para confirmar. Lo próximo que{" "}
+                {delWorker
+                  ? "pagues con Mercado Pago, MODO, Santander o Apple Pay aparece acá."
+                  : "llegue de tu banco aparece acá."}
               </EmptyState>
             )}
           </section>

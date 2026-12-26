@@ -122,11 +122,9 @@ export function Inversiones() {
                 variant: "primary",
                 onClick: () => abrir({ kind: "nuevo", tipo: "compra" }),
               },
-              { label: "Conectar plataformas", to: "/configuracion" },
             ]}
           >
-            Conectá Balanz, Binance o Nexo y entran tus tenencias con su precio, o cargá una compra
-            a mano.
+            Cargá una compra y acá ves cuánto vale hoy, con el precio al día.
           </EmptyState>
         </div>
       ) : (

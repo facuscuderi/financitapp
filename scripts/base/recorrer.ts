@@ -1,0 +1,306 @@
+/**
+ * Abre cada pantalla de la app con la sesión de una persona, sobre una copia local del último respaldo: qué errores da
+ * y si se ve algo de otra cuenta. Las capturas quedan en la carpeta que se indique. No escribe en producción; los
+ * precios se leen de financitapp.com, sin sesión.
+ * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno] [carpeta de capturas] [ancho]
+ */
+import { type ChildProcess, spawn } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, normalize } from "node:path";
+import { atender } from "./api";
+import { abrir, elUltimo } from "./archivos";
+import { baseLocal, migraciones, migrar } from "./local";
+import { restaurar } from "./restaurar";
+import { UNA } from "./sembrar";
+
+const quien = process.argv[2] ?? "nuevo";
+const carpeta = process.argv[3] ?? mkdtempSync(join(tmpdir(), "recorrer-"));
+/** Una tabla que llega 1,5 s después que las demás: así se ve si una pantalla la da por cargada antes de tiempo. */
+const LENTA = process.env.LENTA;
+const ancho = Number(process.argv[4] ?? 1440);
+mkdirSync(carpeta, { recursive: true });
+
+const CHROME = [
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+].find(existsSync);
+if (!CHROME) throw new Error("Falta Google Chrome");
+const SUPABASE = "https://omddarsajjgyhezclhvn.supabase.co";
+const PUERTO = 4181;
+const PUERTO_CDP = 9334;
+const base = `http://localhost:${PUERTO}`;
+const RUTAS = [
+  "/",
+  "/confirmaciones",
+  "/movimientos",
+  "/gasto-del-mes",
+  "/gasto-del-mes#cinco",
+  "/daily",
+  "/fijos",
+  "/cuotas",
+  "/inversiones",
+  "/cuentas",
+  "/freelance",
+  "/mas",
+  ...["", "#cierres", "#personas", "#integ", "#reglas", "#acceso", "#papelera"].map(
+    (s) => `/configuracion${s}`,
+  ),
+];
+
+// ---- la base: el último respaldo, con las migraciones que falten y una cuenta recién creada ----
+const { migraciones: aplicadas, volcado } = abrir(elUltimo());
+const db = await baseLocal(aplicadas);
+await restaurar(db, volcado);
+await migrar(
+  db,
+  migraciones().filter((m) => !aplicadas.includes(m)),
+);
+const dueno = (
+  await db.query<{ id: string }>("select id from perfiles order by created_at limit 1")
+).rows[0]?.id;
+if (!dueno) throw new Error("El respaldo no tiene ningún perfil");
+await db.query("insert into auth.users (id, email) values ($1, 'nueva@ejemplo.test')", [UNA]);
+const usuario = quien === "nuevo" ? UNA : dueno;
+
+/** Los nombres que cargó la otra cuenta: ninguno puede aparecer en la pantalla de esta. */
+const ajenos = new Set<string>();
+if (usuario !== dueno)
+  for (const [tabla, col] of [
+    ["personas", "nombre"],
+    ["cuentas", "nombre"],
+    ["medios_de_pago", "nombre"],
+    ["plataformas", "nombre"],
+    ["clientes", "nombre"],
+    ["movimientos", "descripcion"],
+    ["fijos", "descripcion"],
+    ["planes_de_cuotas", "descripcion"],
+  ])
+    for (const r of (await db.query<{ v: string }>(`select distinct ${col} as v from ${tabla}`))
+      .rows)
+      if (r.v?.trim()) ajenos.add(r.v.trim());
+// palabras de la app que además son el nombre de algo cargado: una sección, una pestaña y el banco que cualquiera conecta
+for (const propia of ["Gastos", "Papelera", "Santander"]) ajenos.delete(propia);
+
+// ---- la app compilada ----
+const TIPOS: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+};
+const servidor = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", base);
+  if (url.pathname.startsWith("/api/precios")) {
+    const r = await fetch(`https://financitapp.com${url.pathname}${url.search}`).catch(() => null);
+    res.writeHead(r?.status ?? 502, { "content-type": "application/json" });
+    res.end(r ? await r.text() : "{}");
+    return;
+  }
+  // sin service worker: su precarga compite con cada pantalla
+  if (url.pathname === "/sw.js") {
+    res.writeHead(200, { "content-type": "text/javascript" }).end("// vacío");
+    return;
+  }
+  let archivo = join("dist/client", normalize(decodeURIComponent(url.pathname)));
+  if (!existsSync(archivo) || statSync(archivo).isDirectory()) archivo = "dist/client/index.html";
+  res.writeHead(200, {
+    "content-type": TIPOS[extname(archivo)] ?? "application/octet-stream",
+    "cache-control": "no-store",
+  });
+  res.end(readFileSync(archivo));
+});
+await new Promise<void>((r) => servidor.listen(PUERTO, r));
+
+// ---- Chrome por el protocolo de DevTools, con un perfil que se borra al terminar ----
+const perfil = mkdtempSync(join(tmpdir(), "recorrer-perfil-"));
+const chrome: ChildProcess = spawn(
+  CHROME,
+  [
+    "--headless=new",
+    `--remote-debugging-port=${PUERTO_CDP}`,
+    `--user-data-dir=${perfil}`,
+    "--no-first-run",
+    // la API local contesta por la de Supabase, que es otro origen
+    "--disable-web-security",
+    `--window-size=${ancho},900`,
+  ],
+  { stdio: "ignore" },
+);
+const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let ws: WebSocket | undefined;
+for (let i = 0; i < 50 && !ws; i++) {
+  try {
+    const v = (await (await fetch(`http://127.0.0.1:${PUERTO_CDP}/json/version`)).json()) as {
+      webSocketDebuggerUrl: string;
+    };
+    ws = new WebSocket(v.webSocketDebuggerUrl);
+  } catch {
+    await dormir(200);
+  }
+}
+if (!ws) throw new Error("Chrome no abrió");
+const canal = ws;
+await new Promise((r) => canal.addEventListener("open", r, { once: true }));
+
+// biome-ignore lint/suspicious/noExplicitAny: los mensajes de DevTools no tienen tipos acá
+type Suelto = any;
+let id = 0;
+const pendientes = new Map<number, (d: Suelto) => void>();
+const cdp = (method: string, params: object = {}, sessionId?: string): Promise<Suelto> =>
+  new Promise((ok, mal) => {
+    const n = ++id;
+    const tope = setTimeout(() => mal(new Error(`Chrome no contestó: ${method}`)), 15_000);
+    pendientes.set(n, (r) => {
+      clearTimeout(tope);
+      ok(r);
+    });
+    canal.send(JSON.stringify({ id: n, method, params, sessionId }));
+  });
+/** Lo que pasa en cada pestaña: los errores y cuándo fue el último pedido a la base. */
+const pestanas = new Map<string, { fallas: string[]; ultimo: number }>();
+canal.addEventListener("message", async (m) => {
+  const d = JSON.parse(String(m.data));
+  if (d.id) {
+    pendientes.get(d.id)?.(d.result ?? {});
+    pendientes.delete(d.id);
+    return;
+  }
+  const p = pestanas.get(d.sessionId);
+  if (!p) return;
+  if (d.method === "Runtime.exceptionThrown") {
+    const e = d.params.exceptionDetails;
+    p.fallas.push(e.exception?.description ?? e.text);
+  } else if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") {
+    p.fallas.push(d.params.args.map((a: Suelto) => a.value ?? a.description).join(" "));
+  } else if (d.method === "Fetch.requestPaused") {
+    p.ultimo = Date.now();
+    const { request, requestId } = d.params;
+    const url = new URL(request.url);
+    if (LENTA && url.pathname.endsWith(`/${LENTA}`)) await dormir(1500);
+    const r = url.pathname.startsWith("/rest/v1/")
+      ? await atender(db, usuario, request.method, url, request.postData)
+      : { status: 200, cuerpo: [] }; // Auth: sin passkeys
+    if (r.status >= 400)
+      p.fallas.push(`${request.method} ${url.pathname}: ${JSON.stringify(r.cuerpo)}`);
+    const respuesta = {
+      requestId,
+      responseCode: r.status,
+      responseHeaders: [{ name: "content-type", value: "application/json" }],
+      body: r.cuerpo === null ? "" : Buffer.from(JSON.stringify(r.cuerpo)).toString("base64"),
+    };
+    // si la pestaña ya se cerró, no hay a quién contestarle
+    await cdp("Fetch.fulfillRequest", respuesta, d.sessionId).catch(() => undefined);
+    p.ultimo = Date.now();
+  }
+});
+
+// Una sesión que no vence: la API local no mira el token, solo de quién es.
+const sesionFalsa = JSON.stringify({
+  access_token: "local",
+  refresh_token: "local",
+  token_type: "bearer",
+  expires_in: 86400,
+  expires_at: Math.floor(Date.now() / 1000) + 86400,
+  user: { id: usuario, aud: "authenticated", app_metadata: {}, user_metadata: {} },
+});
+const ENTRAR = `if (location.protocol !== "about:")
+  localStorage.setItem("sb-omddarsajjgyhezclhvn-auth-token", ${JSON.stringify(sesionFalsa)})`;
+// Lo que se lee, sin los dibujos de los estados vacíos (traen datos de muestra).
+const LEER = `(() => {
+  const sobra = [...document.querySelectorAll("[aria-hidden=true]")];
+  for (const e of sobra) e.style.visibility = "hidden";
+  const t = document.body.innerText;
+  for (const e of sobra) e.style.visibility = "";
+  return t;
+})()`;
+
+async function mirar(ruta: string): Promise<string[]> {
+  const { targetId } = await cdp("Target.createTarget", { url: "about:blank" });
+  const { sessionId: s } = await cdp("Target.attachToTarget", { targetId, flatten: true });
+  const p = { fallas: [] as string[], ultimo: Date.now() };
+  pestanas.set(s, p);
+  const en = (method: string, params?: object) => cdp(method, params, s);
+  await en("Page.enable");
+  await en("Runtime.enable");
+  await en("Fetch.enable", { patterns: [{ urlPattern: `${SUPABASE}/*` }] });
+  await en("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await en("Emulation.setDeviceMetricsOverride", {
+    width: ancho,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: ancho < 768,
+  });
+  await en("Page.addScriptToEvaluateOnNewDocument", { source: ENTRAR });
+  await en("Page.navigate", { url: base + ruta });
+  await dormir(700);
+  // hasta que deje de pedir datos
+  for (let i = 0; i < 60 && Date.now() - p.ultimo < 700; i++) await dormir(100);
+  // con la compu ocupada, la app puede tardar en aparecer
+  let texto = "";
+  for (let i = 0; i < 25 && texto.length < 60; i++) {
+    if (i) await dormir(200);
+    const leido = await en("Runtime.evaluate", { expression: LEER, returnByValue: true });
+    texto = leido.result?.value ?? "";
+  }
+  const lineas = new Set(texto.split(/[\n\t]/).map((l) => l.trim()));
+  const visto = [...ajenos].filter((a) => lineas.has(a));
+  const foto = async (sufijo = "") => {
+    const { data } = await en("Page.captureScreenshot", { format: "png" });
+    const nombre = ruta.replace(/[^a-z-]+/g, "_").replace(/^_/, "") || "inicio";
+    if (data) writeFileSync(join(carpeta, `${nombre}${sufijo}.png`), Buffer.from(data, "base64"));
+  };
+  await foto();
+  // el panel de carga de la pantalla, con su atajo
+  if (!ruta.includes("#") && !/configuracion|mas/.test(ruta)) {
+    const tecla = { key: "n", code: "KeyN", windowsVirtualKeyCode: 78 };
+    await en("Input.dispatchKeyEvent", { type: "keyDown", ...tecla });
+    await en("Input.dispatchKeyEvent", { type: "keyUp", ...tecla });
+    await dormir(900);
+    await foto("_panel");
+  }
+  await cdp("Target.closeTarget", { targetId });
+  return [
+    ...p.fallas.map((f) => `error: ${f.split("\n")[0]}`),
+    ...(visto.length ? [`se ve de la otra cuenta: ${visto.join(", ")}`] : []),
+    ...(texto.length < 60 ? ["la pantalla quedó casi vacía"] : []),
+  ];
+}
+
+let mal = 0;
+const faltan = [...RUTAS];
+async function tanda() {
+  for (let ruta = faltan.shift(); ruta; ruta = faltan.shift()) {
+    const problemas = await mirar(ruta).catch((e: Error) => [e.message]);
+    if (problemas.length) mal++;
+    console.log(
+      `${problemas.length ? "✗" : "✓"} ${ruta}${problemas.map((x) => `\n    ${x}`).join("")}`,
+    );
+  }
+}
+await Promise.all([tanda(), tanda(), tanda()]);
+console.log(
+  `${mal ? `${mal} pantallas con algo para mirar` : "Todas bien"}. Capturas en ${carpeta}`,
+);
+
+await cdp("Browser.close");
+canal.close();
+servidor.close();
+servidor.closeAllConnections();
+await db.close();
+await dormir(500);
+chrome.kill();
+rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+process.exitCode = mal ? 1 : 0;

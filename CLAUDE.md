@@ -16,7 +16,7 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
   (`https://api.supabase.com/v1/projects/omddarsajjgyhezclhvn/...`) con `SUPABASE_ACCESS_TOKEN` de `.env.local`: `database/query` para SQL,
   `database/migrations` para aplicar y listar migraciones, `types/typescript` para los tipos y `config/auth` para Auth.
 - Migraciones en `supabase/migrations/`: el archivo lleva la versión que devuelve el listado de migraciones después de aplicarla.
-  Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar `src/data/database.types.ts`. conservando el
+  Cambiar el esquema = migración nueva, nunca editar una aplicada. Después, regenerar `src/data/database.types.ts` conservando el
   encabezado y la vista `precios_mensuales` sin nulos (Supabase la da con todo `| null`).
 - Respaldo: `npm run respaldo` antes de cada migración (el plan gratis no hace copias). Solo lee: baja todo a `datos/respaldos/` del checkout
   principal, lo restaura en una base local y compara filas y estructura; falla si producción y las migraciones del repo no son iguales, así que
@@ -55,7 +55,7 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `src/app/pages/Confirmaciones.tsx`.
 
 - Cache: TanStack Query (`cache.ts`), persistida en IndexedDB y restaurada antes de montar la app. Un minuto fresca;
-  después revalida atrás. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
+  después revalida atrás. La guardada lleva el id de quien la guardó: en otra cuenta no se abre. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
 - Filas: `Fila<"movimientos">` (`tablas.ts`) es la fila como viaja: sin `owner_id` ni `updated_at` y **la plata como texto**
   (`monto::text`). Así se persiste sin floats ni `bigint`. Columna nueva en una migración → sumarla en `COLUMNAS` (no compila hasta hacerlo).
 - Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas). El filtro (`eq`, `en`, `no`, `desde`, `hasta`, `orden`, `limite`)
@@ -274,6 +274,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   adjunto, uno o varios) también vale, solo desde la casilla que confirmó el reenvío (`verificacion_de`): `reenviado.ts` saca el original. Un aviso que parece un pago y no se entiende deja `sin_leer_at`. El catch-all de Email Routing
   de financitapp.com manda todo al Worker (el dominio está en `DOMINIO`, `src/app/panel/ConexionBanco.tsx`). Falta revisar con un mail real:
   el HTML, el formato del pedido de Gmail y si llega `Authentication-Results` para exigir el DKIM de Santander.
+- Conexiones de una sola cuenta (`src/app/conexiones.ts`): Mercado Pago, Apple Pay, Binance, Nexo y Balanz corren con claves del Worker para `DUENO_ID`, así que
+  a otra persona no se le muestran ni se le nombran (`disponibles`, `useEsDelWorker`: la que tiene fila en `sincronizaciones`). Un texto de primer uso habla solo del banco.
 - Conectar el banco (Configuración, Integraciones): `ConexionBanco` (`src/app/panel/`), modal con pasos si falta y panel lateral si ya
   llegó un aviso. Lógica pura y con tests en `src/app/conexion.ts` (`BANCOS`, pasos, cables, `estadoDe`). Son tres pasos: conectar tu Gmail, el
   filtro y probarlo reenviando un pago. Avanzan solos con lo que el Worker escribe en `buzones` (`consultas.buzon()`) y en `avisos_del_banco`
@@ -386,6 +388,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 - `node scripts/sesion-dev.mjs` imprime un link de un solo uso (`/login?token_hash=…`) que entra como Facu sin mandar mail
   ni gastar el tope de 2 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.com`.
+- Con otra persona: el mail como segundo argumento (`node scripts/sesion-dev.mjs http://localhost:5173 mail`).
+- `npm run build && npm run recorrer -- nuevo [carpeta] [ancho]` abre cada pantalla y su panel de carga como una cuenta recién creada (`dueno`, como la
+  de Facu) sobre una copia local del último respaldo, sin `.dev.vars` ni tocar producción: dice qué errores da, si se ve algo de otra cuenta y deja
+  las capturas. `scripts/base/api.ts` hace de Supabase con la RLS de verdad; un filtro nuevo de `lista.ts` se suma ahí. Con
+  `LENTA=cotizaciones` adelante, esa tabla llega última (se ve si una pantalla calcula antes de tener todo). Necesita Chrome.
 - El dev server tiene que estar en `localhost:5173` solo para el link mágico real; el de `token_hash` anda en cualquier puerto.
 
 ## Varias sesiones en paralelo

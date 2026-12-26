@@ -31,14 +31,15 @@ export function usePatrimonio(moneda: Currency): DatosPatrimonio {
 
   const d = useMemo<DatosDePatrimonio | null>(
     () =>
-      inv.datos && cuentas.data && saldos.data
+      // sin todo el historial del dólar no hay cómo pasar lo de antes: con solo el de hoy, la cuenta falla
+      inv.datos && !inv.cargando && !inv.error && cuentas.data && saldos.data
         ? {
             inversiones: { datos: inv.datos, mercado: inv.mercado },
             cuentas: cuentas.data,
             saldos: saldos.data,
           }
         : null,
-    [inv.datos, inv.mercado, cuentas.data, saldos.data],
+    [inv.datos, inv.mercado, inv.cargando, inv.error, cuentas.data, saldos.data],
   );
   const p = useMemo(() => (d ? patrimonio(d, moneda, inv.hoyF) : null), [d, moneda, inv.hoyF]);
   const evolucion = useMemo(

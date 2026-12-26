@@ -146,6 +146,8 @@ export interface EmptyAction {
   onClick?: () => void;
   /** Ruta de la app («/movimientos»). */
   to?: string;
+  /** La sección de esa pantalla («integ»). */
+  hash?: string;
 }
 
 function emptyAction(a: ReactNode | EmptyAction, i: number, page: boolean): ReactNode {
@@ -154,7 +156,7 @@ function emptyAction(a: ReactNode | EmptyAction, i: number, page: boolean): Reac
   const size = a.size || (page ? "md" : "sm");
   if (a.to)
     return (
-      <ButtonLink key={i} to={a.to} variant={variant} size={size} icon={a.icon}>
+      <ButtonLink key={i} to={a.to} hash={a.hash} variant={variant} size={size} icon={a.icon}>
         {a.label}
       </ButtonLink>
     );

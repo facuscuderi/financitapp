@@ -1,6 +1,6 @@
 # Plan: multiusuario y grupos
 
-> Aprobado por Facu el 25/12/2026. Hechas las etapas 1 y 2. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
+> Aprobado por Facu el 25/12/2026. Hechas las etapas 1 y 2; de la 3 falta el alta de plataformas. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
 
 ## Qué queremos
 
@@ -124,6 +124,13 @@ Cada una se entrega sola. Opus en las que tocan la base, permisos o producción;
 - Binance, Nexo y el atajo siguen siendo solo de `DUENO_ID`, y a los demás no se les muestran.
 - Crear plataformas de inversión desde la app: hoy no se puede. Agos carga sus operaciones a mano.
 - **Hecho:** un usuario nuevo recorre todas las pantallas sin errores y sin ver nada de Facu.
+
+Hecho el 26/12/2026: el nombre sale de `perfiles.nombre` («Tu cuenta» si no hay), la cache guardada es de quien la guardó, y Mercado Pago,
+Apple Pay, Binance, Nexo y Balanz solo los ve la cuenta del Worker (`src/app/conexiones.ts`). `npm run recorrer` abre todas las pantallas y sus
+paneles como un usuario recién creado, sobre una copia local del último respaldo: sin errores y sin nada de Facu.
+
+Falta: el alta de plataformas de inversión. Está en el canvas para validar (`PlataformaNueva` y `PlataformaLista`): sin ella, una cuenta nueva
+no puede cargar su primera compra. Una vez sumada no hay dónde editarla ni borrarla.
 
 ### 4. Cuenta de Agos
 - Mails por Cloudflare, invitación, «Creá tu cuenta» y primer uso (nombre y medios de pago). **Canvas antes de codear.**

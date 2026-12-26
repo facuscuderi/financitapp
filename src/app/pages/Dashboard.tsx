@@ -242,10 +242,10 @@ export function Dashboard() {
                 variant: "primary",
                 onClick: cargar,
               },
-              { label: "Conectar cuentas", to: "/configuracion" },
+              { label: "Conectar tu banco", to: "/configuracion", hash: "integ" },
             ]}
           >
-            Cargá un gasto o conectá Mercado Pago, MODO y Santander para que entren solos.
+            Cargá un gasto o conectá tu banco para que entren solos.
           </EmptyState>
         </div>
       ) : cargando ? (

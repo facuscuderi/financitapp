@@ -89,7 +89,7 @@ body{margin:0;background:var(--bg)}
 
 <!-- Sin inversiones: la pantalla entera, con una cotización que se dibuja -->
 <sc-if value="{{ vacio }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cotizacion" title="Sin inversiones cargadas" actions="{{ accionesVacio }}">Conectá Balanz, Binance o Nexo y entran tus tenencias con su precio, o cargá una compra a mano.</x-import>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="cotizacion" title="Sin inversiones cargadas" actions="{{ accionesVacio }}">Cargá una compra y acá ves cuánto vale hoy, con el precio al día.</x-import>
 </sc-if>
 
 <!-- Cargando: títulos reales, datos en gris con la misma grilla -->
@@ -642,8 +642,7 @@ class Component extends DCLogic {
       vacio, cargando, hayDatos: !vacio, conTabla: !vacio && !cargando,
       precios: estado === 'precios', preciosOk: estado !== 'precios',
       reintentar: { label: 'Probar de nuevo', onClick: () => {} },
-      accionesVacio: [{ label: 'Cargar una compra', icon: 'add-circle', variant: 'primary', onClick: () => this.abrir(this.selVacio()) },
-        { label: 'Conectar plataformas', href: 'Configuracion.dc.html' }],
+      accionesVacio: [{ label: 'Cargar una compra', icon: 'add-circle', variant: 'primary', href: 'PlataformaNueva.dc.html' }],
       colsSkDonde: ['1fr', 120, 56, 150], colsSkTen: ['1fr', 120, 150, 150, 150],
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,

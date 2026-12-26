@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { consultas } from "../../data";
 import { Icon, ThemeToggle } from "../ds";
 import { useTheme } from "../theme";
 import { useCerrarSesion } from "./useMenu";
@@ -14,6 +16,7 @@ const itemsDe = (m: HTMLElement | null) =>
 export function PieDelMenu() {
   const { theme, setPref } = useTheme();
   const cerrarSesion = useCerrarSesion();
+  const nombre = useQuery(consultas.perfil()).data?.[0]?.nombre?.trim();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -64,8 +67,10 @@ export function PieDelMenu() {
         }}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="yo__av">F</span>
-        <span className="yo__nombre">Facu</span>
+        <span className="yo__av">
+          {nombre ? nombre.charAt(0).toUpperCase() : <Icon name="user-circle" size={18} />}
+        </span>
+        <span className="yo__nombre">{nombre || "Tu cuenta"}</span>
       </button>
       <span className="pie__tema">
         <ThemeToggle theme={theme} onChange={(t, from) => setPref(t, from)} />

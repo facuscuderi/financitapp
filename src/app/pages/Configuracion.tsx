@@ -12,6 +12,7 @@ import {
 } from "../../data";
 import type { Money } from "../../domain";
 import { SANTANDER, ultimoDe } from "../conexion";
+import { disponibles, useEsDelWorker } from "../conexiones";
 import { CLASES, cambiosDeRapida, claseDe, diaCorto, resumenesDe, textoDeCierre } from "../config";
 import {
   Amount,
@@ -520,13 +521,14 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
   const nexo = useQuery(consultas.ultimaImportada("nexo"));
   const buzon = useQuery(consultas.buzon());
   const sincros = useQuery(consultas.sincronizaciones());
+  const delWorker = useEsDelWorker();
   const imports: Record<string, string | undefined> = {
     balanz: balanz.data?.[0]?.created_at,
     binance: binance.data?.[0]?.created_at,
     nexo: nexo.data?.[0]?.created_at,
   };
   const filas: (Integracion & { [k: string]: unknown })[] = [
-    ...ORIGENES_GASTO.map((o) => {
+    ...disponibles(ORIGENES_GASTO, delWorker).map((o) => {
       const ult = auto.data?.find((m) => m.origen === o.origen)?.created_at;
       const banco = o.id === SANTANDER.id;
       const mio = buzon.data?.[0] ?? null;
@@ -542,7 +544,7 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         vacia: !ult,
       };
     }),
-    ...ORIGENES_INV.map((o) => {
+    ...disponibles(ORIGENES_INV, delWorker).map((o) => {
       const sincro = sincros.data?.find((s) => s.origen === o.origen);
       const ult = sincro?.al_dia_at ?? imports[o.origen];
       return {
@@ -569,7 +571,9 @@ function Integraciones(p: { abrir: (r: Integracion) => void }) {
         onRowClick={(r) => p.abrir(r)}
       />
       <span className="k">
-        Los gastos llegan a Confirmaciones; las inversiones se suman a sus tenencias.
+        {delWorker
+          ? "Los gastos llegan a Confirmaciones; las inversiones se suman a sus tenencias."
+          : "Los gastos llegan a Confirmaciones."}
       </span>
     </>
   );
@@ -814,8 +818,8 @@ function Reglas(p: { abrir: (g: GrupoDeRegla, datos: DatosDeReglas) => void }) {
         }}
       />
       <span className="k">
-        Valen para lo que llega de Mercado Pago y del mail del banco. Desde el 25, un pago cuenta
-        para el fijo del mes que viene.
+        Valen para los pagos que llegan solos. Desde el 25, un pago cuenta para el fijo del mes que
+        viene.
       </span>
     </>
   );
