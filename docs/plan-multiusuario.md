@@ -134,7 +134,9 @@ depósito, una compra trae la plata que le falta: si no, la primera daba cero o 
 
 ### 4. Cuenta de Agos
 - Mails por Cloudflare, invitación, «Creá tu cuenta» y primer uso (nombre y medios de pago). **Canvas antes de codear.**
-- Antes de invitarla: la aceptación y `/privacidad` de `docs/plan-admin.md` (etapa 6 de ese plan).
+- Antes de invitarla: `/privacidad` publicada, sin decir que alguien puede ver su plata. La pantalla de aceptación no se le muestra: su plata es
+  privada (decisión de Facu, 26/12/2026).
+- En `/admin`, sacar de «Necesita atención» el aviso de quien no aceptó: para Agos quedaría para siempre.
 - **Hecho:** Agos entra desde su teléfono, crea su passkey y carga un gasto propio.
 
 ### 5. Grupo y daily dividido
@@ -172,9 +174,6 @@ impide.
 
 ## Cruce con el panel de administración
 
-`docs/plan-admin.md` prevé que Facu, como administrador, vea la plata de una persona que lo aceptó. Agos tiene que tener sus finanzas privadas:
-aceptar es optativo y, si no acepta, Facu ve solo su uso. Las tablas del grupo no abren nada más: el resto de su cuenta sigue cerrado.
-
-## Falta decidir
-
-1. Antes de la etapa 4: si Agos va a poder aceptar que Facu vea su plata, o si en su cuenta esa opción ni aparece.
+La plata de Agos es privada: Facu ve solo lo que cargan en el grupo (decisión de Facu, 26/12/2026). La opción de aceptar que un administrador la vea, que
+prevé `docs/plan-admin.md`, no aparece en su cuenta. La base ya lo cumple: sin una aceptación, las funciones `admin_*` no dan plata, solo cuánto usa la
+app. Las tablas del grupo no abren nada más: el resto de su cuenta sigue cerrado.

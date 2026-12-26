@@ -82,7 +82,8 @@ Con el Shell y los componentes del DS. Un número grande solo en Resumen; el res
    de Usuarios, que se van a poder tocar recién en la etapa 5. Un MEP descartado ya no cuenta como falla de «Precios» ni de «Cierre». Se
    revisó con respuestas inventadas; falta que Facu la abra con su cuenta.
 5. **Una persona**, con su plata.
-6. **Aceptación y `/privacidad`.** Obligatorio antes de invitar al primer usuario.
+6. **Aceptación y `/privacidad`.** `/privacidad` es obligatoria antes de invitar al primer usuario. La aceptación no va para Agos: su plata es
+   privada (decisión de Facu, 26/12/2026, `docs/plan-multiusuario.md`), así que esta pantalla y la etapa 5 quedan para si se abre a otros.
 
 ## La base (etapa 3)
 
