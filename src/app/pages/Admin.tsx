@@ -225,7 +225,6 @@ interface FilaUsuario {
   nombre: string;
   mail: string;
   conexiones: string;
-  acceso: string;
   alta: string;
   ultima: string;
   dias: number;
@@ -236,7 +235,6 @@ const COLS_USUARIOS: TableColumn<FilaUsuario>[] = [
   { key: "nombre", label: "Usuario", lead: { icon: () => "user-circle" } },
   { key: "mail", label: "Mail", muted: true, width: 220, mobile: false },
   { key: "conexiones", label: "Conexiones", muted: true, width: 240, mobile: false },
-  { key: "acceso", label: "Qué ves", tag: true, width: 110, mobile: false },
   { key: "alta", label: "Alta", muted: true, width: 100, mobile: false },
   { key: "ultima", label: "Última vez", muted: true, width: 110 },
   cuenta("dias", "Días activos", 110),
@@ -258,7 +256,6 @@ function Usuarios({ yo }: { yo: string }) {
               // sin nombre, el mail ya está en la primera columna
               mail: u.nombre?.trim() ? u.mail : "",
               conexiones: conexionesDe(u),
-              acceso: u.aceptada_at || u.id === yo ? "Completo" : "Solo uso",
               alta: fechaCorta(hoy(new Date(u.alta))),
               ultima: u.ultima_at ? dia(u.ultima_at) : "Nunca",
               dias: u.dias_activos,
@@ -271,8 +268,8 @@ function Usuarios({ yo }: { yo: string }) {
             {usuarios.length > 1 ? (
               <span className="k">
                 <span className="cfg-largo">
-                  Días activos y movimientos, de los últimos 30 días. «Solo uso» es quien no aceptó
-                  que veas sus datos: ves cuánto usa la app, nunca su plata.
+                  Días activos y movimientos, de los últimos 30 días. Ves cuánto usa cada uno la
+                  app, nunca su plata.
                 </span>
                 <span className="cfg-corto">Días activos de los últimos 30.</span>
               </span>

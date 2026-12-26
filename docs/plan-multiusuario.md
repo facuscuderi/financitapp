@@ -1,6 +1,6 @@
 # Plan: multiusuario y grupos
 
-> Aprobado por Facu el 25/12/2026. Hechas las etapas 1, 2 y 3. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
+> Aprobado por Facu el 25/12/2026. Hechas las etapas 1, 2 y 3; la 4 está codeada y le falta lo que se anota ahí. Se trabaja sobre el proyecto de Supabase de siempre, sin uno de pruebas (decisión de Facu).
 
 ## Qué queremos
 
@@ -139,7 +139,7 @@ depósito, una compra trae la plata que le falta: si no, la primera daba cero o 
 - En `/admin`, sacar de «Necesita atención» el aviso de quien no aceptó: para Agos quedaría para siempre.
 - **Hecho:** Agos entra desde su teléfono, crea su passkey y carga un gasto propio.
 
-En el canvas desde el 26/12/2026, a validar por Facu: página «Invitar y crear la cuenta» (once láminas). Lo que proponen:
+Validado por Facu en el canvas y codeado el 26/12/2026 (página «Invitar y crear la cuenta»):
 - **Se invita desde la ficha de la persona** (Configuración, Personas): su mail y «Mandar invitación». Queda «Con invitación» hasta que la use, y
   se puede copiar el link (para WhatsApp), mandarla de nuevo o cancelarla. Vence a los 7 días. Mientras el registro esté cerrado, invita solo
   quien administra; lo controla el Worker, no la pantalla. La cuenta creada queda ligada a esa ficha: es lo que después usa el grupo.
@@ -150,6 +150,15 @@ En el canvas desde el 26/12/2026, a validar por Facu: página «Invitar y crear 
 - **Dos mails en español:** la invitación y el link para entrar.
 - Al codear: los tres dibujos nuevos pasan al design system; en los mails, el logo va en PNG (el SVG no se ve en Gmail). En el teléfono va sin el
   dibujo, y en el iPhone la app instalada no comparte la sesión con Safari: por eso conviene que la passkey quede creada en el paso 2.
+
+Falta, con Facu:
+- **Que salgan los mails.** El plan gratis de Cloudflare manda solo a direcciones verificadas en la cuenta: verificar la de Facu y la de Agos. Sin
+  eso la invitación queda igual, la ficha avisa que el mail no salió y se pasa el link por WhatsApp.
+- **El link para entrar, en español y a Agos.** El mail de fábrica de Supabase llega solo a miembros de la organización. Hace falta dar de alta el
+  dominio en Email Sending, un token con ese permiso y cargarlo como SMTP en Auth, con la plantilla `mailDeLink()`. Verificar a Facu **antes** del
+  cambio, o se queda sin link. Mientras tanto, Agos entra con la invitación y con su passkey.
+- **Prender `/privacidad`:** el texto ya está al día. Falta que `privacidad@financitapp.com` le llegue a alguien.
+- La passkey de una cuenta nueva se prueba recién en producción.
 
 ### 5. Grupo y daily dividido
 - Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.

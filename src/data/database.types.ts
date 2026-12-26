@@ -643,6 +643,54 @@ export type Database = {
           },
         ];
       };
+      invitaciones: {
+        Row: {
+          created_at: string;
+          enviada_at: string | null;
+          id: string;
+          mail: string;
+          owner_id: string;
+          persona_id: string;
+          token: string | null;
+          usada_at: string | null;
+          usuario_id: string | null;
+          vence_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          enviada_at?: string | null;
+          id?: string;
+          mail: string;
+          owner_id: string;
+          persona_id: string;
+          token?: string | null;
+          usada_at?: string | null;
+          usuario_id?: string | null;
+          vence_at: string;
+        };
+        Update: {
+          created_at?: string;
+          enviada_at?: string | null;
+          id?: string;
+          mail?: string;
+          owner_id?: string;
+          persona_id?: string;
+          token?: string | null;
+          usada_at?: string | null;
+          usuario_id?: string | null;
+          vence_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invitaciones_owner_id_persona_id_fkey";
+            columns: ["owner_id", "persona_id"];
+            isOneToOne: true;
+            referencedRelation: "personas";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       medios_de_pago: {
         Row: {
           banco: string | null;

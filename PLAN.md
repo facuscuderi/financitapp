@@ -352,6 +352,8 @@ los retoques finos, si hacen falta, después.
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
+  - [x] Etapa 3: nada fijo a nombre de Facu y primer uso de una cuenta nueva (26/12/2026).
+  - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). Falta que salgan los mails, prender `/privacidad` e invitar a Agos.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.

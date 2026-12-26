@@ -257,6 +257,36 @@ describe("permisos entre dos personas", () => {
       );
   });
 
+  it("una invitación la ve quien invita y nadie la escribe desde la app", async () => {
+    const [mia] = await comoUsuario(db, UNA, (sql) =>
+      sql<{ persona_id: string; token: string }>(
+        "select persona_id, token from public.invitaciones",
+      ),
+    );
+    expect(mia).toEqual({ persona_id: idDe(UNA, 1), token: "aaaaaaaa".repeat(6) });
+    for (const p of ["insert", "update", "delete"])
+      expect(await puede("invitaciones", p), p).toBe(false);
+  });
+
+  it("si se borra la cuenta invitada, la ficha queda y vuelve a estar sin cuenta", async () => {
+    await db.exec("begin");
+    try {
+      await db.query(
+        "update public.invitaciones set usuario_id = $1, token = null, usada_at = now() where owner_id = $2",
+        [OTRA, UNA],
+      );
+      await db.query("delete from auth.users where id = $1", [OTRA]);
+      expect(
+        await consulta(
+          "select persona_id, usuario_id from public.invitaciones where owner_id = $1",
+          [UNA],
+        ),
+      ).toEqual([{ persona_id: idDe(UNA, 1), usuario_id: null }]);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   it("la app no puede vaciar tablas, tampoco las que se creen después", async () => {
     await db.exec("begin; create table public.nueva (id uuid)");
     try {

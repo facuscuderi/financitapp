@@ -1,6 +1,7 @@
 import { aHttps, servirApp } from "./app";
 import { recibirAtajo } from "./atajo";
 import { sincronizarBinance } from "./binance/tarea";
+import { invitaciones } from "./invitaciones/rutas";
 import { recibirMail } from "./mails/recibir";
 import { mercadoPago } from "./mercadopago/tarea";
 import { devengoNexo } from "./nexo/tarea";
@@ -91,6 +92,7 @@ export default {
         return json({ error: "method_not_allowed" }, { status: 405, headers: { allow: "POST" } });
       return recibirAtajo(request, env);
     }
+    if (/^\/api\/invitaciones(\/|$)/.test(url.pathname)) return invitaciones(request, env);
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, { status: 405 });
 
     switch (url.pathname) {

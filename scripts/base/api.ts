@@ -1,6 +1,6 @@
 /**
  * La API de tablas de Supabase sobre la base local, con los permisos de una persona: lo justo de PostgREST que usa la app
- * (`src/data/lista.ts`, `cambios.ts` y `papelera.ts`). Solo para recorrerla sin tocar producción.
+ * (`src/data/lista.ts`, `cambios.ts` y `papelera.ts`) y el Worker en las invitaciones. Solo para probar sin tocar producción.
  */
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -45,10 +45,13 @@ function condicion(col: string, valor: string): string {
   return no ? `not (${sql})` : sql;
 }
 
+/** La clave secreta del Worker: saltea los permisos por persona. */
+export const SERVICIO = "servicio";
+
 function consulta(metodo: string, tabla: string, q: URLSearchParams, cuerpo: string): string {
   const t = `public.${nombre(tabla)}`;
   const donde = [...q]
-    .filter(([k]) => !["select", "order", "limit", "offset", "columns"].includes(k))
+    .filter(([k]) => !["select", "order", "limit", "offset", "columns", "on_conflict"].includes(k))
     .map(([k, v]) => condicion(k, v));
   const where = donde.length ? ` where ${donde.join(" and ")}` : "";
   if (metodo === "GET") {
@@ -67,14 +70,22 @@ function consulta(metodo: string, tabla: string, q: URLSearchParams, cuerpo: str
   const json = `${literal(JSON.stringify(datos))}::jsonb`;
   if (metodo === "POST") {
     const filas = Array.isArray(datos) ? "jsonb_populate_recordset" : "jsonb_populate_record";
-    return `insert into ${t} (${cols.join(", ")}) select ${cols.join(", ")} from ${filas}(null::${t}, ${json})`;
+    const clave = q.get("on_conflict");
+    const pisa = clave
+      ? ` on conflict (${clave.split(",").map(nombre).join(", ")}) do update set ${cols
+          .map((c) => `${c} = excluded.${c}`)
+          .join(", ")}`
+      : "";
+    return `insert into ${t} (${cols.join(", ")}) select ${cols.join(", ")} from ${filas}(null::${t}, ${json})${pisa}`;
   }
   return `update ${t} set (${cols.join(", ")}) = (select ${cols
     .map((c) => `n.${c}`)
-    .join(", ")} from jsonb_populate_record(null::${t}, ${json}) n)${where}`;
+    .join(
+      ", ",
+    )} from jsonb_populate_record(null::${t}, ${json}) n)${where} returning to_jsonb(${t}.*) as fila`;
 }
 
-/** Atiende un pedido a `/rest/v1/…` como lo haría Supabase con la sesión de `usuario`. */
+/** Atiende un pedido a `/rest/v1/…` como lo haría Supabase con la sesión de `usuario`, o con la clave secreta (`SERVICIO`). */
 export async function atender(
   db: PGlite,
   usuario: string,
@@ -86,21 +97,26 @@ export async function atender(
   try {
     return await db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: usuario }),
+        usuario === SERVICIO ? "" : JSON.stringify({ sub: usuario }),
       ]);
-      await tx.exec("set local role authenticated");
+      await tx.exec(`set local role ${usuario === SERVICIO ? "service_role" : "authenticated"}`);
       if (ruta.startsWith("rpc/")) {
         const args = Object.entries(JSON.parse(cuerpo || "{}") as Record<string, unknown>);
         const lista = args.map(
           ([k, v]) => `${nombre(k)} => ${v === null ? "null" : literal(String(v))}`,
         );
-        await tx.query(`select public.${nombre(ruta.slice(4))}(${lista.join(", ")})`);
-        return { status: 204, cuerpo: null };
+        const { rows } = await tx.query<{ v: unknown }>(
+          `select public.${nombre(ruta.slice(4))}(${lista.join(", ")}) as v`,
+        );
+        const v = rows[0]?.v;
+        // una función que no devuelve nada llega vacía; las que dan una fila, la app no las usa por acá
+        return typeof v === "boolean" ? { status: 200, cuerpo: v } : { status: 204, cuerpo: null };
       }
       const { rows } = await tx.query<{ fila: unknown }>(
         consulta(metodo, ruta, url.searchParams, cuerpo),
       );
-      if (metodo === "GET") return { status: 200, cuerpo: rows.map((r) => r.fila) };
+      if (metodo === "GET" || (metodo === "PATCH" && usuario === SERVICIO))
+        return { status: 200, cuerpo: rows.map((r) => r.fila) };
       return { status: metodo === "POST" ? 201 : 204, cuerpo: null };
     });
   } catch (error) {

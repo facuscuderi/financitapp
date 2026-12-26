@@ -5,7 +5,12 @@
     "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": ["node"],
+    "types": [
+      "node",
+      "./worker/worker-configuration.d.ts",
+      "./worker/secretos.d.ts",
+      "./worker/vite.d.ts"
+    ],
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,

@@ -16,7 +16,7 @@ export function configSupabase(env: Env): ConfigSupabase | null {
   return { url: env.SUPABASE_URL.replace(/\/$/, ""), clave };
 }
 
-function headers(cfg: ConfigSupabase): Record<string, string> {
+export function headers(cfg: ConfigSupabase): Record<string, string> {
   const h: Record<string, string> = { apikey: cfg.clave, "content-type": "application/json" };
   // Las claves nuevas (sb_secret_…) no son JWT: van solo en `apikey`.
   if (!cfg.clave.startsWith("sb_")) h.authorization = `Bearer ${cfg.clave}`;
@@ -75,4 +75,28 @@ export async function upsert(
     body: JSON.stringify(filas),
   });
   if (!res.ok) throw new Error(`Supabase upsert ${tabla}: HTTP ${res.status} ${await res.text()}`);
+}
+
+/** Cambia las filas que cumplen la consulta (`tabla?col=eq.x`) y las devuelve como quedaron. Ninguna: vuelve vacío. */
+export async function actualizar<T>(
+  cfg: ConfigSupabase,
+  consulta: string,
+  cambios: Record<string, unknown>,
+): Promise<T[]> {
+  const res = await fetch(`${cfg.url}/rest/v1/${consulta}`, {
+    method: "PATCH",
+    headers: { ...headers(cfg), prefer: "return=representation" },
+    body: JSON.stringify(cambios),
+  });
+  if (!res.ok) throw new Error(`Supabase update: HTTP ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** Borra las filas que cumplen la consulta. */
+export async function borrarFilas(cfg: ConfigSupabase, consulta: string): Promise<void> {
+  const res = await fetch(`${cfg.url}/rest/v1/${consulta}`, {
+    method: "DELETE",
+    headers: headers(cfg),
+  });
+  if (!res.ok) throw new Error(`Supabase delete: HTTP ${res.status} ${await res.text()}`);
 }

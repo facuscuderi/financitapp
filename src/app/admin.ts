@@ -254,22 +254,6 @@ export function paraAtender(
     }),
   );
   const otros = usuarios.filter((u) => u.id !== yo);
-  const sin = otros.filter((u) => !u.aceptada_at);
-  const sinAceptar: Pendiente[] = sin.length
-    ? [
-        {
-          id: "aceptar",
-          icono: "lock-keyhole-minimalistic",
-          texto:
-            sin.length === 1
-              ? "Un usuario sin aceptar que veas sus datos"
-              : `${sin.length} usuarios sin aceptar que veas sus datos`,
-          dato: sin.length > 2 ? "" : enLista(sin.map((u) => nombreDe(u))),
-          ver: "Ver usuarios",
-          seccion: "usuarios",
-        },
-      ]
-    : [];
   const lejos = otros.filter((u) => hace(u.ultima_at ?? u.alta) >= DIAS_SIN_ENTRAR);
   const sinEntrar: Pendiente[] =
     lejos.length > 3
@@ -295,7 +279,7 @@ export function paraAtender(
           ver: "Ver usuarios",
           seccion: "usuarios",
         }));
-  return [...mails, ...conFallas, ...sinAceptar, ...sinEntrar];
+  return [...mails, ...conFallas, ...sinEntrar];
 }
 
 // ---- Uso ----

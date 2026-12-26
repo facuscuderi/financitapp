@@ -1,11 +1,7 @@
 import { AuthClient, isAuthRetryableFetchError, type Session } from "@supabase/auth-js";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import type { Database } from "./database.types";
-
-// Clave publicable: es pública por diseño (los datos los protege RLS), por eso va en el código y el build
-// no necesita variables. La secreta vive solo en el Worker.
-const URL = "https://omddarsajjgyhezclhvn.supabase.co";
-const PUBLISHABLE_KEY = "sb_publishable_x3_0-Ua8QmYHnP2c6lXSqA_njkc3phN";
+import { PUBLISHABLE_KEY, URL_SUPABASE as URL } from "./proyecto";
 
 // Si este navegador pidió un link, PKCE dejó guardado su verificador. Se lee antes de crear el cliente, que lo
 // borra al canjear: sin él, el link se abrió en otro navegador o dispositivo y no hay forma de canjearlo acá.

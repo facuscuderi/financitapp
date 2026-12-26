@@ -3,7 +3,8 @@
  * y si se ve algo de otra cuenta. Las capturas quedan en la carpeta que se indique. No escribe en producción; los
  * precios se leen de financitapp.com, sin sesión.
  * Con `RUTAS=inversiones,daily` adelante, abre solo esas.
- * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno] [carpeta de capturas] [ancho]
+ * Con `invitacion` en vez de una cuenta, hace el circuito de invitar a alguien y crear la suya (`circuito.ts`).
+ * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion] [carpeta de capturas] [ancho]
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import {
@@ -20,6 +21,8 @@ import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { atender } from "./api";
 import { abrir, elUltimo } from "./archivos";
+import { tokenDe } from "./auth";
+import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
 import { baseLocal, migraciones, migrar } from "./local";
 import { restaurar } from "./restaurar";
 import { UNA } from "./sembrar";
@@ -39,8 +42,9 @@ const CHROME = [
 ].find(existsSync);
 if (!CHROME) throw new Error("Falta Google Chrome");
 const SUPABASE = "https://omddarsajjgyhezclhvn.supabase.co";
-const PUERTO = 4181;
-const PUERTO_CDP = 9334;
+/** `PUERTO=4281` para correr dos a la vez. */
+const PUERTO = Number(process.env.PUERTO ?? 4181);
+const PUERTO_CDP = PUERTO + 5153;
 const base = `http://localhost:${PUERTO}`;
 const RUTAS = [
   "/",
@@ -77,7 +81,7 @@ const usuario = quien === "nuevo" ? UNA : dueno;
 
 /** Los nombres que cargó la otra cuenta: ninguno puede aparecer en la pantalla de esta. */
 const ajenos = new Set<string>();
-if (usuario !== dueno)
+if (quien !== "dueno")
   for (const [tabla, col] of [
     ["personas", "nombre"],
     ["cuentas", "nombre"],
@@ -110,6 +114,13 @@ const servidor = createServer(async (req, res) => {
     const r = await fetch(`https://financitapp.com${url.pathname}${url.search}`).catch(() => null);
     res.writeHead(r?.status ?? 502, { "content-type": "application/json" });
     res.end(r ? await r.text() : "{}");
+    return;
+  }
+  if (url.pathname.startsWith("/api/invitaciones")) {
+    const partes: Buffer[] = [];
+    for await (const parte of req) partes.push(parte as Buffer);
+    const r = await atenderInvitacion(db, req, url, Buffer.concat(partes).toString());
+    res.writeHead(r.status, { "content-type": "application/json" }).end(await r.text());
     return;
   }
   // sin service worker: su precarga compite con cada pantalla
@@ -193,10 +204,18 @@ canal.addEventListener("message", async (m) => {
     const { request, requestId } = d.params;
     const url = new URL(request.url);
     if (LENTA && url.pathname.endsWith(`/${LENTA}`)) await dormir(1500);
+    const token = /^Bearer [^.]+\.([^.]+)\./.exec(
+      request.headers.Authorization ?? request.headers.authorization ?? "",
+    )?.[1];
+    const deQuien = token ? JSON.parse(atob(token)).sub : usuario;
     const r = url.pathname.startsWith("/rest/v1/")
-      ? await atender(db, usuario, request.method, url, request.postData)
-      : { status: 200, cuerpo: [] }; // Auth: sin passkeys
-    if (r.status >= 400)
+      ? await atender(db, deQuien, request.method, url, request.postData)
+      : url.pathname === "/auth/v1/verify"
+        ? { status: 200, cuerpo: await sesionDelInvitado() }
+        : request.method === "POST"
+          ? { status: 400, cuerpo: { error_code: "validation_failed" } } // crear una passkey, sin quién la firme
+          : { status: 200, cuerpo: [] }; // Auth: sin passkeys
+    if (r.status >= 400 && url.pathname.startsWith("/rest/"))
       p.fallas.push(`${request.method} ${url.pathname}: ${JSON.stringify(r.cuerpo)}`);
     const respuesta = {
       requestId,
@@ -210,15 +229,23 @@ canal.addEventListener("message", async (m) => {
   }
 });
 
-// Una sesión que no vence: la API local no mira el token, solo de quién es.
-const sesionFalsa = JSON.stringify({
-  access_token: "local",
+/** Una sesión que no vence: la API local no mira la firma del token, solo de quién es. */
+const sesionDe = (de: string) => ({
+  access_token: tokenDe(de),
   refresh_token: "local",
   token_type: "bearer",
   expires_in: 86400,
   expires_at: Math.floor(Date.now() / 1000) + 86400,
-  user: { id: usuario, aud: "authenticated", app_metadata: {}, user_metadata: {} },
+  user: { id: de, aud: "authenticated", app_metadata: {}, user_metadata: {} },
 });
+/** Lo que contesta Auth al canjear el link de la invitación. */
+async function sesionDelInvitado() {
+  const { rows } = await db.query<{ id: string }>("select id from auth.users where email = $1", [
+    MAIL_INVITADO,
+  ]);
+  return sesionDe(rows[0]?.id ?? "");
+}
+const sesionFalsa = JSON.stringify(sesionDe(usuario));
 const ENTRAR = `if (location.protocol !== "about:")
   localStorage.setItem("sb-omddarsajjgyhezclhvn-auth-token", ${JSON.stringify(sesionFalsa)})`;
 // Lo que se lee, sin los dibujos de los estados vacíos (traen datos de muestra).
@@ -237,16 +264,8 @@ async function tecla(en: Pestana, key: string, code: string, windowsVirtualKeyCo
   await en("Input.dispatchKeyEvent", { type: "keyUp", ...t });
 }
 
-/**
- * La primera compra de alguien sin plataformas, hecha con el teclado y el mouse: suma la plataforma en el modal, elige
- * un activo, la guarda y mira que quede valiendo algo. `en` habla con la pestaña, con el panel ya abierto.
- */
-async function primeraCompra(
-  en: Pestana,
-  foto: (sufijo: string) => Promise<void>,
-  plataforma: string,
-  ticker: string,
-): Promise<string[]> {
+/** Leer, escribir y tocar en una pestaña, como lo haría una persona. */
+function manos(en: Pestana) {
   const leer = async (expression: string) =>
     (await en("Runtime.evaluate", { expression, returnByValue: true })).result?.value;
   const escribir = async (text: string) => {
@@ -263,12 +282,26 @@ async function primeraCompra(
       const r = e.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     })()`);
-    if (!p) throw new Error(`primera compra: no está «${texto}»`);
+    if (!p) throw new Error(`no está «${texto}»`);
     const donde = { x: p[0], y: p[1], button: "left", clickCount: 1 };
     await en("Input.dispatchMouseEvent", { type: "mousePressed", ...donde });
     await en("Input.dispatchMouseEvent", { type: "mouseReleased", ...donde });
     await dormir(450);
   };
+  return { leer, escribir, tocar };
+}
+
+/**
+ * La primera compra de alguien sin plataformas, hecha con el teclado y el mouse: suma la plataforma en el modal, elige
+ * un activo, la guarda y mira que quede valiendo algo. `en` habla con la pestaña, con el panel ya abierto.
+ */
+async function primeraCompra(
+  en: Pestana,
+  foto: (sufijo: string) => Promise<void>,
+  plataforma: string,
+  ticker: string,
+): Promise<string[]> {
+  const { leer, escribir, tocar } = manos(en);
   await escribir(plataforma); // el modal abre con el nombre en foco
   await foto(`_${plataforma}_modal`);
   await tocar(".fa-modal button", "Agregar");
@@ -312,8 +345,9 @@ async function primeraCompra(
   return mal;
 }
 
-async function mirar(ruta: string): Promise<string[]> {
-  const { targetId } = await cdp("Target.createTarget", { url: "about:blank" });
+/** Una pestaña con la base local detrás. Sin sesión, en un navegador aparte: no ve la de las demás. */
+async function pestana(conSesion: boolean, browserContextId?: string) {
+  const { targetId } = await cdp("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId: s } = await cdp("Target.attachToTarget", { targetId, flatten: true });
   const p = { fallas: [] as string[], ultimo: Date.now() };
   pestanas.set(s, p);
@@ -328,7 +362,16 @@ async function mirar(ruta: string): Promise<string[]> {
     deviceScaleFactor: 1,
     mobile: ancho < 768,
   });
-  await en("Page.addScriptToEvaluateOnNewDocument", { source: ENTRAR });
+  if (conSesion) await en("Page.addScriptToEvaluateOnNewDocument", { source: ENTRAR });
+  const foto = async (nombre: string) => {
+    const { data } = await en("Page.captureScreenshot", { format: "png" });
+    if (data) writeFileSync(join(carpeta, `${nombre}.png`), Buffer.from(data, "base64"));
+  };
+  return { targetId, p, en, foto };
+}
+
+async function mirar(ruta: string): Promise<string[]> {
+  const { targetId, p, en, foto: sacar } = await pestana(true);
   await en("Page.navigate", { url: base + ruta });
   await dormir(700);
   // hasta que deje de pedir datos
@@ -343,9 +386,7 @@ async function mirar(ruta: string): Promise<string[]> {
   const lineas = new Set(texto.split(/[\n\t]/).map((l) => l.trim()));
   const visto = [...ajenos].filter((a) => lineas.has(a));
   const foto = async (sufijo = "") => {
-    const { data } = await en("Page.captureScreenshot", { format: "png" });
-    const nombre = ruta.replace(/[^a-z-]+/g, "_").replace(/^_/, "") || "inicio";
-    if (data) writeFileSync(join(carpeta, `${nombre}${sufijo}.png`), Buffer.from(data, "base64"));
+    await sacar((ruta.replace(/[^a-z-]+/g, "_").replace(/^_/, "") || "inicio") + sufijo);
   };
   await foto();
   // el panel de carga de la pantalla, con su atajo
@@ -377,7 +418,28 @@ async function tanda() {
     );
   }
 }
-await Promise.all([tanda(), tanda(), tanda()]);
+if (quien === "invitacion") {
+  const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string) => {
+    const t = await pestana(conSesion, contexto);
+    await t.en("Page.navigate", { url: base + ruta });
+    await dormir(2500);
+    return { ...t, ...manos(t.en), fallas: t.p.fallas };
+  };
+  const otroNavegador = async () =>
+    (await cdp("Target.createBrowserContext")).browserContextId as string;
+  const problemas = await circuito({
+    db,
+    dueno,
+    ajenos,
+    abrirEn,
+    otroNavegador,
+    dormir,
+    LEER,
+    enTelefono: ancho < 768,
+  }).catch((e: Error) => [e.message]);
+  mal = problemas.length;
+  for (const x of problemas) console.log(`✗ ${x}`);
+} else await Promise.all([tanda(), tanda(), tanda()]);
 console.log(
   `${mal ? `${mal} pantallas con algo para mirar` : "Todas bien"}. Capturas en ${carpeta}`,
 );

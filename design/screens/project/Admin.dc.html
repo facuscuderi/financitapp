@@ -142,7 +142,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.EmptyState" icon="lock-keyhole-minimalistic" title="El registro está cerrado.">Cuando invites a alguien, aparece acá con su primer ingreso.</x-import>
 </sc-if>
 <sc-if value="{{ conGente }}" hint-placeholder-val="{{ true }}">
-<span class="k">Días activos y movimientos, de los últimos 30 días. «Solo uso» es quien todavía no aceptó que veas sus datos: ves cuánto usa la app, nunca su plata.</span>
+<span class="k">Días activos y movimientos, de los últimos 30 días. Ves cuánto usa cada uno la app, nunca su plata.</span>
 </sc-if>
 </section>
 
@@ -343,7 +343,6 @@ class Component extends DCLogic {
         atender: [
           { icon: 'letter', t: 'No se pudo leer un mail de Santander', k: 'Martina Ruiz, ayer 21:14', ver: 'Ver usuario', href: 'AdminUsuario.dc.html' },
           { icon: 'refresh', t: 'Mercado Pago falló dos veces seguidas', k: 'La última que anduvo, hoy 9:20', ver: 'Ver sistema', href: 'AdminSistema.dc.html' },
-          { icon: 'lock-keyhole-minimalistic', t: 'Dos usuarios sin aceptar que veas sus datos', k: 'Sofía Molina e Ignacio Luna', ver: 'Ver usuarios', href: 'AdminUsuarios.dc.html' },
           { icon: 'clock-circle', t: 'Camila Torres no entra hace 23 días', k: 'Desde el 21 de noviembre', ver: 'Ver usuarios', href: 'AdminUsuarios.dc.html' }],
         periodo: solo ? 'Desde el 12 de diciembre' : 'Últimos 30 días', dias
       },
@@ -353,7 +352,6 @@ class Component extends DCLogic {
         { key: 'nombre', label: 'Usuario', lead: { icon: () => 'user-circle' } },
         { key: 'mail', label: 'Mail', muted: true, width: 180 },
         { key: 'conex', label: 'Conexiones', muted: true, width: 270, render: (v) => v || 'Ninguna' },
-        { key: 'acceso', label: 'Qué ves', tag: true, width: 110 },
         { key: 'altaMs', label: 'Alta', muted: true, width: 90, render: (v, r) => r.desde },
         { key: 'ultimaMs', label: 'Última vez', muted: true, width: 120, render: (v, r) => r.vez },
         cuenta('dias', 'Días activos', 110), cuenta('movs', 'Movimientos', 120)

@@ -2,7 +2,7 @@
 
 Dibujos de la marca para vacíos, errores y éxitos: uno por caso, para que cada pantalla vacía tenga vida. 240×160, todo con tokens.
 
-**Qué le pasás:** `name` (`bienvenida`, `movimiento`, `busqueda`, `cotizacion`, `cuotas`, `al-dia`, `factura`, `a-mano`, `conectar`, `daily`, `error`, `perdida`, `landing`, `ingresar`, `enviado`, `passkey`, `cuentas`; la lista está en `Illustration.names`), `animate` (por defecto sí), `label` si el dibujo dice algo que el texto no.
+**Qué le pasás:** `name` (`bienvenida`, `movimiento`, `busqueda`, `cotizacion`, `cuotas`, `al-dia`, `factura`, `a-mano`, `conectar`, `daily`, `error`, `perdida`, `landing`, `ingresar`, `enviado`, `passkey`, `cuentas`, `invitacion`, `medios`, `cortado`; la lista está en `Illustration.names`), `animate` (por defecto sí), `label` si el dibujo dice algo que el texto no.
 
 - Lienzo de landing: `landing` es el único dibujo que no es de 240×160. Su lienzo es de 400×240 (el mismo trazo 1,5 en unidades del lienzo), para la landing sin sesión y el login. Se renderiza a su tamaño natural; en pantallas angostas se le da `width` y el alto sigue la proporción.
 - Piezas reales de la app: el patrimonio con su gráfico, el campo de monto, la lupa sobre la lista, las cuotas por mes bajando a cero, la factura, el enchufe suelto. Nada de personajes, manos ni monedas.

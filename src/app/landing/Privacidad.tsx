@@ -4,7 +4,7 @@ import { Logo, ThemeToggle } from "../ds";
 // La política de privacidad validada en el canvas (Privacidad.dc.html). Como la landing, corre una sola vez en el build y
 // sale escrita en privacidad.html. Si cambia qué se guarda o a quién se le pide algo, se cambia acá y en `ACTUALIZADA`.
 
-const ACTUALIZADA = { fecha: "2026-12-25", texto: "25 de diciembre de 2026" };
+const ACTUALIZADA = { fecha: "2026-12-26", texto: "26 de diciembre de 2026" };
 const CASILLA = "privacidad@financitapp.com";
 
 const Fila = ({ que, children }: { que: string; children: ReactNode }) => (
@@ -74,14 +74,12 @@ export function Privacidad() {
               Nadie más que use Financitapp puede ver lo tuyo, tampoco las personas con quienes
               compartís gastos.
             </Fila>
-            <Fila que="Financitapp, si lo aceptás">
-              Con tu permiso, puede ver tus movimientos, tus saldos y tus inversiones, para ayudarte
-              si algo falla y mejorar la app. Solo los mira, y cada vez que los abre queda
-              registrado. Lo cambiás cuando quieras en Configuración.
+            <Fila que="Financitapp">
+              Ve tu nombre, tu mail y cuánto usás la app, nunca tus movimientos, tus saldos ni tus
+              inversiones. Como mantiene la base de datos, podría llegar a ellos, pero no los abre.
             </Fila>
-            <Fila que="Si no lo aceptás">
-              Usás la app igual y Financitapp ve solo cuánto la usás. Como mantiene la base de
-              datos, podría llegar a lo demás, pero no lo abre sin tu permiso.
+            <Fila que="Quien te invitó">
+              Ve el mail con que te invitó y desde qué día tenés tu cuenta.
             </Fila>
           </Seccion>
 
@@ -91,7 +89,8 @@ export function Privacidad() {
               Estados Unidos.
             </Fila>
             <Fila que="Cloudflare">
-              Sirve la página, recibe los avisos del banco y cuenta las visitas sin usar cookies.
+              Sirve la página, manda las invitaciones, recibe los avisos del banco y cuenta las
+              visitas sin usar cookies.
             </Fila>
             <Fila que="Parqet y Binance">
               Solo para tus inversiones: tu navegador les pide logos y precios. Ven tu dirección IP
@@ -134,7 +133,7 @@ export function Privacidad() {
             <h2>Si algo cambia</h2>
             <p className="pv__p">
               Se actualiza esta página y su fecha. Si cambia quién ve tus datos o para qué, la app
-              te vuelve a preguntar antes.
+              te pregunta antes.
             </p>
           </section>
         </main>

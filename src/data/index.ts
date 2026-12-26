@@ -13,6 +13,14 @@ export {
 } from "./cambios";
 export * from "./compartido";
 export { consultas, precargar } from "./consultas";
+export {
+  abrirInvitacion,
+  cancelarInvitacion,
+  crearCuenta,
+  FallaDeInvitacion,
+  type InvitacionAbierta,
+  invitar,
+} from "./invitaciones";
 export { claveDeTabla, type Filtro, lista } from "./lista";
 export * from "./mercado";
 export * from "./motor";

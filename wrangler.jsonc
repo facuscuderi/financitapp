@@ -20,6 +20,8 @@
     // Precios en vivo (worker/precios/cache.ts)
     { "binding": "PRECIOS", "id": "7c8fc179caf74f7ebfa5ccb94bfc2e88" }
   ],
+  // Los mails que manda la app (worker/invitaciones/). En el plan gratis salen solo a direcciones verificadas en la cuenta.
+  "send_email": [{ "name": "MAILS", "allowed_sender_addresses": ["hola@financitapp.com"] }],
   "triggers": {
     // Cada 15 min: precios en vivo al cache. 23:00 UTC (20 h AR): cierre del día a Supabase.
     // 06:05 UTC: devengo diario de Nexo (worker/nexo/). Cada 10 min: Mercado Pago (worker/mercadopago/).

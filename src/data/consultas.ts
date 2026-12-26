@@ -209,6 +209,8 @@ export const consultas = {
   }),
   /** Cómo viene lo que se sincroniza solo (Binance) y qué hay para revisar. Lo escribe el Worker. */
   sincronizaciones: () => ({ ...lista("sincronizaciones"), staleTime: 0 }),
+  /** A quiénes invitaste a crear su cuenta. Las escribe el Worker, y cambian cuando la otra persona usa el link. */
+  invitaciones: () => ({ ...lista("invitaciones"), staleTime: 0 }),
   /** Las reglas de los pagos que llegan solos: qué se hace con lo que le pagás a cada uno. */
   reglas: () => lista("mp_reglas", { orden: [["created_at", "asc"]] }),
   /** Los pagos que llegaron solos, con a quién fueron y qué se hizo con cada uno. Los escribe el Worker. */

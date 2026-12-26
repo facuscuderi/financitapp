@@ -10,6 +10,7 @@ import {
   recuperar,
   supabase,
 } from "../../data";
+import { soyAdmin } from "../../data/admin";
 import type { Money } from "../../domain";
 import { SANTANDER, ultimoDe } from "../conexion";
 import { disponibles, useEsDelWorker } from "../conexiones";
@@ -31,6 +32,7 @@ import {
   useToast,
 } from "../ds";
 import { cuandoLlego, diaReciente, hoy, nombreMes } from "../formato";
+import { estadoDeCuenta, textoDeCuenta } from "../invitacion";
 import {
   type AperturaConfig,
   type Integracion,
@@ -389,6 +391,7 @@ interface FilaPersona {
   nombre: string;
   cuentaTxt: string;
   dailyTxt: string;
+  suCuentaTxt: string;
   [k: string]: unknown;
 }
 
@@ -397,12 +400,22 @@ const COLS_PERSONAS: TableColumn<FilaPersona>[] = [
   { key: "cuentaTxt", label: "Compartido", muted: true, width: 240 },
   { key: "dailyTxt", label: "Daily compartido", muted: true, width: 240, mobile: false },
 ];
+/** Si creó su cuenta. Va solo a quien puede invitar: a los demás les diría «Sin cuenta» de alguien que la tiene. */
+const COL_SU_CUENTA: TableColumn<FilaPersona> = {
+  key: "suCuentaTxt",
+  label: "Cuenta",
+  muted: true,
+  width: 160,
+  mobile: false,
+};
 
 function Personas(p: { personas: Fila<"personas">[]; abrir: (x: Fila<"personas">) => void }) {
   const guardar = useCambios();
   // la del botón rápido va primera
   const lista = [...p.personas].sort((a, b) => Number(b.boton_rapido) - Number(a.boton_rapido));
   const rapida = lista.find((x) => x.boton_rapido);
+  const invita = !!useQuery(soyAdmin()).data;
+  const invitaciones = useQuery(consultas.invitaciones()).data;
   if (!lista.length)
     return (
       <p className="cfg-prosa">
@@ -420,12 +433,15 @@ function Personas(p: { personas: Fila<"personas">[]; abrir: (x: Fila<"personas">
     <>
       <Table
         caption="Personas con las que dividís gastos"
-        columns={COLS_PERSONAS}
+        columns={invita && invitaciones ? [...COLS_PERSONAS, COL_SU_CUENTA] : COLS_PERSONAS}
         rows={lista.map((x) => ({
           id: x.id,
           nombre: x.nombre,
           cuentaTxt: enCompartido(x) ? "En el menú" : "No está en el menú",
           dailyTxt: x.daily_suma_a_cuenta ? "Suma a su cuenta" : "No suma a su cuenta",
+          suCuentaTxt: textoDeCuenta(
+            estadoDeCuenta(invitaciones?.find((i) => i.persona_id === x.id)),
+          ),
         }))}
         animateRows
         onRowClick={(r) => {

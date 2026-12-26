@@ -33,6 +33,7 @@ import { hoy, MESES, nombreDelDia, nombreMes } from "../formato";
 import { EN_COMPARTIDO, enCompartido } from "../personas";
 import { useCambios } from "../useCambios";
 import { ConexionBanco } from "./ConexionBanco";
+import { CuentaDePersona } from "./CuentaDePersona";
 import "./panel.css";
 
 /** «Sábado 12 de diciembre de 2026». */
@@ -407,6 +408,7 @@ function PanelPersona(
           disabled={fija}
         />
       </div>
+      {x && <CuentaDePersona persona={x} />}
     </Sheet>
   );
 }

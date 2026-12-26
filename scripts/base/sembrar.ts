@@ -101,6 +101,16 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
     ["sincronizaciones", { origen: "binance" }],
     ["uso", { dia: "2026-12-01", pantalla: "daily", dispositivo: "compu" }],
     ["aceptaciones", { version: 1, acepta: false }],
+    [
+      "invitaciones",
+      {
+        id: id(20),
+        persona_id: id(1),
+        mail: `invitada-${dueno.slice(0, 4)}@ejemplo.test`,
+        token: dueno.slice(0, 8).repeat(6),
+        vence_at: "2027-01-01T00:00:00Z",
+      },
+    ],
     ["admin_accesos", { id: id(19), admin_id: dueno }],
     ["papelera", { tabla: "movimientos", fila_id: id(18), fila: "{}" }],
   ];

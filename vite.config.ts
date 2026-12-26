@@ -174,11 +174,12 @@ export default defineConfig({
           "assets/landing-*",
           "assets/main-*",
           "compartir.png",
+          "mail-logo.png",
         ],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [
           /^\/api\//,
-          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png)$/,
+          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png|mail-logo\.png)$/,
         ],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,

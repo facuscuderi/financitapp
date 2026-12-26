@@ -631,6 +631,85 @@ const ILL = {
     />,
     illRing("r", 172, 80.5, 22, 4, 6, 1100, 160),
   ],
+  // invitacion: quien invita, el link que viaja y tu nombre que se escribe en la cuenta nueva
+  invitacion: () => [
+    <circle key="q" className="fa-ill__panel" cx={42.5} cy={80.5} r={18} />,
+    <circle key="c" className="fa-ill__s" cx={42.5} cy={75.5} r={4.5} />,
+    <path key="h" className="fa-ill__s" d="M33.5 90a9 6.5 0 0 1 18 0" />,
+    <path key="d" className="fa-ill__dash" d="M68.5 80.5h20" />,
+    <circle
+      key="v"
+      className="fa-ill__dot fa-ill__travel"
+      style={{ "--ill-x": "20px" } as CSSProperties}
+      cx={68.5}
+      cy={80.5}
+      r={2.5}
+    />,
+    <rect key="p" className="fa-ill__panel" x={96.5} y={38.5} width={120} height={84} rx={8} />,
+    <text key="t" className="fa-ill__tm" x={110} y={61}>
+      Tu nombre
+    </text>,
+    <rect key="f" className="fa-ill__field" x={110.5} y={69.5} width={92} height={32} rx={6} />,
+    <text key="n" className="fa-ill__t fa-ill__in" style={dl(700)} x={121} y={89.5}>
+      Sofía
+    </text>,
+    <path key="k" className="fa-ill__a fa-ill__caret" d="M151.5 78v15" />,
+  ],
+  // medios: con qué pagás, y el visto que se dibuja en cada uno
+  medios: () => [
+    <path key="s" className="fa-ill__soft" d="M28.5 57.5h184M28.5 101.5h184" />,
+    <g key="m1" className="fa-ill__in" style={dl(150)}>
+      <rect className="fa-ill__s" x={28.5} y={27.5} width={26} height={17} rx={3} />
+      <circle className="fa-ill__s" cx={41.5} cy={36} r={3.5} />
+      <text className="fa-ill__t" x={66} y={40}>
+        Efectivo
+      </text>
+    </g>,
+    <g key="m2" className="fa-ill__in" style={dl(350)}>
+      <rect className="fa-ill__s" x={28.5} y={71.5} width={26} height={17} rx={3} />
+      <path className="fa-ill__s" d="M46.5 80h8" />
+      <text className="fa-ill__t" x={66} y={84}>
+        Billetera
+      </text>
+    </g>,
+    <g key="m3" className="fa-ill__in" style={dl(550)}>
+      <rect className="fa-ill__s" x={28.5} y={115.5} width={26} height={17} rx={3} />
+      <path className="fa-ill__s" d="M28.5 121.5h26" />
+      <text className="fa-ill__t" x={66} y={128}>
+        Tarjeta de crédito
+      </text>
+    </g>,
+    ...[36, 80, 124].flatMap((y, i) => [
+      <circle key={`c${y}`} className="fa-ill__s" cx={203.5} cy={y} r={8.5} />,
+      <path
+        key={`k${y}`}
+        className="fa-ill__a fa-ill__draw"
+        style={dl(900 + i * 400)}
+        pathLength={100}
+        d={`M199.5 ${y + 0.5}l3 3 5-6`}
+      />,
+    ]),
+  ],
+  // cortado: la escena de la invitación, con el link cortado y la cuenta sin armar
+  cortado: () => [
+    <circle key="q" className="fa-ill__panel" cx={38.5} cy={80.5} r={18} />,
+    <circle key="c" className="fa-ill__s" cx={38.5} cy={75.5} r={4.5} />,
+    <path key="h" className="fa-ill__s" d="M29.5 90a9 6.5 0 0 1 18 0" />,
+    <path key="d" className="fa-ill__dash" d="M62.5 80.5h9M95.5 80.5h9" />,
+    <path key="x" className="fa-ill__a fa-ill__pop" style={dl(500)} d="M79 76l9 9M88 76l-9 9" />,
+    <rect
+      key="p"
+      className="fa-ill__soft"
+      x={112.5}
+      y={38.5}
+      width={104}
+      height={84}
+      rx={8}
+      strokeDasharray="4 6"
+    />,
+    <path key="b" className="fa-ill__bar" d="M129 59.5h38" />,
+    <rect key="f" className="fa-ill__soft" x={126.5} y={73.5} width={76} height={30} rx={6} />,
+  ],
   // landing (lienzo propio, 400 × 240): el mes armándose solo; un gasto entra y queda confirmado
   landing: () => [
     <rect key="p" className="fa-ill__panel" x={20.5} y={20.5} width={359} height={199} rx={12} />,

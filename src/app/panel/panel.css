@@ -96,3 +96,24 @@
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
+/* la cuenta de una persona: el mail y su botón, o la invitación con lo que se puede hacer */
+.panel-cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.panel-cuenta > .fa-btn {
+  align-self: flex-start;
+}
+.panel-cuenta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.panel-cuenta__nota {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}

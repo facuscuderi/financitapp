@@ -43,6 +43,21 @@ const login = createRoute({
   component: lazyRouteComponent(() => import("./pages/Login"), "Login"),
 });
 
+// Crear la cuenta con una invitación: el primer paso, sin sesión, y los otros dos, ya con la suya.
+const invitacion = createRoute({
+  getParentRoute: () => root,
+  path: "/invitacion/$token",
+  component: lazyRouteComponent(() => import("./pages/CrearCuenta"), "CrearCuenta"),
+});
+const empezar = createRoute({
+  getParentRoute: () => root,
+  path: "/empezar",
+  beforeLoad: async () => {
+    if (!(await sesionActual())) throw redirect({ to: "/" });
+  },
+  component: lazyRouteComponent(() => import("./pages/CrearCuenta"), "Empezar"),
+});
+
 // Todo lo de adentro pide sesión: sin ella, a la entrada, que ahí muestra la landing (y de ahí, «Entrar» lleva al login).
 // La cookie le avisa al Worker qué dar en `/` la próxima vez.
 const app = createRoute({
@@ -135,6 +150,8 @@ export const router = createRouter({
   routeTree: root.addChildren([
     bienvenida,
     login,
+    invitacion,
+    empezar,
     app.addChildren([...pantallas, activo, persona, admin, ...viejas, catalogo, noEncontrada]),
   ]),
   context: { queryClient },

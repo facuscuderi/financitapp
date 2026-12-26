@@ -2015,6 +2015,49 @@
         h('circle', { key: 'v', className: 'fa-ill__dot fa-ill__travel', style: { '--ill-x': '14px' }, cx: 128.5, cy: 80.5, r: 2.5 }),
         illRing('r', 172, 80.5, 22, 4, 6, 1100, 160)];
     },
+    // invitacion: quien invita, el link que viaja y tu nombre que se escribe en la cuenta nueva
+    invitacion: function () {
+      return [
+        h('circle', { key: 'q', className: 'fa-ill__panel', cx: 42.5, cy: 80.5, r: 18 }),
+        h('circle', { key: 'c', className: 'fa-ill__s', cx: 42.5, cy: 75.5, r: 4.5 }),
+        h('path', { key: 'h', className: 'fa-ill__s', d: 'M33.5 90a9 6.5 0 0 1 18 0' }),
+        h('path', { key: 'd', className: 'fa-ill__dash', d: 'M68.5 80.5h20' }),
+        h('circle', { key: 'v', className: 'fa-ill__dot fa-ill__travel', style: { '--ill-x': '20px' }, cx: 68.5, cy: 80.5, r: 2.5 }),
+        h('rect', { key: 'p', className: 'fa-ill__panel', x: 96.5, y: 38.5, width: 120, height: 84, rx: 8 }),
+        h('text', { key: 't', className: 'fa-ill__tm', x: 110, y: 61 }, 'Tu nombre'),
+        h('rect', { key: 'f', className: 'fa-ill__field', x: 110.5, y: 69.5, width: 92, height: 32, rx: 6 }),
+        h('text', { key: 'n', className: 'fa-ill__t fa-ill__in', style: dl(700), x: 121, y: 89.5 }, 'Sofía'),
+        h('path', { key: 'k', className: 'fa-ill__a fa-ill__caret', d: 'M151.5 78v15' })];
+    },
+    // medios: con qué pagás, y el visto que se dibuja en cada uno
+    medios: function () {
+      var fila = function (y, ms, texto, detalle) {
+        return h('g', { key: 'm' + y, className: 'fa-ill__in', style: dl(ms) },
+          h('rect', { className: 'fa-ill__s', x: 28.5, y: y - 8.5, width: 26, height: 17, rx: 3 }), detalle,
+          h('text', { className: 'fa-ill__t', x: 66, y: y + 4 }, texto));
+      };
+      return [
+        h('path', { key: 's', className: 'fa-ill__soft', d: 'M28.5 57.5h184M28.5 101.5h184' }),
+        fila(36, 150, 'Efectivo', h('circle', { className: 'fa-ill__s', cx: 41.5, cy: 36, r: 3.5 })),
+        fila(80, 350, 'Billetera', h('path', { className: 'fa-ill__s', d: 'M46.5 80h8' })),
+        fila(124, 550, 'Tarjeta de crédito', h('path', { className: 'fa-ill__s', d: 'M28.5 121.5h26' }))
+      ].concat([36, 80, 124].map(function (y, i) {
+        return h('g', { key: 'c' + y }, h('circle', { className: 'fa-ill__s', cx: 203.5, cy: y, r: 8.5 }),
+          h('path', { className: 'fa-ill__a fa-ill__draw', style: dl(900 + i * 400), pathLength: 100, d: 'M199.5 ' + (y + 0.5) + 'l3 3 5-6' }));
+      }));
+    },
+    // cortado: la escena de la invitación, con el link cortado y la cuenta sin armar
+    cortado: function () {
+      return [
+        h('circle', { key: 'q', className: 'fa-ill__panel', cx: 38.5, cy: 80.5, r: 18 }),
+        h('circle', { key: 'c', className: 'fa-ill__s', cx: 38.5, cy: 75.5, r: 4.5 }),
+        h('path', { key: 'h', className: 'fa-ill__s', d: 'M29.5 90a9 6.5 0 0 1 18 0' }),
+        h('path', { key: 'd', className: 'fa-ill__dash', d: 'M62.5 80.5h9M95.5 80.5h9' }),
+        h('path', { key: 'x', className: 'fa-ill__a fa-ill__pop', style: dl(500), d: 'M79 76l9 9M88 76l-9 9' }),
+        h('rect', { key: 'p', className: 'fa-ill__soft', x: 112.5, y: 38.5, width: 104, height: 84, rx: 8, strokeDasharray: '4 6' }),
+        h('path', { key: 'b', className: 'fa-ill__bar', d: 'M129 59.5h38' }),
+        h('rect', { key: 'f', className: 'fa-ill__soft', x: 126.5, y: 73.5, width: 76, height: 30, rx: 6 })];
+    },
     // landing (lienzo propio, 400 × 240, no se usa dentro de la app): el mes armándose solo. Un gasto entra y queda confirmado
     landing: function () {
       return [

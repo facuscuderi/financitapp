@@ -326,11 +326,24 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - `wrangler types` (`npm run cf-typegen`) suma a los tipos lo que haya en `.dev.vars`: sacarlo a mano, los
   secretos se declaran en `worker/secretos.d.ts`.
 
+## Invitar y crear una cuenta (`docs/plan-multiusuario.md`, etapa 4)
+
+- El registro sigue cerrado: solo invita quien administra, desde la ficha de la persona (`CuentaDePersona`, `src/app/panel/`). Tabla `invitaciones`: la
+  persona lee las suyas y escribe solo el Worker (`worker/invitaciones/rutas.ts`, con el contrato de cada ruta arriba). Un link, una cuenta, 7 días.
+- Control de administrador en el Worker: `rpc/soy_admin` con la sesión de quien llama, nunca la tabla `admins` (la clave secreta no la puede leer).
+- El link abre `/invitacion/<token>` (paso 1, sin sesión) y sigue en `/empezar` (`#medios` el último), en `pages/CrearCuenta.tsx`. Con otra cuenta
+  abierta en ese navegador no deja seguir. Lógica pura con tests: `invitacion.ts` y `medios.ts` (`src/app/`).
+- Mails (`worker/invitaciones/mail.ts`): salen de `hola@financitapp.com` por el binding `MAILS` de Cloudflare, que en el plan gratis manda solo a direcciones
+  verificadas en la cuenta. Si no sale, la invitación vale igual y la ficha pide copiar el link. El logo es `public/mail-logo.png`.
+- La plata de cada persona la ve solo ella (decisión de Facu, 26/12/2026): en `/admin` no se pide ni se avisa la aceptación.
+- `npm run build && npm run recorrer -- invitacion [carpeta] [ancho]` hace el circuito entero en local (`scripts/base/circuito.ts`): invitar, crear la cuenta,
+  medios de pago y el link gastado. Con `PUERTO=4281` corren dos recorridos a la vez.
+
 ## Performance
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**
   (el arranque más su chunk). Lo controla el plugin `presupuesto` de `vite.config.ts` en cada build: imprime cómo
-  viene y avisa si se pasa. Hoy: arranque 192 kB, la más pesada Configuración con 254 kB (antes, un solo chunk de 382 kB).
+  viene y avisa si se pasa. Hoy: arranque 186 kB, la más pesada Configuración con 267 kB (antes, un solo chunk de 382 kB).
 - Medición (20/12/2026, CPU 4× más lenta, 4G lenta de 150 ms y 1,6 Mbps, HTTP/2, sin service worker, mediana de 5):
   FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con

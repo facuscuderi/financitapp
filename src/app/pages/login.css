@@ -137,6 +137,81 @@
   align-items: flex-start;
 }
 
+/* crear la cuenta: los pasos pueden ser más altos que la ventana y se desplazan */
+.lg__form--pasos {
+  overflow-y: auto;
+}
+.lg__form--pasos > .lg__cuerpo {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  padding: 24px 0;
+}
+.lg__cuerpo--ancho {
+  max-width: 440px;
+}
+.lg__esqueleto {
+  width: 100%;
+  gap: 16px;
+}
+/* el mail viene de la invitación: se lee, no se escribe */
+.lg__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 4px 0 12px;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.lg__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lg__grupo + .lg__grupo {
+  margin-top: 16px;
+}
+.lg__grupo h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.lg__dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.lg__tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.lg__tarjeta-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg__campos .lg__chico,
+.lg__tarjeta .fa-btn {
+  width: auto;
+  align-self: flex-start;
+}
+.lg__tarjeta .fa-btn {
+  align-self: center;
+  margin: 0;
+  padding: 0;
+}
+.lg__campos .lg__final {
+  margin-top: 12px;
+}
+
 /* Teléfono: una columna, sin el dibujo, el acceso centrado en la hoja. */
 @media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .lg__hoja {
@@ -154,5 +229,11 @@
   .lg__h1 {
     font-size: 28px;
     line-height: 34px;
+  }
+}
+/* en un teléfono angosto, de a dos, «Mercado Pago» no entra */
+@media (max-width: 440px) {
+  .lg__dos {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

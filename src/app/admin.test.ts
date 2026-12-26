@@ -159,7 +159,7 @@ describe("para atender", () => {
     ]);
   });
 
-  it("quién no aceptó y quién dejó de entrar", () => {
+  it("quién dejó de entrar; que no te muestre sus datos no es algo para atender", () => {
     expect(
       textos([
         usuario({ id: "a", nombre: "Sofía Molina", aceptada_at: null }),
@@ -168,7 +168,6 @@ describe("para atender", () => {
         usuario({ id: "d", nombre: "Ana", ultima_at: null, alta: hace(20 * DIA) }),
       ]),
     ).toEqual([
-      "2 usuarios sin aceptar que veas sus datos | Sofía Molina e i@ejemplo.test",
       "Camila Torres no entra hace 23 días | Desde el 3 de diciembre",
       "Ana todavía no entró | Se dio de alta el 6 de diciembre",
     ]);
