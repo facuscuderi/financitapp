@@ -251,6 +251,11 @@ function Contenido(p: {
   const dePremios = partes.length ? partes.join(" y ") : "Todavía no cobraste";
   const premios: Money = { amount: c.dividendos.amount + c.intereses.amount, currency: moneda };
 
+  // las tradicionales que se ven: sus tablas cuentan el valor inicial como Balanz
+  const tradicionales = c.plataformas
+    .filter((x) => datos.plataformas.find((y) => y.id === x.id)?.tipo === "tradicional")
+    .map((x) => x.nombre);
+
   const ganancias = [
     {
       nombre: "Ganancia histórica",
@@ -403,8 +408,9 @@ function Contenido(p: {
         <div className="sec__head">
           <h2 className="h2">Tenencias</h2>
           <span className="k daily-nota">
-            En Balanz, el valor inicial va sin comisiones y menos los dividendos cobrados. Tocá un
-            activo para ver su detalle
+            {tradicionales.length > 0 &&
+              `En ${tradicionales.join(" y ")}, el valor inicial va sin comisiones y menos los dividendos cobrados. `}
+            Tocá un activo para ver su detalle
           </span>
         </div>
         {c.filas.length ? (

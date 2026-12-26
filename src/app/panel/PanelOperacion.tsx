@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { buscarEnMercado, consultas, crear, nuevaId } from "../../data";
 import { type Currency, DECIMALS, type Fecha, type Money, partesDeFecha } from "../../domain";
 import { CRIPTO_DEL_MERCADO } from "../cripto";
@@ -33,6 +33,7 @@ import { marcaDeActivo } from "../inversionesUi";
 import { useCambios } from "../useCambios";
 import { useInversiones } from "../useInversiones";
 import { useCatalogo } from "./catalogo";
+import { NuevaPlataforma } from "./NuevaPlataforma";
 import {
   type BaseOperacion,
   borrarCambios,
@@ -53,6 +54,7 @@ import {
   type TipoMover,
   tituloDe,
 } from "./operacion";
+import type { TipoPlataforma } from "./plataforma";
 import "./panel.css";
 
 /** Qué abre el panel; `vez` cambia en cada apertura y el formulario arranca de cero. */
@@ -191,6 +193,11 @@ function Formulario({
   const plats = datos.plataformas.filter((x) => !x.borrada_at);
   const plat = plats.find((x) => x.id === f.plataforma);
   const cripto = esCripto(plat);
+  // sin ninguna plataforma, la primera operación arranca por sumarla
+  const [nuevaPlat, setNuevaPlat] = useState<"plataforma" | "hacia" | null>(() =>
+    base.kind === "nuevo" && !plats.length ? "plataforma" : null,
+  );
+  const sumada = useRef<Promise<boolean> | null>(null);
   const enCatalogo = new Set(datos.activos.map((x) => x.ticker));
 
   // lo del mercado que no está en el catálogo: se crea al guardar
@@ -248,7 +255,8 @@ function Formulario({
     return !t || y.ticker.toLowerCase().startsWith(t) || y.nombre.toLowerCase().includes(t);
   };
   let opciones: SelectOption[];
-  if (f.tipo === "compra") {
+  if (!plat) opciones = [];
+  else if (f.tipo === "compra") {
     const sinUsdt = (y: ActivoF) => y.id !== usdtId;
     opciones = [
       ...tuyos
@@ -308,17 +316,25 @@ function Formulario({
       };
     });
   }
-  function setPlataforma(id: string) {
-    const np = plats.find((y) => y.id === id);
+  function setPlataforma(id: string, tipo = plats.find((y) => y.id === id)?.tipo) {
+    const hacia = plats.find((y) => y.id !== id && y.tipo === tipo)?.id ?? null;
     setF((s) => ({
       ...s,
       plataforma: id,
       activo: null,
       precio: null,
-      cobro: esCripto(np) ? "interes" : "dividendo",
-      hacia: plats.find((y) => y.id !== id && y.tipo === np?.tipo)?.id ?? null,
+      cobro: tipo === "cripto" ? "interes" : "dividendo",
+      hacia,
+      // sin otra del mismo tipo no hay a dónde pasarla
+      mover: s.mover === "pasar" && !hacia ? "depositar" : s.mover,
     }));
     setQ("");
+  }
+  function alSumar(id: string, tipo: TipoPlataforma, guardada: Promise<boolean>) {
+    if (nuevaPlat === "hacia") set({ hacia: id });
+    else setPlataforma(id, tipo);
+    sumada.current = guardada;
+    setNuevaPlat(null);
   }
   function setActivo(v: string) {
     if (v.startsWith("nuevo:")) setElegido(nuevos.get(v) ?? null);
@@ -332,6 +348,12 @@ function Formulario({
     }
     const g = x.grupo;
     const que = queEs(g.principal, x.activo);
+    // la operación apunta a la plataforma: si todavía viaja, espera, y si la base no la aceptó, no se pierde lo escrito
+    if (sumada.current) {
+      const ok = await sumada.current;
+      sumada.current = null;
+      if (!ok) return;
+    }
     onCerrar();
     // el activo nuevo entra al catálogo antes que sus operaciones (no se deshace: es de todos)
     if (g.activoNuevo && !(await guardar([crear("activos", g.activoNuevo)]))) return;
@@ -373,199 +395,171 @@ function Formulario({
       : "Cargada a mano";
 
   return (
-    <Sheet
-      open={abierto}
-      onClose={onCerrar}
-      title={editando ? tituloDe(editando, editAct) : "Nueva operación"}
-      description={editando ? origen : undefined}
-      width={480}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onCerrar}>
-            Cancelar
-          </Button>
-          <Button variant="primary" onClick={() => void guardarTodo()}>
-            Guardar
-          </Button>
-        </>
-      }
-      footerStart={
-        editando ? (
-          <Button variant="ghost" destructive icon="trash-bin-minimalistic" onClick={borrarTodo}>
-            Borrar
-          </Button>
-        ) : undefined
-      }
-    >
-      {!editando && (
-        <Tabs
-          items={TIPOS}
-          value={f.tipo}
-          onChange={(v) => setTipo(v as TipoForm)}
-          aria-label="Qué operación"
-        />
-      )}
-      <div className="panel-form">
-        {f.tipo === "cobro" && (
-          <div className="panel-campo">
-            <span className="fa-field__label">Qué cobraste</span>
-            <div>
-              <Tabs
-                items={COBROS}
-                value={f.cobro}
-                onChange={(v) => set({ cobro: v as TipoCobro })}
-                variant="segmented"
-                aria-label="Qué cobraste"
-              />
-            </div>
-          </div>
-        )}
-        {f.tipo === "mover" && (
-          <div className="panel-campo">
-            <span className="fa-field__label">Qué hacés</span>
-            <div>
-              <Tabs
-                items={movidas}
-                value={f.mover}
-                onChange={(v) => set({ mover: v as TipoMover })}
-                variant="segmented"
-                aria-label="Qué hacés con la plata"
-              />
-            </div>
-          </div>
-        )}
-        <div className="panel-f2">
-          <Select
-            label="Plataforma"
-            options={plats.map((y) => ({
-              value: y.id,
-              label: y.nombre,
-              brand: marca(y.nombre) ?? undefined,
-            }))}
-            value={f.plataforma}
-            onChange={setPlataforma}
-          />
-          <DatePicker
-            label="Fecha"
-            defaultValue={deFecha(f.fecha)}
-            onChange={(d) => set({ fecha: hoy(d) })}
-            max={deFecha(hoyF)}
-          />
-        </div>
-        {(compraVenta || f.tipo === "cobro") && (
-          <Select
-            label="Activo"
-            options={opciones}
-            value={f.activo ?? undefined}
-            onChange={setActivo}
-            placeholder={opciones.length ? "Elegí un activo" : "No tenés nada en esta plataforma"}
-            hint={
-              x.activo
-                ? x.tenes > 0n
-                  ? `Tenés ${formatoCantidad(x.tenes, dec)} ${tick} en ${plat?.nombre ?? ""}`
-                  : "Todavía no tenés"
-                : undefined
-            }
-            error={err.activo}
-            search="Buscá por ticker o nombre"
-            onSearch={f.tipo === "compra" ? setQ : undefined}
-            showHint
-          />
-        )}
-        {compraVenta && (
+    <>
+      <Sheet
+        open={abierto}
+        onClose={onCerrar}
+        title={editando ? tituloDe(editando, editAct) : "Nueva operación"}
+        description={editando ? origen : undefined}
+        width={480}
+        footer={
           <>
-            <div className="panel-f2">
-              <NumberField
-                label="Cantidad"
-                value={f.cantidad}
-                onChange={(v) => set({ cantidad: v })}
-                placeholder="0"
-                suffix={tick || undefined}
-                error={err.cantidad}
-              />
+            <Button variant="ghost" onClick={onCerrar}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={() => void guardarTodo()}>
+              Guardar
+            </Button>
+          </>
+        }
+        footerStart={
+          editando ? (
+            <Button variant="ghost" destructive icon="trash-bin-minimalistic" onClick={borrarTodo}>
+              Borrar
+            </Button>
+          ) : undefined
+        }
+      >
+        {!editando && (
+          <Tabs
+            items={TIPOS}
+            value={f.tipo}
+            onChange={(v) => setTipo(v as TipoForm)}
+            aria-label="Qué operación"
+          />
+        )}
+        <div className="panel-form">
+          {f.tipo === "cobro" && (
+            <div className="panel-campo">
+              <span className="fa-field__label">Qué cobraste</span>
+              <div>
+                <Tabs
+                  items={COBROS}
+                  value={f.cobro}
+                  onChange={(v) => set({ cobro: v as TipoCobro })}
+                  variant="segmented"
+                  aria-label="Qué cobraste"
+                />
+              </div>
+            </div>
+          )}
+          {f.tipo === "mover" && (
+            <div className="panel-campo">
+              <span className="fa-field__label">Qué hacés</span>
+              <div>
+                <Tabs
+                  items={movidas}
+                  value={f.mover}
+                  onChange={(v) => set({ mover: v as TipoMover })}
+                  variant="segmented"
+                  aria-label="Qué hacés con la plata"
+                />
+              </div>
+            </div>
+          )}
+          <div className="panel-f2">
+            <Select
+              label="Plataforma"
+              options={plats.map((y) => ({
+                value: y.id,
+                label: y.nombre,
+                brand: marca(y.nombre) ?? undefined,
+              }))}
+              value={f.plataforma || undefined}
+              onChange={(v) => setPlataforma(v)}
+              placeholder="Elegí una plataforma"
+              error={err.plataforma}
+              action={{ label: "Agregar plataforma", onClick: () => setNuevaPlat("plataforma") }}
+            />
+            <DatePicker
+              label="Fecha"
+              defaultValue={deFecha(f.fecha)}
+              onChange={(d) => set({ fecha: hoy(d) })}
+              max={deFecha(hoyF)}
+            />
+          </div>
+          {(compraVenta || f.tipo === "cobro") && (
+            <Select
+              label="Activo"
+              options={opciones}
+              value={f.activo ?? undefined}
+              onChange={setActivo}
+              placeholder={
+                !plat
+                  ? "Primero, la plataforma"
+                  : opciones.length || f.tipo === "compra"
+                    ? "Elegí un activo"
+                    : "No tenés nada en esta plataforma"
+              }
+              hint={
+                x.activo
+                  ? x.tenes > 0n
+                    ? `Tenés ${formatoCantidad(x.tenes, dec)} ${tick} en ${plat?.nombre ?? ""}`
+                    : "Todavía no tenés"
+                  : undefined
+              }
+              error={err.activo}
+              search="Buscá por ticker o nombre"
+              onSearch={f.tipo === "compra" ? setQ : undefined}
+              showHint
+            />
+          )}
+          {compraVenta && (
+            <>
+              <div className="panel-f2">
+                <NumberField
+                  label="Cantidad"
+                  value={f.cantidad}
+                  onChange={(v) => set({ cantidad: v })}
+                  placeholder="0"
+                  suffix={tick || undefined}
+                  error={err.cantidad}
+                />
+                <AmountInput
+                  key={`precio-${f.activo ?? ""}`}
+                  label="Precio de cada uno"
+                  size="md"
+                  currency={sim}
+                  defaultValue={f.precio ?? undefined}
+                  onChange={(v) => set({ precio: v })}
+                  placeholder={
+                    x.precio
+                      ? formatAmount(Number(x.precio.amount) / 10 ** DECIMALS[x.precio.currency], {
+                          currency: null,
+                        })
+                      : "0"
+                  }
+                  hint={precioTxt ? `Hoy cotiza a ${precioTxt}` : undefined}
+                  error={err.precio}
+                />
+              </div>
               <AmountInput
-                key={`precio-${f.activo ?? ""}`}
-                label="Precio de cada uno"
+                label="Comisión y derechos"
                 size="md"
                 currency={sim}
-                defaultValue={f.precio ?? undefined}
-                onChange={(v) => set({ precio: v })}
-                placeholder={
-                  x.precio
-                    ? formatAmount(Number(x.precio.amount) / 10 ** DECIMALS[x.precio.currency], {
-                        currency: null,
-                      })
-                    : "0"
-                }
-                hint={precioTxt ? `Hoy cotiza a ${precioTxt}` : undefined}
-                error={err.precio}
+                defaultValue={f.comision ?? undefined}
+                onChange={(v) => set({ comision: v })}
+                placeholder="0"
               />
-            </div>
+            </>
+          )}
+          {!compraVenta && (
             <AmountInput
-              label="Comisión y derechos"
+              label={f.tipo === "cobro" ? "Lo que cobraste" : "Monto"}
               size="md"
               currency={sim}
-              defaultValue={f.comision ?? undefined}
-              onChange={(v) => set({ comision: v })}
+              defaultValue={f.monto ?? undefined}
+              onChange={(v) => set({ monto: v })}
               placeholder="0"
+              hint={
+                f.tipo === "cobro" && f.cobro === "dividendo" ? "Ya sin retenciones" : undefined
+              }
+              error={err.monto}
             />
-          </>
-        )}
-        {!compraVenta && (
-          <AmountInput
-            label={f.tipo === "cobro" ? "Lo que cobraste" : "Monto"}
-            size="md"
-            currency={sim}
-            defaultValue={f.monto ?? undefined}
-            onChange={(v) => set({ monto: v })}
-            placeholder="0"
-            hint={f.tipo === "cobro" && f.cobro === "dividendo" ? "Ya sin retenciones" : undefined}
-            error={err.monto}
-          />
-        )}
-        {f.tipo === "mover" && f.mover !== "pasar" && cuentas.length > 0 && (
-          <Select
-            label={f.mover === "depositar" ? "Desde" : "A dónde"}
-            options={cuentas.map((c) => ({
-              value: c.id,
-              label: c.nombre,
-              brand: marca(c.nombre) ?? undefined,
-            }))}
-            value={f.cuenta ?? undefined}
-            onChange={(v) => set({ cuenta: v })}
-          />
-        )}
-        {f.tipo === "mover" && f.mover === "pasar" && (
-          <Select
-            label="A qué plataforma"
-            options={hacias.map((y) => ({
-              value: y.id,
-              label: y.nombre,
-              brand: marca(y.nombre) ?? undefined,
-            }))}
-            value={f.hacia ?? undefined}
-            onChange={(v) => set({ hacia: v })}
-            error={err.hacia}
-          />
-        )}
-      </div>
-      {f.tipo === "venta" && (
-        <Section title="Qué hacés con la plata">
-          <div>
-            <Tabs
-              items={[
-                { value: "queda", label: `Queda en ${plat?.nombre ?? ""}`, icon: "wallet-2" },
-                { value: "retiro", label: "La retirás", icon: "arrow-right-up" },
-              ]}
-              value={f.plata}
-              onChange={(v) => set({ plata: v as FormOp["plata"] })}
-              variant="segmented"
-              aria-label="Qué hacés con la plata"
-            />
-          </div>
-          {f.plata === "retiro" && cuentas.length > 0 && (
+          )}
+          {f.tipo === "mover" && f.mover !== "pasar" && cuentas.length > 0 && (
             <Select
-              label="A dónde"
+              label={f.mover === "depositar" ? "Desde" : "A dónde"}
               options={cuentas.map((c) => ({
                 value: c.id,
                 label: c.nombre,
@@ -575,19 +569,73 @@ function Formulario({
               onChange={(v) => set({ cuenta: v })}
             />
           )}
+          {f.tipo === "mover" && f.mover === "pasar" && (
+            <Select
+              label="A qué plataforma"
+              options={hacias.map((y) => ({
+                value: y.id,
+                label: y.nombre,
+                brand: marca(y.nombre) ?? undefined,
+              }))}
+              value={f.hacia ?? undefined}
+              onChange={(v) => set({ hacia: v })}
+              placeholder="Elegí una plataforma"
+              action={{ label: "Agregar plataforma", onClick: () => setNuevaPlat("hacia") }}
+              error={err.hacia}
+            />
+          )}
+        </div>
+        {f.tipo === "venta" && (
+          <Section title="Qué hacés con la plata">
+            <div>
+              <Tabs
+                items={[
+                  {
+                    value: "queda",
+                    label: plat ? `Queda en ${plat.nombre}` : "Queda ahí",
+                    icon: "wallet-2",
+                  },
+                  { value: "retiro", label: "La retirás", icon: "arrow-right-up" },
+                ]}
+                value={f.plata}
+                onChange={(v) => set({ plata: v as FormOp["plata"] })}
+                variant="segmented"
+                aria-label="Qué hacés con la plata"
+              />
+            </div>
+            {f.plata === "retiro" && cuentas.length > 0 && (
+              <Select
+                label="A dónde"
+                options={cuentas.map((c) => ({
+                  value: c.id,
+                  label: c.nombre,
+                  brand: marca(c.nombre) ?? undefined,
+                }))}
+                value={f.cuenta ?? undefined}
+                onChange={(v) => set({ cuenta: v })}
+              />
+            )}
+          </Section>
+        )}
+        <Section title="Así queda">
+          <Details
+            items={x.resumen.map((l) => ({ label: l.label, value: <Valor l={l} sim={sim} /> }))}
+          />
         </Section>
-      )}
-      <Section title="Así queda">
-        <Details
-          items={x.resumen.map((l) => ({ label: l.label, value: <Valor l={l} sim={sim} /> }))}
+        <TextField
+          label="Nota"
+          defaultValue={f.nota}
+          onChange={(e) => set({ nota: e.target.value })}
+          placeholder="Opcional"
         />
-      </Section>
-      <TextField
-        label="Nota"
-        defaultValue={f.nota}
-        onChange={(e) => set({ nota: e.target.value })}
-        placeholder="Opcional"
+      </Sheet>
+      <NuevaPlataforma
+        abierto={abierto && nuevaPlat !== null}
+        plats={datos.plataformas}
+        tipo={nuevaPlat === "hacia" ? (plat?.tipo as TipoPlataforma | undefined) : undefined}
+        onCerrar={() => setNuevaPlat(null)}
+        onAgregada={alSumar}
       />
-    </Sheet>
+    </>
   );
 }

@@ -2,6 +2,7 @@
  * Abre cada pantalla de la app con la sesión de una persona, sobre una copia local del último respaldo: qué errores da
  * y si se ve algo de otra cuenta. Las capturas quedan en la carpeta que se indique. No escribe en producción; los
  * precios se leen de financitapp.com, sin sesión.
+ * Con `RUTAS=inversiones,daily` adelante, abre solo esas.
  * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno] [carpeta de capturas] [ancho]
  */
 import { type ChildProcess, spawn } from "node:child_process";
@@ -29,6 +30,8 @@ const carpeta = process.argv[3] ?? mkdtempSync(join(tmpdir(), "recorrer-"));
 const LENTA = process.env.LENTA;
 const ancho = Number(process.argv[4] ?? 1440);
 mkdirSync(carpeta, { recursive: true });
+/** La primera compra que hace la cuenta nueva: `PRIMERA=Binance,ETH` para probar otra. */
+const PRIMERA = (process.env.PRIMERA ?? "Cocos,MELI").split(",") as [string, string];
 
 const CHROME = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -227,6 +230,88 @@ const LEER = `(() => {
   return t;
 })()`;
 
+type Pestana = (method: string, params?: object) => Promise<Suelto>;
+async function tecla(en: Pestana, key: string, code: string, windowsVirtualKeyCode: number) {
+  const t = { key, code, windowsVirtualKeyCode };
+  await en("Input.dispatchKeyEvent", { type: "keyDown", ...t });
+  await en("Input.dispatchKeyEvent", { type: "keyUp", ...t });
+}
+
+/**
+ * La primera compra de alguien sin plataformas, hecha con el teclado y el mouse: suma la plataforma en el modal, elige
+ * un activo, la guarda y mira que quede valiendo algo. `en` habla con la pestaña, con el panel ya abierto.
+ */
+async function primeraCompra(
+  en: Pestana,
+  foto: (sufijo: string) => Promise<void>,
+  plataforma: string,
+  ticker: string,
+): Promise<string[]> {
+  const leer = async (expression: string) =>
+    (await en("Runtime.evaluate", { expression, returnByValue: true })).result?.value;
+  const escribir = async (text: string) => {
+    await en("Input.insertText", { text });
+    await dormir(250);
+  };
+  /** Clic en lo último que se ve con ese selector y ese texto (lo de arriba de todo). */
+  const tocar = async (selector: string, texto: string) => {
+    const p = await leer(`(() => {
+      const e = [...document.querySelectorAll(${JSON.stringify(selector)})]
+        .filter((x) => x.innerText.trim().startsWith(${JSON.stringify(texto)})).at(-1);
+      if (!e) return null;
+      e.scrollIntoView({ block: "center" });
+      const r = e.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+    if (!p) throw new Error(`primera compra: no está «${texto}»`);
+    const donde = { x: p[0], y: p[1], button: "left", clickCount: 1 };
+    await en("Input.dispatchMouseEvent", { type: "mousePressed", ...donde });
+    await en("Input.dispatchMouseEvent", { type: "mouseReleased", ...donde });
+    await dormir(450);
+  };
+  await escribir(plataforma); // el modal abre con el nombre en foco
+  await foto(`_${plataforma}_modal`);
+  await tocar(".fa-modal button", "Agregar");
+  await tocar(".fa-select__trigger", "Elegí un activo");
+  await escribir(ticker);
+  await dormir(1200); // lo que busca en el mercado
+  await tocar("[role=option]", "");
+  await leer(`[...document.querySelectorAll(".fa-sheet label")]
+    .find((l) => l.innerText.startsWith("Cantidad")).control.focus()`);
+  await escribir("2");
+  // una cripto que nadie tuvo todavía no trae precio: se escribe
+  const sinPrecio = await leer(`(() => {
+    const campo = [...document.querySelectorAll(".fa-sheet .fa-field")]
+      .find((l) => l.innerText.startsWith("Precio de cada uno"));
+    if (campo.querySelector(".fa-amountinput__ph")?.textContent !== "0") return false;
+    campo.querySelector("input").focus();
+    return true;
+  })()`);
+  if (sinPrecio) await escribir("100");
+  await foto(`_${plataforma}_compra`);
+  await tocar(".fa-sheet button", "Guardar");
+  await dormir(4000); // lo que tarda en llegar el precio de un activo nuevo
+  await foto(`_${plataforma}_hecha`);
+  const texto: string = (await leer(LEER)) ?? "";
+  const valor = /Invertido hoy\s+(\S+\s?[\d.,\s]+)/.exec(texto)?.[1]?.replace(/\s/g, "") ?? "";
+  const mal =
+    /[1-9]/.test(valor) && !/[-−]/.test(valor)
+      ? []
+      : [`la primera compra en ${plataforma} quedó en «${valor || "nada"}»`];
+  // una segunda plataforma, desde la lista del panel
+  await tecla(en, "n", "KeyN", 78);
+  await dormir(900);
+  await tocar(".fa-select__trigger", plataforma);
+  await tocar("[role=option]", "Agregar plataforma");
+  await escribir("Otra");
+  await tocar(".fa-modal button", "Agregar");
+  await foto(`_${plataforma}_otra`);
+  const elegida = await leer(`document.querySelector(".fa-sheet .fa-select__trigger")?.innerText`);
+  if (!String(elegida).startsWith("Otra"))
+    mal.push(`la segunda plataforma no quedó elegida: ${elegida}`);
+  return mal;
+}
+
 async function mirar(ruta: string): Promise<string[]> {
   const { targetId } = await cdp("Target.createTarget", { url: "about:blank" });
   const { sessionId: s } = await cdp("Target.attachToTarget", { targetId, flatten: true });
@@ -265,14 +350,16 @@ async function mirar(ruta: string): Promise<string[]> {
   await foto();
   // el panel de carga de la pantalla, con su atajo
   if (!ruta.includes("#") && !/configuracion|mas/.test(ruta)) {
-    const tecla = { key: "n", code: "KeyN", windowsVirtualKeyCode: 78 };
-    await en("Input.dispatchKeyEvent", { type: "keyDown", ...tecla });
-    await en("Input.dispatchKeyEvent", { type: "keyUp", ...tecla });
+    await tecla(en, "n", "KeyN", 78);
     await dormir(900);
     await foto("_panel");
   }
+  let compra: string[] = [];
+  if (ruta === "/inversiones" && quien === "nuevo")
+    compra = await primeraCompra(en, foto, PRIMERA[0], PRIMERA[1]).catch((e: Error) => [e.message]);
   await cdp("Target.closeTarget", { targetId });
   return [
+    ...compra,
     ...p.fallas.map((f) => `error: ${f.split("\n")[0]}`),
     ...(visto.length ? [`se ve de la otra cuenta: ${visto.join(", ")}`] : []),
     ...(texto.length < 60 ? ["la pantalla quedó casi vacía"] : []),
@@ -280,7 +367,7 @@ async function mirar(ruta: string): Promise<string[]> {
 }
 
 let mal = 0;
-const faltan = [...RUTAS];
+const faltan = process.env.RUTAS?.split(",").map((r) => `/${r}`) ?? [...RUTAS];
 async function tanda() {
   for (let ruta = faltan.shift(); ruta; ruta = faltan.shift()) {
     const problemas = await mirar(ruta).catch((e: Error) => [e.message]);

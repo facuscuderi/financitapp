@@ -41,6 +41,8 @@ import {
  *   como parte de la compra, `parte_de`); vender es al revés. Depositar o retirar es entrar o sacar USDT.
  * - Retirar (o vender y retirar la plata) es un retiro con su cuenta (`medio_id`) y un ingreso en Movimientos
  *   (`operacion_id`), que suma a los ingresos del mes. El retiro de una venta es parte de la venta.
+ * - Una plataforma en la que nunca cargaste un depósito no lleva la cuenta de su plata: lo que le falta a una compra entra
+ *   con ella, como depósito y parte (`parte_de`). Sin eso, la primera compra dejaba pesos en negativo o no se podía cargar.
  * - Al editar, la operación principal conserva su id; sus partes y sus ingresos se rehacen.
  */
 
@@ -255,6 +257,58 @@ export function formDe(base: BaseOperacion, ctx: Contexto): FormOp {
   }
 }
 
+// ---------- la plata de una plataforma ----------
+
+type Tenido = ReturnType<typeof tenenciasEn>[number] extends Map<string, infer T> ? T : never;
+
+/** Lo disponible para comprar: el efectivo de una tradicional, el USDT de una cripto. */
+function disponibleEn(
+  t: Tenido | undefined,
+  cripto: boolean,
+  usdt: ActivoF | null,
+  V: Currency,
+): Money {
+  if (!cripto) return { amount: t?.efectivo.get("ARS") ?? 0n, currency: "ARS" };
+  const c = (usdt && t?.activos.get(usdt.id)) || 0n;
+  return {
+    amount: (c * 10n ** BigInt(DECIMALS[V])) / 10n ** BigInt(DECIMALES_CANTIDAD),
+    currency: V,
+  };
+}
+
+/**
+ * Lo que entra junto con una compra: lo que le falta para pagarla, solo si en esa plataforma nunca cargaste un depósito
+ * (ni le pasaste plata). Cuenta lo que quedaba ese día y lo que ya gastaste después, así una compra vieja no deja en
+ * negativo a las que siguen.
+ */
+function aporteDe(
+  neto: Money,
+  f: FormOp,
+  ctx: Contexto,
+  cripto: boolean,
+  usdt: ActivoF | null,
+): Money | null {
+  const { datos, original } = ctx;
+  const deOriginal = new Set(original.map((o) => o.id));
+  const resto = datos.operaciones.filter((o) => !deOriginal.has(o.id));
+  const entraSola = (o: Op) =>
+    !o.parte_de &&
+    ((o.tipo === "deposito" && o.plataforma_id === f.plataforma) ||
+      (o.tipo === "transferencia" && o.plataforma_destino_id === f.plataforma));
+  const yaTraia = original.some((o) => o.parte_de && o.tipo === "deposito");
+  if (!yaTraia && resto.some(entraSola)) return null;
+  const fechas = [
+    ...new Set([f.fecha, ...resto.map((o) => o.fecha).filter((d) => d > f.fecha)]),
+  ].sort();
+  let queda: bigint | null = null;
+  for (const foto of tenenciasEn(resto, datos.plataformas, fechas)) {
+    const hay = disponibleEn(foto.get(f.plataforma), cripto, usdt, neto.currency).amount;
+    if (queda === null || hay < queda) queda = hay;
+  }
+  const falta = neto.amount - (queda !== null && queda > 0n ? queda : 0n);
+  return falta > 0n ? { amount: falta, currency: neto.currency } : null;
+}
+
 // ---------- el formulario a operaciones ----------
 
 export interface Grupo {
@@ -374,7 +428,7 @@ export function grupoDe(f: FormOp, ctx: Contexto, ids: Ids, original: Op | null)
   });
   /** USDT de una plataforma cripto: la parte que acompaña a una compra o una venta. */
   const parteUsdt = (
-    tipo: "compra" | "venta" | "retiro",
+    tipo: "compra" | "venta" | "deposito" | "retiro",
     monto: Money,
     extra: Partial<Op> = {},
   ): Op | null => {
@@ -417,6 +471,19 @@ export function grupoDe(f: FormOp, ctx: Contexto, ids: Ids, original: Op | null)
     if (cripto && activo.id !== usdt?.id) {
       const u = parteUsdt(f.tipo === "compra" ? "venta" : "compra", neto);
       if (u) partes.push(u);
+    }
+    const aporte =
+      f.tipo === "compra" && activo.id !== usdt?.id ? aporteDe(neto, f, ctx, cripto, usdt) : null;
+    if (aporte) {
+      const d: Op | null = cripto
+        ? parteUsdt("deposito", aporte)
+        : {
+            ...base(ids.nueva()),
+            tipo: "deposito",
+            monto: enM(aporte),
+            parte_de: ids.principal,
+          };
+      if (d) partes.push(d);
     }
     if (f.tipo === "venta" && f.plata === "retiro") {
       const r: Op = cripto
@@ -514,7 +581,9 @@ export interface Linea {
 
 export interface Calculo {
   grupo: Grupo | null;
-  errores: Partial<Record<"activo" | "cantidad" | "precio" | "monto" | "hacia", string>>;
+  errores: Partial<
+    Record<"plataforma" | "activo" | "cantidad" | "precio" | "monto" | "hacia", string>
+  >;
   resumen: Linea[];
   /** Moneda en que se muestra. */
   moneda: Currency;
@@ -576,21 +645,16 @@ export function calcular(f: FormOp, ctx: Contexto, ids: Ids): Calculo {
   const cantDe = (t: typeof antes, id: string | undefined) =>
     id ? (t?.activos.get(id) ?? 0n) : 0n;
   const tenes = cantDe(antes, activo?.id);
+  // uno del mercado que se crea al guardar lleva en las operaciones el id con que se va a crear
+  const vaATener = cantDe(despues, grupo?.activoNuevo?.id ?? activo?.id);
   const precio = activo ? precioHoy(activo, ctx, V, precioDe, tabla) : null;
 
-  // lo disponible: el efectivo de una tradicional, el USDT de una cripto
-  const disponible = (t: typeof antes): Money =>
-    cripto
-      ? {
-          amount:
-            (cantDe(t, usdt?.id) * 10n ** BigInt(DECIMALS[V])) / 10n ** BigInt(DECIMALES_CANTIDAD),
-          currency: V,
-        }
-      : { amount: t?.efectivo.get("ARS") ?? 0n, currency: "ARS" };
+  const disponible = (t: typeof antes) => disponibleEn(t, cripto, usdt, V);
 
   // validaciones
   const tick = activo?.ticker ?? "";
   const dec = activo ? decimalesDe(activo.clase) : 2;
+  if (!p) errores.plataforma = "Elegí una plataforma";
   if ((f.tipo === "compra" || f.tipo === "venta" || f.tipo === "cobro") && !activo)
     errores.activo = "Elegí un activo";
   if (f.tipo === "compra" || f.tipo === "venta") {
@@ -625,15 +689,16 @@ export function calcular(f: FormOp, ctx: Contexto, ids: Ids): Calculo {
 
   const resumen: Linea[] = [];
   const queda = () => {
+    if (!p) return;
     const d = disponible(despues);
     resumen.push(
       d.amount < 0n
         ? {
-            label: `Te queda en ${p?.nombre ?? ""}`,
+            label: `Te queda en ${p.nombre}`,
             value: { ...d, amount: -d.amount },
             antes: "Te faltan ",
           }
-        : { label: `Te queda en ${p?.nombre ?? ""}`, value: d },
+        : { label: `Te queda en ${p.nombre}`, value: d },
     );
   };
   const pesos = (m: Money) => {
@@ -667,15 +732,15 @@ export function calcular(f: FormOp, ctx: Contexto, ids: Ids): Calculo {
     resumen.push({ label: "Pagás", value: { ...t, amount: -t.amount }, signo: true });
     pesos(t);
     queda();
-    if (activo)
-      resumen.push({ label: "Vas a tener", value: vasATener(cantDe(despues, activo.id) || tenes) });
+    if (activo && (vaATener || tenes))
+      resumen.push({ label: "Vas a tener", value: vasATener(vaATener || tenes) });
     if (grupo && activo) {
       const ops = [...resto, ...nuevas].filter((o) => o.activo_id === grupo.principal.activo_id);
       try {
         const l = libros(ops, V, tabla).get(grupo.principal.activo_id as string);
         // el libro es uno por activo (el costo viaja con el lote si lo pasás de plataforma):
         // si también lo tenés en otra, el promedio es el de todo lo que tenés
-        const enOtras = l ? l.cantidad !== cantDe(despues, activo.id) : false;
+        const enOtras = l ? l.cantidad !== vaATener : false;
         if (l && l.cantidad > 0n)
           resumen.push({
             label: enOtras ? `Costo promedio de todo tu ${tick}` : "Tu costo promedio",
@@ -715,13 +780,13 @@ export function calcular(f: FormOp, ctx: Contexto, ids: Ids): Calculo {
       });
     if (f.plata === "retiro") resumen.push({ label: "Va a", value: aIngresos });
     else {
-      resumen.push({ label: "Va a", value: `Lo que tenés en ${p?.nombre ?? ""}` });
+      if (p) resumen.push({ label: "Va a", value: `Lo que tenés en ${p.nombre}` });
       queda();
     }
     if (activo)
       resumen.push({
         label: "Vas a tener",
-        value: vasATener(grupo ? cantDe(despues, activo.id) : tenes),
+        value: vasATener(grupo ? vaATener : tenes),
       });
   } else if (f.tipo === "cobro") {
     const t = total();

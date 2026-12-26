@@ -212,6 +212,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   los cambios. Una operación con partes va junta con `parte_de` (id de la principal): una compra cripto es la compra de X
   más la venta de USDT con que se pagó; una venta retirada es la venta, el retiro como parte y un movimiento de ingreso
   (`origen` «inversiones», `operacion_id` = el retiro), que entra en Gasto del mes. Editar o borrar toma el grupo entero.
+  En una plataforma sin depósitos cargados, una compra trae lo que le falta como depósito y parte (`aporteDe`); con alguno, la plata la lleva la persona.
+- Sumar una plataforma de inversión: «Agregar plataforma» en el panel de operaciones (`NuevaPlataforma`, lógica en `panel/plataforma.ts`), que se abre
+  solo si no hay ninguna. No se edita ni se borra desde la app.
 - Plazos fijos (el fixed de Nexo, tabla `plazos_fijos`, `consultas.plazosFijos()`): no son operaciones, marcan lo
   bloqueado de la tenencia. `src/app/plazos.ts` da «Dónde está» (`dondeEsta`: libre, en plazo fijo y lo que lleva) y la
   tabla (`filasDePlazos`: el vigente con su interés estimado; los terminados con lo que pagaron, que son los intereses
@@ -397,7 +400,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - `npm run build && npm run recorrer -- nuevo [carpeta] [ancho]` abre cada pantalla y su panel de carga como una cuenta recién creada (`dueno`, como la
   de Facu) sobre una copia local del último respaldo, sin `.dev.vars` ni tocar producción: dice qué errores da, si se ve algo de otra cuenta y deja
   las capturas. `scripts/base/api.ts` hace de Supabase con la RLS de verdad; un filtro nuevo de `lista.ts` se suma ahí. Con
-  `LENTA=cotizaciones` adelante, esa tabla llega última (se ve si una pantalla calcula antes de tener todo). Necesita Chrome.
+  `LENTA=cotizaciones` adelante, esa tabla llega última (se ve si una pantalla calcula antes de tener todo).
+  Como cuenta nueva hace también la primera compra (`PRIMERA=Binance,ETH` cambia cuál). `RUTAS=inversiones,daily` abre solo esas. Necesita Chrome.
 - El dev server tiene que estar en `localhost:5173` solo para el link mágico real; el de `token_hash` anda en cualquier puerto.
 
 ## Varias sesiones en paralelo
