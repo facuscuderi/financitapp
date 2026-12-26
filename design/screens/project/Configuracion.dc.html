@@ -51,6 +51,10 @@ body{margin:0;background:var(--bg)}
 .casilla{display:grid;margin-top:-4px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .campo{display:flex;flex-direction:column;gap:7px}
+/* la cuenta de una persona: el mail y su botón, o la invitación con lo que se puede hacer */
+.invitar{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.invitar .fa-btn--md{align-self:flex-start}
+.invitar__acciones{display:flex;flex-wrap:wrap;gap:8px}
 /* un email para copiar: ocupa todo el ancho, se lee entero (si no entra, baja de renglón) y el botón va adentro */
 .dir{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:6px 5px 6px 12px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface);font-size:14px;line-height:20px;color:var(--ink)}
 .dir__t{flex:1;min-width:0;overflow-wrap:anywhere;user-select:all}
@@ -309,6 +313,34 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toggle" label="Su parte del daily suma a su cuenta" hint="Apagado, el daily que comparten no genera deuda." checked="{{ f.sumaDaily }}" on-change="{{ f.setSumaDaily }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Toggle" label="Botón rápido en A confirmar" hint="{{ f.rapidaHint }}" checked="{{ f.rapida }}" on-change="{{ f.setRapida }}" disabled="{{ f.rapidaFija }}"></x-import>
 </div>
+<!-- Su cuenta: se la invita con su mail, por mail o pasándole el link. Con la cuenta creada, cada uno ve solo lo suyo -->
+<sc-if value="{{ f.conCuenta }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Section" title="Su cuenta de Financitapp">
+<sc-if value="{{ f.sinInvitar }}" hint-placeholder-val="{{ true }}">
+<div class="invitar">
+<x-import component-from-global-scope="Financitapp.TextField" label="Su mail" type="email" icon="letter" placeholder="nombre@mail.com" default-value="{{ f.mail }}" on-change="{{ f.setMail }}" error="{{ f.mailError }}" hint="{{ f.mailHint }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="letter" on-click="{{ f.invitar }}">Mandar invitación</x-import>
+</div>
+</sc-if>
+<sc-if value="{{ f.invitada }}" hint-placeholder-val="{{ false }}">
+<div class="invitar">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.datosCuenta }}"></x-import>
+<div class="invitar__acciones">
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="copy" on-click="{{ f.copiarLink }}">Copiar link</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="refresh" on-click="{{ f.reenviar }}">Mandar de nuevo</x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" on-click="{{ f.cancelarInvitacion }}">Cancelar invitación</x-import>
+</div>
+<p class="nota">El link también se lo podés pasar por WhatsApp. Sirve una sola vez.</p>
+</div>
+</sc-if>
+<sc-if value="{{ f.yaTiene }}" hint-placeholder-val="{{ false }}">
+<div class="invitar">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ f.datosCuenta }}"></x-import>
+<p class="nota">{{ f.privado }}</p>
+</div>
+</sc-if>
+</x-import>
+</sc-if>
 </sc-if>
 <!-- Una regla: primero qué se hace; después a quién le pagás (un pago que ya llegó) y adónde va -->
 <sc-if value="{{ f.esRegla }}" hint-placeholder-val="{{ false }}">
@@ -508,7 +540,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","reglas","acceso","papelera"],"default":"medios"},"reglas":{"editor":"enum","options":["con","sin"],"default":"con"},"regla":{"editor":"enum","options":["no","nueva","editar","doble"],"default":"no"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","reglas","acceso","papelera"],"default":"medios"},"reglas":{"editor":"enum","options":["con","sin"],"default":"con"},"regla":{"editor":"enum","options":["no","nueva","editar","doble"],"default":"no"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"cuenta":{"editor":"enum","options":["no","sin","invitada","con"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -527,6 +559,8 @@ class Component extends DCLogic {
     document.addEventListener('keydown', this.onKey);
     // Tweak panel: la lámina abre Santander (el modal si se está conectando, el panel si ya está) en ese estado
     if (this.props.panel === 'santander') this.abrirInteg({ id: 'santander' });
+    // Tweak cuenta: la lámina abre la ficha de Agos sin cuenta, invitada o con su cuenta
+    if (this.props.cuenta && this.props.cuenta !== 'no') this.abrirPersona(this.cat().personas[0], 0);
     // Tweak regla: la lámina abre el panel de una nueva (con el pago elegido), la de SportClub o la de una cuenta que cobra dos fijos
     const deRegla = { editar: 'r4', doble: 'r1' }[this.props.regla];
     if (this.props.regla === 'nueva') this.abrirRegla(null, 'p1');
@@ -550,7 +584,7 @@ class Component extends DCLogic {
     const s = this.state || {};
     return {
       personas: s.personas || [
-        { id: 'agos', nombre: 'Agos', dailyNoSuma: true, enMenu: true },
+        { id: 'agos', nombre: 'Agos', dailyNoSuma: true, enMenu: true, ...this.cuentaDeAgos() },
         { id: 'agustina', nombre: 'Agustina', enMenu: true },
         { id: 'yami', nombre: 'Yami', enMenu: false }],
       medios: s.medios || [
@@ -623,9 +657,20 @@ class Component extends DCLogic {
       nombre: nuevo ? '' : m.label, tipo: nuevo ? 'daily' : m.clase, banco: nuevo ? '' : (m.banco || ''),
       cierre: (m && m.cierre) || 24, vence: (m && m.vence) || 5 });
   };
+  // la cuenta de una persona: sin nada, invitada (el link vence a los 7 días) o con su cuenta
+  cuentaDeAgos() {
+    return { invitada: { invitacion: { mail: 'agos@mail.com', vence: new Date(2026, 11, 21) } }, con: { cuenta: { mail: 'agos@mail.com', desde: new Date(2026, 11, 14) } } }[this.props.cuenta] || {};
+  }
+  cuentaTxt(p) { return p.cuenta ? 'Tiene cuenta' : p.invitacion ? 'Con invitación' : 'Sin cuenta'; }
+  // cambia la invitación en el acto, sin esperar a Guardar, y se puede deshacer
+  ponerInvitacion(id, invitacion, aviso) {
+    const { personas } = this.cat();
+    this.setState({ personas: personas.map((p) => (p.id === id ? { ...p, invitacion } : p)), mailErr: false });
+    this.avisar(aviso);
+  }
   abrirPersona = (p, i) => {
     const nuevo = !p;
-    this.setState({ abierto: true, kind: 'persona', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : p.id, err: false, titulo0: nuevo ? null : p.nombre,
+    this.setState({ mail: '', mailErr: false, abierto: true, kind: 'persona', modo: nuevo ? 'nuevo' : 'editar', selId: nuevo ? null : p.id, err: false, titulo0: nuevo ? null : p.nombre,
       nombre: nuevo ? '' : p.nombre, enMenu: nuevo ? true : !!p.enMenu, sumaDaily: nuevo ? true : !p.dailyNoSuma, rapida: !nuevo && i === 0 });
   };
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
@@ -672,7 +717,7 @@ class Component extends DCLogic {
     const s = this.state, n = (s.nombre || '').trim();
     if (!n) { this.setState({ err: true }); return; }
     const { personas } = this.cat();
-    const p = { id: s.selId || 'p' + Date.now(), nombre: n, enMenu: !!s.enMenu, dailyNoSuma: !s.sumaDaily };
+    const p = { ...(personas.filter((x) => x.id === s.selId)[0] || {}), id: s.selId || 'p' + Date.now(), nombre: n, enMenu: !!s.enMenu, dailyNoSuma: !s.sumaDaily };
     let lista = s.modo === 'nuevo' ? personas.concat([p]) : personas.map((x) => (x.id === p.id ? p : x));
     if (s.rapida) lista = this.alFrente(lista, p.id);
     this.setState({ abierto: false, personas: lista });
@@ -966,8 +1011,24 @@ class Component extends DCLogic {
     if (kind === 'persona') {
       const primera = personas[0];
       const fija = !nuevo && primera && primera.id === s.selId;
+      const quien = personas.filter((p) => p.id === s.selId)[0] || {}, inv = quien.invitacion, cta = quien.cuenta, mail = (s.mail || '').trim();
+      const VENCE = new Date(2026, 11, 21);
+      const invitar = () => {
+        const i = mail.indexOf('@');
+        if (i < 1 || mail.indexOf('.', i) < 0 || mail.indexOf(' ') >= 0) { this.setState({ mailErr: true }); return; }
+        this.ponerInvitacion(quien.id, { mail, vence: VENCE }, 'Le mandamos la invitación a ' + mail);
+      };
       return { ...base,
         titulo: nuevo ? 'Nueva persona' : s.titulo0, desc: 'Para dividir gastos y llevar su cuenta.',
+        conCuenta: !nuevo, sinInvitar: !inv && !cta, invitada: !!inv && !cta, yaTiene: !!cta,
+        mail: s.mail || '', setMail: (e) => this.setState({ mail: e.target.value, mailErr: false }), mailError: s.mailErr ? 'Escribí un mail completo, como nombre@mail.com' : null,
+        mailHint: 'Le llega un link para crear su cuenta. Vence a los 7 días.', invitar,
+        datosCuenta: cta ? [{ label: 'Entra con', value: cta.mail }, { label: 'Desde', value: this.fmt(cta.desde) }]
+          : inv ? [{ label: 'Invitación a', value: inv.mail }, { label: 'Vence', value: this.fmt(inv.vence) }] : [],
+        privado: 'Sus gastos, sus cuentas y sus inversiones los ve solo ' + (quien.nombre || '') + '. Los tuyos, solo vos.',
+        copiarLink: () => this.avisar('Copiaste el link de la invitación'),
+        reenviar: () => this.ponerInvitacion(quien.id, { mail: inv.mail, vence: VENCE }, 'Le mandamos otra invitación a ' + inv.mail),
+        cancelarInvitacion: () => { this.ponerInvitacion(quien.id, null, 'Cancelaste la invitación. El link ya no sirve'); },
         enMenu: !!s.enMenu, setEnMenu: (v) => this.setState({ enMenu: v }),
         sumaDaily: !!s.sumaDaily, setSumaDaily: (v) => this.setState({ sumaDaily: v }),
         rapida: !!s.rapida, setRapida: (v) => this.setState({ rapida: v }), rapidaFija: fija,
@@ -1130,10 +1191,11 @@ class Component extends DCLogic {
       colsPersonas: [
         { key: 'nombre', label: 'Persona', lead: { icon: () => 'user-circle' } },
         { key: 'cuentaTxt', label: 'Compartido', muted: true, width: 240 },
-        { key: 'dailyTxt', label: 'Daily compartido', muted: true, width: 240 }
+        { key: 'dailyTxt', label: 'Daily compartido', muted: true, width: 240 },
+        { key: 'suCuenta', label: 'Cuenta', muted: true, width: 160 }
       ],
       personas: personas.map((p) => ({ id: p.id, nombre: p.nombre, cuentaTxt: p.enMenu ? 'En el menú' : 'No está en el menú',
-        dailyTxt: p.dailyNoSuma ? 'No suma a su cuenta' : 'Suma a su cuenta' })),
+        suCuenta: this.cuentaTxt(p), dailyTxt: p.dailyNoSuma ? 'No suma a su cuenta' : 'Suma a su cuenta' })),
       hayPersonas: personas.length > 0,
       opcionesRapida: personas.map((p) => ({ value: p.id, label: 'Mitad con ' + p.nombre })),
       rapida: personas[0] ? personas[0].id : null, setRapida: this.setRapida,

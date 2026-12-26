@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Creá tu cuenta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* la misma hoja del Login: a la izquierda el paso, a la derecha su dibujo */
+.lg{box-sizing:border-box;display:flex;height:100vh;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-sans);overflow:hidden}
+.lg__hoja{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--surface);overflow:hidden}
+.lg__form{display:flex;flex-direction:column;min-width:0;padding:32px 56px 32px 64px;overflow:auto}
+.lg__top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lg__cuerpo{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:380px;padding:24px 0}
+.lg__cuerpo--ancho{max-width:440px}
+.lg__h1{margin:0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-0.02em}
+.lg__p{margin:8px 0 0;font-size:15px;line-height:23px;color:var(--ink-2)}
+.lg__campos{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:32px}
+.lg__campos .fa-btn--lg{box-sizing:border-box;width:100%;justify-content:center;text-decoration:none}
+.lg__campos > a.fa-btn--ghost{align-self:flex-start;padding:0 12px;margin-left:-12px;text-decoration:none}
+.lg__campos .fa-notice{margin:0}
+.lg__k{margin:0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lg__pie{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px;line-height:18px;color:var(--ink-3)}
+.lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.lnk:hover{color:var(--ink)}
+.lg__panel{box-sizing:border-box;margin:8px;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md);background:var(--sunken)}
+/* el mail viene de la invitación: se lee, no se escribe */
+.dato{display:flex;flex-direction:column;gap:7px;margin:4px 0 12px}
+.dato__v{font-size:15px;line-height:22px;overflow-wrap:anywhere}
+/* medios de pago: lo que se marca, de a dos; las tarjetas, en filas con sus fechas */
+.grupo{display:flex;flex-direction:column;gap:10px}
+.grupo + .grupo{margin-top:16px}
+.grupo__t{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tarjeta{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;line-height:20px;border-bottom:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.tarjeta__n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grupo .fa-btn--secondary{align-self:flex-start}
+.final{margin-top:12px}
+.form{display:flex;flex-direction:column;gap:16px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="lg">
+<div class="lg__hoja">
+
+<section class="lg__form">
+<header class="lg__top">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 22 }}" label="Financitapp"></x-import>
+<x-import component-from-global-scope="Financitapp.ThemeToggle" theme="{{ theme }}" on-change="{{ setTheme }}" apply-to-document="{{ false }}"></x-import>
+</header>
+
+<!-- 1. La cuenta: el nombre viene de la ficha de quien invita y se puede cambiar; el mail es el de la invitación -->
+<sc-if value="{{ enCuenta }}" hint-placeholder-val="{{ true }}">
+<div class="lg__cuerpo">
+<h1 class="lg__h1">Creá tu cuenta</h1>
+<p class="lg__p">Facu te invitó a Financitapp. Tus gastos, tus cuentas y tus inversiones los ves solo vos.</p>
+<div class="lg__campos">
+<x-import component-from-global-scope="Financitapp.TextField" id="nombre" label="Tu nombre" autocomplete="given-name" size="lg" default-value="{{ nombre }}" on-change="{{ setNombre }}" error="{{ errorNombre }}" hint="Así te ven las personas con las que compartís gastos."></x-import>
+<div class="dato"><span class="fa-field__label">Tu mail</span><span class="dato__v">agos@mail.com</span></div>
+<a class="fa-btn fa-btn--primary fa-btn--lg" href="CrearCuentaPasskey.dc.html" data-dc-link>Crear mi cuenta</a>
+<p class="lg__k">Sin contraseña. Si tu mail es otro, pedile a Facu una invitación nueva.</p>
+</div>
+</div>
+</sc-if>
+
+<!-- 2. La passkey: se puede dejar para después -->
+<sc-if value="{{ enPasskey }}" hint-placeholder-val="{{ false }}">
+<div class="lg__cuerpo">
+<h1 class="lg__h1">Entrá sin esperar el mail</h1>
+<p class="lg__p">Creá una passkey y la próxima vez entrás con Face ID o la huella.</p>
+<div class="lg__campos">
+<sc-if value="{{ passkeyFallo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Notice" tone="error">No se completó la passkey. Probá de nuevo o dejala para después.</x-import>
+</sc-if>
+<a class="fa-btn fa-btn--primary fa-btn--lg" href="CrearCuentaMedios.dc.html" data-dc-link><x-import component-from-global-scope="Financitapp.Icon" name="passkey" size="{{ 20 }}"></x-import>Crear passkey</a>
+<a class="fa-btn fa-btn--ghost fa-btn--md" href="CrearCuentaMedios.dc.html" data-dc-link>Ahora no</a>
+<p class="lg__k">Sin passkey entrás con un link que te mandamos por mail. La podés crear después en Configuración.</p>
+</div>
+</div>
+</sc-if>
+
+<!-- 3. Con qué paga: se marca lo que usa; una tarjeta pide sus fechas, porque de ahí sale en qué mes suma -->
+<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ false }}">
+<div class="lg__cuerpo lg__cuerpo--ancho">
+<h1 class="lg__h1">¿Con qué pagás?</h1>
+<p class="lg__p">Marcá lo que usás. Después lo cambiás en Configuración.</p>
+<div class="lg__campos">
+<div class="grupo" role="group" aria-label="Efectivo, bancos y billeteras">
+<h2 class="grupo__t">Efectivo, bancos y billeteras</h2>
+<div class="dos">
+<sc-for list="{{ medios }}" as="m" hint-placeholder-count="6">
+<x-import component-from-global-scope="Financitapp.CheckTile" label="{{ m.label }}" brand="{{ m.brand }}" icon="{{ m.icon }}" checked="{{ m.on }}" on-change="{{ m.cambiar }}"></x-import>
+</sc-for>
+</div>
+<x-import component-from-global-scope="Financitapp.Select" options="{{ otros }}" value="{{ sinValor }}" on-change="{{ sumarOtro }}" placeholder="Otro banco o billetera" search="Buscar" aria-label="Otro banco o billetera"></x-import>
+</div>
+<div class="grupo" role="group" aria-label="Tarjetas de crédito">
+<h2 class="grupo__t">Tarjetas de crédito</h2>
+<sc-for list="{{ tarjetas }}" as="t" hint-placeholder-count="1">
+<div class="tarjeta"><x-import component-from-global-scope="Financitapp.Brand" id="{{ t.red }}" size="{{ 18 }}" decorative="{{ true }}"></x-import><span class="tarjeta__n">{{ t.nombre }}</span><span class="lg__k">{{ t.fechas }}</span><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon-only="{{ true }}" icon="close" aria-label="{{ t.quitarTxt }}" on-click="{{ t.quitar }}"></x-import></div>
+</sc-for>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="sm" icon="add-circle" on-click="{{ abrirTarjeta }}">Agregar tarjeta</x-import>
+</div>
+<a class="fa-btn fa-btn--primary fa-btn--lg final" href="EstadoDashboardVacio.dc.html" data-dc-link>Entrar a Financitapp</a>
+</div>
+</div>
+</sc-if>
+
+<!-- El link venció o ya se usó: el mismo aviso, con las dos salidas -->
+<sc-if value="{{ vencida }}" hint-placeholder-val="{{ false }}">
+<div class="lg__cuerpo">
+<h1 class="lg__h1">Esta invitación ya no sirve</h1>
+<p class="lg__p">Venció o ya la usaste. Si creaste tu cuenta, entrá con tu mail o tu passkey.</p>
+<div class="lg__campos">
+<a class="fa-btn fa-btn--primary fa-btn--lg" href="Login.dc.html" data-dc-link>Entrar</a>
+<p class="lg__k">Si todavía no tenés cuenta, pedile una invitación nueva a quien te la mandó.</p>
+</div>
+</div>
+</sc-if>
+
+<footer class="lg__pie">
+<span>{{ paso }}</span>
+<a class="lnk" href="Privacidad.dc.html" data-dc-link>Qué pasa con tus datos</a>
+</footer>
+</section>
+
+<!-- Dibujos: uno por paso. Los tres nuevos están acá en SVG y pasan al design system (Illustration) al codear -->
+<aside class="lg__panel" style="grid-column: 2;">
+<sc-if value="{{ enCuenta }}" hint-placeholder-val="{{ true }}">
+<!-- invitacion: quien invita, el link que viaja y tu nombre que se escribe en la cuenta nueva -->
+<svg class="fa-ill is-on" viewBox="0 0 240 160" width="360" height="240" fill="none" role="img" aria-label="Alguien te invita y tu nombre aparece en la cuenta nueva">
+<circle class="fa-ill__panel" cx="42.5" cy="80.5" r="18"></circle>
+<text class="fa-ill__strong" x="42.5" y="85" text-anchor="middle">F</text>
+<path class="fa-ill__dash" d="M68.5 80.5h20"></path>
+<circle class="fa-ill__dot fa-ill__travel" style="--ill-x: 20px;" cx="68.5" cy="80.5" r="2.5"></circle>
+<rect class="fa-ill__panel" x="96.5" y="38.5" width="120" height="84" rx="8"></rect>
+<text class="fa-ill__tm" x="110" y="61">Tu nombre</text>
+<rect class="fa-ill__field" x="110.5" y="69.5" width="92" height="32" rx="6"></rect>
+<text class="fa-ill__t fa-ill__in" style="animation-delay: 700ms;" x="121" y="89.5">Agos</text>
+<path class="fa-ill__a fa-ill__caret" d="M151.5 78v15"></path>
+</svg>
+</sc-if>
+<sc-if value="{{ enPasskey }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.Illustration" name="passkey" width="{{ 360 }}" height="{{ 240 }}" label="Una llave dentro del marco de Face ID y un link que llega a la app"></x-import>
+</sc-if>
+<sc-if value="{{ enMedios }}" hint-placeholder-val="{{ false }}">
+<!-- medios: con qué pagás, y el visto que se dibuja en cada uno -->
+<svg class="fa-ill is-on" viewBox="0 0 240 160" width="360" height="240" fill="none" role="img" aria-label="Tus medios de pago, que se marcan de a uno">
+<path class="fa-ill__soft" d="M28.5 57.5h184M28.5 101.5h184"></path>
+<g class="fa-ill__in" style="animation-delay: 150ms;"><rect class="fa-ill__s" x="28.5" y="27.5" width="26" height="17" rx="3"></rect><circle class="fa-ill__s" cx="41.5" cy="36" r="3.5"></circle><text class="fa-ill__t" x="66" y="40">Efectivo</text></g>
+<g class="fa-ill__in" style="animation-delay: 350ms;"><rect class="fa-ill__s" x="28.5" y="71.5" width="26" height="17" rx="3"></rect><path class="fa-ill__s" d="M46.5 80h8"></path><text class="fa-ill__t" x="66" y="84">Billetera</text></g>
+<g class="fa-ill__in" style="animation-delay: 550ms;"><rect class="fa-ill__s" x="28.5" y="115.5" width="26" height="17" rx="3"></rect><path class="fa-ill__s" d="M28.5 121.5h26"></path><text class="fa-ill__t" x="66" y="128">Tarjeta de crédito</text></g>
+<circle class="fa-ill__s" cx="203.5" cy="36" r="8.5"></circle>
+<circle class="fa-ill__s" cx="203.5" cy="80" r="8.5"></circle>
+<circle class="fa-ill__s" cx="203.5" cy="124" r="8.5"></circle>
+<path class="fa-ill__a fa-ill__draw" style="animation-delay: 900ms;" pathLength="100" d="M199.5 36.5l3 3 5-6"></path>
+<path class="fa-ill__a fa-ill__draw" style="animation-delay: 1300ms;" pathLength="100" d="M199.5 80.5l3 3 5-6"></path>
+<path class="fa-ill__a fa-ill__draw" style="animation-delay: 1700ms;" pathLength="100" d="M199.5 124.5l3 3 5-6"></path>
+</svg>
+</sc-if>
+<sc-if value="{{ vencida }}" hint-placeholder-val="{{ false }}">
+<!-- cortado: la misma escena del paso 1, con el link cortado y la cuenta sin armar -->
+<svg class="fa-ill is-on" viewBox="0 0 240 160" width="360" height="240" fill="none" role="img" aria-label="Una invitación que no llega a la cuenta nueva">
+<circle class="fa-ill__panel" cx="38.5" cy="80.5" r="18"></circle>
+<circle class="fa-ill__s" cx="38.5" cy="75.5" r="4.5"></circle>
+<path class="fa-ill__s" d="M29.5 90a9 6.5 0 0 1 18 0"></path>
+<path class="fa-ill__dash" d="M62.5 80.5h9M95.5 80.5h9"></path>
+<path class="fa-ill__a fa-ill__pop" style="animation-delay: 500ms;" d="M79 76l9 9M88 76l-9 9"></path>
+<rect class="fa-ill__soft" x="112.5" y="38.5" width="104" height="84" rx="8" stroke-dasharray="4 6"></rect>
+<path class="fa-ill__bar" d="M129 59.5h38"></path>
+<rect class="fa-ill__soft" x="126.5" y="73.5" width="76" height="30" rx="6"></rect>
+</svg>
+</sc-if>
+</aside>
+
+</div>
+
+<!-- Una tarjeta nueva. El nombre se arma solo con la red y el banco -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ t.abierto }}" on-close="{{ t.cerrar }}" title="Nueva tarjeta" footer="{{ t.footer }}" size="sm">
+<div class="form">
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Tarjeta" options="{{ t.redes }}" value="{{ t.red }}" on-change="{{ t.setRed }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Banco" options="{{ t.bancos }}" value="{{ t.banco }}" on-change="{{ t.setBanco }}" placeholder="Elegí uno" search="Buscar" error="{{ t.errorBanco }}"></x-import>
+</div>
+<div class="f2">
+<x-import component-from-global-scope="Financitapp.Select" label="Día de cierre" options="{{ t.dias }}" value="{{ t.cierre }}" on-change="{{ t.setCierre }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Select" label="Día de vencimiento" options="{{ t.dias }}" value="{{ t.vence }}" on-change="{{ t.setVence }}"></x-import>
+</div>
+<p class="lg__k">Están en tu último resumen. Con esas fechas, cada compra suma en el mes en que la pagás.</p>
+</div>
+</x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"paso":{"editor":"enum","options":["cuenta","passkey","medios","vencida"],"default":"cuenta"},"passkey":{"editor":"enum","options":["bien","error"],"default":"bien"},"tarjeta":{"editor":"enum","options":["no","nueva"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // tema: claro, oscuro o el del sistema. Lo cambia la perilla de esta pantalla; se guarda para las demás
+  setTheme = (t) => {
+    this.setState({ themePref: t });
+    try { localStorage.setItem('fa-theme', t); } catch (e) {}
+  };
+  componentDidMount() {
+    const ok = (t) => t === 'light' || t === 'dark' || t === 'system';
+    try { const t = localStorage.getItem('fa-theme'); if (ok(t)) this.setState({ themePref: t }); } catch (e) {}
+    this.onStorage = (e) => { if (e.key === 'fa-theme' && ok(e.newValue)) this.setState({ themePref: e.newValue }); };
+    window.addEventListener('storage', this.onStorage);
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.onMq = () => this.forceUpdate();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onStorage);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq);
+  }
+  pref() { return (this.state && this.state.themePref) || this.props.theme || 'light'; }
+  tema() { const p = this.pref(); return p !== 'system' ? p : this.mq && this.mq.matches ? 'dark' : 'light'; }
+  marcas(grupo) { return ((window.Financitapp && window.Financitapp.brands) || []).filter((b) => b.group === grupo); }
+  // los que más se usan van a la vista; el resto sale del buscador y, al elegirlo, se suma como uno más
+  aLaVista() { return [{ id: 'efectivo', name: 'Efectivo' }, { id: 'mercadopago', name: 'Mercado Pago' }, { id: 'galicia', name: 'Galicia' }, { id: 'santander', name: 'Santander' }, { id: 'bbva', name: 'BBVA' }, { id: 'uala', name: 'Ualá' }].concat((this.state && this.state.sumados) || []); }
+  marcados() { return (this.state && this.state.marcados) || ['efectivo', 'mercadopago', 'galicia']; }
+  misTarjetas() { return (this.state && this.state.tarjetas) || [{ id: 't1', red: 'visa', nombre: 'Visa Galicia', cierre: 24, vence: 4 }]; }
+  tarjetaVals() {
+    const s = this.state || {}, h = window.React.createElement, F = window.Financitapp;
+    const abierto = s.abierto != null ? s.abierto : this.props.tarjeta === 'nueva';
+    const red = s.red || 'mastercard', banco = s.banco || null, cierre = s.cierre || 22, vence = s.vence || 5;
+    const redes = this.marcas('Tarjetas').filter((b) => b.id !== 'applepay').map((b) => ({ value: b.id, label: b.name, brand: b.id }));
+    const cerrar = () => this.setState({ abierto: false, banco: null, sinBanco: false });
+    const agregar = () => {
+      if (!banco) { this.setState({ sinBanco: true }); return; }
+      const nombre = redes.filter((r) => r.value === red)[0].label + ' ' + this.marcas('Bancos').filter((b) => b.id === banco)[0].name;
+      this.setState({ tarjetas: this.misTarjetas().concat([{ id: 't' + Date.now(), red, nombre, cierre, vence }]), abierto: false, banco: null, sinBanco: false });
+    };
+    return {
+      abierto, cerrar, redes, red, banco, setRed: (v) => this.setState({ red: v }), setBanco: (v) => this.setState({ banco: v, sinBanco: false }),
+      errorBanco: s.sinBanco ? 'Elegí el banco' : null,
+      bancos: this.marcas('Bancos').map((b) => ({ value: b.id, label: b.name, brand: b.id })),
+      dias: Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: 'Día ' + (i + 1) })),
+      cierre: String(cierre), setCierre: (v) => this.setState({ cierre: Number(v) }), vence: String(vence), setVence: (v) => this.setState({ vence: Number(v) }),
+      footer: h(window.React.Fragment, null, h(F.Button, { variant: 'ghost', onClick: cerrar }, 'Cancelar'), h(F.Button, { variant: 'primary', onClick: agregar }, 'Agregar'))
+    };
+  }
+  renderVals() {
+    const s = this.state || {}, paso = this.props.paso || 'cuenta';
+    const vista = this.aLaVista(), marcados = this.marcados();
+    const otros = this.marcas('Billeteras').concat(this.marcas('Bancos')).filter((b) => b.id !== 'modo' && !vista.some((v) => v.id === b.id));
+    return {
+      theme: this.tema(), setTheme: this.setTheme,
+      enCuenta: paso === 'cuenta', enPasskey: paso === 'passkey', enMedios: paso === 'medios', vencida: paso === 'vencida',
+      paso: { cuenta: 'Paso 1 de 3', passkey: 'Paso 2 de 3', medios: 'Paso 3 de 3' }[paso] || '',
+      nombre: 'Agos', setNombre: (e) => this.setState({ sinNombre: !e.target.value.trim() }), errorNombre: s.sinNombre ? 'Poné tu nombre' : null,
+      passkeyFallo: this.props.passkey === 'error',
+      medios: vista.map((m) => ({ label: m.name, brand: m.id === 'efectivo' ? undefined : m.id, icon: m.id === 'efectivo' ? 'hand-money' : undefined, on: marcados.indexOf(m.id) >= 0,
+        cambiar: (on) => this.setState({ marcados: on ? marcados.concat([m.id]) : marcados.filter((x) => x !== m.id) }) })),
+      otros: otros.map((b) => ({ value: b.id, label: b.name, brand: b.id })), sinValor: null,
+      sumarOtro: (id) => this.setState({ sumados: (s.sumados || []).concat(otros.filter((b) => b.id === id)), marcados: marcados.concat([id]) }),
+      tarjetas: this.misTarjetas().map((t) => ({ red: t.red, nombre: t.nombre, fechas: 'Cierra el ' + t.cierre + ', vence el ' + t.vence, quitarTxt: 'Quitar ' + t.nombre,
+        quitar: () => this.setState({ tarjetas: this.misTarjetas().filter((x) => x.id !== t.id) }) })),
+      abrirTarjeta: () => this.setState({ abierto: true }),
+      t: this.tarjetaVals()
+    };
+  }
+}
+</script>
+</body>
+</html>

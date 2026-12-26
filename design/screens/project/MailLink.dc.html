@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mail con el link para entrar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--bg)}
+/* un mail como se lee en la casilla. El de verdad va con tablas y estilos en línea, y el logo en PNG */
+.ml{box-sizing:border-box;min-height:100vh;padding:40px;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.ml__col{width:560px;max-width:100%;margin:0 auto}
+.ml__asunto{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.ml__de{display:flex;align-items:center;gap:12px;margin:16px 0 24px;font-size:14px;line-height:20px}
+.ml__quien{flex:1;min-width:0}
+.ml__quien b{font-weight:600}
+.k{margin:0;font-size:13px;line-height:18px;color:var(--ink-3)}
+.ml__hoja{box-sizing:border-box;padding:40px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface)}
+.ml__h1{margin:32px 0 0;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.02em}
+.ml__p{margin:12px 0 0;font-size:15px;line-height:24px;color:var(--ink-2)}
+.ml__hoja .fa-btn{margin:28px 0;text-decoration:none}
+.ml__pie{display:flex;flex-direction:column;gap:12px;padding-top:24px;border-top:1px solid var(--line)}
+.ml__url{color:var(--ink-2);overflow-wrap:anywhere}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" class="ml">
+<div class="ml__col">
+<!-- Cabecera de la casilla: asunto y quién lo manda -->
+<h2 class="ml__asunto">Tu link para entrar a Financitapp</h2>
+<div class="ml__de"><x-import component-from-global-scope="Financitapp.Logo" variant="mark" size="{{ 32 }}" label="Financitapp"></x-import><div class="ml__quien"><b>Financitapp</b><p class="k">hola@financitapp.com para agos@mail.com</p></div><span class="k">10:24</span></div>
+<!-- El mail -->
+<div class="ml__hoja">
+<x-import component-from-global-scope="Financitapp.Logo" variant="lockup" size="{{ 22 }}" label="Financitapp"></x-import>
+<h1 class="ml__h1">Entrá a Financitapp</h1>
+<p class="ml__p">Tocá el botón para entrar con agos@mail.com. No hace falta contraseña.</p>
+<a class="fa-btn fa-btn--primary fa-btn--lg" href="LoginEntrando.dc.html" data-dc-link>Entrar</a>
+<div class="ml__pie">
+<p class="k">El link sirve una sola vez y vence a los 15 minutos. Abrilo en el mismo navegador donde lo pediste.</p>
+<p class="k">Si no lo pediste, borrá este mail: sin el link nadie entra.</p>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":900,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme || 'light' };
+  }
+}
+</script>
+</body>
+</html>

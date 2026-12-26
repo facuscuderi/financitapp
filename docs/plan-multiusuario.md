@@ -139,6 +139,18 @@ depósito, una compra trae la plata que le falta: si no, la primera daba cero o 
 - En `/admin`, sacar de «Necesita atención» el aviso de quien no aceptó: para Agos quedaría para siempre.
 - **Hecho:** Agos entra desde su teléfono, crea su passkey y carga un gasto propio.
 
+En el canvas desde el 26/12/2026, a validar por Facu: página «Invitar y crear la cuenta» (once láminas). Lo que proponen:
+- **Se invita desde la ficha de la persona** (Configuración, Personas): su mail y «Mandar invitación». Queda «Con invitación» hasta que la use, y
+  se puede copiar el link (para WhatsApp), mandarla de nuevo o cancelarla. Vence a los 7 días. Mientras el registro esté cerrado, invita solo
+  quien administra; lo controla el Worker, no la pantalla. La cuenta creada queda ligada a esa ficha: es lo que después usa el grupo.
+- **El link crea la cuenta sin otro mail en el medio:** el mail es el de la invitación y no se cambia. El Worker crea el usuario y devuelve la sesión.
+  Así, aunque los mails de Cloudflare fallen, Agos entra igual por WhatsApp. El mail sigue haciendo falta para volver a entrar sin passkey.
+- **Tres pasos:** nombre (viene de la ficha), passkey (se puede dejar para después) y medios de pago. Una tarjeta pide cierre y vencimiento,
+  porque de ahí sale en qué mes suma. Al terminar, el Dashboard en su primer uso.
+- **Dos mails en español:** la invitación y el link para entrar.
+- Al codear: los tres dibujos nuevos pasan al design system; en los mails, el logo va en PNG (el SVG no se ve en Gmail). En el teléfono va sin el
+  dibujo, y en el iPhone la app instalada no comparte la sesión con Safari: por eso conviene que la passkey quede creada en el paso 2.
+
 ### 5. Grupo y daily dividido
 - Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.
 - Pantalla del grupo: saldo, gastos, actividad, pasarse plata. **Canvas antes de codear.** Va en la pestaña de Agos.
