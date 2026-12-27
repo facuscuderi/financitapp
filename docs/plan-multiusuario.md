@@ -41,7 +41,7 @@ $ 20.000 a medias: le debe $ 40.000. El Daily de cada uno suma $ 60.000.
 | `invitaciones` | Link de un solo uso, con vencimiento |
 
 En `movimientos`: `gasto_id` (el gasto del grupo) y `mi_parte` (lo que suma a tu gasto; null = la calcula el reparto, como hoy). `mi_parte`
-se lee en un solo lugar, `miParteDe` (`src/data/motor.ts`), y lo siguen todas las pantallas. Igual en `planes_de_cuotas` en la etapa 7.
+se lee en un solo lugar, `miParteDe` (`src/data/motor.ts`), y lo siguen todas las pantallas. Igual en `planes_de_cuotas`, con lo del mes.
 
 Se guardan las partes, a diferencia del resto de la app: así los dos ven los mismos centavos y más adelante entran porcentajes o montos
 exactos sin cambiar la base.
@@ -67,7 +67,7 @@ exactos sin cambiar la base.
   al abrirla. «Próximos meses» muestra lo que suma cada mes que viene.
 - **Las que ya están en curso con Agos** pasan al grupo con su número de cuota: suman las que vencen desde el mes de arranque (`desde`) y las
   anteriores se dan por saldadas. Se editan una sola vez y no hay que cargarlas de nuevo.
-- Hasta la etapa 7 siguen en la cuenta de antes, que se ve aparte en la pestaña de Agos.
+- Entran junto con el daily (decisión de Facu, 27/12/2026): no hay un tiempo con dos saldos. La cuenta de antes queda solo como historial.
 
 ### Casos que hay que resolver bien
 
@@ -169,12 +169,19 @@ Falta:
 - Que Agos confirme el mail que le mandó Cloudflare: hasta entonces entra solo con su passkey. El de Facu llegó y entró con él (27/12/2026).
 - Que Agos cargue un gasto propio.
 
-### 5. Grupo y daily dividido
+### 5. Grupo: el daily y lo del mes, juntos
+**Decisión de Facu (27/12/2026):** lo del mes, que era la etapa 7, se programa con el daily y sale todo junto, porque el saldo suma los dos. En este orden:
+1. **Base y motor de lo del mes** (lo que falta de la base): compras con crédito, cuotas y fijos divididos, y las cuotas con Agos que ya están en curso.
+   Cómo se guarda un fijo del grupo está sin definir: se analiza y se acuerda antes de escribir la migración.
+2. **Pantallas**, las del canvas (página «Grupo»). En el celu, Daily y Del mes son dos tabs que se deslizan, validadas el 27/12/2026, y el mes va en su
+   propio renglón con flechas mientras Facu no diga otra cosa.
+
 - Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.
 - Pantalla del grupo: saldo, gastos, actividad, pasarse plata. **Canvas antes de codear.** Va en la pestaña de Agos.
-- **Hecho:** el ejemplo de arriba da igual en las dos cuentas, y también editando, borrando y deshaciendo desde las dos.
+- **Hecho:** el ejemplo de arriba da igual en las dos cuentas, y también editando, borrando y deshaciendo desde las dos. El saldo del 1 de cada mes suma
+  lo que vence ese mes, igual para los dos.
 
-**La base, para quien codee las pantallas.** Aplicada en producción el 27/12/2026 (migración `grupos`), con tests; faltan las pantallas. Se usa por
+**La base del daily, para quien codee las pantallas.** Aplicada en producción el 27/12/2026 (migración `grupos`), con tests; faltan las pantallas. Se usa por
 `src/data/grupo.ts` (cambia la cache en el acto y vuelve atrás si la base rechaza), nunca con `useCambios` ni llamando a la función suelta.
 
 | En el front | En la base | Recibe | Devuelve | Errores propios |
@@ -203,15 +210,14 @@ Falta:
   nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien
   del grupo.
 - El grupo lo crea quien invitó, y a la otra persona le aparece sin aceptar nada: alcanza para dos que se conocen, a revisar si se abre el registro.
-- `gastos_de_grupo.cantidad` ya admite cuotas (etapa 7), pero hoy las funciones guardan siempre 1 y `cuentaDelGrupo` no las reparte por mes.
+- `gastos_de_grupo.cantidad` ya admite cuotas, pero hoy las funciones guardan siempre 1 y `cuentaDelGrupo` no las reparte por mes.
 
 ### 6. Arranque real
 - Grupo en cero, con lo más reciente cargado a mano. Unas semanas en paralelo con Splitwise.
 - **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.
 
-### 7. Lo del mes
-- Compras con crédito, cuotas y fijos divididos entran al mismo saldo. Vista de lo que viene, como la de Compartido hoy.
-- **Hecho:** el saldo del 1 de cada mes suma lo que vence ese mes, igual para los dos.
+### 7. Lo que viene
+- La vista de los próximos meses, como la de Compartido hoy. El resto de lo del mes pasó a la etapa 5.
 
 ### Más adelante, si se abre a otros
 Grupos de tres o más, porcentajes, registro abierto, borrar la cuenta, términos y privacidad, y plan pago. No se construye ahora; el modelo no lo
