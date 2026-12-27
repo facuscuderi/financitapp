@@ -65,8 +65,8 @@ exactos sin cambiar la base.
 - Entran **de a una por mes**: el saldo se mueve solo con la cuota que vence, nunca con el total de la compra.
 - En la lista del mes, una fila por cuota con su número (`3/12 Heladera`) y la parte de cada uno. El total, cuánto falta y la última cuota se ven
   al abrirla. «Próximos meses» muestra lo que suma cada mes que viene.
-- **Las que ya están en curso con Agos** pasan al grupo con su número de cuota: suman las que vencen desde el mes de arranque (`desde`) y las
-  anteriores se dan por saldadas. Se editan una sola vez y no hay que cargarlas de nuevo.
+- **Las que ya están en curso con Agos** pasan al grupo con su número de cuota: suman las que vencen desde enero de 2027 y las anteriores
+  se dan por saldadas (`gastos_de_grupo.saldado_hasta`): se ven, pero no mueven el saldo. Se editan una sola vez y no hay que cargarlas de nuevo.
 - Entran junto con el daily (decisión de Facu, 27/12/2026): no hay un tiempo con dos saldos. La cuenta de antes queda solo como historial.
 
 ### Casos que hay que resolver bien

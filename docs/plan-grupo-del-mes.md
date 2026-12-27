@@ -61,11 +61,16 @@ estaban en Splitwise. Por eso el pase:
 
 - apaga «El Daily suma a su cuenta» en la ficha de Agos (`daily_suma_a_cuenta`);
 - cuenta las cuotas de antes del arranque una sola vez, por Splitwise, y controla que estén ahí;
-- lleva al grupo los pagos entre los dos desde el arranque.
+- lleva al grupo los pagos entre los dos desde el arranque, si fueron plata de verdad.
+
+**Las cuotas cuentan desde enero de 2027.** Facu ya dio por cubiertas las de noviembre y diciembre. En la app eso estaba anotado como un pago de Agos que
+no existió: el pase lo borra y cada compra pasa a decir hasta qué mes estaba saldada (`gastos_de_grupo.saldado_hasta`, en la misma migración). Así nadie lo lee
+como plata que se pasaron. Esas cuotas se ven con su número (`saldada` en la línea) y siguen en el gasto de cada uno, pero no mueven el saldo. Hasta que se
+corra el pase, esa marca no se borra a mano: en la cuenta de antes aparecería una deuda falsa.
 
 **Cómo se corre.** `npm run arrancar-grupo -- <pase.json>` lo ensaya sobre el último respaldo; con `aplicar`, lo hace en producción, todo junto o nada; con
 `deshacer`, vuelve todo a como estaba si nadie cambió nada del grupo. El `pase.json` y el CSV están en `datos/splitwise/` y nunca van al repo. Ahí se dice qué
-de Splitwise ya está en la app, qué no se crea, qué de la app no pasa y cuánto tiene que dar el saldo: si no da, no se hace.
+de Splitwise ya está en la app, qué no se crea, qué de la app no pasa, desde qué mes cuentan las cuotas y cuánto tiene que dar el saldo: si no da, no se hace.
 
 El ensayo compara el saldo de cada mes con el archivo, el de los meses que siguen con una cuenta hecha aparte, y el gasto de cada mes con el de antes. Avisa si
 algo de Splitwise se parece a algo de la app, y controla que nada más cambie y que deshacerlo deje cada tabla igual.
@@ -89,7 +94,7 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 
 1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
 2. **Pantallas**, con el canvas: «Va a» en el panel, la etiqueta «Único» y sacar Crédito y Fijo de Del mes.
-3. **Migración `historial_de_grupo`**, con el OK de Facu. Crea una tabla vacía y no cambia ninguna fila.
+3. **Migración `historial_de_grupo`**, con el OK de Facu. Crea una tabla y una columna vacías, y no cambia ningún dato.
 4. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
 
 **Volver atrás:** sin grupo creado, lo nuevo queda vacío y no molesta. Con el grupo recién creado, `deshacer`.
