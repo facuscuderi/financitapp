@@ -171,8 +171,8 @@ Falta:
 
 ### 5. Grupo: el daily y lo del mes, juntos
 **Decisión de Facu (27/12/2026):** lo del mes, que era la etapa 7, se programa con el daily y sale todo junto, porque el saldo suma los dos. En este orden:
-1. **Base y motor de lo del mes** (lo que falta de la base): compras con crédito, cuotas y fijos divididos, y las cuotas con Agos que ya están en curso.
-   La propuesta, con las decisiones que faltan, está en `docs/plan-grupo-del-mes.md`: se acuerda antes de escribir la migración.
+1. **Base y motor de lo del mes** (lo que falta de la base): compras con crédito y cuotas, y lo que ya está cargado con Agos desde diciembre.
+   Lo que decidió Facu y cómo se carga está en `docs/plan-grupo-del-mes.md`. Los fijos divididos quedan para después.
 2. **Pantallas**, las del canvas (página «Grupo»). En el celu, Daily y Del mes son dos tabs que se deslizan, validadas el 27/12/2026, y el mes va en su
    propio renglón con flechas mientras Facu no diga otra cosa.
 
@@ -187,7 +187,7 @@ Falta:
 | En el front | En la base | Recibe | Devuelve | Errores propios |
 | --- | --- | --- | --- | --- |
 | `crearGrupo` | `crear_grupo` | nombre, tu ficha de esa persona, mes de arranque | id del grupo | `sin_cuenta`, `ya_hay_grupo` (cuál) |
-| `guardarGasto` | `guardar_gasto` | el gasto (`GastoAGuardar`), tu contexto (`ContextoDelGasto`) y si ya aceptó el aviso de repetido | versión | `repetido` (cuál), `importe`, `mes`, `antes_del_arranque`, `partes`, `sin_dividir`, `sin_cuenta`, `ya_en_el_grupo` (cuál), `vino_del_banco` |
+| `guardarGasto` | `guardar_gasto` | el gasto (`GastoAGuardar`), tu contexto (`ContextoDelGasto`) y si ya aceptó el aviso de repetido | versión | `repetido` (cuál), `importe`, `mes`, `antes_del_arranque`, `partes`, `cuotas`, `sin_dividir`, `sin_cuenta`, `ya_en_el_grupo` (cuál), `vino_del_banco` |
 | `borrarGasto` | `borrar_gasto` | el gasto y tu fila | versión | |
 | `sacarDelGrupo` | `sacar_del_grupo` | el gasto y tu fila | versión | `sin_cuenta` |
 | `restaurarGasto` | `restaurar_gasto` | id | versión | `vencido`, `pago_ya_usado` |
@@ -200,20 +200,21 @@ Falta:
 - **Deshacer:** lo nuevo se borra, lo borrado o sacado se restaura, y un cambio se guarda otra vez como estaba. Siempre con la versión que devolvió la
   función: la fila de la cache puede tener la anterior hasta que se revalida.
 - **Partes:** `dividirEnGrupo(total, quién pagó, entre quiénes, solos)`. Al editar van también los `solo` de los demás (`partes.solo`), o se pierden.
-- **Un movimiento que ya existe** (por confirmar o cargado) va en `movimiento`: se liga y conserva su id y su origen. Si el aviso `repetido` dice que ya
+- **Un movimiento o una compra en cuotas que ya existe** (por confirmar o cargado) va en `mia`: se liga y conserva su id y su origen. Si el aviso `repetido` dice que ya
   lo cargó la otra persona y lo pagaste vos, «es el mismo» es `ligarPago`.
 - **Lo tuyo** (medio, MODO, nota) va siempre completo en `guardarGasto`; si solo cambia eso, no sube la versión ni deja actividad.
 - **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo` y `actividadDeGrupo`. Tu miembro sale
-  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, daily, del mes, pagos y líneas), una por moneda y hasta el mes en curso.
-- **`enGrupo(fila)`** dice si un movimiento es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.
+  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos y líneas de un mes), una por moneda.
+- **`enGrupo(fila)`** dice si un movimiento o un plan de cuotas es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.
 - **Lo que hay que tocar en las pantallas:** editar y borrar una fila con `enGrupo` va por estas funciones (directo da `del_grupo`; solo medio, MODO y
   nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien
   del grupo.
 - El grupo lo crea quien invitó, y a la otra persona le aparece sin aceptar nada: alcanza para dos que se conocen, a revisar si se abre el registro.
-- `gastos_de_grupo.cantidad` ya admite cuotas, pero hoy las funciones guardan siempre 1 y `cuentaDelGrupo` no las reparte por mes.
+- **Cuotas** (migración `grupo_cuotas`, sin aplicar todavía): `cuotas` en `GastoAGuardar`, sin Daily ni «Solo mío». Tu fila es un plan (`esPlan`), y tu
+  parte de cada cuota sale de `miParteDeCuota`.
 
 ### 6. Arranque real
-- Grupo en cero, con lo más reciente cargado a mano. Unas semanas en paralelo con Splitwise.
+- Arranca en diciembre de 2026 con lo que ya está cargado con Agos (`npm run arrancar-grupo`, ver `docs/plan-grupo-del-mes.md`). Unas semanas en paralelo con Splitwise.
 - **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.
 
 ### 7. Lo que viene
