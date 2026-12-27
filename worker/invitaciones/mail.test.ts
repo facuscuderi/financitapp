@@ -1,3 +1,4 @@
+import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mailDeInvitacion, mailDeLink } from "./mail";
 
@@ -33,5 +34,18 @@ describe("mails", () => {
     expect(m.html).toContain("entrar con sofia@ejemplo.test.");
     expect(m.texto).toContain("https://base.test/v?a=1&b=2");
     expect(m.html).not.toContain("{{");
+  });
+
+  it("cada mail lleva su dibujo, que está en public y no pesa de más", () => {
+    const html = [
+      mailDeInvitacion({ de: null, url, vence }).html,
+      mailDeLink({ mail: "sofia@ejemplo.test", url }).html,
+    ];
+    const gifs = html.map((h) => /https:\/\/financitapp\.com\/(mail-[a-z]+\.gif)/.exec(h)?.[1]);
+    expect(gifs).toEqual(["mail-invitacion.gif", "mail-entrar.gif"]);
+    for (const g of gifs) {
+      expect(existsSync(`public/${g}`)).toBe(true);
+      expect(statSync(`public/${g}`).size).toBeLessThan(600_000);
+    }
   });
 });

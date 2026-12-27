@@ -179,7 +179,7 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [
           /^\/api\//,
-          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png|mail-logo\.png)$/,
+          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png|mail-logo\.png|mail-[a-z]+\.gif)$/,
         ],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,

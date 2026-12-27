@@ -355,7 +355,7 @@ los retoques finos, si hacen falta, después.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
   - [x] Etapa 3: nada fijo a nombre de Facu y primer uso de una cuenta nueva (26/12/2026).
-  - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). `/privacidad`, publicada, y la cuenta de Agos, creada (entró con su passkey). El mail para entrar sale en español, activado y probado por Facu; su diseño nuevo está en el canvas, a validar. Falta que Agos confirme el de Cloudflare y cargue un gasto.
+  - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). `/privacidad`, publicada, y la cuenta de Agos, creada (entró con su passkey). El mail para entrar sale en español, activado, probado por Facu y con el sobre animado (27/12/2026). Falta que Agos confirme el de Cloudflare y cargue un gasto.
   - [ ] Etapa 5: grupo y daily dividido. Base, saldo y capa de datos listos y aplicados en producción (27/12/2026). Faltan las pantallas.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).

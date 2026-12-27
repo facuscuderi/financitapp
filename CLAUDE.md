@@ -340,7 +340,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - El link abre `/invitacion/<token>` (paso 1, sin sesión) y sigue en `/empezar` (`#medios` el último), en `pages/CrearCuenta.tsx`. Con otra cuenta
   abierta en ese navegador no deja seguir. Lógica pura con tests: `invitacion.ts` y `medios.ts` (`src/app/`).
 - Mails (`worker/invitaciones/mail.ts`): salen de `hola@financitapp.com` por el binding `MAILS` de Cloudflare, que en el plan gratis manda solo a direcciones
-  verificadas en la cuenta. Si no sale, la invitación vale igual y la ficha pide copiar el link. El logo es `public/mail-logo.png`.
+  verificadas en la cuenta. Si no sale, la invitación vale igual y la ficha pide copiar el link. Arriba va un GIF (`public/mail-*.gif`): la escena está en
+  `scripts/mails/escenas.mjs` y se regenera con `node scripts/mails/gif.mjs`. `public/mail-logo.png` queda por los mails que ya salieron.
 - La plata de cada persona la ve solo ella (decisión de Facu, 26/12/2026): en `/admin` no se pide ni se avisa la aceptación.
 - `npm run build && npm run recorrer -- invitacion [carpeta] [ancho]` hace el circuito entero en local (`scripts/base/circuito.ts`): invitar, crear la cuenta,
   medios de pago y el link gastado. Con `PUERTO=4281` corren dos recorridos a la vez.

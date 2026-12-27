@@ -163,11 +163,10 @@ con `privacidad@financitapp.com` redirigida al Gmail de Facu.
   a 10 links por hora). `apagar` vuelve en el acto al mail de fábrica, que solo le llega a Facu. `sumar` agrega en Cloudflare las cuentas que falten.
 - Límite: el plan gratis de Cloudflare manda solo a direcciones confirmadas en la cuenta, también las invitaciones. Para abrir el registro hace falta el
   plan pago de Workers, dar de alta el dominio y nada de código nuevo.
+- Diseño nuevo de los dos mails, validado por Facu (27/12/2026): el sobre animado arriba y el botón a todo el ancho.
 
 Falta:
 - Que Agos confirme el mail que le mandó Cloudflare: hasta entonces entra solo con su passkey. El de Facu llegó y entró con él (27/12/2026).
-- Pasar a `worker/invitaciones/mail.ts` el diseño nuevo de los dos mails (`MailLink` y `MailInvitacion`, en el canvas, a validar): el sobre animado arriba
-  y el botón a todo el ancho. Los GIF salen de `node scripts/mails/gif.mjs <carpeta>`; al ir a `public/`, se excluyen del service worker como `mail-logo.png`.
 - Que Agos cargue un gasto propio.
 
 ### 5. Grupo y daily dividido
