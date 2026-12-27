@@ -21,6 +21,8 @@ export interface DatosDelGrupo {
   gastos: readonly Fila<"gastos_de_grupo">[];
   partes: readonly Fila<"partes">[];
   pagos: readonly Fila<"pagos_de_grupo">[];
+  /** Lo de antes del arranque: da el saldo con que empieza el grupo. Sin él, la cuenta da mal. */
+  historial: readonly Fila<"historial_de_grupo">[];
 }
 
 export type LineaDeGrupo = {
@@ -30,8 +32,28 @@ export type LineaDeGrupo = {
   /** Lo que se pagó ese mes: el gasto, la cuota o el pago entre ustedes. */
   monto: Money;
 } & (
-  | { gasto: Fila<"gastos_de_grupo">; cuota: Cuota | null; pago?: undefined; miParte: Money }
-  | { pago: Fila<"pagos_de_grupo">; gasto?: undefined; cuota?: undefined; miParte?: undefined }
+  | {
+      gasto: Fila<"gastos_de_grupo">;
+      cuota: Cuota | null;
+      miParte: Money;
+      pago?: undefined;
+      viejo?: undefined;
+    }
+  | {
+      pago: Fila<"pagos_de_grupo">;
+      gasto?: undefined;
+      cuota?: undefined;
+      miParte?: undefined;
+      viejo?: undefined;
+    }
+  | {
+      /** Del historial: un gasto o un pago (`es_pago`) de antes del grupo. No se edita. */
+      viejo: Fila<"historial_de_grupo">;
+      gasto?: undefined;
+      cuota?: undefined;
+      miParte?: undefined;
+      pago?: undefined;
+    }
 );
 
 /** Un lado del mes (Daily o Del mes): cuánto te mueve el saldo y cuánto pagó cada miembro. */
@@ -41,7 +63,7 @@ export interface LadoDelGrupo {
 }
 
 export interface CuentaDelGrupo {
-  /** Positivo: te deben. Negativo: debés. Es lo que venía, más los dos lados y los pagos del mes. */
+  /** Positivo: te deben. Negativo: debés. Es lo que venía, más los dos lados, los pagos y el historial del mes. */
   saldo: Money;
   /** El saldo con que terminó el mes anterior. */
   venia: Money;
@@ -50,6 +72,8 @@ export interface CuentaDelGrupo {
   delMes: LadoDelGrupo;
   /** Lo que se pasaron ese mes. */
   pagos: Money;
+  /** Lo que movió ese mes el historial, pagos incluidos. Desde el arranque, cero. */
+  historial: Money;
   /** Lo de ese mes, también lo que no te mueve el saldo. En el orden en que vino, primero los gastos. */
   lineas: LineaDeGrupo[];
 }
@@ -77,7 +101,7 @@ function lineasDeGasto(
 
 /**
  * Tu cuenta en el grupo en `mes`, en una moneda: lo que pagaste menos tu parte, más lo que pasaste y menos lo que te pasaron.
- * Una compra en cuotas suma una por mes; lo de antes del arranque no cuenta. `yo` es tu miembro; con el del otro da lo mismo al
+ * Una compra en cuotas suma una por mes; de lo de antes del arranque cuenta solo el historial. `yo` es tu miembro; con el del otro da lo mismo al
  * revés.
  */
 export function cuentaDelGrupo(
@@ -90,14 +114,25 @@ export function cuentaDelGrupo(
   const va = (f: { grupo_id: string; moneda: string; borrado_at: string | null }) =>
     f.grupo_id === x.grupo.id && f.moneda === moneda && f.borrado_at === null;
 
-  const todas: LineaDeGrupo[] = [
+  const viejas: LineaDeGrupo[] = x.historial
+    .filter((h) => h.grupo_id === x.grupo.id && h.moneda === moneda)
+    .map((viejo) => {
+      const deuda = dinero(viejo.deuda, moneda);
+      const efecto =
+        viejo.pagado_por === yo ? deuda : viejo.debe === yo ? neg(deuda) : zero(moneda);
+      return { mes: mesDe(viejo.fecha), viejo, monto: dinero(viejo.total, moneda), efecto };
+    });
+  const suyas: LineaDeGrupo[] = [
     ...x.gastos.filter(va).flatMap((g) => lineasDeGasto(g, mias.get(g.id), yo, moneda)),
     ...x.pagos.filter(va).map((pago) => {
       const monto = dinero(pago.monto, moneda);
       const efecto = pago.de === yo ? monto : pago.a === yo ? neg(monto) : zero(moneda);
       return { mes: mesDe(pago.fecha), pago, monto, efecto };
     }),
-  ].filter((l) => l.mes >= x.grupo.desde && l.mes <= mes);
+  ];
+  const todas = [...viejas, ...suyas.filter((l) => l.mes >= x.grupo.desde)].filter(
+    (l) => l.mes <= mes,
+  );
 
   const suma = (ls: readonly LineaDeGrupo[]) =>
     sum(
@@ -120,6 +155,7 @@ export function cuentaDelGrupo(
     daily: lado(lineas.filter((l) => l.gasto?.es_daily)),
     delMes: lado(lineas.filter((l) => l.gasto && !l.gasto.es_daily)),
     pagos: suma(lineas.filter((l) => l.pago)),
+    historial: suma(lineas.filter((l) => l.viejo)),
     lineas,
   };
 }

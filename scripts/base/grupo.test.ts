@@ -216,6 +216,7 @@ async function cuentas(hasta = "2026-12") {
       gastos: await filas(usuario, "gastos_de_grupo"),
       partes: await filas(usuario, "partes"),
       pagos: await filas(usuario, "pagos_de_grupo"),
+      historial: await filas(usuario, "historial_de_grupo"),
     };
     out[nombre] = toDecimalString(cuentaDelGrupo(datos, yo, hasta, "ARS").saldo);
     const daily = await filas(
@@ -930,7 +931,7 @@ it("la cuenta de un mes: lo que venía, cada lado y lo que pagó cada una", () =
     },
   ];
   const c = cuentaDelGrupo(
-    { grupo: { id: GRUPO, desde: "2026-12" }, gastos, partes, pagos },
+    { grupo: { id: GRUPO, desde: "2026-12" }, gastos, partes, pagos, historial: [] },
     FACU,
     "2027-01",
     "ARS",
@@ -964,6 +965,7 @@ it("el control encuentra lo que no cierra", async () => {
       ["update public.movimientos set pagado_por = null where gasto_id is not null", /no es igual/],
       ["update public.gastos_de_grupo set borrado_at = now()", /sin su gasto/],
       ["update public.gastos_de_grupo set cantidad = 3, es_daily = false", /plan de cuotas/],
+      [viejo("x", "2026-12-01", FACU, "10", "5"), /pisa un mes/],
     ] as const) {
       await db.exec("savepoint sano");
       await db.exec(romper);
@@ -974,6 +976,93 @@ it("el control encuentra lo que no cierra", async () => {
   } finally {
     await db.exec("rollback");
   }
+});
+
+/** Lo que deja el script que arranca el grupo: `pone` pagó `total` y la otra le debe `deuda`. */
+const viejo = (
+  ref: string,
+  fecha: string,
+  pone: string,
+  total: string,
+  deuda: string,
+  extra = "",
+) =>
+  `insert into public.historial_de_grupo
+     (grupo_id, fuente, ref, orden, fecha, descripcion, total, moneda, pagado_por, debe, deuda, es_pago)
+   values ('${GRUPO}', 'splitwise', '${ref}', 1, '${fecha}', 'Viejo', ${total}, '${extra || "ARS"}', '${pone}',
+     '${pone === FACU ? AGOS : FACU}', ${deuda}, ${total === deuda})`;
+
+describe("el historial de antes del grupo", () => {
+  prueba("da el saldo con que empieza y no suma en el mes de nadie", async () => {
+    const antes = await todo("select to_jsonb(m) as m from public.movimientos m order by id");
+    await todo(viejo("1", "2026-10-02", FACU, "1000", "500"));
+    await todo(viejo("2", "2026-11-10", AGOS, "300.01", "150.01"));
+    await todo(viejo("3", "2026-11-20", AGOS, "100", "100"));
+    await todo(viejo("4", "2026-11-20", FACU, "9", "9", "USD"));
+    expect(await cuentas("2026-10")).toMatchObject({ facu: "500.00", agos: "-500.00" });
+    expect(await cuentas("2026-11")).toMatchObject({ facu: "249.99", agos: "-249.99" });
+    await guardar(UNA);
+    expect(await cuentas()).toMatchObject({
+      ...{ facu: "50249.99", agos: "-50249.99" },
+      ...{ "daily de facu": "50000.00", "daily de agos": "50000.00" },
+    });
+    expect(
+      await todo(
+        "select to_jsonb(m) as m from public.movimientos m where gasto_id is null order by id",
+      ),
+    ).toEqual(antes);
+
+    const [grupo] = await filas(UNA, "grupos");
+    if (!grupo) throw new Error("Sin grupo");
+    const historial = await filas(UNA, "historial_de_grupo");
+    const c = cuentaDelGrupo(
+      { grupo, gastos: [], partes: [], pagos: [], historial },
+      FACU,
+      "2026-11",
+      "ARS",
+    );
+    const v = toDecimalString;
+    expect([c.venia, c.historial, c.daily.efecto, c.pagos, c.saldo].map(v)).toEqual([
+      ...["500.00", "-250.01", "0.00", "0.00", "249.99"],
+    ]);
+    expect(c.lineas.map((l) => [l.viejo?.es_pago, v(l.monto), v(l.efecto)])).toEqual([
+      [false, "300.01", "-150.01"],
+      [true, "100.00", "-100.00"],
+    ]);
+  });
+
+  prueba("lo ven las dos, nadie de afuera, y no lo escribe nadie", async () => {
+    await todo(viejo("1", "2026-10-02", FACU, "1000", "500"));
+    expect(await filas(UNA, "historial_de_grupo")).toHaveLength(1);
+    expect(await filas(OTRA, "historial_de_grupo")).toEqual(await filas(UNA, "historial_de_grupo"));
+    expect(await filas(INTRUSA, "historial_de_grupo")).toEqual([]);
+    expect(await falla(como(null, "select 1 from public.historial_de_grupo"))).toMatch(
+      "permission denied",
+    );
+    for (const sql of [
+      viejo("2", "2026-10-02", AGOS, "10", "5"),
+      "update public.historial_de_grupo set deuda = 1",
+      "delete from public.historial_de_grupo",
+    ])
+      for (const [u, rol] of [
+        [UNA, "authenticated"],
+        [OTRA, "authenticated"],
+        [INTRUSA, "authenticated"],
+        [null, "service_role"],
+      ] as const)
+        expect(await falla(como(u, sql, [], rol)), sql).toMatch("permission denied");
+  });
+
+  prueba("la misma fila no entra dos veces, ni una que no cierra o es de otro grupo", async () => {
+    await todo(viejo("1", "2026-10-02", FACU, "1000", "500"));
+    for (const [sql, dice] of [
+      [viejo("1", "2026-10-02", FACU, "1000", "500"), "duplicate key"],
+      [viejo("2", "2026-10-02", FACU, "10", "11"), "historial_deuda_valida"],
+      [viejo("2", "2026-10-02", FACU, "10", "0"), "historial_deuda_valida"],
+      [viejo("2", "2026-10-02", miembroDe(INTRUSA), "10", "5"), "foreign key"],
+    ] as const)
+      expect(await falla(como(null, sql, [], "postgres" as Rol)), sql).toMatch(dice);
+  });
 });
 
 describe("nadie de afuera", () => {

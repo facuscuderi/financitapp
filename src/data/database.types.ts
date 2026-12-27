@@ -848,6 +848,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      historial_de_grupo: {
+        Row: {
+          categoria: string | null;
+          created_at: string;
+          debe: string;
+          descripcion: string;
+          deuda: number;
+          es_pago: boolean;
+          fecha: string;
+          fuente: string;
+          grupo_id: string;
+          id: string;
+          moneda: string;
+          orden: number;
+          pagado_por: string;
+          ref: string;
+          total: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          categoria?: string | null;
+          created_at?: string;
+          debe: string;
+          descripcion: string;
+          deuda: number;
+          es_pago?: boolean;
+          fecha: string;
+          fuente: string;
+          grupo_id: string;
+          id?: string;
+          moneda: string;
+          orden: number;
+          pagado_por: string;
+          ref: string;
+          total: number;
+        };
+        Update: {
+          categoria?: string | null;
+          created_at?: string;
+          debe?: string;
+          descripcion?: string;
+          deuda?: number;
+          es_pago?: boolean;
+          fecha?: string;
+          fuente?: string;
+          grupo_id?: string;
+          id?: string;
+          moneda?: string;
+          orden?: number;
+          pagado_por?: string;
+          ref?: string;
+          total?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "historial_de_grupo_grupo_id_debe_fkey";
+            columns: ["grupo_id", "debe"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "historial_de_grupo_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "historial_de_grupo_grupo_id_pagado_por_fkey";
+            columns: ["grupo_id", "pagado_por"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "historial_de_grupo_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
       invitaciones: {
         Row: {
           created_at: string;

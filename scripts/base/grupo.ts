@@ -50,4 +50,8 @@ where v.gasto_id is not null and v.mi_parte is not null and not exists (
   select 1 from tocan t join vivos g on g.id = t.gasto_id
   where t.gasto_id = v.gasto_id and t.usuario_id = v.owner_id and v.en_cuotas = (g.cantidad > 1)
 )
+union all
+select 'El historial pisa un mes que ya es del grupo: ' || h.id
+from public.historial_de_grupo h join public.grupos r on r.id = h.grupo_id
+where to_char(h.fecha, 'YYYY-MM') >= r.desde
 `;

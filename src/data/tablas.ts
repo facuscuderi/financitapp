@@ -40,7 +40,8 @@ export type Tabla =
   | "gastos_de_grupo"
   | "partes"
   | "pagos_de_grupo"
-  | "actividad_de_grupo";
+  | "actividad_de_grupo"
+  | "historial_de_grupo";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -60,6 +61,7 @@ interface Dinero {
   gastos_de_grupo: "total";
   partes: "monto" | "solo";
   pagos_de_grupo: "monto";
+  historial_de_grupo: "total" | "deuda";
 }
 type DineroDe<T extends Tabla> = T extends keyof Dinero ? Dinero[T] : never;
 
@@ -354,6 +356,23 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     borrado_at: 0,
     created_at: 0,
   },
+  historial_de_grupo: {
+    id: 0,
+    grupo_id: 0,
+    fuente: 0,
+    ref: 0,
+    orden: 0,
+    es_pago: 0,
+    fecha: 0,
+    descripcion: 0,
+    categoria: 0,
+    total: 1,
+    moneda: 0,
+    pagado_por: 0,
+    debe: 0,
+    deuda: 1,
+    created_at: 0,
+  },
   actividad_de_grupo: {
     id: 0,
     grupo_id: 0,
@@ -426,6 +445,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   partes: ["gasto_id", "miembro_id"],
   pagos_de_grupo: ["id"],
   actividad_de_grupo: ["id"],
+  historial_de_grupo: ["id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

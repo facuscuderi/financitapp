@@ -235,6 +235,17 @@ export const consultas = {
         ["created_at", "desc"],
       ],
     }),
+  /** Lo que se habían dividido antes del grupo, en otra app. Es solo para leer y no cambia: se pide una vez. */
+  historialDeGrupo: (grupo: string) => ({
+    ...lista("historial_de_grupo", {
+      eq: { grupo_id: grupo },
+      orden: [
+        ["fecha", "desc"],
+        ["orden", "desc"],
+      ],
+    }),
+    staleTime: Number.POSITIVE_INFINITY,
+  }),
   /** Quién cargó, cambió o borró qué, lo último primero. */
   actividadDeGrupo: (grupo: string, cantidad = 50) =>
     lista("actividad_de_grupo", {
