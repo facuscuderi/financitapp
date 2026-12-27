@@ -198,6 +198,8 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.AmountInput" label="{{ f.montoLabel }}" size="md" currency="{{ f.mon }}" default-value="{{ f.monto }}" on-change="{{ f.setMonto }}" placeholder="0" error="{{ f.montoError }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Select" label="Se cobra en" options="{{ f.monedas }}" value="{{ f.moneda }}" on-change="{{ f.setMoneda }}"></x-import>
 </div>
+<!-- un fijo que se paga de a varios (el peaje): cada pago que llega se suma, no reemplaza al anterior -->
+<div class="casilla"><x-import component-from-global-scope="Financitapp.CheckTile" label="Sumar todos los pagos del mes" icon="bill-list" checked="{{ f.suma }}" on-change="{{ f.setSuma }}" disabled="{{ f.sinSuma }}"></x-import></div>
 <sc-if value="{{ f.cambio }}" hint-placeholder-val="{{ false }}">
 <div class="campo">
 <span class="fa-field__label">Cuándo cambia</span>
@@ -247,7 +249,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"contrato":{"editor":"enum","options":["vigente","renovado","vencido","sin"],"default":"vigente"},"panel":{"editor":"enum","options":["ninguno","editar","renovar","nuevo"],"default":"ninguno"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"contrato":{"editor":"enum","options":["vigente","renovado","vencido","sin"],"default":"vigente"},"panel":{"editor":"enum","options":["ninguno","editar","renovar","nuevo"],"default":"ninguno"},"fijo":{"editor":"enum","options":["ninguno","peaje"],"default":"ninguno"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -278,6 +280,8 @@ class Component extends DCLogic {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
     this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
     document.addEventListener('keydown', this.onKey);
+    // Tweak fijo: la lámina suma Peaje, que se paga de a varios, y abre su panel
+    if (this.props.fijo === 'peaje') this.abrir(this.selDe(this.delTweak()[0]));
   }
   componentWillUnmount() {
     window.removeEventListener('storage', this.onStorage);
@@ -415,10 +419,14 @@ class Component extends DCLogic {
       f('Suscripciones', 'iCloud', 'visa', 2, 'Se cobra en dólares', 2990, { moneda: 'usd', usd: 1.99 })
     ]);
   }
+  delTweak() {
+    return this.props.fijo !== 'peaje' ? [] : [{ id: 'peaje', grupo: 'Clubes y servicios', desc: 'Peaje', medio: 'visa', quien: 'vos', rep: 'mio', con: [],
+      dia: 1, aumento: '', monto: 38500, moneda: 'ars', usd: null, suma: true }];
+  }
   // fila de la tabla: tu parte en negativo, el medio en palabras y si ya se pagó este mes
   fila(r) {
     const parte = this.r2(r.monto / (this.conQuien(r).length + 1));
-    return { ...r, raw: r, icon: this.esCasa(r.grupo) ? 'home-smile' : 'refresh',
+    return { ...r, raw: r, aumento: r.suma ? 'Suma los pagos del mes' : r.aumento, icon: this.esCasa(r.grupo) ? 'home-smile' : 'refresh',
       medioTxt: r.quien !== 'vos' ? 'Paga ' + this.nombreDe(r.quien) : this.medioDe(r.medio).label + (r.modo ? ' con MODO' : ''),
       estado: r.ultimo ? 'Último pago el ' + r.dia : (r.dia <= this.HOY ? 'Pagado el ' : 'Vence el ') + r.dia,
       parte: -parte };
@@ -428,24 +436,24 @@ class Component extends DCLogic {
     s = s || this.state || {};
     const bajas = s.bajas || {}, editados = s.editados || {};
     const orden = this.GRUPOS.map((g) => g.value);
-    return this.base().concat(s.nuevos || []).map((r) => editados[r.id] || r)
+    return this.base().concat(this.delTweak(), s.nuevos || []).map((r) => editados[r.id] || r)
       .filter((r) => bajas[r.id] !== 'dic')
       .map((r) => bajas[r.id] === 'ene' ? { ...r, ultimo: true } : r)
       .map((r, i) => ({ r, i })).sort((a, b) => orden.indexOf(a.r.grupo) - orden.indexOf(b.r.grupo) || a.i - b.i)
       .map((x) => this.fila(x.r));
   }
   selVacio() {
-    return { modo: 'nuevo', nombre: '', grupo: 'Suscripciones', monto: null, moneda: 'ars', dia: this.HOY, quien: 'vos', medio: 'visa', rep: 'mio', con: [], conModo: false };
+    return { modo: 'nuevo', nombre: '', grupo: 'Suscripciones', monto: null, moneda: 'ars', dia: this.HOY, quien: 'vos', medio: 'visa', rep: 'mio', con: [], conModo: false, suma: false };
   }
   selDe(r) {
     return { modo: 'editar', fila: r, nombre: r.desc, grupo: r.grupo, monto: r.moneda === 'usd' ? r.usd : r.monto, moneda: r.moneda,
-      dia: r.dia, quien: r.quien, medio: r.medio || 'visa', rep: r.rep, con: r.con, conModo: !!r.modo };
+      dia: r.dia, quien: r.quien, medio: r.medio || 'visa', rep: r.rep, con: r.con, conModo: !!r.modo, suma: !!r.suma };
   }
   // cambios: lo que ya escribiste en el panel (la lámina arranca con el monto nuevo de Netflix)
   estadoDe(sel, cambios) {
     const x = { ...sel, ...(cambios || {}) };
     return { abierto: true, intento: false, sel, montoIni: x.monto, nombre: x.nombre, grupo: x.grupo, monto: x.monto, moneda: x.moneda,
-      dia: x.dia, quien: x.quien, medio: x.medio, rep: x.rep, con: x.con, conModo: !!x.conModo, rige: 'desde' };
+      dia: x.dia, quien: x.quien, medio: x.medio, rep: x.rep, con: x.con, conModo: !!x.conModo, suma: !!x.suma, rige: 'desde' };
   }
   // si se puede pagar desde MODO: lo pagás vos, con una tarjeta o el saldo del banco (Mercado Pago y efectivo, no)
   puedeModo(s) { return s.quien === 'vos' && s.medio !== 'efectivo' && s.medio !== 'mp'; }
@@ -489,7 +497,7 @@ class Component extends DCLogic {
     const editar = sel.modo === 'editar';
     const soloMes = c.cambio && st.rige === 'mes';
     const resumen = [];
-    resumen.push({ label: c.con.length ? 'Tu parte' : 'Tu gasto', value: y(-c.parte, soloMes ? ' en diciembre' : ' por mes') });
+    resumen.push({ label: c.con.length ? 'Tu parte' : 'Tu gasto', value: y(-c.parte, soloMes || (st.suma && st.quien === 'vos') ? ' en diciembre' : ' por mes') });
     if (c.cambio) {
       const cuanto = c.pct === 0 ? ', lo mismo que antes' : c.pct > 0 ? ', sube un ' + c.pct + ' %' : ', baja un ' + (-c.pct) + ' %';
       if (soloMes) resumen.push({ label: 'Desde enero', value: y(-c.parteAntes, ', como antes') });
@@ -499,6 +507,10 @@ class Component extends DCLogic {
       h(F.Amount, { value: c.monto, currency: 'US$', size: 'sm' }), ' a ', h(F.Amount, { value: Math.round(c.dolar), size: 'sm' }), ', el dólar de tu último resumen') });
     resumen.push({ label: 'Va a', value: (this.esCasa(st.grupo) ? 'Vivir solo, ' : 'Recurrentes, ') + st.grupo.toLowerCase() });
     resumen.push({ label: 'Se repite', value: 'Todos los meses, el ' + st.dia + (editar ? '' : ', desde diciembre') });
+    if (st.suma && st.quien === 'vos') {
+      resumen.push({ label: 'Los pagos que llegan', value: 'Se suman al monto del mes' });
+      if (this.medioDe(st.medio).hint === 'Crédito') resumen.push({ label: 'Con la tarjeta', value: 'Suman el mes que vence el resumen' });
+    }
     const pm = soloMes ? ' en diciembre' : ' por mes';
     if (st.quien === 'vos') c.con.forEach((id) => resumen.push({ label: this.nombreDe(id) + ' te debe' + pm, value: $(c.parte) }));
     else resumen.push({ label: 'Le debés a ' + this.nombreDe(st.quien) + pm, value: $(-c.parte) });
@@ -515,7 +527,7 @@ class Component extends DCLogic {
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, footer, footerStart,
       titulo: editar ? r.desc : 'Nuevo fijo',
-      desc: !editar ? null : deBaja ? 'Lo borraste: diciembre es el último mes'
+      desc: !editar || (r.suma && !deBaja) ? null : deBaja ? 'Lo borraste: diciembre es el último mes'
         : r.dia <= this.HOY ? 'El de diciembre ya se pagó, el ' + r.dia : 'El de diciembre vence el ' + r.dia,
       nombre: sel.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
       nombreError: s.intento && !(st.nombre || '').trim() ? 'Falta el concepto' : null,
@@ -537,6 +549,8 @@ class Component extends DCLogic {
         icon: this.marca(m.label) ? null : ({ efectivo: 'hand-money', debauto: 'refresh' })[m.value] || 'wallet-2' })),
       medio: st.quien !== 'vos' ? '' : st.medio, setMedio: (v) => this.setState({ medio: v }),
       conModo: this.puedeModo(st) && !!st.conModo, sinModo: !this.puedeModo(st), setConModo: (v) => this.setState({ conModo: v }),
+      // si paga otra persona, sus pagos no te llegan: no hay nada para sumar
+      suma: st.quien === 'vos' && !!st.suma, sinSuma: st.quien !== 'vos', setSuma: (v) => this.setState({ suma: v }),
       resumen
     };
   }
@@ -544,7 +558,7 @@ class Component extends DCLogic {
     const s = this.state, sel = s.sel, c = this.calculo(s, sel);
     const nombre = (s.nombre || '').trim();
     if (!nombre || !(s.monto > 0)) { this.setState({ intento: true }); return; }
-    const datos = { grupo: s.grupo, desc: nombre, medio: s.quien === 'vos' ? s.medio : null, modo: this.puedeModo(s) && !!s.conModo, quien: s.quien, rep: s.rep,
+    const datos = { grupo: s.grupo, desc: nombre, medio: s.quien === 'vos' ? s.medio : null, modo: this.puedeModo(s) && !!s.conModo, suma: s.quien === 'vos' && !!s.suma, quien: s.quien, rep: s.rep,
       con: s.rep === 'mitad' ? this.conQuien(s).filter((p) => p !== s.quien) : s.rep === 'mio' ? [] : (s.con || []),
       dia: s.dia, moneda: s.moneda, usd: c.usd ? s.monto : null, monto: c.total };
     if (sel.modo === 'editar') {

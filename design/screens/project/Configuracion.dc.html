@@ -540,7 +540,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","reglas","acceso","papelera"],"default":"medios"},"reglas":{"editor":"enum","options":["con","sin"],"default":"con"},"regla":{"editor":"enum","options":["no","nueva","editar","doble"],"default":"no"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"cuenta":{"editor":"enum","options":["no","sin","invitada","con"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"seccion":{"editor":"enum","options":["medios","cierres","personas","integ","reglas","acceso","papelera"],"default":"medios"},"reglas":{"editor":"enum","options":["con","sin"],"default":"con"},"regla":{"editor":"enum","options":["no","nueva","editar","doble","suma"],"default":"no"},"papelera":{"editor":"enum","options":["con","sin"],"default":"con"},"acceso":{"editor":"enum","options":["con","sin","error"],"default":"con"},"santander":{"editor":"enum","options":["banco","conectar","pedido","confirmar","filtro","filtrado","probar","probando","noes","recien","repetido","conectada","sinleer"],"default":"conectada"},"panel":{"editor":"enum","options":["no","santander"],"default":"no"},"cuenta":{"editor":"enum","options":["no","sin","invitada","con"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
@@ -564,6 +564,8 @@ class Component extends DCLogic {
     // Tweak regla: la lámina abre el panel de una nueva (con el pago elegido), la de SportClub o la de una cuenta que cobra dos fijos
     const deRegla = { editar: 'r4', doble: 'r1' }[this.props.regla];
     if (this.props.regla === 'nueva') this.abrirRegla(null, 'p1');
+    // suma: el primer cobro de una autopista, que va a un fijo que suma todos los pagos del mes
+    if (this.props.regla === 'suma') { this.abrirRegla(null, 'p0'); this.setState({ rFijos: ['Peaje'] }); }
     if (deRegla) this.abrirRegla(this.reglasDe().filter((r) => r.id === deRegla)[0]);
   }
   componentWillUnmount() {
@@ -779,22 +781,26 @@ class Component extends DCLogic {
   // pagos que llegaron y no tienen regla, uno por destinatario, el más nuevo primero. pendiente: sigue en A confirmar
   pagosSinRegla() {
     const s = this.state || {};
-    return s.pagosSinRegla || [
+    return s.pagosSinRegla || (this.props.regla === 'suma' ? [{ id: 'p0', nombre: 'Autopistas del Sol', dia: 'Hoy', de: 'de hoy', monto: -8700, mes: 'enero', pendiente: true }] : []).concat([
       { id: 'p1', nombre: 'Edenor', dia: 'Hoy', de: 'de hoy', monto: -40700, pendiente: true },
       { id: 'p2', nombre: 'Verdulería Don Tito', dia: 'Hoy', de: 'de hoy', monto: -11600, pendiente: true },
       { id: 'p3', nombre: 'Personal', dia: 'Sábado 12', de: 'del sábado 12', monto: -24500, pendiente: false },
-      { id: 'p4', nombre: 'Kiosco Lavalle', dia: 'Viernes 11', de: 'del viernes 11', monto: -3200, pendiente: false }];
+      { id: 'p4', nombre: 'Kiosco Lavalle', dia: 'Viernes 11', de: 'del viernes 11', monto: -3200, pendiente: false }]);
   }
   // los mismos fijos de Recurrentes y fijos, los que pagás vos y en pesos
   fijosDe() {
     return [['Alquiler', 720000, 1], ['Expensas', 148000, 1], ['Edenor', 38400, 1], ['Telecentro', 32600, 1], ['Metrogas', 21900, 1], ['AySA', 19100, 1],
       ['SportClub', 42000], ['Socio de Boca', 32000], ['Personal', 24500], ['Seguro del celular', 11900], ['Monotributo', 42386], ['Spotify', 6900], ['YouTube Premium', 4300]]
-      .map(([nombre, monto, casa]) => ({ nombre, monto: -monto, icon: casa ? 'home-smile' : 'refresh' }));
+      // Peaje suma todos los pagos del mes (la casilla de su panel, en Fijos): 12.400 es lo que ya lleva enero
+      .concat(this.props.regla === 'suma' ? [['Peaje', 12400, 0, true]] : [])
+      .map(([nombre, monto, casa, suma]) => ({ nombre, monto: -monto, icon: casa ? 'home-smile' : 'refresh', suma: !!suma }));
   }
   tituloRegla(r) { return r.tipo === 'fijo' ? r.fijos.join(' y ') : r.nombre; }
+  // va a un solo fijo y ese suma todos los pagos del mes
+  sumaEn(fijos) { return fijos.length === 1 && this.fijosDe().some((f) => f.nombre === fijos[0] && f.suma); }
   queHace(r) {
     return r.tipo === 'nombre' ? 'Va a A confirmar con este nombre' : r.tipo === 'nada' ? 'No se anota'
-      : r.actualiza ? 'Actualiza el importe del fijo' : 'Va al fijo sin cambiar el importe';
+      : r.actualiza ? (this.sumaEn(r.fijos) ? 'Suma al importe del fijo' : 'Actualiza el importe del fijo') : 'Va al fijo sin cambiar el importe';
   }
   abrirRegla = (r, pago) => {
     this.setState({ abierto: true, kind: 'regla', modo: r ? 'editar' : 'nuevo', selId: r ? r.id : null, err: false, titulo0: r ? this.tituloRegla(r) : null,
@@ -833,6 +839,11 @@ class Component extends DCLogic {
     } else if (s.rTipo === 'nombre') {
       este('Cambia de nombre en A confirmar');
       out.push({ label: 'Los que vienen', value: 'Llegan a A confirmar con este nombre' });
+    } else if (s.rActualiza && this.sumaEn(s.rFijos)) {
+      const lleva = this.fijosDe().filter((f) => f.nombre === uno)[0].monto;
+      este('Sale de A confirmar y se suma a ' + uno);
+      if (p && p.pendiente) out.push({ label: uno + ' en ' + (p.mes || 'diciembre'), value: $(lleva + p.monto) });
+      out.push({ label: 'Los que vienen', value: 'Se suman al importe del fijo' });
     } else {
       este(uno ? 'Sale de A confirmar y va a ' + uno : 'Sale de A confirmar y va al fijo');
       if (p && p.pendiente && uno && s.rActualiza) out.push({ label: uno + ' en diciembre', value: $(p.monto) });
