@@ -203,8 +203,8 @@ Falta:
 - **Un movimiento o una compra en cuotas que ya existe** (por confirmar o cargado) va en `mia`: se liga y conserva su id y su origen. Si el aviso `repetido` dice que ya
   lo cargó la otra persona y lo pagaste vos, «es el mismo» es `ligarPago`.
 - **Lo tuyo** (medio, MODO, nota) va siempre completo en `guardarGasto`; si solo cambia eso, no sube la versión ni deja actividad.
-- **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo` y `actividadDeGrupo`. Tu miembro sale
-  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos y líneas de un mes), una por moneda.
+- **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo`, `historialDeGrupo` y `actividadDeGrupo`. Tu miembro sale
+  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos, historial y líneas de un mes), una por moneda.
 - **`enGrupo(fila)`** dice si un movimiento o un plan de cuotas es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.
 - **Lo que hay que tocar en las pantallas:** editar y borrar una fila con `enGrupo` va por estas funciones (directo da `del_grupo`; solo medio, MODO y
   nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien
@@ -214,7 +214,8 @@ Falta:
   parte de cada cuota sale de `miParteDeCuota`.
 
 ### 6. Arranque real
-- Arranca en diciembre de 2026 con lo que ya está cargado con Agos (`npm run arrancar-grupo`, ver `docs/plan-grupo-del-mes.md`). Unas semanas en paralelo con Splitwise.
+- Arranca en diciembre de 2026 con lo que ya está cargado con Agos y el historial de Splitwise hasta noviembre (`npm run arrancar-grupo`, ver
+  `docs/plan-grupo-del-mes.md`).
 - **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.
 
 ### 7. Lo que viene

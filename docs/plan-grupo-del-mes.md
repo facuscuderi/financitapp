@@ -5,7 +5,7 @@
 
 ## Qué decidió Facu
 
-1. **El grupo arranca en diciembre de 2026.** Lo que ya está cargado con Agos lo pasa Claude; el resto lo ajusta él.
+1. **El grupo arranca en diciembre de 2026.** Lo de antes entra como historial de Splitwise; lo que ya está cargado lo pasa Claude y el resto lo ajusta él.
 2. **«Del mes» lleva solo dos cosas:** únicos del mes (lo que todavía no se pagó, como el crédito) y cuotas. La etiqueta es «Único».
 3. **Agos no va a tener sus tarjetas cargadas.** Cuando pagó ella, Facu elige en el panel si va al Daily o a Del mes.
 4. **Fijos divididos: después.** Casi no hay. Si cambia quién paga uno, vale de ahí en adelante, y el monto que llega solo cambia para los dos.
@@ -41,15 +41,36 @@ cada uno está en `planes_de_cuotas`, con `gasto_id` y `mi_parte`, en lugar de `
 **Los centavos.** Si cada uno redondea su parte de cada cuota puede no cerrar: la mitad de $ 33.333,33 da $ 16.666,67 para los dos. Por eso la parte de quien
 no pagó se divide en cuotas, y quien pagó se queda con lo que falta de cada una (`parteDeCadaCuota`). Entre dos cierra siempre.
 
-## Lo que ya está cargado con Agos
+## Con qué arranca: el historial de Splitwise
 
-`npm run arrancar-grupo -- 2026-12 "<nombre>"` arma el grupo y pasa todo junto, o nada. Sin `aplicar` solo lo ensaya sobre el último respaldo.
+Pedido de Facu (27/12/2026): que el grupo arranque con todo lo que ya se dividían. Son dos cosas distintas según el mes.
 
-- Pasan 7 gastos del Daily y 3 únicos de enero, y 4 compras en cuotas. Son las mismas filas; a Agos se le crean las suyas.
-- **La cuenta de antes** sigue con las cuotas hasta noviembre (`planes_de_cuotas.antes_hasta`) y el grupo cuenta desde diciembre. En el ensayo, tu gasto y la
-  suma de los dos saldos dan lo mismo que hoy en los 30 meses mirados, sin un centavo de diferencia.
-- Quedan en la cuenta de antes el saldo que venía y lo que se pasaron, también el pago del 1/12.
-- **Se corre recién cuando estén las pantallas del grupo.** Antes, esos gastos dejarían de verse en Compartido y no habría dónde editarlos.
+| | Hasta noviembre de 2026 | Desde diciembre de 2026 |
+| --- | --- | --- |
+| Qué es | Historial, solo para leer | Gastos de verdad del grupo |
+| De dónde sale | Splitwise | La app, más lo que estaba solo en Splitwise |
+| Suma en el Daily o en Gasto del mes | No: esa plata ya está en lo que vino de la planilla | Sí, tu parte |
+| Se edita | No | Sí |
+
+**El historial** va en su propia tabla, `historial_de_grupo` (migración sin aplicar todavía), con sus pagos y sus dólares. Lo leen los dos miembros y no lo escribe
+nadie, tampoco el Worker: no hay función para cargarlo ni cambiarlo. Cada fila guarda de dónde vino y una referencia que sale de su contenido, así que el mismo
+archivo no entra dos veces. Borrarlo entero no toca ningún gasto. Da el saldo con que empieza el grupo: `cuentaDelGrupo` lo pide siempre.
+
+**La cuenta de antes queda cerrada en cero.** Lo que mostraba como deuda eran gastos del Daily viejos, que vinieron de la planilla sin saber quién los pagó y ya
+estaban en Splitwise. Por eso el pase:
+
+- apaga «El Daily suma a su cuenta» en la ficha de Agos (`daily_suma_a_cuenta`);
+- cuenta las cuotas de antes del arranque una sola vez, por Splitwise, y controla que estén ahí;
+- lleva al grupo los pagos entre los dos desde el arranque.
+
+**Cómo se corre.** `npm run arrancar-grupo -- <pase.json>` lo ensaya sobre el último respaldo; con `aplicar`, lo hace en producción, todo junto o nada; con
+`deshacer`, vuelve todo a como estaba si nadie cambió nada del grupo. El `pase.json` y el CSV están en `datos/splitwise/` y nunca van al repo. Ahí se dice qué
+de Splitwise ya está en la app, qué no se crea, qué de la app no pasa y cuánto tiene que dar el saldo: si no da, no se hace.
+
+El ensayo compara el saldo de cada mes con el archivo, el de los meses que siguen con una cuenta hecha aparte, y el gasto de cada mes con el de antes. Avisa si
+algo de Splitwise se parece a algo de la app, y controla que nada más cambie y que deshacerlo deje cada tabla igual.
+
+**Se corre recién cuando estén las pantallas del grupo**, con el CSV de ese día. Antes, esos gastos dejarían de verse en Compartido y no habría dónde editarlos.
 
 ## Que cada pantalla sume una sola vez
 
@@ -57,7 +78,7 @@ Gasto del mes, Cuotas, Dashboard y Daily leen solo las filas propias; el grupo, 
 siempre de `miParteDeCuota`.
 
 `cuentaDelGrupo(datos, yo, mes, moneda)` da lo que pide la pantalla: `saldo`, `venia` (con cuánto terminó el mes anterior), `daily` y `delMes` (cada uno con
-su efecto y cuánto pagó cada miembro), `pagos` y las `lineas` del mes, con su `cuota` si es una.
+su efecto y cuánto pagó cada miembro), `pagos`, `historial` y las `lineas` del mes, con su `cuota` si es una. Una línea del historial trae `viejo` en lugar de `gasto` o `pago`.
 
 ## Editar, borrar y permisos
 
@@ -68,9 +89,10 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 
 1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
 2. **Pantallas**, con el canvas: «Va a» en el panel, la etiqueta «Único» y sacar Crédito y Fijo de Del mes.
-3. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
+3. **Migración `historial_de_grupo`**, con el OK de Facu. Crea una tabla vacía y no cambia ninguna fila.
+4. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
 
-**Volver atrás:** sin grupo creado, las columnas nuevas quedan vacías y no molestan.
+**Volver atrás:** sin grupo creado, lo nuevo queda vacío y no molesta. Con el grupo recién creado, `deshacer`.
 
 ## Más adelante: fijos divididos
 
