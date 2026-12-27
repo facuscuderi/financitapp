@@ -68,6 +68,8 @@ body{margin:0;background:var(--bg)}
 .es-celu .celu__mes .fa-monthpick > .fa-monthpick__btn{flex:1;justify-content:center}
 .es-celu .celu__mes .fa-monthpick__label{min-width:0}
 .es-celu .celu__saldo .k{font-size:15px;line-height:20px;color:var(--ink-2)}
+.es-celu .celu__saldo .celu__pie{font-size:13px;line-height:18px}
+.es-celu .celu__anio{margin:24px 0 8px;font-size:17px;line-height:22px;font-weight:600}
 .es-celu .celu__tabs .fa-tab{height:48px;font-size:15px;line-height:20px}
 /* las dos listas, una al lado de la otra y de borde a borde: se pasa de una a otra deslizando */
 .es-celu .fa-swipe{margin:0 -20px}
@@ -153,14 +155,14 @@ body{margin:0;background:var(--bg)}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
 <x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mesElegido }}" on-change="{{ irAlMes }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import>
+<sc-if value="{{ seSalda }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import></sc-if>
 </div>
 </header>
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 96px;">
 
-<!-- El grupo, quién tocó qué y la cuenta de antes. Quien se suma al grupo sin cuenta anterior no ve la última -->
-<div style="margin-bottom: 24px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" value="{{ vista }}" variant="line" aria-label="Qué ver con {{ otro }}"></x-import></div>
+<!-- El grupo, quién tocó qué y lo de antes. Con Agos es el historial de Splitwise, mes a mes; un grupo que arranca en cero tiene ahí la cuenta de antes -->
+<div style="margin-bottom: 24px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" value="{{ vista }}" on-change="{{ setVista }}" variant="line" aria-label="Qué ver con {{ otro }}"></x-import></div>
 
 <sc-if value="{{ nuevo }}" hint-placeholder-val="{{ false }}">
 <!-- Grupo recién armado. Dibujo «grupo», nuevo: un ticket que se parte entre los dos. Va en SVG acá y pasa al design system al codear -->
@@ -236,6 +238,35 @@ body{margin:0;background:var(--bg)}
 </div>
 </sc-if>
 
+<!-- Un mes de antes de diciembre: la misma pantalla, para mirar. No separa Daily y Del mes porque de esos gastos no se sabe con qué se pagaron -->
+<sc-if value="{{ conMesViejo }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 0 0 32px;">
+<span class="k">{{ v.label }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ v.total }}" size="xl" tone="{{ v.tono }}"></x-import>
+<span class="k pagaron">{{ v.pie }}</span>
+</section>
+<section class="lado" style="padding-top: 32px; border-top: 1px solid var(--line);">
+<div class="lado__cabeza">
+<h2 class="h2">{{ v.mes }}</h2>
+<span class="k pagaron">{{ v.pagaron }}</span>
+</div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Gastos y pagos con {{ otro }} en {{ v.mes }}" columns="{{ v.cols }}" rows="{{ v.filas }}" on-row-click="{{ v.abrir }}"></x-import>
+</section>
+</sc-if>
+
+<!-- El historial entero: con cuánto venían y un renglón por mes. Tocar un mes lo abre -->
+<sc-if value="{{ verHistorial }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 0 0 32px;">
+<span class="k">{{ h.label }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ h.total }}" size="xl" tone="{{ h.tono }}"></x-import>
+<span class="k">{{ h.pie }}</span>
+</section>
+<section class="lado" style="padding-top: 32px; border-top: 1px solid var(--line);">
+<h2 class="h2">Mes a mes</h2>
+<x-import component-from-global-scope="Financitapp.Table" caption="Historial con {{ otro }}, mes a mes" columns="{{ h.cols }}" rows="{{ h.filas }}" group-by="{{ h.grupo }}" group-total="{{ h.totales }}" on-row-click="{{ h.abrir }}"></x-import>
+</section>
+</sc-if>
+
 <!-- Quién cargó, cambió o borró qué. Lo borrado se recupera por 7 días, lo haya borrado quien lo haya borrado -->
 <sc-if value="{{ verActividad }}" hint-placeholder-val="{{ false }}">
 <div class="k" style="margin-bottom: 8px;">Lo borrado se puede recuperar por 7 días</div>
@@ -258,11 +289,33 @@ body{margin:0;background:var(--bg)}
 </div>
 <div class="celu">
 <div class="celu__saldo">
-<span class="k">{{ totalLabel }}</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="lg" tone="{{ totalTono }}"></x-import>
+<span class="k">{{ celuLabel }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ celuTotal }}" size="lg" tone="{{ celuTono }}"></x-import>
+<sc-if value="{{ celuPie }}" hint-placeholder-val="{{ false }}"><span class="k pagaron celu__pie">{{ celuPie }}</span></sc-if>
 </div>
+<!-- El historial: un renglón por mes, con cuánto se debían al cierre -->
+<sc-if value="{{ verHistorial }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ h.anios }}" as="y" hint-placeholder-count="2">
+<h2 class="celu__anio">{{ y.anio }}</h2>
+<ul class="items">
+<sc-for list="{{ y.meses }}" as="i" hint-placeholder-count="6">
+<li><button type="button" class="item" onClick="{{ i.abrir }}"><span class="item__desc">{{ i.mes }}</span>{{ i.cierre }}</button></li>
+</sc-for>
+</ul>
+</sc-for>
+</sc-if>
+<sc-if value="{{ celuConMes }}" hint-placeholder-val="{{ true }}">
 <!-- El mes: las flechas pasan al de al lado y el nombre abre la lista. El saldo y las dos partes son las de ese mes -->
 <div class="celu__mes"><x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mesElegido }}" on-change="{{ irAlMes }}"></x-import></div>
+<sc-if value="{{ conMesViejo }}" hint-placeholder-val="{{ false }}">
+<div class="suma"><span class="k pagaron">{{ v.pagaron }}</span></div>
+<ul class="items">
+<sc-for list="{{ v.items }}" as="i" hint-placeholder-count="6">
+<li><button type="button" class="item" onClick="{{ i.abrir }}"><span class="fa-tag">{{ i.tag }}</span><span class="item__desc">{{ i.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ i.saldo }}" currency="{{ i.moneda }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></button></li>
+</sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{ celuPartes }}" hint-placeholder-val="{{ true }}">
 <!-- Daily y Del mes: se tocan o se deslizan. Mientras se desliza, el ícono de una se cierra y el de la otra se abre -->
 <div class="celu__tabs"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ partes }}" value="{{ parte }}" on-change="{{ setParte }}" variant="line" full="{{ true }}" swipe="partes-del-grupo" aria-label="Qué ver"></x-import></div>
 <div class="fa-swipe" id="partes-del-grupo">
@@ -286,13 +339,15 @@ body{margin:0;background:var(--bg)}
 </ul>
 </section>
 </div>
+</sc-if>
+</sc-if>
 </div>
 <sc-if value="{{ masAbierto }}" hint-placeholder-val="{{ false }}">
 <div class="yo-fondo" onClick="{{ abrirMas }}"></div>
 <div class="fa-pop yo-menu menu-celu" role="menu" aria-label="Más opciones">
 <button type="button" class="fa-option yo-menu__item" role="menuitem" onClick="{{ saldar }}"><x-import component-from-global-scope="Financitapp.Icon" name="hand-money" size="{{ 18 }}"></x-import>Saldar</button>
 <a class="fa-option yo-menu__item" role="menuitem" href="GrupoActividad.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="clock-circle" size="{{ 18 }}"></x-import>Actividad</a>
-<a class="fa-option yo-menu__item" role="menuitem" href="GrupoAntes.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import>Cuenta de antes</a>
+<a class="fa-option yo-menu__item" role="menuitem" href="GrupoCeluHistorial.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import>Historial</a>
 </div>
 </sc-if>
 <nav class="barra" aria-label="Principal">
@@ -386,6 +441,9 @@ body{margin:0;background:var(--bg)}
 </x-import>
 
 <!-- Pasarse plata: el mismo panel de siempre. Dónde entró o desde dónde salió no lo ve la otra persona -->
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ g.abierto }}" on-close="{{ g.cerrar }}" title="{{ g.titulo }}" description="Viene de Splitwise: se puede ver, no cambiar" footer="{{ g.footer }}" width="{{ 480 }}">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ g.datos }}"></x-import>
+</x-import>
 <x-import component-from-global-scope="Financitapp.Sheet" open="{{ p.abierto }}" on-close="{{ p.cerrar }}" title="{{ p.titulo }}" description="{{ p.desc }}" footer="{{ p.footer }}" footer-start="{{ p.footerStart }}" width="{{ 480 }}">
 <div class="tabs-panel"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ p.sentidos }}" value="{{ p.sentido }}" on-change="{{ p.setSentido }}" variant="line" aria-label="Quién le pasó a quién"></x-import></div>
 <div class="form">
@@ -410,7 +468,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","primero","debo","la-otra-persona","nuevo","a-mano","cargando","error"],"default":"gastos"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"vista":{"editor":"enum","options":["grupo","actividad"],"default":"grupo"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","agos-mes","agos-cuotas","gasto","gasto-agos","borrado","saldar","repetido","cambio","menu"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","primero","debo","la-otra-persona","nuevo","a-mano","cargando","error"],"default":"gastos"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"vista":{"editor":"enum","options":["grupo","actividad","historial"],"default":"grupo"},"mes":{"editor":"enum","options":["este","noviembre","octubre"],"default":"este"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","agos-mes","agos-cuotas","viejo","gasto","gasto-agos","borrado","saldar","repetido","cambio","menu"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -452,6 +510,7 @@ class Component extends DCLogic {
     if (p === 'agos-cuotas') this.abrir({ ...this.selVacio(), nombre: 'Lavarropas', monto: 720000, quien: 'agos', cuotas: 12 });
     if (p === 'gasto') this.abrir(this.selDe(this.gastoDe('g1')));
     if (p === 'gasto-agos') this.abrir(this.selDe(this.gastoDe('g2')));
+    if (p === 'viejo') this.setState({ gViejo: this.historial().meses[this.FIN].filter((g) => g.desc === 'PedidosYa')[0], gAbierto: true });
     if (p === 'saldar') this.abrirPago(this.pagoVacio());
     if (p === 'repetido') { this.abrir({ ...this.selVacio(), nombre: 'Las Violetas', monto: 20000, quien: 'agos' }); this.setState({ modal: 'repetido', repetido: this.gastoDe('g2') }); }
     if (p === 'cambio') { this.abrir({ ...this.selDe(this.gastoDe('g1')), monto: 104000, cambio: { mio: 98000, antes: 100000, ahora: 104000 } });
@@ -501,7 +560,7 @@ class Component extends DCLogic {
       g({ id: 'm1', f: uno, compra: new Date(2026, 8, 12, 17, 20), desc: 'Heladera', pre: ene ? '4/12' : '3/12', tipo: 'Cuota', quien: 'vos', total: 75000, medio: 'visa', modo: false }),
       g({ id: 'm2', f: uno, compra: new Date(2026, 7, 22, 12, 40), desc: 'Colchón', pre: ene ? '5/6' : '4/6', tipo: 'Cuota', quien: 'vos', total: 58000, medio: 'visa', modo: false }),
       g({ id: 'm3', f: uno, compra: new Date(2026, 9, 17, 18, 5), desc: 'Aire acondicionado', pre: ene ? '3/6' : '2/6', tipo: 'Cuota', quien: 'agos', total: 52800 }),
-      g({ id: 'm4', f: uno, compra: ene ? d(19, 16, 30) : new Date(2026, 10, 21, 11, 15), desc: ene ? 'Regalos de Navidad' : 'Jumbo', tipo: 'Único', quien: 'vos', total: ene ? 96000 : 84000, medio: 'visa', modo: false }),
+      g({ id: 'm4', f: uno, compra: ene ? d(19, 16, 30) : new Date(2026, 10, 21, 11, 15), desc: ene ? 'Regalos de Navidad' : 'Jumbo', tipo: 'Único', quien: 'vos', total: ene ? 96000 : 72000, medio: 'visa', modo: false }),
       g({ id: 'm5', f: uno, compra: ene ? d(28, 19, 10) : new Date(2026, 10, 27, 18, 40), desc: ene ? 'Carrefour' : 'Farmacity', tipo: 'Único', quien: 'agos', total: 32000 })
     ];
     // el daily, el mismo que se ve en tu Daily: Agos paga más y va tapando lo del mes
@@ -523,7 +582,78 @@ class Component extends DCLogic {
     return e === 'a-mano' ? [{ id: 'p1', pago: true, sentido: 'recibi', f: d(14, 18, 5), total: 40000, cuenta: 'mp', nota: '' }].concat(todo) : todo;
   }
   // lo que venía sin saldar del mes anterior
-  venia() { const e = this.estado(); return e === 'primero' ? 12500 : 0; }
+  venia() { const e = this.estado(); return e === 'primero' ? 12500 : e === 'nuevo' || e === 'cargando' || e === 'error' ? 0 : this.historial().saldos[this.FIN].ars; }
+  // ---- el historial: con un arranque de muestra (marzo de 2024) hasta noviembre de 2026, con quién pagó y la parte de cada uno. Todo inventado ----
+  INI = 2024 * 12 + 2;
+  FIN = 2026 * 12 + 10;
+  historial() {
+    if (this.hist) return this.hist;
+    const que = ['Supermercado Coto', 'Cena en Sarkis', 'Farmacity', 'Pizzería Güerrín', 'Verdulería', 'Cine Hoyts Abasto', 'Carnicería Los Hermanos', 'Nafta', 'Helado Cadore', 'PedidosYa', 'Jumbo', 'Regalo de cumpleaños', 'Fiambrería La Nonna', 'Brunch en Ninina', 'Entradas de teatro', 'Peajes a la costa', 'Bar Los Galgos', 'Ferretería'];
+    let azar = 7; const al = (n) => { azar = (azar * 16807) % 2147483647; return azar % n; };
+    const a = this.esDeAgos(), meses = {}, saldos = {}; let ars = 0, usd = 0;
+    for (let m = this.INI; m <= this.FIN; m++) {
+      const f = (dia, h) => new Date(Math.floor(m / 12), m % 12, dia, h || 20, 15), k = 3200 * Math.exp((m - this.INI) * 0.06);
+      const g = (dia, desc, quien, total, moneda) => this.gasto({ id: 'h' + m + '-' + dia, f: f(dia), desc, quien, total, moneda: moneda || '$', viejo: true });
+      const pago = (dia, sentido, total, moneda) => ({ id: 'h' + m + '-p' + dia, f: f(dia), pago: true, sentido, total, moneda: moneda || '$', viejo: true });
+      let rs;
+      if (m === this.FIN - 1) rs = [g(4, 'Supermercado Coto', 'vos', 62000), g(9, 'Cena en Sarkis', 'agos', 38000), g(12, 'Hotel en Colonia', 'vos', 120, 'US$'), g(16, 'Farmacity', 'agos', 24600), g(21, 'Cine Hoyts Abasto', 'vos', 18400), g(27, 'Regalo de cumpleaños', 'agos', 45000)];
+      else if (m === this.FIN) rs = [g(2, 'Jumbo', 'vos', 54000), g(6, 'Fiambrería La Nonna', 'agos', 31200), g(8, 'PedidosYa', 'vos', 47000), pago(10, 'recibi', 60, 'US$'), g(14, 'Nafta', 'agos', 29000), g(19, 'Bar Los Galgos', 'vos', 16000), g(23, 'Verdulería', 'agos', 22600), g(28, 'Ferretería', 'vos', 5000)];
+      else {
+        rs = [];
+        for (let i = 0, n = 6 + al(5); i < n; i++) rs.push(g(2 + i * 2 + al(2), que[al(que.length)], al(2) ? 'vos' : 'agos', Math.max(200, Math.round(k * (4 + al(20)) / 1200) * 100)));
+        const queda = rs.reduce((t, x) => t + this.efecto(x), ars);
+        if (Math.abs(queda) > k * 2 || m === this.FIN - 2) rs.push(pago(26, queda > 0 ? 'recibi' : 'pague', Math.abs(queda)));
+      }
+      rs.forEach((x) => { if (x.moneda === 'US$') usd += this.efecto(x); else ars += this.efecto(x); });
+      const s = a ? -1 : 1;
+      meses[m] = rs.map((x) => (!a ? x : x.pago ? { ...x, sentido: x.sentido === 'recibi' ? 'pague' : 'recibi' } : { ...x, quien: x.quien === 'vos' ? 'agos' : 'vos' })).reverse();
+      saldos[m] = { ars: this.r2(ars * s), usd: this.r2(usd * s) };
+    }
+    return (this.hist = { meses, saldos });
+  }
+  mesViejo() { const m = (this.state || {}).viejo; return m === undefined ? { noviembre: this.FIN, octubre: this.FIN - 1 }[this.props.mes] || null : m; }
+  MAY(t) { return t[0].toUpperCase() + t.slice(1); }
+  debia(x) { const o = this.otro(); return Math.abs(x) < 0.01 ? 'estaban a mano' : x > 0 ? o + ' te debía' : 'vos le debías a ' + o; }
+  tonoDe(x) { return Math.abs(x) < 0.01 ? 'neutral' : x > 0 ? 'up' : 'down'; }
+  finDe(m) { return 'Al ' + new Date(Math.floor(m / 12), m % 12 + 1, 0).getDate() + ' de ' + this.MESES[m % 12]; }
+  // un mes de antes: su lista y con cuánto quedaron al cierre
+  viejoVals(m, pagaron) {
+    const H = this.historial(), h = window.React.createElement, F = this.ds(), o = this.otro(), rs = H.meses[m], sal = H.saldos[m], antes = m > this.INI ? H.saldos[m - 1].ars : 0;
+    const pesos = rs.filter((g) => g.moneda !== 'US$');
+    const filas = rs.map((g) => ({ id: g.id, g, tag: this.diaTag(g.f), desc: g.pago ? (g.sentido === 'recibi' ? o + ' te pasó' : 'Le pasaste a ' + o) : g.desc, pago: g.pago ? (g.sentido === 'recibi' ? o : 'Vos') : g.quien === 'vos' ? 'Vos' : o, saldo: this.efecto(g), moneda: g.moneda }));
+    if (Math.abs(antes) >= 0.01) filas.push({ id: 'antes', tag: '1 ' + this.MESES[m % 12].slice(0, 3), desc: 'Venía de ' + this.MESES[(m + 11) % 12], pago: '', saldo: antes, moneda: '$' });
+    const abrir = (r) => (r.g ? this.setState({ gViejo: r.g, gAbierto: true }) : this.irA(m - 1));
+    return {
+      label: this.finDe(m) + ', ' + this.debia(sal.ars), total: Math.abs(sal.ars), tono: this.tonoDe(sal.ars), mes: this.MAY(this.MESES[m % 12]) + ' ' + Math.floor(m / 12),
+      pie: Math.abs(sal.usd) < 0.01 ? 'Viene de Splitwise: se puede ver, no cambiar' : h(window.React.Fragment, null, 'En dólares, ' + this.debia(sal.usd) + ' ', h(F.Amount, { value: Math.abs(sal.usd), currency: 'US$', size: 'sm' })),
+      pagaron: pagaron(pesos), filas, abrir, items: filas.map((r) => ({ ...r, abrir: () => abrir(r) })),
+      cols: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.tag } }, { key: 'pago', label: 'Pagó', muted: true, width: 160 },
+        { key: 'saldo', label: 'Parte', align: 'right', width: 200, render: (x, r) => h(F.Amount, { value: x, currency: r.moneda, tone: 'auto', sign: 'always', size: 'sm', tabular: true }) }]
+    };
+  }
+  cierre(x) { const h = window.React.createElement; return Math.abs(x) < 0.01 ? h('span', { className: 'k' }, 'A mano') : h(this.ds().Amount, { value: x, tone: 'auto', sign: 'always', size: 'sm', tabular: true }); }
+  historialVals() {
+    const H = this.historial(), o = this.otro(), fin = H.saldos[this.FIN].ars, filas = [];
+    for (let m = this.FIN; m >= this.INI; m--) {
+      const rs = H.meses[m].filter((g) => g.moneda !== 'US$'), de = (q) => rs.filter((g) => !g.pago && g.quien === q).reduce((t, g) => t + g.total, 0), x = H.saldos[m].ars;
+      filas.push({ id: m, anio: String(Math.floor(m / 12)), mes: this.MAY(this.MESES[m % 12]), yo: de('vos'), otro: de('agos'), pasaron: rs.filter((g) => g.pago).reduce((t, g) => t + g.total, 0) || null, saldo: x, cierre: this.cierre(x), abrir: () => this.irA(m) });
+    }
+    return {
+      label: this.finDe(this.FIN) + ', ' + this.debia(fin), total: Math.abs(fin), tono: this.tonoDe(fin), pie: 'Lo que llevaban en Splitwise desde marzo de 2024. Se puede ver, no cambiar.', filas, abrir: (r) => this.irA(r.id),
+      grupo: (r) => r.anio, totales: ['yo', 'otro'], anios: [...new Set(filas.map((r) => r.anio))].map((anio) => ({ anio, meses: filas.filter((r) => r.anio === anio) })),
+      cols: [{ key: 'mes', label: 'Mes' }, { key: 'yo', label: 'Pagaste', amount: true, width: 180 }, { key: 'otro', label: 'Pagó ' + o, amount: true, width: 180 }, { key: 'pasaron', label: 'Se pasaron', amount: true, width: 180 },
+        { key: 'saldo', label: 'Saldo al cierre', align: 'right', width: 200, render: (x, r) => r.cierre }]
+    };
+  }
+  // el selector de mes y las filas llevan a cualquier mes: de diciembre en adelante es el grupo; antes, el historial
+  irA(m) { this.setState(m > this.FIN ? { viejo: null, mesVisto: m > this.FIN + 1 ? 'enero' : 'diciembre', parte: null } : { viejo: Math.max(this.INI, m), parte: null }); }
+  gastoViejoVals() {
+    const s = this.state || {}, g = s.gViejo || this.historial().meses[this.FIN][0], h = window.React.createElement, F = this.ds(), o = this.otro(), cerrar = () => this.setState({ gAbierto: false });
+    const $ = (v, mas) => h(F.Amount, { value: v, currency: g.moneda, size: 'sm', ...mas }), dia = { label: 'Fecha', value: g.f.getDate() + ' de ' + this.MESES[g.f.getMonth()] + ' de ' + g.f.getFullYear() };
+    const mueve = { label: 'Movió el saldo', value: $(this.efecto(g), { sign: 'always', tone: 'auto' }) };
+    return { abierto: !!s.gAbierto, cerrar, titulo: g.pago ? (g.sentido === 'recibi' ? o + ' te pasó' : 'Le pasaste a ' + o) : g.desc, footer: h(F.Button, { variant: 'secondary', onClick: cerrar }, 'Cerrar'),
+      datos: g.pago ? [dia, { label: 'Monto', value: $(g.total) }, mueve] : [dia, { label: 'Monto total', value: $(g.total) }, { label: 'Quién pagó', value: g.quien === 'vos' ? 'Vos' : o }, { label: 'Tu parte', value: $(this.parteDe(g)) }, { label: 'Parte de ' + o, value: $(this.r2(g.total - this.parteDe(g))) }, mueve] };
+  }
   lista(s) {
     const c = (s || this.state || {}).cambios || {};
     return this.muestra().filter((g) => !(g.id in c)).concat(Object.values(c).filter((g) => g && (g.en === undefined || g.en === this.mesN(this.hoy())))).sort((a, b) => b.f - a.f);
@@ -747,11 +877,14 @@ class Component extends DCLogic {
       ? { id: g.id, g, desc: g.sentido === 'recibi' ? o + ' te pasó' : 'Le pasaste a ' + o, pre: null, fecha: this.diaCorto(g.f), tipo: 'Pago', pago: g.sentido === 'recibi' ? o : 'Vos', saldo: this.efecto(g), tag: 'Pago' }
       : { id: g.id, g, desc: g.desc, pre: g.pre, fecha: this.diaCorto(g.f), tipo: g.tipo, pago: g.quien === 'vos' ? 'Vos' : o, saldo: this.efecto(g), tag: g.tipo === 'Daily' ? this.diaTag(g.f) : g.pre || g.tipo });
     const filasDaily = daily.map(filaDe), filasMes = (venia ? [{ id: 'antes', desc: 'Venía de ' + prev, pre: null, tipo: null, pago: '', saldo: venia, tag: this.diaTag(new Date(hoy.getFullYear(), hoy.getMonth(), 1)) }] : []).concat(delMes.map(filaDe));
-    const editar = (r) => { if (!r.g) return; if (r.g.pago) this.abrirPago({ modo: 'editar', g: r.g, sentido: r.g.sentido, monto: r.g.total, fecha: r.g.f, cuenta: r.g.cuenta, nota: r.g.nota }); else this.abrir(this.selDe(r.g)); };
+    const editar = (r) => { if (r.id === 'antes') { this.irA(hoy.getFullYear() * 12 + hoy.getMonth() - 1); return; } if (!r.g) return; if (r.g.pago) this.abrirPago({ modo: 'editar', g: r.g, sentido: r.g.sentido, monto: r.g.total, fecha: r.g.f, cuenta: r.g.cuenta, nota: r.g.nota }); else this.abrir(this.selDe(r.g)); };
+    const viejo = this.mesViejo(), hv = viejo ? this.viejoVals(viejo, pagaron) : { filas: [], items: [], cols: [] };
     const mas = s.mas === undefined ? this.props.panel === 'menu' : s.mas;
-    const parte = s.parte || (daily.length ? 'daily' : 'mes'), vista = this.props.vista || 'grupo';
+    const parte = s.parte || (daily.length ? 'daily' : 'mes'), vista = viejo ? 'grupo' : this.props.vista || 'grupo';
+    const hv2 = vista === 'historial' ? this.historialVals() : { cols: [], filas: [], anios: [], totales: [] };
     const vueltos = s.vueltos || {};
     const nuevo = e === 'nuevo' && !gs.length;
+    const labelHoy = Math.abs(total) < 0.01 ? 'Con ' + o + ' están a mano' : total > 0 ? o + ' te debe' : 'Vos le debés a ' + o;
     const persona = (id, label, href) => ({ id, label, icon: 'user-circle', href });
     return {
       raiz: this.props.celu === 'si' ? 'es-celu' : 'es-compu', theme: this.tema(), themePref: this.pref(), setTheme: this.setTheme,
@@ -775,25 +908,30 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      vista, verActividad: vista === 'actividad', vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: a ? 'GrupoDeAgos.dc.html' : 'Grupo.dc.html' }, { value: 'actividad', label: 'Actividad', icon: 'clock-circle', href: 'GrupoActividad.dc.html' }].concat(a ? [] : [{ value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }]),
-      hoyLargo: this.DIAS[hoy.getDay()] + ' ' + hoy.getDate() + ' de ' + mes, mesElegido: hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0'),
-      nuevo, error: e === 'error', cargando: e === 'cargando', conDatos: vista === 'grupo' && !nuevo && e !== 'error' && e !== 'cargando', flota: !nuevo && e !== 'error',
+      vista, verActividad: vista === 'actividad', vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: a ? 'GrupoDeAgos.dc.html' : 'Grupo.dc.html' }, { value: 'actividad', label: 'Actividad', icon: 'clock-circle', href: 'GrupoActividad.dc.html' }].concat(e === 'nuevo' ? [{ value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }]
+        : [{ value: 'historial', label: 'Historial', icon: 'history', href: this.props.vista === 'historial' ? undefined : 'GrupoHistorial.dc.html' }]),
+      setVista: () => { if (this.props.vista === 'historial') this.setState({ viejo: null }); },
+      // lo de antes de diciembre se mira: no se carga ni se salda desde ahí
+      conMesViejo: !!viejo, v: hv, verHistorial: vista === 'historial', h: hv2, g: this.gastoViejoVals(), seSalda: !viejo && vista !== 'historial',
+      celuLabel: viejo ? hv.label : vista === 'historial' ? hv2.label : labelHoy, celuTotal: viejo ? hv.total : vista === 'historial' ? hv2.total : Math.abs(total), celuTono: viejo ? hv.tono : vista === 'historial' ? hv2.tono : this.tonoDe(total),
+      celuPie: viejo ? hv.pie : vista === 'historial' ? 'Lo que llevaban en Splitwise' : null, celuConMes: vista !== 'historial', celuPartes: !viejo,
+      hoyLargo: this.DIAS[hoy.getDay()] + ' ' + hoy.getDate() + ' de ' + mes, mesElegido: viejo ? Math.floor(viejo / 12) + '-' + String(viejo % 12 + 1).padStart(2, '0') : hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0'),
+      nuevo, error: e === 'error', cargando: e === 'cargando', conDatos: vista === 'grupo' && !viejo && !nuevo && e !== 'error' && e !== 'cargando', flota: !nuevo && e !== 'error' && !viejo && vista !== 'historial',
       reintentar: [{ label: 'Probar de nuevo', icon: 'refresh', variant: 'secondary', onClick: () => {} }],
       colsSk: ['1fr', 60, 130],
-      totalLabel: Math.abs(total) < 0.01 ? 'Con ' + o + ' están a mano' : total > 0 ? o + ' te debe' : 'Vos le debés a ' + o, totalTono: Math.abs(total) < 0.01 ? 'neutral' : total > 0 ? 'up' : 'down',
+      totalLabel: labelHoy, totalTono: Math.abs(total) < 0.01 ? 'neutral' : total > 0 ? 'up' : 'down',
       total: Math.abs(total), totalPie: 'Al ' + hoy.getDate() + ' de ' + mes,
       sDaily: lado(sDaily, daily), sMes: lado(sMes, delMes),
       mes, hayDaily: daily.length > 0, sinDaily: !daily.length,
       sinDailyTxt: 'Todavía no hay nada en el daily de ' + mes + '. ' + (total > 0 ? 'Lo que pague ' + o + ' va tapando lo que te debe.' : total < 0 ? 'Lo que pagues vos va tapando lo que debés.' : ''),
       // fecha (o cuota), concepto, quién pagó y la parte que se debe: lo mismo de los dos lados
       cols: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.tag } }, { key: 'pago', label: 'Pagó', muted: true, width: 72 }, { key: 'saldo', label: 'Parte', amount: true, tone: 'auto', sign: 'always', width: 136 }],
-      filasDaily, filasMes, seAbre: (r) => !!r.g, editar,
+      filasDaily, filasMes, seAbre: (r) => !!r.g || r.id === 'antes', editar,
       // el celu
       partes: [{ value: 'daily', label: 'Daily', icon: 'cart-large-minimalistic' }, { value: 'mes', label: 'Del mes', icon: 'calendar' }], parte, setParte: (v) => this.setState({ parte: v }),
       itemsDaily: filasDaily.map((r) => ({ ...r, abrir: () => editar(r) })), itemsMes: filasMes.map((r) => ({ ...r, abrir: () => editar(r) })),
       masAbierto: mas, abrirMas: () => this.setState({ mas: !mas }),
-      // la muestra tiene dos meses: el grupo arranca en diciembre
-      irAlMes: (d) => this.setState({ mesVisto: d.getFullYear() > 2026 ? 'enero' : 'diciembre', parte: null }),
+      irAlMes: (d) => this.irA(d.getFullYear() * 12 + d.getMonth()),
       barra: [['Inicio', 'widget-5', 'Main'], ['Confirmar', 'check-circle', 'AConfirmar'], ['Gastos', 'pie-chart-2', 'GastoDelMes'], ['Cartera', 'graph-up', 'Inversiones'], ['Más', 'hamburger-menu', 'Grupo']]
         .map(([label, icon, f]) => ({ label, icon, href: f + '.dc.html', n: label === 'Confirmar' && !a ? 3 : null, clase: 'barra__item' + (label === 'Más' ? ' es-activa' : '') })),
       actividad: (s.actos || []).concat(this.actos()).map((x) => ({ ...x, tag: this.diaTag(x.f), hora: this.hora(x.f), vuelve: !!x.vuelve && !vueltos[x.id], recuperar: () => this.recuperar(x) })),
