@@ -1,7 +1,7 @@
 # Plan: lo del mes en el grupo (crédito y cuotas)
 
-> Decidido con Facu el 27/12/2026. Completa la etapa 5 de `docs/plan-multiusuario.md`. La base está escrita y probada en local
-> (migración `grupo_cuotas`): **falta su OK para aplicarla en producción**.
+> Decidido con Facu el 27/12/2026. Completa la etapa 5 de `docs/plan-multiusuario.md`. La base está en producción
+> desde el 27/12/2026 (migración `grupo_cuotas`). Faltan las pantallas y cargar lo que ya estaba.
 
 ## Qué decidió Facu
 
@@ -66,7 +66,7 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 
 ## Lo que falta, en orden
 
-1. **OK de Facu y aplicar la migración `grupo_cuotas`.** Solo agrega: ninguna fila cambia. El código sale en el mismo momento, porque pide las columnas nuevas.
+1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
 2. **Pantallas**, con el canvas: «Va a» en el panel, la etiqueta «Único» y sacar Crédito y Fijo de Del mes.
 3. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
 

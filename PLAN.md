@@ -363,8 +363,9 @@ los retoques finos, si hacen falta, después.
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
   - [x] Etapa 3: nada fijo a nombre de Facu y primer uso de una cuenta nueva (26/12/2026).
   - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). `/privacidad`, publicada, y la cuenta de Agos, creada (entró con su passkey). El mail para entrar sale en español, activado, probado por Facu y con el sobre animado (27/12/2026). Falta que Agos confirme el de Cloudflare y cargue un gasto.
-  - [ ] Etapa 5: grupo, con el daily y lo del mes juntos (decisión de Facu, 27/12/2026). La base del daily, el saldo y la capa de datos, listos y aplicados
-    en producción (27/12/2026). Falta la base de lo del mes (crédito, cuotas y fijos divididos) y las pantallas.
+  - [ ] Etapa 5: grupo, con el daily y lo del mes juntos (decisión de Facu, 27/12/2026). La base del daily y la de lo del mes
+    (únicos y cuotas), el saldo y la capa de datos, aplicados en producción (27/12/2026). Faltan las pantallas y pasar lo cargado desde diciembre
+    (`docs/plan-grupo-del-mes.md`). Los fijos divididos, después.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.

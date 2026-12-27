@@ -2296,13 +2296,16 @@ export type Database = {
       admin_planes_de_cuotas: {
         Args: { p_de: string };
         Returns: {
+          antes_hasta: string | null;
           canal: string | null;
           cantidad: number;
           created_at: string;
           descripcion: string;
           fecha_compra: string;
+          gasto_id: string | null;
           id: string;
           medio_id: string | null;
+          mi_parte: number | null;
           moneda: string;
           nota: string | null;
           origen: string;
@@ -2460,12 +2463,12 @@ export type Database = {
         Args: { p_gasto: string; p_movimiento: string };
         Returns: undefined;
       };
-      lo_compartido: { Args: { p_gasto: string }; Returns: Json };
-      lo_del_pago: { Args: { p_pago: string }; Returns: Json };
       llego_solo: {
         Args: { p_de: string; p_fila: string; p_origen: string };
         Returns: boolean;
       };
+      lo_compartido: { Args: { p_gasto: string }; Returns: Json };
+      lo_del_pago: { Args: { p_pago: string }; Returns: Json };
       mis_grupos: { Args: Record<PropertyKey, never>; Returns: string[] };
       mudar_fila: {
         Args: { p_a_cuotas: boolean; p_de: string; p_gasto: string };

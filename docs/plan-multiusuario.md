@@ -210,7 +210,7 @@ Falta:
   nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien
   del grupo.
 - El grupo lo crea quien invitó, y a la otra persona le aparece sin aceptar nada: alcanza para dos que se conocen, a revisar si se abre el registro.
-- **Cuotas** (migración `grupo_cuotas`, sin aplicar todavía): `cuotas` en `GastoAGuardar`, sin Daily ni «Solo mío». Tu fila es un plan (`esPlan`), y tu
+- **Cuotas** (migración `grupo_cuotas`, en producción desde el 27/12/2026): `cuotas` en `GastoAGuardar`, sin Daily ni «Solo mío». Tu fila es un plan (`esPlan`), y tu
   parte de cada cuota sale de `miParteDeCuota`.
 
 ### 6. Arranque real
