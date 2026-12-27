@@ -106,7 +106,7 @@ body{margin:0;background:var(--bg)}
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">{{ totalLabel }}</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="{{ totalTono }}"></x-import>
 <span class="k">{{ totalPie }}</span>
 </div>
 <div style="display: flex; flex-direction: column;">
@@ -388,9 +388,9 @@ class Component extends DCLogic {
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
       enAntes, carga: !enAntes, ofrece: grupo === 'ofrecer' || grupo === 'armar', g: this.grupoVals(),
       accionArmar: [{ label: 'Armar el grupo', onClick: () => this.setState({ armar: true }) }],
-      vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: 'Grupo.dc.html' }, { value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }],
+      vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: 'Grupo.dc.html' }, { value: 'actividad', label: 'Actividad', icon: 'clock-circle', href: 'GrupoActividad.dc.html' }, { value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }],
       totalPie: enAntes ? 'Al 14 de diciembre. Lo de antes del grupo: no suma en su saldo.' : 'Al 14 de diciembre. El daily compartido no suma acá.',
-      totalLabel: Math.abs(total) < 0.01 ? 'Con Agos están a mano' : total > 0 ? 'Agos te debe' : 'Le debés a Agos',
+      totalLabel: Math.abs(total) < 0.01 ? 'Con Agos están a mano' : total > 0 ? 'Agos te debe' : 'Vos le debés a Agos', totalTono: Math.abs(total) < 0.01 ? 'neutral' : total > 0 ? 'up' : 'down',
       total: Math.abs(total),
       saldar: () => this.abrir(this.selVacio('Agos')),
       // abre la imagen para WhatsApp (en la app: vista previa con Copiar y Compartir)

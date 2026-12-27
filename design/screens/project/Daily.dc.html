@@ -439,10 +439,10 @@ class Component extends DCLogic {
       c(1, '9:07', 'Café Tostado', SM, 4600),
       c(1, '8:55', 'Carga SUBE', MP, 10000)
     ];
-    // Tweak grupo: los dos gastos del grupo, uno que pagaste y uno que pagó y cargó Agos. Los de antes de armarlo quedan como estaban
+    // Tweak grupo: los dos gastos del grupo, uno que pagaste y uno que pagó y cargó Agos. El medio de lo que pagó Agos es «Pagó Agos»
     const enGrupo = (this.props.grupo || 'no') !== 'no', PA = 'Pagó Agos';
     if (enGrupo) {
-      muestra.forEach((r) => { r.reparto = null; });
+      muestra.forEach((r) => { if (r.reparto && ['Fiambrería La Nonna14', 'Pizzería Güerrín12', 'PedidosYa10'].indexOf(r.desc + r.d) < 0) { r.pago = PA; r.medio = PA; } });
       muestra.splice(muestra.findIndex((r) => r.desc === 'Helado Cadore' && r.d === 13), 1);
       muestra.push({ ...c(14, '17:10', 'Merienda en Las Violetas', PA, 10000, A), grupo: 'GrupoGastoAgos.dc.html' }, { ...c(13, '22:40', 'Cena en El Preferido', SM, 50000, A), grupo: 'GrupoGasto.dc.html' });
     }

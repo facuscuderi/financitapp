@@ -29,15 +29,69 @@ body{margin:0;background:var(--bg)}
 .h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
 .sec{display:flex;flex-direction:column;gap:16px;padding:40px 0;border-top:1px solid var(--line)}
 .sec__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.lado .fa-tag.fa-cell-lead__pre{width:56px}
 .lnk{font-size:13px;line-height:18px;font-weight:500;color:var(--ink-2);text-decoration:none}
 .lnk:hover{color:var(--ink)}
 /* filas con la misma medida y divisores que la tabla */
 .fila{display:flex;align-items:center;gap:12px;min-height:40px;font-size:14px;line-height:20px}
 .fila + .fila{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
-.fila--total{font-weight:500}
 .prosa{margin:0;max-width:460px;font-size:14px;line-height:22px;color:var(--ink-2)}
 .prosa .fa-amount{font-weight:500}
 .monto{min-width:120px;text-align:right}
+.pagaron .fa-amount{color:inherit}
+.hoja-marco{position:relative;flex:1 1 auto;min-width:0;display:flex;margin:8px 8px 8px 0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-xl)}
+/* cargar está siempre a mano: flota abajo a la derecha de la hoja */
+.flota{position:absolute;right:24px;bottom:24px;z-index:20;border-radius:var(--radius-full);box-shadow:var(--shadow-lg)}
+.flota .fa-btn{height:48px;padding:0 20px 0 16px;border-radius:var(--radius-full);font-size:15px}
+.solo-celu{display:none}
+/* el daily de un lado y lo del mes del otro, cada uno con lo que suma */
+.lados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding-top:32px;border-top:1px solid var(--line)}
+.lado{min-width:0;display:flex;flex-direction:column;gap:12px}
+.lado__cabeza{display:flex;flex-direction:column;gap:2px}
+.lado__titulo{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+/* el celu: el nombre, lo que se deben y la lista. Nada más a la vista */
+.es-celu .solo-compu{display:none !important}
+.es-celu .solo-celu{display:block;position:absolute;inset:0}
+.es-celu .hoja-marco{margin:0;border:0;border-radius:0}
+.es-celu .celu{height:100%;overflow-y:auto;scrollbar-width:none;padding:20px 20px 176px;box-sizing:border-box}
+.es-celu .celu::-webkit-scrollbar{display:none}
+.es-celu .celu__arriba{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-right:-10px}
+.es-celu .celu__arriba .fa-btn{width:44px;height:44px}
+.es-celu .celu__saldo{display:flex;flex-direction:column;gap:4px;margin:12px 0 24px}
+.es-celu .celu__saldo .k{font-size:15px;line-height:20px;color:var(--ink-2)}
+.es-celu .partes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--radius-lg);background:var(--sunken)}
+.es-celu .parte{display:flex;flex-direction:column;gap:2px;padding:8px 12px 10px;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink-2);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer}
+.es-celu .parte[aria-selected="true"]{background:var(--surface-raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
+.es-celu[data-theme="dark"] .parte[aria-selected="true"]{background:var(--gray-300)}
+.es-celu .items{margin:12px 0 0;padding:0;list-style:none}
+.es-celu .items li + li{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
+.es-celu .item{box-sizing:border-box;width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:20px;text-align:left}
+.es-celu .item .fa-tag{flex:0 0 56px;width:56px;padding:0}
+.es-celu .item__desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-celu .celu__vacio{margin:0;padding:20px 0;font-size:15px;line-height:22px;color:var(--ink-2)}
+.es-celu .celu__antes{display:block;padding:20px 0;text-align:center}
+.es-celu .flota{right:20px;bottom:86px}
+.es-celu .barra{position:absolute;z-index:19;left:21px;right:21px;bottom:12px;height:62px;display:flex;padding:0 6px;border-radius:var(--radius-full);background:rgba(250,250,250,.72);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 8px 30px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(0,0,0,.1);color:#000}
+.es-celu[data-theme="dark"] .barra{background:rgba(52,52,51,.76);box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.2);color:#fff}
+.es-celu .barra__item{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin:4px 0;border-radius:var(--radius-full);color:inherit;text-decoration:none;font-size:10px;line-height:13px;font-weight:600}
+.es-celu .barra__item.es-activa{background:rgba(0,0,0,.09)}
+.es-celu[data-theme="dark"] .barra__item.es-activa{background:rgba(0,0,0,.42)}
+.es-celu .barra__n{position:absolute;top:5px;left:calc(50% + 3px);min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;border-radius:var(--radius-full);background:#000;color:#fff;font-size:10px;line-height:16px;font-weight:700;text-align:center}
+.es-celu[data-theme="dark"] .barra__n{background:#fff;color:#000}
+/* el panel sube desde abajo y ocupa el ancho, como en la app */
+.es-celu .fa-overlay--right{padding:8px 0 0;align-items:flex-end;justify-content:stretch}
+.es-celu .fa-sheet{width:100% !important;max-height:calc(100vh - 12px);border-bottom:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;animation-name:sube-celu}
+.es-celu .fa-overlay.is-closing .fa-sheet{animation-name:baja-celu}
+@keyframes sube-celu{from{transform:translateY(calc(100% + 16px))}}
+@keyframes baja-celu{to{transform:translateY(calc(100% + 16px))}}
+.es-celu .fa-sheet__bar{padding-left:20px}
+.es-celu .fa-sheet__body{padding:4px 20px 20px}
+.es-celu .fa-sheet__foot{padding:12px 20px}
+.es-celu .fa-pair{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
+/* el aviso va arriba del botón */
+.es-celu .fa-toaster{left:12px;right:12px;bottom:146px;transform:none}
+.es-celu .yo-menu.menu-celu{left:auto;right:10px;top:72px;bottom:auto;width:220px;transform-origin:top right}
+.es-celu .menu-celu .yo-menu__item{min-height:44px;font-size:15px}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 /* qué cambia al armar el grupo */
@@ -52,10 +106,10 @@ body{margin:0;background:var(--bg)}
 .tabs-panel{margin:-8px -24px 0}
 </style>
 </helmet>
-<div data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
+<div class="{{ raiz }}" data-theme="{{ theme }}" style="display: flex; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans);">
 
 <!-- Menú: ocupa el alto de la ventana y no se mueve; scrollea solo la hoja de contenido -->
-<div style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
+<div class="solo-compu" style="display: flex; flex-direction: column; width: 240px; flex: 0 0 240px; height: 100%;">
 <div style="flex: 1; min-height: 0; display: flex;">
 <x-import component-from-global-scope="Financitapp.Sidebar" sections="{{ sections }}" default-active="{{ activo }}" style="height: 100%;"></x-import>
 </div>
@@ -76,9 +130,9 @@ body{margin:0;background:var(--bg)}
 </div>
 
 <!-- Hoja de contenido -->
-<main style="flex: 1 1 auto; min-width: 0; display: flex; margin: 8px 8px 8px 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);">
+<main class="hoja-marco">
 <!-- scroll del DS: barra flotante, sin fondo ni flechas, aparece al scrollear -->
-<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja" fade="bottom" style="width: 100%; height: 100%;">
+<x-import component-from-global-scope="Financitapp.ScrollArea" class="hoja solo-compu" fade="bottom" style="width: 100%; height: 100%;">
 
 <!-- Sin «Compartir imagen»: acá los dos ven lo mismo -->
 <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 32px 40px 16px;">
@@ -90,18 +144,13 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.MonthPicker" default-value="{{ mesElegido }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import>
-<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N" on-click="{{ cargar }}">Cargar gasto</x-import>
 </div>
 </header>
 
-<div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+<div style="display: flex; flex-direction: column; padding: 0 40px 96px;">
 
-<!-- El grupo y la cuenta de antes: dos saldos que no se mezclan. Quien se suma al grupo sin cuenta anterior no ve las tabs -->
-<sc-if value="{{ conAntes }}" hint-placeholder-val="{{ true }}">
-<div style="margin-bottom: 24px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" value="grupo" variant="line" aria-label="Qué cuenta con Agos"></x-import></div>
-</sc-if>
-
-<sc-if value="{{ sinAntes }}" hint-placeholder-val="{{ false }}"><div style="height: 16px;"></div></sc-if>
+<!-- El grupo, quién tocó qué y la cuenta de antes. Quien se suma al grupo sin cuenta anterior no ve la última -->
+<div style="margin-bottom: 24px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" value="{{ vista }}" variant="line" aria-label="Qué ver con {{ otro }}"></x-import></div>
 
 <sc-if value="{{ nuevo }}" hint-placeholder-val="{{ false }}">
 <!-- Grupo recién armado. Dibujo «grupo», nuevo: un ticket que se parte entre los dos. Va en SVG acá y pasa al design system al codear -->
@@ -120,7 +169,7 @@ body{margin:0;background:var(--bg)}
 </svg>
 <h2 class="fa-empty__title">El grupo con Agos está en cero</h2>
 <p class="fa-empty__text">Cargá el primer gasto de los dos. Agos lo ve en el momento, y cada uno suma su parte a su Daily.</p>
-<div class="fa-empty__actions"><x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" on-click="{{ cargar }}">Cargar gasto</x-import></div>
+<div class="fa-empty__actions"><x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" on-click="{{ cargar }}">Cargar movimiento</x-import></div>
 </div>
 </sc-if>
 
@@ -132,78 +181,107 @@ body{margin:0;background:var(--bg)}
 <sc-if value="{{ cargando }}" hint-placeholder-val="{{ false }}">
 <x-import component-from-global-scope="Financitapp.Loading" label="Cargando el grupo con Agos">
 <div style="display: flex; flex-direction: column;">
-<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 0 0 40px;">
-<div style="display: flex; flex-direction: column; gap: 8px;">
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 0 0 32px;">
 <span class="k">Saldo con Agos</span>
 <x-import component-from-global-scope="Financitapp.Skeleton" kind="amount-xl"></x-import>
 <x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 160 }}"></x-import>
+</section>
+<div class="lados">
+<section class="lado"><div class="lado__cabeza"><div class="lado__titulo"><h2 class="h2">Daily</h2><x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 110 }}"></x-import></div></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 6 }}" columns="{{ colsSk }}"></x-import></section>
+<section class="lado"><div class="lado__cabeza"><div class="lado__titulo"><h2 class="h2">Del mes</h2><x-import component-from-global-scope="Financitapp.Skeleton" kind="text" width="{{ 110 }}"></x-import></div></div>
+<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 6 }}" columns="{{ colsSk }}"></x-import></section>
 </div>
-<div style="display: flex; flex-direction: column;">
-<div class="sec__head" style="margin-bottom: 4px;"><span class="k">De dónde viene</span></div>
-<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 2 }}" columns="{{ colsSkDonde }}"></x-import>
-</div>
-</section>
-<section class="sec">
-<div class="sec__head"><h2 class="h2">Gastos de diciembre</h2></div>
-<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" rows="{{ 4 }}" columns="{{ colsSk }}"></x-import>
-</section>
-<section class="sec">
-<div class="sec__head"><h2 class="h2">Actividad</h2></div>
-<x-import component-from-global-scope="Financitapp.Skeleton" kind="table" head="{{ false }}" rows="{{ 3 }}" columns="{{ colsSkAct }}"></x-import>
-</section>
 </div>
 </x-import>
 </sc-if>
 
 <sc-if value="{{ conDatos }}" hint-placeholder-val="{{ true }}">
-<!-- 1. Un solo saldo, y de dónde viene: las filas de la derecha suman el número grande -->
-<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 0 0 40px;">
-<div style="display: flex; flex-direction: column; gap: 8px;">
+<!-- 1. Quién le debe a quién: en verde si te debe, en rojo si debés vos -->
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 0 0 32px;">
 <span class="k">{{ totalLabel }}</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="{{ totalTono }}"></x-import>
 <span class="k">{{ totalPie }}</span>
-</div>
-<div style="display: flex; flex-direction: column;">
-<div class="sec__head" style="margin-bottom: 4px;">
-<span class="k">De dónde viene</span>
-<a class="lnk" href="{{ hrefDaily }}">Ver tu daily</a>
-</div>
-<sc-for list="{{ donde }}" as="e" hint-placeholder-count="2">
-<div class="fila"><span style="flex: 1;">{{ e.desc }}</span><span class="k">{{ e.que }}</span><span class="monto"><x-import component-from-global-scope="Financitapp.Amount" value="{{ e.saldo }}" size="sm" tone="{{ e.tone }}" sign="{{ e.sign }}" tabular="{{ true }}"></x-import></span></div>
-</sc-for>
-</div>
 </section>
 
-<!-- 2. Los gastos del mes. Tocar uno lo abre; un pago abre el panel de saldar -->
-<section class="sec">
-<div class="sec__head">
-<h2 class="h2">{{ tituloGastos }}</h2>
-<span class="k">Los dos ven y pueden cambiar esta lista</span>
+<!-- 2. De un lado el daily, que va tapando día a día; del otro lo del mes, entero desde el 1. Los dos suman el número grande. Tocar uno lo abre -->
+<div class="lados">
+<section class="lado">
+<div class="lado__cabeza">
+<div class="lado__titulo"><h2 class="h2">Daily</h2><x-import component-from-global-scope="Financitapp.Amount" value="{{ sDaily.x }}" size="md" tone="{{ sDaily.tone }}" sign="{{ sDaily.sign }}"></x-import></div>
+<span class="k pagaron">{{ sDaily.pagaron }}</span>
 </div>
-<sc-if value="{{ hayMovs }}" hint-placeholder-val="{{ true }}">
-<x-import component-from-global-scope="Financitapp.Table" caption="{{ tablaCaption }}" columns="{{ cols }}" rows="{{ movs }}" footer="{{ pie }}" on-row-click="{{ editar }}" row-clickable="{{ seAbre }}" animate-rows="{{ true }}"></x-import>
+<sc-if value="{{ hayDaily }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="Financitapp.Table" caption="Daily con {{ otro }} en {{ mes }}" columns="{{ cols }}" rows="{{ filasDaily }}" on-row-click="{{ editar }}" row-clickable="{{ seAbre }}" animate-rows="{{ true }}"></x-import>
 </sc-if>
-<sc-if value="{{ sinMovs }}" hint-placeholder-val="{{ false }}">
-<x-import component-from-global-scope="Financitapp.EmptyState" actions="{{ accionSinMovs }}">Todavía no dividieron nada en enero.</x-import>
-</sc-if>
+<sc-if value="{{ sinDaily }}" hint-placeholder-val="{{ false }}"><p class="prosa" style="padding-top: 8px;">{{ sinDailyTxt }}</p></sc-if>
 </section>
-
-<!-- 3. Quién cargó, cambió o borró qué. Lo borrado se recupera por 7 días, lo haya borrado quien lo haya borrado -->
-<section class="sec" style="padding-bottom: 48px;">
-<div class="sec__head">
-<h2 class="h2">Actividad</h2>
-<span class="k">Lo borrado se puede recuperar por 7 días</span>
+<section class="lado">
+<div class="lado__cabeza">
+<div class="lado__titulo"><h2 class="h2">Del mes</h2><x-import component-from-global-scope="Financitapp.Amount" value="{{ sMes.x }}" size="md" tone="{{ sMes.tone }}" sign="{{ sMes.sign }}"></x-import></div>
+<span class="k pagaron">{{ sMes.pagaron }}</span>
 </div>
+<x-import component-from-global-scope="Financitapp.Table" caption="Cuotas, fijos y crédito con {{ otro }} en {{ mes }}" columns="{{ cols }}" rows="{{ filasMes }}" on-row-click="{{ editar }}" row-clickable="{{ seAbre }}" animate-rows="{{ true }}"></x-import>
+</section>
+</div>
+</sc-if>
+
+<!-- Quién cargó, cambió o borró qué. Lo borrado se recupera por 7 días, lo haya borrado quien lo haya borrado -->
+<sc-if value="{{ verActividad }}" hint-placeholder-val="{{ false }}">
+<div class="k" style="margin-bottom: 8px;">Lo borrado se puede recuperar por 7 días</div>
 <div>
 <sc-for list="{{ actividad }}" as="a" hint-placeholder-count="4">
 <div class="fila"><span class="fa-tag is-fixed">{{ a.tag }}</span><span class="act">{{ a.frase }}</span><sc-if value="{{ a.vuelve }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Button" variant="ghost" size="sm" icon="undo-left" on-click="{{ a.recuperar }}">Recuperar</x-import></sc-if><span class="k" style="width: 48px; text-align: right;">{{ a.hora }}</span></div>
 </sc-for>
 </div>
-</section>
 </sc-if>
 
 </div>
 </x-import>
+
+<!-- El celu: el nombre, lo que se deben, y la lista del Daily o del mes. Cada fila, la fecha, el concepto y la parte que se debe -->
+<div class="solo-celu">
+<div class="celu">
+<div class="celu__arriba">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em;">{{ otro }}</h1>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="menu-dots" aria-label="Más opciones" on-click="{{ abrirMas }}"></x-import>
+</div>
+<div class="celu__saldo">
+<span class="k">{{ totalLabel }}</span>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="{{ totalTono }}"></x-import>
+</div>
+<div class="partes" role="tablist" aria-label="Qué ver">
+<sc-for list="{{ partes }}" as="q" hint-placeholder-count="2">
+<button type="button" class="parte" role="tab" aria-selected="{{ q.activa }}" onClick="{{ q.elegir }}"><span>{{ q.label }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ q.saldo }}" size="sm" tone="{{ q.tone }}" sign="{{ q.sign }}"></x-import></button>
+</sc-for>
+</div>
+<ul class="items">
+<sc-for list="{{ items }}" as="i" hint-placeholder-count="6">
+<li><button type="button" class="item" onClick="{{ i.abrir }}"><span class="fa-tag">{{ i.tag }}</span><span class="item__desc">{{ i.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ i.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></button></li>
+</sc-for>
+</ul>
+<sc-if value="{{ sinItems }}" hint-placeholder-val="{{ false }}"><p class="celu__vacio">{{ sinDailyTxt }}</p></sc-if>
+<a class="lnk celu__antes" href="{{ hrefPrev }}">Ver {{ mesPrev }}</a>
+</div>
+<sc-if value="{{ masAbierto }}" hint-placeholder-val="{{ false }}">
+<div class="yo-fondo" onClick="{{ abrirMas }}"></div>
+<div class="fa-pop yo-menu menu-celu" role="menu" aria-label="Más opciones">
+<button type="button" class="fa-option yo-menu__item" role="menuitem" onClick="{{ saldar }}"><x-import component-from-global-scope="Financitapp.Icon" name="hand-money" size="{{ 18 }}"></x-import>Saldar</button>
+<a class="fa-option yo-menu__item" role="menuitem" href="GrupoActividad.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="clock-circle" size="{{ 18 }}"></x-import>Actividad</a>
+<a class="fa-option yo-menu__item" role="menuitem" href="GrupoAntes.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import>Cuenta de antes</a>
+</div>
+</sc-if>
+<nav class="barra" aria-label="Principal">
+<sc-for list="{{ barra }}" as="b" hint-placeholder-count="5">
+<a class="{{ b.clase }}" href="{{ b.href }}"><x-import component-from-global-scope="Financitapp.Icon" name="{{ b.icon }}" size="{{ 24 }}"></x-import>{{ b.label }}<sc-if value="{{ b.n }}" hint-placeholder-val="{{ false }}"><span class="barra__n">{{ b.n }}</span></sc-if></a>
+</sc-for>
+</nav>
+</div>
+
+<!-- Cargar, siempre en el mismo lugar -->
+<sc-if value="{{ flota }}" hint-placeholder-val="{{ true }}">
+<div class="flota"><x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" on-click="{{ cargar }}">Cargar movimiento</x-import></div>
+</sc-if>
 </main>
 
 <!-- Panel del gasto. Nuevo: el de siempre, con «Mitad con Agos» puesto. Abierto: partido en lo que ven los dos y lo que es solo tuyo -->
@@ -286,7 +364,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","mes-lleno","la-otra-persona","nuevo","a-mano","sin-gastos","cargando","error"],"default":"gastos"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","gasto","gasto-agos","borrado","saldar","repetido","cambio"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","primero","debo","la-otra-persona","nuevo","a-mano","cargando","error"],"default":"gastos"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"vista":{"editor":"enum","options":["grupo","actividad"],"default":"grupo"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","gasto","gasto-agos","borrado","saldar","repetido","cambio"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -348,9 +426,9 @@ class Component extends DCLogic {
   // el design system puede llegar un instante después que la lámina
   ds() { return window.Financitapp || { Amount: 'span', Button: 'span' }; }
   r2(x) { return Math.round(x * 100) / 100; }
-  // Tweak estado: el ejemplo del plan (diciembre), un mes con todo (etapa 7), lo que ve Agos y los estados de la pantalla
+  // Tweak estado: diciembre por la mitad, el 1 de enero, cuando debés vos, lo que ve Agos y los estados de la pantalla
   estado() { return this.props.estado || 'gastos'; }
-  hoy() { const e = this.estado(); return e === 'mes-lleno' ? new Date(2027, 0, 28, 19, 30) : e === 'sin-gastos' ? new Date(2027, 0, 4, 10, 30) : new Date(2026, 11, 14, 19, 30); }
+  hoy() { const e = this.estado(); return e === 'primero' ? new Date(2027, 0, 1, 10, 30) : new Date(2026, 11, 14, 19, 30); }
   esDeAgos() { return this.estado() === 'la-otra-persona'; }
   yo() { return this.esDeAgos() ? 'Agos' : 'Facu'; }
   otro() { return this.esDeAgos() ? 'Facu' : 'Agos'; }
@@ -365,32 +443,36 @@ class Component extends DCLogic {
   efecto(g) { return g.pago ? (g.sentido === 'recibi' ? -g.total : g.total) : g.quien === 'vos' ? this.r2(g.total - this.parteDe(g)) : -this.parteDe(g); }
   muestra() {
     const e = this.estado(), g = (o) => this.gasto(o);
-    if (e === 'nuevo' || e === 'cargando' || e === 'error' || e === 'sin-gastos') return [];
-    if (e === 'mes-lleno') {
-      const d = (dia, h, m) => new Date(2027, 0, dia, h || 12, m || 0);
-      return [
-        g({ id: 'm1', f: d(27, 20, 15), desc: 'Coto', quien: 'vos', total: 71400, modo: false }),
-        g({ id: 'm2', f: d(23, 21, 40), desc: 'Pizzería Güerrín', quien: 'vos', total: 38000 }),
-        g({ id: 'm3', f: d(17, 11, 20), desc: 'Carnicería Los Hermanos', quien: 'agos', total: 46000 }),
-        g({ id: 'm4', f: d(16, 19, 5), desc: 'Cine Hoyts Abasto', quien: 'vos', total: 28000 }),
-        g({ id: 'm5', f: d(9, 22, 10), desc: 'Cena en Sarkis', quien: 'agos', total: 62000 }),
-        g({ id: 'm6', f: d(8), desc: 'Heladera', pre: '3/12', tipo: 'Cuotas', quien: 'vos', total: 75000, medio: 'visa', modo: false }),
-        g({ id: 'm7', f: d(8), desc: 'Jumbo', tipo: 'Único', quien: 'vos', total: 84000, medio: 'visa', modo: false }),
-        { id: 'p1', pago: true, sentido: 'recibi', f: d(5, 13), total: 40000, cuenta: 'mp', nota: '' },
-        g({ id: 'm8', f: d(5), desc: 'Internet', tipo: 'Fijo', quien: 'agos', total: 32000 }),
-        g({ id: 'm9', f: d(2, 10, 30), desc: 'Verdulería Don Tito', quien: 'vos', total: 14600 })
-      ];
-    }
-    const d = (dia, h, m) => new Date(2026, 11, dia, h, m), a = this.esDeAgos();
-    // el ejemplo del plan: la cena la pagó uno, la merienda del otro día la otra. Queda en $ 40.000
-    const base = [
-      g({ id: 'g2', f: d(14, 17, 10), desc: 'Merienda en Las Violetas', quien: a ? 'vos' : 'agos', total: 20000, medio: 'mp', modo: false }),
-      g({ id: 'g1', f: d(13, 22, 40), desc: 'Cena en El Preferido', quien: a ? 'agos' : 'vos', total: 100000 })
+    if (e === 'nuevo' || e === 'cargando' || e === 'error') return [];
+    const a = this.esDeAgos(), ene = e === 'primero', uno = ene ? new Date(2027, 0, 1) : new Date(2026, 11, 1), d = (dia, h, m) => new Date(2026, 11, dia, h, m);
+    // lo del mes: está todo desde el 1, lo que paga cada uno. Cada cuota suma en su mes
+    const mes = [
+      g({ id: 'm1', f: uno, desc: 'Heladera', pre: ene ? '4/12' : '3/12', tipo: 'Cuota', quien: 'vos', total: 75000, medio: 'visa', modo: false }),
+      g({ id: 'm2', f: uno, desc: 'Colchón', pre: ene ? '5/6' : '4/6', tipo: 'Cuota', quien: 'vos', total: 58000, medio: 'visa', modo: false }),
+      g({ id: 'm3', f: uno, desc: 'Aire acondicionado', pre: ene ? '3/6' : '2/6', tipo: 'Cuota', quien: 'agos', total: 52800 }),
+      g({ id: 'm4', f: uno, desc: ene ? 'Regalos de Navidad' : 'Jumbo', tipo: 'Crédito', quien: 'vos', total: ene ? 96000 : 84000, medio: 'visa', modo: false }),
+      g({ id: 'm5', f: uno, desc: 'Internet', tipo: 'Fijo', quien: 'agos', total: 32000 })
     ];
-    return e === 'a-mano' ? [{ id: 'p1', pago: true, sentido: 'recibi', f: d(14, 18, 5), total: 40000, cuenta: 'mp', nota: '' }].concat(base) : base;
+    // el daily, el mismo que se ve en tu Daily: Agos paga más y va tapando lo del mes
+    const daily = ene ? [] : [
+      g({ id: 'g2', f: d(14, 17, 10), desc: 'Merienda en Las Violetas', quien: 'agos', total: 20000, medio: 'mp', modo: false }),
+      g({ id: 'd1', f: d(14, 13, 10), desc: 'Fiambrería La Nonna', quien: 'vos', total: 19600, medio: 'mp', modo: false }),
+      g({ id: 'g1', f: d(13, 22, 40), desc: 'Cena en El Preferido', quien: 'vos', total: 100000 }),
+      g({ id: 'd2', f: d(12, 21, 15), desc: 'Pizzería Güerrín', quien: 'vos', total: 37800 }),
+      g({ id: 'd3', f: d(11, 20, 40), desc: 'Bar Los Galgos', quien: 'agos', total: 34600 }),
+      g({ id: 'd4', f: d(10, 21, 30), desc: 'PedidosYa', quien: 'vos', total: 31600, medio: 'mp', modo: false }),
+      g({ id: 'd5', f: d(8, 21, 50), desc: 'Cena en Sarkis', quien: 'agos', total: 49200 }),
+      g({ id: 'd6', f: d(8, 11, 30), desc: 'Brunch en Ninina', quien: 'agos', total: 33800 }),
+      g({ id: 'd7', f: d(7, 20, 15), desc: 'Fiambrería La Nonna', quien: 'agos', total: 25300 }),
+      g({ id: 'd8', f: d(6, 22, 5), desc: 'Helado Cadore', quien: 'agos', total: 11800 }),
+      g({ id: 'd9', f: d(6, 12, 10), desc: 'Carnicería Los Hermanos', quien: 'agos', total: 38900 }),
+      g({ id: 'd10', f: d(5, 22, 30), desc: 'Cine Hoyts Abasto', quien: 'agos', total: 27600 })
+    ].filter((x) => e !== 'debo' || x.id !== 'g1');
+    const todo = daily.concat(mes).map((x) => (a ? { ...x, quien: x.quien === 'vos' ? 'agos' : 'vos', medio: x.quien === 'vos' ? 'santander' : x.medio } : x));
+    return e === 'a-mano' ? [{ id: 'p1', pago: true, sentido: 'recibi', f: d(14, 18, 5), total: 40000, cuenta: 'mp', nota: '' }].concat(todo) : todo;
   }
   // lo que venía sin saldar del mes anterior
-  venia() { const e = this.estado(); return e === 'mes-lleno' || e === 'sin-gastos' ? 40000 : 0; }
+  venia() { const e = this.estado(); return e === 'primero' ? 12500 : 0; }
   lista(s) {
     const c = (s || this.state || {}).cambios || {};
     return this.muestra().filter((g) => !(g.id in c)).concat(Object.values(c).filter(Boolean)).sort((a, b) => b.f - a.f);
@@ -404,27 +486,15 @@ class Component extends DCLogic {
     const fr = (...xs) => h(window.React.Fragment, null, ...xs.map((x, i) => h(window.React.Fragment, { key: i }, x)));
     const yo = (verboMio, verboSuyo, mio) => (mio !== a ? verboMio : this.otro() + ' ' + verboSuyo);
     const d = (dia, hh, mm) => new Date(2026, 11, dia, hh, mm);
-    if (e === 'mes-lleno') {
-      const j = (dia, hh, mm) => new Date(2027, 0, dia, hh, mm);
-      return [
-        { f: j(27, 20, 16), frase: fr('Cargaste Coto, de ', $(71400)) },
-        { f: j(24, 11, 2), frase: fr('Agos cambió la fecha de Pizzería Güerrín, del domingo 24 al sábado 23') },
-        { f: j(23, 21, 44), frase: fr('Cargaste Pizzería Güerrín, de ', $(38000)) },
-        { f: j(17, 11, 31), frase: fr('Agos cargó Carnicería Los Hermanos, de ', $(46000)) },
-        { f: j(16, 19, 8), frase: fr('Cargaste Cine Hoyts Abasto, de ', $(28000)) },
-        { f: j(5, 13, 4), frase: fr('Agos anotó que te pasó ', $(40000)) }
-      ];
-    }
-    const armado = { f: d(13, 12, 0), frase: yo('Armaste el grupo', 'armó el grupo', true) };
-    if (e === 'sin-gastos') return [
-      { f: d(14, 17, 12), frase: fr('Agos cargó Merienda en Las Violetas, de ', $(20000)) },
-      { f: d(13, 23, 40), frase: fr('Cambiaste el total de Cena en El Preferido, de ', $(96000), ' a ', $(100000)) },
-      { f: d(13, 22, 41), frase: fr('Cargaste Cena en El Preferido, de ', $(96000)) }, armado];
+    const armado = { f: d(1, 12, 0), frase: yo('Armaste el grupo', 'armó el grupo', true) };
     const base = [
       { f: d(14, 17, 12), frase: fr(yo('Cargaste', 'cargó', false) + ' Merienda en Las Violetas, de ', $(20000)) },
       { id: 'uber', f: d(14, 9, 30), vuelve: true, frase: fr(yo('Borraste', 'borró', false) + ' Uber a Palermo, de ', $(7800)) },
       { f: d(13, 23, 40), frase: fr(yo('Cambiaste', 'cambió', true) + ' el total de Cena en El Preferido, de ', $(96000), ' a ', $(100000)) },
-      { f: d(13, 22, 41), frase: fr(yo('Cargaste', 'cargó', true) + ' Cena en El Preferido, de ', $(96000)) }, armado];
+      { f: d(13, 22, 41), frase: fr(yo('Cargaste', 'cargó', true) + ' Cena en El Preferido, de ', $(96000)) },
+      { f: d(12, 21, 18), frase: fr(yo('Cargaste', 'cargó', true) + ' Pizzería Güerrín, de ', $(37800)) },
+      { f: d(11, 20, 52), frase: fr(yo('Cargaste', 'cargó', false) + ' Bar Los Galgos, de ', $(34600)) },
+      { f: d(8, 21, 55), frase: fr(yo('Cargaste', 'cargó', false) + ' Cena en Sarkis, de ', $(49200)) }, armado];
     if (e === 'a-mano') base.unshift({ f: d(14, 18, 6), frase: fr('Agos anotó que te pasó ', $(40000)) });
     return base;
   }
@@ -464,7 +534,7 @@ class Component extends DCLogic {
   frase(x) {
     const h = window.React.createElement, F = this.ds();
     if (Math.abs(x) < 0.01) return 'Quedan a mano';
-    return h(window.React.Fragment, null, x > 0 ? this.otro() + ' te debe ' : 'Le debés ', h(F.Amount, { value: Math.abs(x), size: 'sm', tone: x > 0 ? 'up' : 'down' }));
+    return h(window.React.Fragment, null, x > 0 ? this.otro() + ' te debe ' : 'Vos le debés ', h(F.Amount, { value: Math.abs(x), size: 'sm', tone: x > 0 ? 'up' : 'down' }));
   }
   formVals() {
     const s = this.state || {}, sel = s.sel || this.selVacio(), st = s.sel ? s : { ...sel, conModo: sel.modo_ };
@@ -486,7 +556,7 @@ class Component extends DCLogic {
     const c = s.cambio, sinModo = !mio || st.medio === 'mp' || st.medio === 'efectivo';
     return {
       abierto: !!s.abierto, cerrar: this.cerrar, esNuevo: sel.modo === 'nuevo', esEditar: sel.modo === 'editar',
-      titulo: sel.modo === 'nuevo' ? 'Nuevo gasto' : sel.nombre,
+      titulo: sel.modo === 'nuevo' ? 'Nuevo movimiento' : sel.nombre,
       desc: sel.modo === 'nuevo' ? null : (sel.g.quien === 'vos' ? 'Lo cargaste vos' : 'Lo cargó ' + o) + (this.esHoy(sel.g.f) ? ' hoy a las ' : ' el ' + this.DIAS[sel.g.f.getDay()].toLowerCase() + ' a las ') + this.hora(new Date(sel.g.f.getTime() + 60000 * (sel.g.quien === 'vos' ? 1 : 2))),
       footer: h(window.React.Fragment, null, h(F.Button, { variant: 'ghost', onClick: this.cerrar }, 'Cancelar'),
         h(F.Button, { variant: 'primary', onClick: () => this.guardar(false) }, 'Guardar')),
@@ -514,7 +584,7 @@ class Component extends DCLogic {
   guardar = (seguro) => {
     const s = this.state, sel = s.sel, o = this.otro();
     // mismo monto y hasta un día de diferencia con uno que cargó la otra persona: pregunta antes
-    const igual = !seguro && sel.modo === 'nuevo' && this.lista().filter((g) => !g.pago && g.quien === 'agos' && g.total === s.monto && Math.abs(g.f - s.fecha) <= 86400000)[0];
+    const igual = !seguro && sel.modo === 'nuevo' && this.lista().filter((g) => !g.pago && g.tipo === 'Daily' && g.quien === 'agos' && g.total === s.monto && Math.abs(g.f - s.fecha) <= 86400000)[0];
     if (igual) { this.setState({ modal: 'repetido', repetido: igual }); return; }
     const id = sel.g ? sel.g.id : 'n' + Date.now(), antes = s.cambios || {}, actos = s.actos || [], nombre = s.nombre || 'Sin nombre';
     const g = s.de.length === 1 && s.de[0] === 'vos' ? null : this.gasto({ ...(sel.g || {}), id, f: s.fecha, desc: nombre, quien: s.quien, total: s.monto || 0, solo: s.solo || 0, medio: s.medio, modo: s.conModo, nota: s.nota });
@@ -578,24 +648,27 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state || {}, e = this.estado(), hoy = this.hoy(), o = this.otro(), mes = this.mesTxt(), a = this.esDeAgos();
     const gs = this.lista(), total = this.saldo(), venia = this.venia(), prev = this.MESES[(hoy.getMonth() + 11) % 12];
-    const cuantos = (n, uno, varios) => (n ? n + ' ' + (n === 1 ? uno : varios) : 'Sin ' + varios);
     const suma = (rs) => this.r2(rs.reduce((t, g) => t + this.efecto(g), 0));
-    const daily = gs.filter((g) => !g.pago && g.tipo === 'Daily'), delMes = gs.filter((g) => !g.pago && g.tipo !== 'Daily'), pagos = gs.filter((g) => g.pago);
-    const fila = (desc, que, saldo) => ({ desc, que, saldo, tone: Math.abs(saldo) < 0.01 ? 'neutral' : 'auto', sign: Math.abs(saldo) < 0.01 ? 'auto' : 'always' });
-    const donde = [];
-    if (venia) donde.push(fila('Venía de ' + prev, '', venia));
-    donde.push(fila('Daily de ' + mes, cuantos(daily.length, 'gasto', 'gastos'), suma(daily)));
-    donde.push(fila('Gastos del mes', 'Crédito, cuotas y fijos', suma(delMes)));
-    if (pagos.length) donde.push(fila('Lo que se pasaron', cuantos(pagos.length, 'pago', 'pagos'), suma(pagos)));
-    const movs = gs.map((g) => g.pago
-      ? { id: g.id, g, desc: g.sentido === 'recibi' ? o + ' te pasó' : 'Le pasaste a ' + o, pre: null, fecha: this.diaCorto(g.f), tipo: 'Pago', pago: g.sentido === 'recibi' ? o : 'Vos', reparto: '', parte: null, saldo: this.efecto(g) }
-      : { id: g.id, g, desc: g.desc, pre: g.pre, fecha: this.diaCorto(g.f), tipo: g.tipo, pago: g.quien === 'vos' ? 'Vos' : o, reparto: 'Mitad y mitad', parte: -this.parteDe(g), saldo: this.efecto(g) });
-    if (venia && movs.length) movs.push({ id: 'antes', desc: 'Lo que venía de ' + prev, pre: null, fecha: '', tipo: null, pago: '', reparto: '', parte: null, saldo: venia });
+    const h = window.React.createElement, F = this.ds();
+    const daily = gs.filter((g) => !g.pago && g.tipo === 'Daily'), delMes = gs.filter((g) => g.pago || g.tipo !== 'Daily');
+    const tono = (x) => (Math.abs(x) < 0.01 ? 'neutral' : 'auto'), signo = (x) => (Math.abs(x) < 0.01 ? 'auto' : 'always');
+    // quién pagó más: la diferencia, a medias, es lo que suma esa parte
+    const pagaron = (rs) => { const de = (q) => rs.filter((g) => !g.pago && g.quien === q).reduce((t, g) => t + g.total, 0);
+      return rs.length ? h(window.React.Fragment, null, 'Pagaste ', h(F.Amount, { value: de('vos'), size: 'sm', decimals: 0 }), ', ' + o + ' ', h(F.Amount, { value: de('agos'), size: 'sm', decimals: 0 })) : 'Sin gastos todavía'; };
+    const sDaily = suma(daily), sMes = this.r2(suma(delMes) + venia);
+    // dos partes y nada más: lo que venía y los pagos entre los dos van con lo del mes
+    const lado = (x, rs) => ({ x, tone: tono(x), sign: signo(x), pagaron: pagaron(rs) });
+    const filaDe = (g) => (g.pago
+      ? { id: g.id, g, desc: g.sentido === 'recibi' ? o + ' te pasó' : 'Le pasaste a ' + o, pre: null, fecha: this.diaCorto(g.f), tipo: 'Pago', pago: g.sentido === 'recibi' ? o : 'Vos', saldo: this.efecto(g), tag: 'Pago' }
+      : { id: g.id, g, desc: g.desc, pre: g.pre, fecha: this.diaCorto(g.f), tipo: g.tipo, pago: g.quien === 'vos' ? 'Vos' : o, saldo: this.efecto(g), tag: g.tipo === 'Daily' ? this.diaTag(g.f) : g.pre || g.tipo });
+    const filasDaily = daily.map(filaDe), filasMes = (venia ? [{ id: 'antes', desc: 'Venía de ' + prev, pre: null, tipo: null, pago: '', saldo: venia, tag: this.diaTag(new Date(hoy.getFullYear(), hoy.getMonth(), 1)) }] : []).concat(delMes.map(filaDe));
+    const editar = (r) => { if (!r.g) return; if (r.g.pago) this.abrirPago({ modo: 'editar', g: r.g, sentido: r.g.sentido, monto: r.g.total, fecha: r.g.f, cuenta: r.g.cuenta, nota: r.g.nota }); else this.abrir(this.selDe(r.g)); };
+    const parte = s.parte || (daily.length ? 'daily' : 'mes'), vista = this.props.vista || 'grupo';
     const vueltos = s.vueltos || {};
     const nuevo = e === 'nuevo' && !gs.length;
     const persona = (id, label, href) => ({ id, label, icon: 'user-circle', href });
     return {
-      theme: this.tema(), themePref: this.pref(), setTheme: this.setTheme,
+      raiz: this.props.celu === 'si' ? 'es-celu' : 'es-compu', theme: this.tema(), themePref: this.pref(), setTheme: this.setTheme,
       menuAbierto: !!s.yoMenu, abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
       yoNombre: this.yo(), yoInicial: this.yo()[0], otro: o, activo: 'agos',
       sections: [
@@ -616,29 +689,27 @@ class Component extends DCLogic {
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      conAntes: !a, sinAntes: a, vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: 'Grupo.dc.html' }, { value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }],
+      vista, verActividad: vista === 'actividad', vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: a ? 'GrupoDeAgos.dc.html' : 'Grupo.dc.html' }, { value: 'actividad', label: 'Actividad', icon: 'clock-circle', href: 'GrupoActividad.dc.html' }].concat(a ? [] : [{ value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }]),
       hoyLargo: this.DIAS[hoy.getDay()] + ' ' + hoy.getDate() + ' de ' + mes, mesElegido: hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0'),
-      nuevo, error: e === 'error', cargando: e === 'cargando', conDatos: !nuevo && e !== 'error' && e !== 'cargando',
+      nuevo, error: e === 'error', cargando: e === 'cargando', conDatos: vista === 'grupo' && !nuevo && e !== 'error' && e !== 'cargando', flota: !nuevo && e !== 'error',
       reintentar: [{ label: 'Probar de nuevo', icon: 'refresh', variant: 'secondary', onClick: () => {} }],
-      colsSkDonde: ['1fr', 160], colsSk: ['1fr', 96, 110, 110, 150, 150, 150], colsSkAct: ['52px', '1fr', 60],
-      totalLabel: Math.abs(total) < 0.01 ? 'Con ' + o + ' están a mano' : total > 0 ? o + ' te debe' : 'Le debés a ' + o,
+      colsSk: ['1fr', 60, 130],
+      totalLabel: Math.abs(total) < 0.01 ? 'Con ' + o + ' están a mano' : total > 0 ? o + ' te debe' : 'Vos le debés a ' + o, totalTono: Math.abs(total) < 0.01 ? 'neutral' : total > 0 ? 'up' : 'down',
       total: Math.abs(total), totalPie: 'Al ' + hoy.getDate() + ' de ' + mes,
-      donde, hrefDaily: 'GrupoDaily.dc.html',
-      tituloGastos: 'Gastos de ' + mes, tablaCaption: 'Gastos del grupo con ' + o + ' en ' + mes + ', con tu parte y cuánto mueve el saldo',
-      hayMovs: movs.length > 0, sinMovs: !movs.length, accionSinMovs: [{ label: 'Cargar gasto', icon: 'add-circle', onClick: () => this.abrir(this.selVacio()) }],
-      cols: [
-        { key: 'desc', label: 'Concepto', lead: { pre: (r) => r.pre || null } },
-        { key: 'fecha', label: 'Fecha', muted: true, width: 88 },
-        { key: 'tipo', label: 'Tipo', tag: true, width: 104 },
-        { key: 'pago', label: 'Pagó', muted: true, width: 88 },
-        { key: 'reparto', label: 'Reparto', muted: true, width: 136 },
-        { key: 'parte', label: 'Tu parte', amount: true, width: 144 },
-        { key: 'saldo', label: 'Saldo', amount: true, tone: 'auto', sign: 'always', width: 144 }
-      ],
-      movs, pie: { desc: 'Saldo', saldo: total }, seAbre: (r) => !!r.g,
-      editar: (r) => { if (!r.g) return; if (r.g.pago) this.abrirPago({ modo: 'editar', g: r.g, sentido: r.g.sentido, monto: r.g.total, fecha: r.g.f, cuenta: r.g.cuenta, nota: r.g.nota }); else this.abrir(this.selDe(r.g)); },
+      sDaily: lado(sDaily, daily), sMes: lado(sMes, delMes),
+      mes, mesPrev: prev, hrefPrev: '#', hayDaily: daily.length > 0, sinDaily: !daily.length,
+      sinDailyTxt: 'Todavía no hay nada en el daily de ' + mes + '. ' + (total > 0 ? 'Lo que pague ' + o + ' va tapando lo que te debe.' : total < 0 ? 'Lo que pagues vos va tapando lo que debés.' : ''),
+      // fecha (o cuota), concepto, quién pagó y la parte que se debe: lo mismo de los dos lados
+      cols: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.tag } }, { key: 'pago', label: 'Pagó', muted: true, width: 72 }, { key: 'saldo', label: 'Parte', amount: true, tone: 'auto', sign: 'always', width: 136 }],
+      filasDaily, filasMes, seAbre: (r) => !!r.g, editar,
+      // el celu
+      partes: [['daily', 'Daily', sDaily], ['mes', 'Del mes', sMes]].map(([id, label, x]) => ({ label, saldo: x, tone: tono(x), sign: signo(x), activa: parte === id ? 'true' : 'false', elegir: () => this.setState({ parte: id }) })),
+      items: (parte === 'daily' ? filasDaily : filasMes).map((r) => ({ ...r, abrir: () => editar(r) })), sinItems: parte === 'daily' && !daily.length,
+      masAbierto: !!s.mas, abrirMas: () => this.setState({ mas: !s.mas }),
+      barra: [['Inicio', 'widget-5', 'Main'], ['Confirmar', 'check-circle', 'AConfirmar'], ['Gastos', 'pie-chart-2', 'GastoDelMes'], ['Cartera', 'graph-up', 'Inversiones'], ['Más', 'hamburger-menu', 'Grupo']]
+        .map(([label, icon, f]) => ({ label, icon, href: f + '.dc.html', n: label === 'Confirmar' && !a ? 3 : null, clase: 'barra__item' + (label === 'Más' ? ' es-activa' : '') })),
       actividad: (s.actos || []).concat(this.actos()).map((x) => ({ ...x, tag: this.diaTag(x.f), hora: this.hora(x.f), vuelve: !!x.vuelve && !vueltos[x.id], recuperar: () => this.recuperar(x) })),
-      saldar: () => this.abrirPago(this.pagoVacio()), cargar: () => this.abrir(this.selVacio()),
+      saldar: () => { this.setState({ mas: false }); this.abrirPago(this.pagoVacio()); }, cargar: () => this.abrir(this.selVacio()),
       f: this.formVals(), p: this.pagoVals(), r: this.repetidoVals(), avisos: s.avisos || []
     };
   }
