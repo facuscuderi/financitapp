@@ -1,6 +1,8 @@
 /**
  * Cron de Mercado Pago (cada 10 minutos): trae los pagos de los últimos días y decide cada uno una sola vez
- * (`pagos.ts`). Un fijo toma el importe de su factura; lo demás va a «Confirmaciones».
+ * (`pagos.ts`). Un fijo toma el importe de su factura; lo demás va a «Confirmaciones». Las compras con la tarjeta de
+ * Mercado Pago entran antes de que el comercio las cobre: si se anulan o cambian de importe y todavía no las
+ * confirmaste, se corrigen (`corregirCambiados`).
  *
  * Las transferencias a otros bancos no están en la API de pagos: salen del Reporte de Liquidaciones, que Mercado
  * Pago arma en unos minutos. Se pide dos veces por día en una pasada y se lee en otra (el pedido queda en KV).
@@ -10,12 +12,32 @@ import { type Fecha, sumarDias } from "../../src/domain";
 import type { Resultado } from "../precios/tareas";
 import { fechaAR } from "../precios/util";
 import { procesarSalidas } from "../salidas";
-import { type ConfigSupabase, configSupabase, seleccionar, upsert } from "../supabase";
-import { leerPago, leerReporte, leerSaldo, limpiarApodo, type PagoApi, type Salida } from "./pagos";
+import {
+  actualizar,
+  borrarFilas,
+  type ConfigSupabase,
+  configSupabase,
+  seleccionar,
+  upsert,
+} from "../supabase";
+import {
+  type Anotado,
+  idDePago,
+  leerPago,
+  leerReporte,
+  leerSaldo,
+  limpiarApodo,
+  type PagoApi,
+  queCambio,
+  type Salida,
+  seAnulo,
+} from "./pagos";
 
 /** Lo anterior ya estaba cargado a mano. */
 const DESDE: Fecha = "2026-12-21";
-/** Cuántos días para atrás se miran: un pago puede tardar en aprobarse. */
+/** Cuántos días para atrás se miran los pagos: uno puede tardar en aprobarse, o anularse después de unos días. */
+const DIAS_DE_PAGOS = 14;
+/** Y cuántos trae el reporte. */
 const DIAS = 7;
 const CLAVE_REPORTE = "mp:reporte";
 const HORA = 3_600_000;
@@ -50,19 +72,57 @@ function llamador(token: string): Llamar {
   };
 }
 
-async function pagosRecientes(mp: Llamar, yo: string): Promise<Salida[]> {
+interface Recientes {
+  readonly salidas: Salida[];
+  /** Los ids de los que se anularon. */
+  readonly anulados: string[];
+}
+
+async function pagosRecientes(mp: Llamar, yo: string): Promise<Recientes> {
   const LIMITE = 50;
-  const out: Salida[] = [];
+  const out: Recientes = { salidas: [], anulados: [] };
   for (let desde = 0; ; desde += LIMITE) {
     const pagina = await mp<{ paging: { total: number }; results: PagoApi[] }>(
-      `/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date=NOW-${DIAS}DAYS&end_date=NOW&limit=${LIMITE}&offset=${desde}`,
+      `/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date=NOW-${DIAS_DE_PAGOS}DAYS&end_date=NOW&limit=${LIMITE}&offset=${desde}`,
     );
     for (const p of pagina.results) {
       const s = leerPago(p, yo);
-      if (s) out.push(s);
+      if (s) out.salidas.push(s);
+      else if (seAnulo(p)) out.anulados.push(idDePago(p));
     }
     if (desde + LIMITE >= pagina.paging.total || pagina.results.length === 0) return out;
   }
+}
+
+/**
+ * Pone al día lo que ya se leyó y Mercado Pago cambió después. Solo toca lo que sigue sin confirmar y con el importe
+ * con que llegó: lo que confirmaste o corregiste vos queda como está. Los fijos tampoco se tocan. Devuelve cuántos cambió.
+ */
+async function corregirCambiados(
+  cfg: ConfigSupabase,
+  dueno: string,
+  { salidas, anulados }: Recientes,
+  desde: Fecha,
+): Promise<number> {
+  const mio = `owner_id=eq.${dueno}`;
+  const anotados = await seleccionar<Anotado>(
+    cfg,
+    `pagos_mp?select=id,monto::text&${mio}&id=like.pago:*&resultado=neq.fijo&fecha=gte.${desde}`,
+  );
+  const cambios = queCambio(anotados, salidas, anulados);
+  const sinConfirmar = (id: string) =>
+    `movimientos?${mio}&origen=eq.mercado_pago&origen_ref=eq.${id}&estado=eq.a_confirmar`;
+  // la memoria va siempre al final: si algo falla, la próxima pasada lo vuelve a intentar
+  for (const id of cambios.anulados) {
+    await borrarFilas(cfg, sinConfirmar(id));
+    // se olvida: un pago igual hecho de nuevo no es repetido de este
+    await borrarFilas(cfg, `pagos_mp?${mio}&id=eq.${id}`);
+  }
+  for (const { id, antes, monto } of cambios.importes) {
+    await actualizar(cfg, `${sinConfirmar(id)}&monto=eq.${antes}`, { monto });
+    await actualizar(cfg, `pagos_mp?${mio}&id=eq.${id}`, { monto });
+  }
+  return cambios.anulados.length + cambios.importes.length;
 }
 
 interface Reporte {
@@ -165,10 +225,21 @@ export async function mercadoPago(env: Env, ahora = new Date()): Promise<Resulta
   const ok: string[] = [];
   if (reporte?.saldo && (await guardarSaldo(cfg, dueno, reporte.saldo)))
     ok.push("mercado pago: saldo al día");
+  const corregidos = await corregirCambiados(
+    cfg,
+    dueno,
+    pagos,
+    sumarDias(fechaAR(ahora), -DIAS_DE_PAGOS - 1),
+  ).catch((e: unknown) => {
+    // los pagos nuevos entran igual
+    fallas.push(`corregir: ${e instanceof Error ? e.message : String(e)}`);
+    return 0;
+  });
+  if (corregidos) ok.push(`mercado pago: ${corregidos} anulados o con otro importe`);
   const cuenta = await procesarSalidas(
     cfg,
     dueno,
-    [...pagos, ...(reporte?.salidas ?? [])].filter((s) => s.fecha >= DESDE),
+    [...pagos.salidas, ...(reporte?.salidas ?? [])].filter((s) => s.fecha >= DESDE),
     { origen: "mercado_pago", nombreDe: (s) => nombreDeTransferencia(mp, s) },
   );
   await reporte?.cerrar();

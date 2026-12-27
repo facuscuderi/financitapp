@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mercadoPago } from "./tarea";
 
 /** Supabase y Mercado Pago de mentira: guardan lo que se inserta y lo devuelven en la pasada siguiente. */
@@ -7,6 +7,7 @@ let tablas: Record<string, FilaSuelta[]>;
 let archivos: string[];
 let pedidos: number;
 let kv: Map<string, string>;
+let pagos: FilaSuelta[];
 
 const PAGO = {
   id: 1,
@@ -19,6 +20,16 @@ const PAGO = {
   currency_id: "ARS",
   payer_id: 100,
   collector: { id: 200 },
+};
+/** Una compra con la tarjeta de Mercado Pago, que el comercio todavía no cobró. */
+const COMPRA = {
+  ...PAGO,
+  id: 2,
+  status: "authorized",
+  operation_type: "regular_payment",
+  description: "Dlo*pedidosya market",
+  transaction_amount: 16048.5,
+  point_of_interaction: { business_info: { unit: "cards", sub_unit: "debit_card" } },
 };
 const CSV =
   "DATE;SOURCE_ID;DESCRIPTION;NET_DEBIT_AMOUNT;PAYOUT_BANK_ACCOUNT_NUMBER;BALANCE_AMOUNT\n" +
@@ -38,6 +49,7 @@ const env = {
 beforeEach(() => {
   kv = new Map();
   archivos = ["viejo.csv"];
+  pagos = [PAGO];
   pedidos = 0;
   tablas = {
     cuentas: [{ id: "mp" }],
@@ -62,7 +74,7 @@ beforeEach(() => {
       if (url.pathname === "/users/me") return Response.json({ id: 100 });
       if (url.pathname === "/users/200") return Response.json({ nickname: "JUAN.PEREZ" });
       if (url.pathname === "/v1/payments/search")
-        return Response.json({ paging: { total: 1 }, results: [PAGO] });
+        return Response.json({ paging: { total: pagos.length }, results: pagos });
       if (init?.method === "POST") {
         pedidos += 1;
         return Response.json({ id: 1 }, { status: 202 });
@@ -80,6 +92,18 @@ beforeEach(() => {
     const tabla = url.pathname.split("/").at(-1) ?? "";
     tablas[tabla] ??= [];
     const filas = tablas[tabla];
+    if (init?.method === "PATCH" || init?.method === "DELETE") {
+      // solo los filtros `eq`; un importe se compara como número, igual que la base
+      const cumple = (f: FilaSuelta) =>
+        [...url.searchParams].every(([c, v]) => {
+          const pide = v.replace(/^eq\./, "");
+          return c === "monto" ? Number(f[c]) === Number(pide) : String(f[c]) === pide;
+        });
+      const tocadas = filas.filter(cumple);
+      if (init.method === "DELETE") tablas[tabla] = filas.filter((f) => !cumple(f));
+      else for (const f of tocadas) Object.assign(f, JSON.parse(String(init.body)));
+      return Response.json(tocadas);
+    }
     if (init?.method !== "POST") return Response.json(filas);
     const nuevas = JSON.parse(String(init.body)) as FilaSuelta[];
     filas.push(...nuevas);
@@ -142,6 +166,69 @@ it("pide el reporte una vez, lo lee cuando está y actualiza el fijo", async () 
   expect(pedidos).toBe(1);
   await mercadoPago(env, new Date("2026-12-22T18:04:00Z"));
   expect(pedidos).toBe(2);
+});
+
+describe("una compra con la tarjeta que todavía no se cobró", () => {
+  const pasada = (hora: string) => mercadoPago(env, new Date(`2026-12-22T${hora}:00Z`));
+  beforeEach(async () => {
+    pagos = [COMPRA];
+    await pasada("15:00");
+    expect(tablas.movimientos).toMatchObject([
+      { descripcion: "Pedidosya market", monto: "16048.50", estado: "a_confirmar" },
+    ]);
+  });
+
+  it("al cobrarse no entra otra vez", async () => {
+    pagos = [{ ...COMPRA, status: "approved" }];
+    await pasada("15:10");
+    expect(tablas.movimientos).toHaveLength(1);
+    expect(tablas.pagos_mp).toHaveLength(1);
+  });
+
+  it("si se cobra por otro importe, lo corrige", async () => {
+    pagos = [{ ...COMPRA, status: "approved", transaction_amount: 15000 }];
+    await pasada("15:10");
+    expect(tablas.movimientos).toMatchObject([{ monto: "15000.00" }]);
+    expect(tablas.pagos_mp).toMatchObject([{ monto: "15000.00" }]);
+  });
+
+  it("si se anula, sale de Confirmaciones y no vuelve", async () => {
+    pagos = [{ ...COMPRA, status: "cancelled" }];
+    await pasada("15:10");
+    await pasada("15:20");
+    expect(tablas.movimientos).toEqual([]);
+    expect(tablas.pagos_mp).toEqual([]);
+  });
+
+  it("lo que ya confirmaste no se toca", async () => {
+    Object.assign(tablas.movimientos?.[0] ?? {}, { estado: "confirmado" });
+    pagos = [{ ...COMPRA, status: "approved", transaction_amount: 15000 }];
+    await pasada("15:10");
+    pagos = [{ ...COMPRA, status: "cancelled" }];
+    await pasada("15:20");
+    expect(tablas.movimientos).toMatchObject([{ monto: "16048.50", estado: "confirmado" }]);
+  });
+
+  it("un importe que corregiste vos tampoco", async () => {
+    Object.assign(tablas.movimientos?.[0] ?? {}, { monto: "17000.00" });
+    pagos = [{ ...COMPRA, status: "approved", transaction_amount: 15000 }];
+    await pasada("15:10");
+    expect(tablas.movimientos).toMatchObject([{ monto: "17000.00" }]);
+  });
+});
+
+it("una compra sin cobrar que es de un fijo espera a que se cobre", async () => {
+  const regla = { nombre: null, fijo_id: "seg", actualiza_monto: true, ignorar: false };
+  tablas.mp_reglas = [{ ...regla, clave: "nombre:pedidosya market" }];
+  tablas.fijo_montos = [{ fijo_id: "seg", mes: "2026-10", monto: "16000", solo_ese_mes: false }];
+  pagos = [COMPRA];
+  await mercadoPago(env, new Date("2026-12-22T15:00:00Z"));
+  expect(tablas.pagos_mp ?? []).toEqual([]);
+  expect(tablas.fijo_montos).toHaveLength(1);
+  pagos = [{ ...COMPRA, status: "approved" }];
+  await mercadoPago(env, new Date("2026-12-22T15:10:00Z"));
+  expect(tablas.fijo_montos).toHaveLength(2);
+  expect(tablas.movimientos ?? []).toEqual([]);
 });
 
 it("sin token avisa y no hace nada", async () => {

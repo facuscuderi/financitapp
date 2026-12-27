@@ -12,6 +12,7 @@ import {
   movimientoDe,
   nombreAprendido,
   type PagoApi,
+  queCambio,
   type Regla,
   type Salida,
 } from "./pagos";
@@ -112,6 +113,7 @@ describe("leerPago", () => {
 
   it.each([
     ["sin aprobar", { status: "cancelled" }],
+    ["autorizado, si no es de la tarjeta de Mercado Pago", { status: "authorized" }],
     ["plata que ingresás a la cuenta", { operation_type: "account_fund" }],
     ["plata que te mandan", { payer_id: 300, collector: { id: 100 } }],
     [
@@ -120,6 +122,16 @@ describe("leerPago", () => {
     ],
   ])("no es un gasto: %s", (_, extra) => {
     expect(leerPago(pago(extra), YO)).toBeNull();
+  });
+
+  it("una compra con la tarjeta de Mercado Pago entra aunque el comercio no la haya cobrado", () => {
+    const tarjeta = { point_of_interaction: { business_info: { unit: "cards" } } };
+    expect(leerPago(pago({ ...tarjeta, status: "authorized" }), YO)).toMatchObject({
+      id: "pago:1",
+      medio: "Mercado Pago",
+      sinCobrar: true,
+    });
+    expect(leerPago(pago(tarjeta), YO)).not.toHaveProperty("sinCobrar");
   });
 
   it("una transferencia no tiene nombre: queda la cuenta de quien la recibe", () => {
@@ -141,6 +153,23 @@ describe("leerPago", () => {
       YO,
     );
     expect(s).toMatchObject({ nombre: "Cafeteria", medio: "master", cuotas: 3, monto: "120.50" });
+  });
+});
+
+it("queCambio: lo anulado y lo cobrado por otro importe, solo de lo ya leído", () => {
+  const anotados = [
+    { id: "pago:1", monto: "800.00000000" },
+    { id: "pago:2", monto: "16048.50000000" },
+    { id: "pago:3", monto: "40.00000000" },
+  ];
+  const salidas = [
+    salida({ id: "pago:1", monto: "800.00" }),
+    salida({ id: "pago:2", monto: "15000.00" }),
+    salida({ id: "pago:9", monto: "1.00" }),
+  ];
+  expect(queCambio(anotados, salidas, ["pago:3", "pago:8"])).toEqual({
+    anulados: ["pago:3"],
+    importes: [{ id: "pago:2", antes: "16048.50000000", monto: "15000.00" }],
   });
 });
 

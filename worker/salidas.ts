@@ -151,6 +151,8 @@ export async function procesarSalidas(
   for (const s of nuevas) {
     const ctx: Contexto = { reglas, fijos, montos, cargados, fijosPagos, medios, cierres };
     const d = decidir(s, ctx);
+    // un fijo espera al cobro: si la compra se anula, no hay que sacarle nada
+    if (s.sinCobrar && d.que === "fijo") continue;
     if (d.que === "fijo" && d.suma) {
       // suma y lo anota en `pagos_mp` de una: si algo falla, no queda sumado a medias ni se suma dos veces
       const sumado = await llamar<boolean>(cfg, "sumar_pago", {

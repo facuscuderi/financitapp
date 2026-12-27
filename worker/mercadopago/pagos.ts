@@ -63,6 +63,8 @@ export interface Salida {
   readonly canal?: "modo";
   /** Algo para mirar al confirmar, si la decisión no trae su propia nota. */
   readonly nota?: string;
+  /** Compra con la tarjeta de Mercado Pago que el comercio todavía no cobró: se puede anular o cambiar de importe. */
+  readonly sinCobrar?: true;
 }
 
 /** De dónde llegó: el `origen` del movimiento que queda a confirmar. */
@@ -109,11 +111,25 @@ const esResumen = (p: PagoApi) =>
   p.point_of_interaction.business_info.sub_unit === "collections";
 
 /**
- * Un pago de la API como salida de plata, o null si no lo es: no está aprobado, es plata que entra, un ingreso a
- * la cuenta, o el resumen de la tarjeta.
+ * Una compra con la tarjeta de Mercado Pago ya descontada, que el comercio cobra de 1 a 4 días después. En la app
+ * de Mercado Pago dice «Aprobado» desde el primer momento.
+ */
+const esSinCobrar = (p: PagoApi) =>
+  p.status === "authorized" && p.point_of_interaction?.business_info?.unit === "cards";
+
+/** Un pago que se deshizo: la plata no salió, o volvió entera. */
+export const seAnulo = (p: PagoApi) => p.status === "cancelled" || p.status === "refunded";
+
+/** El id con que se guarda un pago de la API. */
+export const idDePago = (p: PagoApi) => `pago:${p.id}`;
+
+/**
+ * Un pago de la API como salida de plata, o null si no lo es: no está aprobado (ni es una compra con la tarjeta a
+ * punto de cobrarse), es plata que entra, un ingreso a la cuenta, o el resumen de la tarjeta.
  */
 export function leerPago(p: PagoApi, yo: string): Salida | null {
-  if (p.status !== "approved" || p.operation_type === "account_fund") return null;
+  const sinCobrar = esSinCobrar(p);
+  if ((p.status !== "approved" && !sinCobrar) || p.operation_type === "account_fund") return null;
   const cobra = p.collector?.id == null ? "" : String(p.collector.id);
   if (String(p.payer_id ?? "") !== yo || cobra === yo || esResumen(p)) return null;
   if (p.currency_id !== "ARS" && p.currency_id !== "USD") return null;
@@ -134,7 +150,7 @@ export function leerPago(p: PagoApi, yo: string): Salida | null {
   const [primera, ...resto] = claves;
   if (!primera) return null;
   return {
-    id: `pago:${p.id}`,
+    id: idDePago(p),
     fecha: cuando.fecha,
     hora: cuando.hora,
     monto: total.toFixed(2),
@@ -143,6 +159,7 @@ export function leerPago(p: PagoApi, yo: string): Salida | null {
     nombre,
     medio: MEDIOS[p.payment_type_id] ?? p.payment_method_id ?? "",
     cuotas: p.installments ?? 1,
+    ...(sinCobrar && { sinCobrar }),
   };
 }
 
@@ -305,6 +322,37 @@ export function decidir(s: Salida, ctx: Contexto): Decision {
     que: "a_confirmar",
     nota,
     nombre: reglas.find((r) => r.nombre)?.nombre ?? elegido?.fijo.descripcion ?? null,
+  };
+}
+
+/** Un pago ya leído, como quedó anotado en `pagos_mp`. */
+export interface Anotado {
+  readonly id: string;
+  /** Como lo devuelve la base, con todos sus decimales. */
+  readonly monto: string;
+}
+
+/**
+ * Lo que cambió de los pagos ya leídos: los que se anularon y los que se cobraron por otro importe. `antes` va como
+ * está en la base: sirve para no pisar un importe que hayas corregido vos.
+ */
+export function queCambio(
+  anotados: readonly Anotado[],
+  salidas: readonly Salida[],
+  anulados: readonly string[],
+): {
+  readonly anulados: string[];
+  readonly importes: { readonly id: string; readonly antes: string; readonly monto: string }[];
+} {
+  const porId = new Map(salidas.map((s) => [s.id, s]));
+  return {
+    anulados: anotados.filter((a) => anulados.includes(a.id)).map((a) => a.id),
+    importes: anotados.flatMap(({ id, monto: antes }) => {
+      const s = porId.get(id);
+      return s && dinero(antes, s.moneda).amount !== dinero(s.monto, s.moneda).amount
+        ? [{ id, antes, monto: s.monto }]
+        : [];
+    }),
   };
 }
 

@@ -268,6 +268,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   de `mp_reglas` dice que es un fijo, pone su importe en `fijo_montos` (del 25 en adelante, el del mes que viene) y no crea gasto;
   si ya está cargado a mano o por Apple Pay (mismo monto, un día de diferencia), es repetido; el resto va a Confirmaciones con origen
   `mercado_pago`. Un importe de más del doble o menos de la mitad, o un segundo pago del mes, no toca el fijo: va a confirmar con nota.
+  Una compra con la tarjeta de Mercado Pago entra apenas se autoriza (`authorized`; el comercio la cobra 1 a 4 días después, aunque su app
+  ya diga «Aprobado»): si se anula o cambia de importe, `corregirCambiados` la saca o la corrige, solo si sigue sin confirmar. La de un fijo espera al cobro.
   Las reglas se cargan en Configuración, Reglas de pagos. Su clave es `nombre:edenor`, `usuario:<id de MP>` o `cuenta:<CBU>`; dos fijos pueden compartir
   cuenta (los seguros). Los CBU nunca van al repo. Terapia tiene `actualiza_monto` en false: el fijo es el neto del reintegro de la
   prepaga y lo pone Facu. Las transferencias a otros bancos salen del Reporte de Liquidaciones (se pide a las 3 y a las 15 h, después de
