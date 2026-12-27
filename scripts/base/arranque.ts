@@ -54,7 +54,7 @@ interface Pase {
   noCrear: string[];
   /** Lo de la app que no va al grupo. */
   noPasan: string[];
-  /** Si los pagos entre los dos cargados en la app desde el arranque van al grupo. */
+  /** Si los pagos entre los dos cargados en la app desde el arranque fueron de verdad: van al grupo. Si no, se borran. */
   pagos: boolean;
   /** Cuánto te tienen que deber en pesos al terminar el mes de arranque: si no da, no se hace. */
   saldo: string;
@@ -149,9 +149,8 @@ const planes = (await leer("planes_de_cuotas", `${mias} and ${con} and gasto_id 
 );
 
 const suPersona = `${mias} and persona_id = '${otra.persona}'`;
-const pagos = pase.pagos
-  ? await leer("pagos_entre_personas", `${suPersona} and fecha >= '${desde}-01'`)
-  : [];
+const pagos = await leer("pagos_entre_personas", `${suPersona} and fecha >= '${desde}-01'`);
+const alGrupo = pase.pagos ? pagos : [];
 
 const { filas: deSplitwise, saldos } = leerSplitwise(
   readFileSync(resolve(dirname(ruta), pase.splitwise), "utf8"),
@@ -219,7 +218,7 @@ const llamadas = [
     }),
   ),
   ...nuevas.map(crear),
-  ...pagos.map((p) => {
+  ...alGrupo.map((p) => {
     const [de, a] = p.sentido === "me_paso" ? ["ella", "yo"] : ["yo", "ella"];
     return `  perform public.guardar_pago(gen_random_uuid(), grupo, null, ${de}, ${a}, ${p.monto}, ${q(p.moneda)}, ${q(p.fecha)}, ${q(p.nota)});`;
   }),
@@ -349,7 +348,7 @@ begin
   select a.grupo_id into strict grupo from public.miembros a join public.miembros b on b.grupo_id = a.grupo_id
   where a.usuario_id = '${YO}' and b.usuario_id = '${otra.usuario}';
   if (select count(*) from public.gastos_de_grupo g where g.grupo_id = grupo) <> ${movs.length + planes.length + nuevas.filter((f) => !f.esPago).length}
-    or (select count(*) from public.pagos_de_grupo p where p.grupo_id = grupo) <> ${pagos.length + nuevas.filter((f) => f.esPago).length}
+    or (select count(*) from public.pagos_de_grupo p where p.grupo_id = grupo) <> ${alGrupo.length + nuevas.filter((f) => f.esPago).length}
     or exists (select 1 from public.gastos_de_grupo g where g.grupo_id = grupo and (g.version <> 1 or g.borrado_at is not null))
     or exists (select 1 from public.pagos_de_grupo p where p.grupo_id = grupo and (p.version <> 1 or p.borrado_at is not null)) then
     raise exception 'Alguien ya cambió algo del grupo: no se deshizo nada';
@@ -453,7 +452,7 @@ const loQuePasa: DatosCompartidos = {
   ...antes,
   movimientos: antes.movimientos.filter((m) => movs.some((x) => x.id === m.id)),
   fijos: [],
-  pagos: antes.pagos.filter((p) => pagos.some((x) => x.id === p.id)),
+  pagos: antes.pagos.filter((p) => alGrupo.some((x) => x.id === p.id)),
 };
 const conDaily = { ...persona, daily_suma_a_cuenta: true };
 const sumaDe = (filas: readonly FilaDeSplitwise[], moneda: "ARS" | "USD") =>
@@ -559,7 +558,7 @@ await db.close();
 
 console.log(`Sobre el respaldo del ${creado}, desde ${desde}:
 - Historial: ${viejas.length} filas (${viejas.filter((f) => f.esPago).length} pagos, ${viejas.filter((f) => f.moneda === "USD").length} en dólares), de ${viejas[0]?.fecha} a ${viejas.at(-1)?.fecha}.
-- De la app pasan ${movs.filter((m) => m.es_daily).length} gastos del Daily, ${movs.filter((m) => !m.es_daily).length} únicos, ${planes.length} compras en cuotas y ${pagos.length} pagos.
+- De la app pasan ${movs.filter((m) => m.es_daily).length} gastos del Daily, ${movs.filter((m) => !m.es_daily).length} únicos, ${planes.length} compras en cuotas y ${alGrupo.length} pagos${pagos.length > alGrupo.length ? ` (se borran ${pagos.length})` : ""}.
 - De Splitwise se crean ${nuevas.length} (${nuevas.filter((f) => f.neto < 0).length} que pagó la otra persona) y ${yaEstan.size} ya estaban. En la otra cuenta quedan ${suyas[0]?.n} filas.
 - Últimos meses, Splitwise y el grupo:
 ${tabla.map((t) => `    ${t}`).join("\n")}
