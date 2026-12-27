@@ -75,7 +75,9 @@ Botón de acción; `primary` en cobalto se usa una sola vez por pantalla, para l
 - «Borrar» abajo a la izquierda de un panel es `ghost` con `destructive`: al pasar, un velo rojo tenue (`--destructive-hover`, transparente: 5 % de `down` en claro, 10 % en oscuro). En un menú, «Cerrar sesión» lleva `fa-option--destructive`.
 - `ghost` para acciones de bajo peso dentro de paneles y para cerrar.
 - No pongas dos `primary` juntos ni un `primary` dentro de un `Toast`.
-- Al apretarlo se hunde a 97 % (92 % si es solo ícono) en 60 ms y el fondo baja un paso (`accent-fill-press` o `press`); al soltar vuelve en `dur-base` con `ease-press`, sin rebote.
+- `secondary` y `danger` son de vidrio, como la barra del teléfono (`--vidrio`, `--vidrio-canto`, `--vidrio-sombra`). Al apoyar el dedo crecen (16 px los redondos, 12 los que llevan texto, 6 con el mouse) y se encienden en 0,14 s, se estiran hacia donde va el dedo y la luz lo sigue; al soltar bajan hasta un 90 % y vuelven. También los que son links con la misma clase.
+- `primary` sigue lleno y `ghost`, sin fondo: al apretarlos se hunden a 97 % (92 % si es solo ícono) en 60 ms y vuelven sin rebote.
+- Todos en cápsula, así el de vidrio y el lleno hacen juego cuando van juntos.
 - Con mouse no queda anillo de foco; el anillo aparece solo si llegaste con Tab.
 """,
 "TextField": """
@@ -226,7 +228,7 @@ Interruptor de tema claro/oscuro con perilla de vidrio: se estira al apretarla, 
 
 - Un toque sin arrastrar también cambia; Enter y espacio desde el teclado.
 - Vive en el pie del sidebar. No lo dupliques en configuración.
-- La perilla es la única pieza de vidrio de la app (`glass-fill`, `glass-edge`, `shadow-glass`). No lo uses en otro lado.
+- La perilla es de vidrio (`glass-fill`, `glass-edge`, `shadow-glass`).
 - El cambio de tema usa View Transitions: círculo de `dur-reveal` con `ease-out`. Sin soporte o con movimiento reducido, el tema cambia directo.
 - Mientras la apretás la perilla pasa de 28 a 36 px; durante el arrastre no hay transición de posición.
 """,
@@ -246,10 +248,11 @@ Filtro que se prende y apaga, o etiqueta aplicada que se puede quitar.
 
 Pestañas para cambiar de vista dentro de una pantalla. La activa suma su ícono a la izquierda y pasa a negrita; el indicador se desliza y se estira al ancho nuevo.
 
-**Qué le pasás:** `items` (`{ value, label, count?, icon?, href? }`; con `href` la tab es un link), `value` o `defaultValue`, `onChange`, `variant` (`line` para secciones, `segmented` para períodos o modos), `aria-label`.
+**Qué le pasás:** `items` (`{ value, label, count?, icon?, href? }`; con `href` la tab es un link), `value` o `defaultValue`, `onChange`, `variant` (`line` para secciones, `segmented` para períodos o modos), `full` (partes iguales, a todo el ancho), `swipe` (el id de un `.fa-swipe` con un panel por ítem), `aria-label`.
 
 - `line` debajo del título de la pantalla; `segmented` en la barra de acciones o arriba de un gráfico.
-- El ícono se muestra solo en la activa: entra con opacidad y escala mientras el texto se corre. Si un ítem no tiene ícono, cambia solo el texto.
+- Se arrastran: en la segmentada la pastilla sigue al dedo. Con `swipe`, deslizar el contenido mueve las tabs al mismo tiempo; soltar a mitad de camino va a la más cercana y un tirón corto alcanza para pasar.
+- El ícono se muestra solo en la activa: se abre en una mientras se cierra en la otra, al ritmo del dedo. Si un ítem no tiene ícono, cambia solo el texto.
 - El ancho del texto se reserva en negrita, así las demás pestañas no saltan.
 - El conteo es un dato, no un aviso: no lo pintes.
 - Las flechas izquierda y derecha mueven entre pestañas.

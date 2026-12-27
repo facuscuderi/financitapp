@@ -53,11 +53,13 @@ body{margin:0;background:var(--bg)}
 .es-celu .solo-compu{display:none !important}
 .es-celu .solo-celu{display:flex;flex-direction:column;position:absolute;inset:0}
 .es-celu .hoja-marco{margin:0;border:0;border-radius:0}
-.es-celu .celu{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:12px 20px 176px;box-sizing:border-box}
+.es-celu .celu{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:none;padding:68px 20px 176px;box-sizing:border-box}
 .es-celu .celu::-webkit-scrollbar{display:none}
 /* la barra de arriba: volver, el nombre al medio y el menú */
-.es-celu .celu__arriba{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:52px;padding:0 8px}
-.es-celu .celu__arriba .fa-btn{width:44px;height:44px;padding:0;color:var(--ink)}
+.es-celu .celu__arriba{position:absolute;inset:0 0 auto;z-index:18;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:60px;padding:0 16px}
+/* arriba no hay una franja: el contenido pasa por debajo de los botones de vidrio y se esfuma, así el título se lee siempre */
+.es-celu .celu__arriba::before{content:"";position:absolute;inset:0 0 -20px;z-index:-1;pointer-events:none;background:linear-gradient(var(--surface) 25%,color-mix(in srgb,var(--surface) 80%,transparent) 65%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+.es-celu .celu__arriba .fa-btn{width:44px;height:44px}
 .es-celu .celu__arriba h1{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:17px;line-height:22px;font-weight:600}
 .es-celu .celu__saldo{display:flex;flex-direction:column;gap:2px;margin:0 0 20px}
 .es-celu .celu__mes{margin-bottom:12px}
@@ -66,11 +68,13 @@ body{margin:0;background:var(--bg)}
 .es-celu .celu__mes .fa-monthpick > .fa-monthpick__btn{flex:1;justify-content:center}
 .es-celu .celu__mes .fa-monthpick__label{min-width:0}
 .es-celu .celu__saldo .k{font-size:15px;line-height:20px;color:var(--ink-2)}
-.es-celu .partes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--radius-lg);background:var(--sunken)}
-.es-celu .parte{display:flex;flex-direction:column;gap:2px;padding:8px 12px 10px;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink-2);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer}
-.es-celu .parte[aria-selected="true"]{background:var(--surface-raised);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
-.es-celu[data-theme="dark"] .parte[aria-selected="true"]{background:var(--gray-300)}
-.es-celu .items{margin:12px 0 0;padding:0;list-style:none}
+.es-celu .celu__tabs .fa-tab{height:48px;font-size:15px;line-height:20px}
+/* las dos listas, una al lado de la otra y de borde a borde: se pasa de una a otra deslizando */
+.es-celu .fa-swipe{margin:0 -20px}
+.es-celu .fa-swipe > *{padding:0 20px}
+.es-celu .suma{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.es-celu .suma .fa-amount--md{font-size:18px;line-height:24px}
+.es-celu .items{margin:0;padding:0;border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent);list-style:none}
 .es-celu .items li + li{border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent)}
 .es-celu .item{box-sizing:border-box;width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:20px;text-align:left}
 .es-celu .item .fa-tag{flex:0 0 56px;width:56px;padding:0}
@@ -96,7 +100,7 @@ body{margin:0;background:var(--bg)}
 .es-celu .fa-pair{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
 /* el aviso va arriba del botón */
 .es-celu .fa-toaster{left:12px;right:12px;bottom:146px;transform:none}
-.es-celu .yo-menu.menu-celu{left:auto;right:10px;top:52px;bottom:auto;width:220px;transform-origin:top right}
+.es-celu .yo-menu.menu-celu{left:auto;right:16px;top:58px;bottom:auto;width:220px;transform-origin:top right}
 .es-celu .menu-celu .yo-menu__item{min-height:44px;font-size:15px}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -248,9 +252,9 @@ body{margin:0;background:var(--bg)}
 <!-- El celu: el nombre, lo que se deben, y la lista del Daily o del mes. Cada fila, la fecha, el concepto y la parte que se debe -->
 <div class="solo-celu">
 <div class="celu__arriba">
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" aria-label="Volver"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="alt-arrow-left" aria-label="Volver"></x-import>
 <h1>{{ otro }}</h1>
-<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="menu-dots" aria-label="Más opciones" on-click="{{ abrirMas }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="menu-dots" aria-label="Más opciones" on-click="{{ abrirMas }}"></x-import>
 </div>
 <div class="celu">
 <div class="celu__saldo">
@@ -259,17 +263,29 @@ body{margin:0;background:var(--bg)}
 </div>
 <!-- El mes: las flechas pasan al de al lado y el nombre abre la lista. El saldo y las dos partes son las de ese mes -->
 <div class="celu__mes"><x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mesElegido }}" on-change="{{ irAlMes }}"></x-import></div>
-<div class="partes" role="tablist" aria-label="Qué ver">
-<sc-for list="{{ partes }}" as="q" hint-placeholder-count="2">
-<button type="button" class="parte" role="tab" aria-selected="{{ q.activa }}" onClick="{{ q.elegir }}"><span>{{ q.label }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ q.saldo }}" size="sm" tone="{{ q.tone }}" sign="{{ q.sign }}"></x-import></button>
-</sc-for>
-</div>
+<!-- Daily y Del mes: se tocan o se deslizan. Mientras se desliza, el ícono de una se cierra y el de la otra se abre -->
+<div class="celu__tabs"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ partes }}" value="{{ parte }}" on-change="{{ setParte }}" variant="line" full="{{ true }}" swipe="partes-del-grupo" aria-label="Qué ver"></x-import></div>
+<div class="fa-swipe" id="partes-del-grupo">
+<section role="tabpanel" aria-label="Daily">
+<div class="suma"><span class="k pagaron">{{ sDaily.pagaron }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ sDaily.x }}" size="md" tone="{{ sDaily.tone }}" sign="{{ sDaily.sign }}"></x-import></div>
+<sc-if value="{{ hayDaily }}" hint-placeholder-val="{{ true }}">
 <ul class="items">
-<sc-for list="{{ items }}" as="i" hint-placeholder-count="6">
+<sc-for list="{{ itemsDaily }}" as="i" hint-placeholder-count="6">
 <li><button type="button" class="item" onClick="{{ i.abrir }}"><span class="fa-tag">{{ i.tag }}</span><span class="item__desc">{{ i.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ i.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></button></li>
 </sc-for>
 </ul>
-<sc-if value="{{ sinItems }}" hint-placeholder-val="{{ false }}"><p class="celu__vacio">{{ sinDailyTxt }}</p></sc-if>
+</sc-if>
+<sc-if value="{{ sinDaily }}" hint-placeholder-val="{{ false }}"><p class="celu__vacio">{{ sinDailyTxt }}</p></sc-if>
+</section>
+<section role="tabpanel" aria-label="Del mes">
+<div class="suma"><span class="k pagaron">{{ sMes.pagaron }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ sMes.x }}" size="md" tone="{{ sMes.tone }}" sign="{{ sMes.sign }}"></x-import></div>
+<ul class="items">
+<sc-for list="{{ itemsMes }}" as="i" hint-placeholder-count="6">
+<li><button type="button" class="item" onClick="{{ i.abrir }}"><span class="fa-tag">{{ i.tag }}</span><span class="item__desc">{{ i.desc }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ i.saldo }}" size="sm" tone="auto" sign="always" tabular="{{ true }}"></x-import></button></li>
+</sc-for>
+</ul>
+</section>
+</div>
 </div>
 <sc-if value="{{ masAbierto }}" hint-placeholder-val="{{ false }}">
 <div class="yo-fondo" onClick="{{ abrirMas }}"></div>
@@ -715,8 +731,8 @@ class Component extends DCLogic {
       cols: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.tag } }, { key: 'pago', label: 'Pagó', muted: true, width: 72 }, { key: 'saldo', label: 'Parte', amount: true, tone: 'auto', sign: 'always', width: 136 }],
       filasDaily, filasMes, seAbre: (r) => !!r.g, editar,
       // el celu
-      partes: [['daily', 'Daily', sDaily], ['mes', 'Del mes', sMes]].map(([id, label, x]) => ({ label, saldo: x, tone: tono(x), sign: signo(x), activa: parte === id ? 'true' : 'false', elegir: () => this.setState({ parte: id }) })),
-      items: (parte === 'daily' ? filasDaily : filasMes).map((r) => ({ ...r, abrir: () => editar(r) })), sinItems: parte === 'daily' && !daily.length,
+      partes: [{ value: 'daily', label: 'Daily', icon: 'cart-large-minimalistic' }, { value: 'mes', label: 'Del mes', icon: 'calendar' }], parte, setParte: (v) => this.setState({ parte: v }),
+      itemsDaily: filasDaily.map((r) => ({ ...r, abrir: () => editar(r) })), itemsMes: filasMes.map((r) => ({ ...r, abrir: () => editar(r) })),
       masAbierto: mas, abrirMas: () => this.setState({ mas: !mas }),
       // la muestra tiene dos meses: el grupo arranca en diciembre
       irAlMes: (d) => this.setState({ mesVisto: d.getFullYear() > 2026 ? 'enero' : 'diciembre', parte: null }),

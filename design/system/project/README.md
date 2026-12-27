@@ -42,11 +42,11 @@ Financitapp ordena la plata de una persona: sus cuentas, lo que comparte con su 
 ## Espacio, radios y superficies
 
 - Grilla de 4 px: `space-1` a `space-16`. Padding de paneles `space-5`, separación entre paneles `space-6`, padding del contenido `space-10`.
-- Radios por nivel, nunca el mismo en dos niveles seguidos: `radius-xl` la hoja de contenido, `radius-lg` paneles y modales, `radius-md` menús y toasts, `radius-sm` botones e inputs, `radius-xs` opciones y kbd.
-- Botones, inputs y chips nunca en forma de pastilla. `radius-full` es solo para la pista de switches y badges numéricos.
+- Radios por nivel, nunca el mismo en dos niveles seguidos: `radius-xl` la hoja de contenido, `radius-lg` paneles y modales, `radius-md` menús y toasts, `radius-sm` inputs, `radius-xs` opciones y kbd.
+- Botones, tabs segmentadas y el selector de mes en cápsula (`radius-full`), como la barra del teléfono. Inputs y chips, nunca.
 - Superficies anidadas con radios concéntricos (radio interior = exterior − padding).
 - Bordes antes que sombras: los paneles no tienen sombra. `shadow-sm` para lo que flota cerca (menús, tooltips, el ítem que arrastrás) y `shadow-lg` para modales, sheets y toasts.
-- Vidrio solo en perillas: la del toggle de tema y la del switch (`glass-fill`, `glass-knob`, `glass-lens`, `glass-edge`, `shadow-glass`). En ningún otro componente.
+- Vidrio en las perillas (toggle de tema y switch), los botones secundarios, el selector de mes, y las barras de arriba y de abajo del teléfono. En ningún otro componente.
 - Scroll: nada muestra la barra nativa. Las listas, tablas, el sidebar y el contenido usan `ScrollArea`: el borde se desvanece del lado donde queda contenido y una barra fina y flotante aparece al pasar el mouse y al scrollear.
 - Tablas: encabezado en una banda `sunken` redondeada, filas de 48 a 54 px, divisores rectos, hover en pastilla, sin íconos (la categoría va como etiqueta), grupos por día con su total. Los gastos van en tinta y solo los ingresos en verde.
 

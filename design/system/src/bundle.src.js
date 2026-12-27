@@ -35,6 +35,67 @@
     document.addEventListener('pointerdown', function () { document.documentElement.removeAttribute('data-fa-kbd'); }, true);
   }
 
+  // ---------- vidrio que responde al dedo ----------
+  // Como los botones de iOS 26, con las medidas del video de Facu: al apoyar crece unos 16 px y se enciende en 0,14 s, se estira
+  // hacia donde va el dedo y la luz lo sigue; al soltar baja hasta un 90 % y vuelve. Vale para los botones `secondary` y `danger`, también los que son links, y para todo `.fa-vidrio`.
+  // El CSS lee --p (0 quieto, 1 encendido), --o (el ícono se atenúa al primer toque) y --mx/--my (dónde está el dedo).
+  if (typeof document !== 'undefined' && !window.__faVidrio) {
+    window.__faVidrio = true;
+    document.addEventListener('pointerdown', function (e) {
+      var n = e.target && e.target.closest && e.target.closest('.fa-vidrio, .fa-btn--secondary, .fa-btn--danger');
+      if (!n || e.button > 0 || n.disabled || n.getAttribute('aria-disabled') === 'true') return;
+      apoyar(n, e);
+    });
+  }
+  function apoyar(n, e) {
+    var v = n.__vidrio || (n.__vidrio = { s: 1, vs: 0, x: 0, y: 0, vx: 0, vy: 0, p: 0, raf: 0 });
+    var w = n.offsetWidth, a = n.offsetHeight, caja = n.getBoundingClientRect(), quieto = reduced(), id = e.pointerId;
+    var cx0 = caja.left + caja.width / 2, cy0 = caja.top + caja.height / 2;
+    // con el mouse crece poco: los vecinos están cerca y no hay un dedo que lo tape
+    var crece = e.pointerType === 'mouse' ? 6 : w < a * 1.5 ? 16 : 12;
+    v.on = true; v.t0 = performance.now(); v.ult = v.t0; v.S = 1 + crece / Math.max(w, a); v.tx = 0; v.ty = 0;
+    function luz(ev) {
+      n.style.setProperty('--mx', (50 + (ev.clientX - cx0) / w * 100).toFixed(1) + '%');
+      n.style.setProperty('--my', (50 + (ev.clientY - cy0) / a * 100).toFixed(1) + '%');
+    }
+    // el dedo tira con resistencia: 60 px de dedo mueven unos 6
+    function tira(d) { return (d < 0 ? -1 : 1) * 9 * (1 - 1 / (1 + Math.abs(d) / 60)); }
+    function mueve(ev) { if (ev.pointerId !== id) return; luz(ev); v.tx = tira(ev.clientX - e.clientX); v.ty = tira(ev.clientY - e.clientY); }
+    function suelta(ev) {
+      if (ev.pointerId !== id) return;
+      v.on = false; v.tx = v.ty = 0;
+      window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', suelta); window.removeEventListener('pointercancel', suelta);
+    }
+    luz(e);
+    window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', suelta); window.addEventListener('pointercancel', suelta);
+    n.classList.add('is-apretado');
+    cancelAnimationFrame(v.raf); v.raf = requestAnimationFrame(cuadro);
+    function resorte(x, vel, meta, om, z, dt) { var ac = om * om * (meta - x) - 2 * z * om * vel; vel += ac * dt; return [x + vel * dt, vel]; }
+    function cuadro(ahora) {
+      var dt = Math.min(0.032, Math.max(0.001, (ahora - v.ult) / 1000)), meta = v.on ? v.S : 1, i, r;
+      v.ult = ahora;
+      // un toque corto igual llega a encenderse: lo suelta recién a los 90 ms
+      var on = v.on || ahora - v.t0 < 90;
+      if (on) meta = v.S;
+      for (i = 0; i < 4; i++) {
+        r = resorte(v.s, v.vs, meta, on ? 26 : 17, on ? 0.75 : 0.37, dt / 4); v.s = r[0]; v.vs = r[1];
+        r = resorte(v.x, v.vx, v.tx, 24, 0.7, dt / 4); v.x = r[0]; v.vx = r[1];
+        r = resorte(v.y, v.vy, v.ty, 24, 0.7, dt / 4); v.y = r[0]; v.vy = r[1];
+      }
+      v.p += ((on ? 1 : 0) - v.p) * (1 - Math.exp(-dt / (on ? 0.035 : 0.09)));
+      var pasa = ahora - v.t0, o = pasa < 40 ? 0.5 : Math.min(1, 0.5 + (pasa - 40) / 200);
+      n.style.setProperty('--p', v.p.toFixed(3)); n.style.setProperty('--o', o.toFixed(3));
+      if (!quieto) {
+        var ex = Math.abs(v.x) / 9 * 0.09, ey = Math.abs(v.y) / 9 * 0.09;
+        n.style.transform = 'translate(' + v.x.toFixed(2) + 'px,' + v.y.toFixed(2) + 'px) scale(' + (v.s * (1 + ex - ey * 0.8)).toFixed(4) + ',' + (v.s * (1 + ey - ex * 0.8)).toFixed(4) + ')';
+      }
+      if (on || v.p > 0.004 || Math.abs(v.s - 1) > 0.001 || Math.abs(v.vs) > 0.01 || Math.abs(v.x) + Math.abs(v.y) > 0.05) { v.raf = requestAnimationFrame(cuadro); return; }
+      v.s = 1; v.vs = v.x = v.y = v.vx = v.vy = v.p = 0;
+      ['--p', '--o', '--mx', '--my', 'transform'].forEach(function (k) { n.style.removeProperty(k); });
+      n.classList.remove('is-apretado');
+    }
+  }
+
   // ---------- numbers (formato argentino) ----------
   var MINUS = '−', NB = ' ';
   function groupInt(s) { return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -869,40 +930,142 @@
 
   // ---------- Tabs ----------
   // La tab activa suma su ícono a la izquierda y el indicador se desliza al ancho nuevo.
+  // La activa lleva su ícono, y el paso de una a otra es continuo: cada tab tiene su parte (--a, de 0 a 1), que abre el ícono y
+  // aclara el texto, y el indicador va donde dicen esas partes. Tocar una lo recorre solo; arrastrar lo lleva con el dedo.
+  // Con `swipe` (el id de un `.fa-swipe`) maneja sus paneles: deslizar el contenido mueve las tabs al mismo tiempo.
   function Tabs(p) {
-    var items = p.items || [];
+    var items = p.items || [], n = items.length;
     var sv = useState(p.defaultValue != null ? p.defaultValue : (items[0] && items[0].value)), inner = sv[0], setInner = sv[1];
-    var value = p.value !== undefined ? p.value : inner;
-    var refs = useRef({}), indRef = useRef(null), pos = useRef(null), raf = useRef(0);
-    function target() { var el = refs.current[value]; return el ? { x: el.offsetLeft, w: el.offsetWidth } : null; }
-    function paint(s) { var n = indRef.current; if (!n || !s) return; n.style.width = s.w + 'px'; n.style.transform = 'translateX(' + s.x + 'px)'; }
-    function follow(animate) {
-      cancelAnimationFrame(raf.current);
-      var from = pos.current, t0 = performance.now(), D = 300;
-      function step(now) {
-        var to = target();
-        if (!to) return;
-        var k = !animate || !from || reduced() ? 1 : Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
-        var s = from && k < 1 ? { x: from.x + (to.x - from.x) * e, w: from.w + (to.w - from.w) * e } : to;
-        pos.current = s; paint(s);
-        if (now - t0 < D) raf.current = requestAnimationFrame(step);
-      }
-      step(t0);
+    var value = p.value !== undefined ? p.value : inner, linea = (p.variant || 'line') === 'line';
+    var idx = Math.max(0, items.findIndex(function (it) { return it.value === value; }));
+    var fila = useRef(null), refs = useRef({}), indRef = useRef(null), raf = useRef(0), partes = useRef(null), vivo = useRef({}), arrastre = useRef(null), tapa = useRef(false);
+    vivo.current = { items: items, value: value, idx: idx, n: n, choose: choose };
+
+    function vector(prog) { return vivo.current.items.map(function (_, i) { return Math.max(0, 1 - Math.abs(prog - i)); }); }
+    function pintar(a) {
+      partes.current = a;
+      var ind = indRef.current, x = 0, w = 0, els = vivo.current.items.map(function (it) { return refs.current[it.value]; });
+      els.forEach(function (el, i) { if (el) el.style.setProperty('--a', (a[i] || 0).toFixed(3)); });
+      els.forEach(function (el, i) { if (el && a[i]) { x += a[i] * el.offsetLeft; w += a[i] * el.offsetWidth; } });
+      if (ind) { ind.style.width = w + 'px'; ind.style.transform = 'translateX(' + x + 'px)'; }
     }
-    useLayoutEffect(function () { follow(true); return function () { cancelAnimationFrame(raf.current); }; }, [value, items.length]);
+    function ir(meta, ms) {
+      cancelAnimationFrame(raf.current);
+      var de = partes.current, a = vector(meta), t0 = performance.now();
+      if (!de || de.length !== a.length || reduced()) { pintar(a); return; }
+      (function paso(ahora) {
+        var k = Math.min(1, Math.max(0, (ahora - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
+        pintar(a.map(function (y, i) { return de[i] + (y - de[i]) * e; }));
+        if (k < 1) raf.current = requestAnimationFrame(paso);
+      })(t0);
+    }
+    function caja() { return p.swipe ? document.getElementById(p.swipe) : null; }
+    // los paneles miden distinto: la caja toma el alto que toca mientras pasa de uno a otro
+    function alto(c) {
+      var q = c.scrollLeft / (c.clientWidth || 1), i = Math.max(0, Math.floor(q)), k = q - i, h = function (x) { return x ? x.offsetHeight : 0; };
+      c.style.height = h(c.children[i]) + (h(c.children[i + 1] || c.children[i]) - h(c.children[i])) * k + 'px';
+    }
+    function deslizar(c, meta, ms) {
+      cancelAnimationFrame(raf.current);
+      var de = c.scrollLeft, a = meta * c.clientWidth, t0 = performance.now(), D = reduced() ? 0 : ms;
+      c.style.scrollSnapType = 'none';
+      (function paso(ahora) {
+        var k = D ? Math.min(1, Math.max(0, (ahora - t0) / D)) : 1;
+        c.scrollLeft = de + (a - de) * (1 - Math.pow(1 - k, 3));
+        if (k < 1) raf.current = requestAnimationFrame(paso); else c.style.scrollSnapType = '';
+      })(t0);
+    }
+
+    useLayoutEffect(function () {
+      var c = caja();
+      if (!c) { ir(idx, 300); return; }
+      if (!partes.current) { c.scrollLeft = idx * c.clientWidth; pintar(vector(idx)); }
+      else if (Math.abs(c.scrollLeft - idx * c.clientWidth) > 1) deslizar(c, idx, 320);
+      else pintar(vector(idx));
+      Array.prototype.forEach.call(c.children, function (x, i) { x.inert = i !== idx; });
+      alto(c);
+    }, [value, n]);
+
+    // el indicador se acomoda si una tab cambia de ancho (el ícono que se abre, la fuente que llega, un contador)
     useEffect(function () {
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { follow(false); });
-      function f() { follow(false); }
-      window.addEventListener('resize', f);
-      return function () { window.removeEventListener('resize', f); };
-    }, []);
+      if (!window.ResizeObserver) return;
+      var o = new ResizeObserver(function () { if (partes.current) pintar(partes.current); });
+      items.forEach(function (it) { if (refs.current[it.value]) o.observe(refs.current[it.value]); });
+      return function () { o.disconnect(); };
+    }, [n]);
+    useEffect(function () {
+      var c = caja(), reloj = 0, obs = null;
+      function acomodar() { var c2 = caja(); if (c2) { c2.scrollLeft = vivo.current.idx * c2.clientWidth; alto(c2); } pintar(vector(vivo.current.idx)); }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(acomodar);
+      window.addEventListener('resize', acomodar);
+      if (!c) return function () { window.removeEventListener('resize', acomodar); cancelAnimationFrame(raf.current); };
+      function quieto() {
+        var i = Math.max(0, Math.min(vivo.current.n - 1, Math.round(c.scrollLeft / (c.clientWidth || 1)))), it = vivo.current.items[i];
+        if (!arrastre.current && it && it.value !== vivo.current.value) vivo.current.choose(it.value);
+      }
+      function mueve() {
+        pintar(vector(Math.max(0, Math.min(vivo.current.n - 1, c.scrollLeft / (c.clientWidth || 1))))); alto(c);
+        clearTimeout(reloj); reloj = setTimeout(quieto, 90);
+      }
+      function baja(e) { if (e.pointerType === 'mouse') empezar(e, -1, c.clientWidth); }
+      function clic(e) { if (tapa.current) { e.preventDefault(); e.stopPropagation(); } }
+      c.addEventListener('scroll', mueve, { passive: true }); c.addEventListener('pointerdown', baja); c.addEventListener('click', clic, true);
+      if (window.ResizeObserver) { obs = new ResizeObserver(function () { alto(c); }); Array.prototype.forEach.call(c.children, function (x) { obs.observe(x); }); }
+      return function () {
+        window.removeEventListener('resize', acomodar); cancelAnimationFrame(raf.current); clearTimeout(reloj); if (obs) obs.disconnect();
+        c.removeEventListener('scroll', mueve); c.removeEventListener('pointerdown', baja); c.removeEventListener('click', clic, true);
+      };
+    }, [p.swipe]);
+
+    // arrastrar: sobre las tabs, con dedo o mouse, y sobre el contenido con el mouse (con el dedo ya desliza solo).
+    // En la segmentada la pastilla sigue al dedo; en la de línea se desliza como el contenido, al revés
+    function empezar(e, sentido, paso) {
+      if (e.button > 0 || arrastre.current) return;
+      var x0 = e.clientX, y0 = e.clientY, id = e.pointerId, c = caja(), base = c ? c.scrollLeft / (c.clientWidth || 1) : vivo.current.idx, prog = base, ux = x0, ut = e.timeStamp, vel = 0, va = false;
+      function mueve(ev) {
+        if (ev.pointerId !== id) return;
+        var dx = ev.clientX - x0;
+        if (!va) {
+          if (Math.abs(ev.clientY - y0) > 8 && Math.abs(dx) < 8) { fin(); return; }
+          if (Math.abs(dx) < 6) return;
+          va = true; arrastre.current = true; cancelAnimationFrame(raf.current); if (c) c.style.scrollSnapType = 'none';
+        }
+        if (ev.cancelable) ev.preventDefault();
+        if (ev.timeStamp > ut) vel = (ev.clientX - ux) / (ev.timeStamp - ut); ux = ev.clientX; ut = ev.timeStamp;
+        prog = Math.max(0, Math.min(vivo.current.n - 1, base + sentido * dx / paso));
+        if (c) c.scrollLeft = prog * c.clientWidth; else pintar(vector(prog));
+      }
+      function fin(ev) {
+        if (ev && ev.pointerId !== id) return;
+        window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin);
+        arrastre.current = null;
+        if (!va) return;
+        tapa.current = true; setTimeout(function () { tapa.current = false; }, 0);
+        // un tirón corto alcanza: con velocidad va a la de al lado, sin ella a la más cerca
+        var q = ev && ev.timeStamp - ut < 60 ? sentido * vel : 0, meta = Math.abs(q) > 0.3 ? (q > 0 ? Math.floor(base + 1.001) : Math.ceil(base - 1.001)) : Math.round(prog);
+        meta = Math.max(0, Math.min(vivo.current.n - 1, meta));
+        if (c) deslizar(c, meta, 260); else ir(meta, 220);
+        var it = vivo.current.items[meta];
+        if (it && it.value !== vivo.current.value) vivo.current.choose(it.value);
+      }
+      window.addEventListener('pointermove', mueve, { passive: false }); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin);
+    }
+    // las que son links van a otra pantalla, y una fila que no entra ya se desliza: ninguna de las dos se arrastra
+    var seArrastra = n > 1 && !items.some(function (it) { return it.href; });
+    function bajaFila(e) {
+      var f = fila.current;
+      if (!seArrastra || !f || f.scrollWidth > f.clientWidth + 1) return;
+      if (linea) empezar(e, -1, p.swipe ? caja().clientWidth : f.clientWidth);
+      else { var a = refs.current[items[0].value], z = refs.current[items[n - 1].value]; empezar(e, 1, (z.offsetLeft + z.offsetWidth / 2 - a.offsetLeft - a.offsetWidth / 2) / (n - 1)); }
+    }
     function choose(v) { setInner(v); if (p.onChange) p.onChange(v); }
     function onKey(e, i) {
-      var n = items.length, j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : -1;
+      var j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : -1;
       if (j < 0) return;
       e.preventDefault(); choose(items[j].value); refs.current[items[j].value].focus();
     }
-    return h('div', { role: 'tablist', 'aria-label': p['aria-label'], className: cx('fa-tabs', 'fa-tabs--' + (p.variant || 'line'), p.className) },
+    return h('div', { role: 'tablist', ref: fila, 'aria-label': p['aria-label'], onPointerDown: bajaFila,
+      className: cx('fa-tabs', 'fa-tabs--' + (p.variant || 'line'), p.full && 'fa-tabs--full', seArrastra && 'se-arrastra', p.className) },
       h('span', { className: 'fa-tabs__ind', 'aria-hidden': true, ref: indRef }),
       items.map(function (it, i) {
         var on = it.value === value;
@@ -910,7 +1073,7 @@
           key: it.value, ref: function (el) { refs.current[it.value] = el; }, role: 'tab',
           type: it.href ? undefined : 'button', href: it.href, 'data-dc-link': it.href ? '' : undefined,
           'aria-selected': on, tabIndex: on ? 0 : -1, className: cx('fa-tab', on && 'is-on', it.icon && 'has-icon'),
-          onClick: function () { choose(it.value); }, onKeyDown: function (e) { onKey(e, i); }
+          onClick: function (e) { if (tapa.current) { e.preventDefault(); return; } choose(it.value); }, onKeyDown: function (e) { onKey(e, i); }
         }, it.icon && h('span', { className: 'fa-tab__icon', 'aria-hidden': true }, h(Icon, { name: it.icon, size: 16 })),
           h('span', { className: 'fa-tab__label', 'data-label': it.label }, it.label),
           it.count != null && h('span', { className: 'fa-tab__count' }, it.count));

@@ -498,7 +498,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Push directo a `main`, sin ramas ni PRs. Deploy automático en Cloudflare.
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
-- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch) y en la barra de navegación del teléfono.
+- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch), en la barra de navegación
+  del teléfono y, desde el 27/12/2026, en los botones secundarios y la barra de arriba (en el design system y el canvas; falta pasarlo a la app).
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
 - En paneles y modales, `Tabs` (de línea y segmented) ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).

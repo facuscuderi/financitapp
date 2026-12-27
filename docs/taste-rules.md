@@ -12,8 +12,8 @@ Fuentes: los 129 patrones de [antiwebslop.com/patrones-de-slop](https://antiwebs
 - Tarjeta redondeada con sombra difusa e ícono arriba.
 - Franja de color a un costado o barra gruesa arriba de una tarjeta.
 - Borde finito + sombra enorme.
-- Botones e inputs en forma de pastilla.
-- Glassmorphism (vidrio esmerilado). Excepción pedida por Facu: las perillas del toggle de tema y del switch.
+- Inputs en forma de pastilla.
+- Glassmorphism (vidrio esmerilado). Excepciones pedidas por Facu: las perillas del toggle de tema y del switch, la barra del teléfono y, desde el 27/12/2026, los botones secundarios y la barra de arriba.
 - Todos los botones con estilo primario.
 - Gráficos de adorno sin datos reales.
 - Un spinner como único contenido mientras carga.

@@ -14,7 +14,7 @@
 <style>
 body{margin:0}
 /* iPhone de 390 × 844: 47 px de hora y batería arriba, 34 de la barra de inicio abajo */
-.celu{--arriba:47px;--tope:52px;--barra-abajo:21px;--barra-alto:83px;--boton:52px;position:relative;width:390px;height:844px;overflow:hidden;background:var(--surface);color:var(--ink);font-family:var(--font-sans)}
+.celu{--arriba:47px;--tope:60px;--barra-abajo:21px;--barra-alto:83px;--boton:52px;position:relative;width:390px;height:844px;overflow:hidden;background:var(--surface);color:var(--ink);font-family:var(--font-sans)}
 .celu__hoja{box-sizing:border-box;height:100%;padding-top:calc(var(--arriba) + var(--tope));overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
 .celu__hoja::-webkit-scrollbar{display:none}
 .celu__pag{padding:12px 20px calc(var(--barra-alto) + 12px + var(--boton) + 16px)}
@@ -23,15 +23,15 @@ body{margin:0}
 .celu__arriba{display:grid;gap:32px;padding-bottom:32px}
 .celu__pie{position:absolute;inset:auto 0 0;z-index:11;height:calc(var(--barra-alto) + 8px);background:linear-gradient(to top,var(--surface),transparent);opacity:.85;pointer-events:none}
 
-/* ---- la barra de arriba ---- 52 px debajo de la hora: volver, el título al medio y una sola cosa a la derecha.
-   Siempre fija y del color de la hoja (sin vidrio); al bajar aparece la línea */
-.tope{position:absolute;inset:0 0 auto;z-index:20;box-sizing:border-box;height:calc(var(--arriba) + var(--tope));padding:var(--arriba) 8px 0;background:var(--surface);border-bottom:1px solid transparent;transition:border-color var(--dur-base) var(--ease-out)}
-.tope.is-bajo{border-bottom-color:var(--line)}
+/* ---- la barra de arriba ---- volver, el título al medio y una sola cosa a la derecha, en vidrio como la barra de abajo.
+   No es una franja: el contenido pasa por debajo de los botones y se esfuma, así el título se lee siempre */
+.tope{position:absolute;inset:0 0 auto;z-index:20;box-sizing:border-box;height:calc(var(--arriba) + var(--tope));padding:var(--arriba) 16px 0;pointer-events:none}
+.tope > *{pointer-events:auto}
+.tope::before{content:"";position:absolute;inset:0 0 -20px;z-index:-1;pointer-events:none;background:linear-gradient(var(--surface) 35%,color-mix(in srgb,var(--surface) 80%,transparent) 72%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
 /* las dos puntas miden lo mismo: el título queda en el medio de la pantalla, no de lo que sobra */
 .tope__fila{--lado:44px;display:grid;grid-template-columns:var(--lado) minmax(0,1fr) var(--lado);align-items:center;height:100%}
-.tope__fila.es-ancha{--lado:92px}
-.tope__ico{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.tope__ico:active,.tope__ico[aria-expanded="true"]{background:var(--nav-active)}
+.tope__fila.es-ancha{--lado:96px}
+.tope .fa-btn{width:44px;height:44px}
 .tope__medio{display:flex;flex-direction:column;align-items:center;min-width:0}
 .tope__titulo{box-sizing:border-box;max-width:100%;margin:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.005em}
 /* el mes, chico, cuando su renglón ya subió */
@@ -39,13 +39,11 @@ body{margin:0}
 .tope__sub > span{min-height:0;overflow:hidden}
 .tope.is-sub .tope__sub{grid-template-rows:1fr;opacity:1}
 .tope__der{display:flex;align-items:center;justify-content:flex-end}
-/* ARS / USD: el segmented del DS sin el ícono, para que entre al lado del título. Se toca en 44 px de alto */
-.tope__der .fa-tabs{margin-right:12px}
-.tope__der .fa-tab{padding:0 7px;font-size:13px}
-[data-theme="dark"] :is(.tope__der,.renglon) .fa-tabs__ind{background:var(--gray-300)}
-.tope__der .fa-tab::before{content:"";position:absolute;inset:-8px 0}
-:is(.tope__ico,.saldar):focus-visible{outline:none}
-[data-fa-kbd] :is(.tope__ico,.saldar):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* ARS / USD: el segmented del DS en vidrio y sin ícono, para que entre al lado del título. Se toca o se arrastra */
+.tope__der .fa-tabs{padding:4px;gap:0}
+.tope__der .fa-tab{height:36px;padding:0 8px;font-size:13px}
+.tope__der .fa-tabs__ind{top:4px;bottom:4px}
+[data-theme="dark"] .renglon .fa-tabs__ind{background:var(--gray-300)}
 
 /* ---- el renglón de abajo ---- el mes (o el año) y la vista; sube con la pantalla */
 .renglon{display:flex;gap:8px;margin-bottom:24px}
@@ -61,7 +59,7 @@ body{margin:0}
 .renglon.es-doble .fa-monthpick__chev{display:none}
 
 /* ---- la otra opción ---- el mes vive en la barra, debajo del título, y al tocarlo se abren los meses */
-.mes-arriba .fa-monthpick{height:18px;border:0;background:transparent}
+.mes-arriba .fa-monthpick{height:18px;border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .mes-arriba .fa-monthpick > .fa-monthpick__step{display:none}
 .mes-arriba .fa-monthpick > .fa-monthpick__btn{position:relative;gap:4px;padding:0 6px;border:0;border-radius:4px;background:transparent}
 .mes-arriba .fa-monthpick__btn::before{content:"";position:absolute;inset:-26px -30px -6px}
@@ -70,7 +68,7 @@ body{margin:0}
 
 /* ---- el menú de los tres puntos ---- */
 .menu-fondo{position:absolute;inset:0;z-index:40}
-.menu{position:absolute;z-index:41;right:12px;top:calc(var(--arriba) + var(--tope));display:flex;flex-direction:column;width:220px;padding:5px;transform-origin:top right}
+.menu{position:absolute;z-index:41;right:16px;top:calc(var(--arriba) + var(--tope) - 2px);display:flex;flex-direction:column;width:220px;padding:5px;transform-origin:top right}
 .menu .fa-option{box-sizing:border-box;width:100%;height:44px;border:0;background:transparent;font:inherit;font-size:15px;text-align:left}
 .menu .fa-option:active{background:var(--sunken)}
 
@@ -126,7 +124,7 @@ body{margin:0}
 .barra__icono{position:relative;display:flex}
 .barra__icono .fa-icon{stroke-width:1.8}
 .barra__n{position:absolute;top:-4px;left:14px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--tinta);color:var(--surface);font-size:10px;line-height:16px;font-weight:700;text-align:center}
-@media (prefers-reduced-motion:reduce){.tope,.tope__sub,.flota,.flota__txt{transition:none}}
+@media (prefers-reduced-motion:reduce){.tope__sub,.flota,.flota__txt{transition:none}}
 </style>
 </helmet>
 <div class="celu" data-theme="{{ theme }}" data-arriba="1">
@@ -135,7 +133,7 @@ body{margin:0}
 <header class="{{ claseTope }}">
 <div class="{{ claseFila }}">
 <div>
-<sc-if value="{{ vuelve }}" hint-placeholder-val="{{ false }}"><button type="button" class="tope__ico" aria-label="{{ volverA }}" onClick="{{ volver }}"><x-import component-from-global-scope="Financitapp.Icon" name="alt-arrow-left" size="{{ 24 }}"></x-import></button></sc-if>
+<sc-if value="{{ vuelve }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="alt-arrow-left" aria-label="{{ volverA }}" on-click="{{ volver }}"></x-import></sc-if>
 </div>
 <div class="tope__medio">
 <h1 class="tope__titulo">{{ titulo }}</h1>
@@ -143,8 +141,8 @@ body{margin:0}
 <sc-if value="{{ mesEnBarra }}" hint-placeholder-val="{{ false }}"><div class="mes-arriba"><x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mes }}" on-change="{{ setMes }}" default-open="{{ abreMeses }}"></x-import></div></sc-if>
 </div>
 <div class="tope__der">
-<sc-if value="{{ conMoneda }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ setMoneda }}" variant="segmented" aria-label="Moneda"></x-import></sc-if>
-<sc-if value="{{ conMenu }}" hint-placeholder-val="{{ false }}"><button type="button" class="tope__ico" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="{{ menuTxt }}" onClick="{{ abrirMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="menu-dots" size="{{ 24 }}"></x-import></button></sc-if>
+<sc-if value="{{ conMoneda }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ setMoneda }}" variant="segmented" class="es-vidrio" aria-label="Moneda"></x-import></sc-if>
+<sc-if value="{{ conMenu }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="menu-dots" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="{{ menuTxt }}" on-click="{{ abrirMenu }}"></x-import></sc-if>
 </div>
 </div>
 </header>
@@ -320,7 +318,7 @@ class Component extends DCLogic {
     agustina: { titulo: 'Agustina', madre: 'mas', menu: 1, mes: 1, boton: 'Cargar gasto' },
     activo: { titulo: 'Meta Platforms', madre: 'inversiones', moneda: 1, boton: 'Cargar operación' }
   };
-  state = { pila: null, corto: this.props.momento === 'bajando', bajo: this.props.momento === 'bajando', sub: this.props.momento === 'bajando',
+  state = { pila: null, corto: this.props.momento === 'bajando', sub: this.props.momento === 'bajando',
     menu: this.props.momento === 'menu', moneda: 'ars', mes: '2026-12' };
   // las pantallas abiertas, una sobre otra: volver saca la de arriba
   pila() {
@@ -329,7 +327,7 @@ class Component extends DCLogic {
     return madre ? [madre, p] : [p];
   }
   hoja() { return this.raiz && this.raiz.isConnected ? this.raiz : (this.raiz = document.querySelector('[data-arriba] .celu__hoja')); }
-  poner(pila) { const h = this.hoja(); if (h) h.scrollTop = 0; this.y = 0; this.setState({ pila, corto: false, bajo: false, sub: false, menu: false }); }
+  poner(pila) { const h = this.hoja(); if (h) h.scrollTop = 0; this.y = 0; this.setState({ pila, corto: false, sub: false, menu: false }); }
   // una raíz empieza de cero; cualquier otra se abre arriba de la que estabas
   ir = (p) => this.poner(this.PANTALLAS[p].madre ? this.pila().concat(p) : [p]);
   volver = () => this.poner(this.pila().slice(0, -1));
@@ -337,8 +335,8 @@ class Component extends DCLogic {
     const y = e.currentTarget.scrollTop, antes = this.y || 0, s = this.state;
     this.y = y;
     if (this.quieto) return;
-    const bajo = y > 0, sub = y > 56, corto = y < 24 ? false : Math.abs(y - antes) > 3 ? y > antes : s.corto;
-    if (bajo !== s.bajo || sub !== s.sub || corto !== s.corto) this.setState({ bajo, sub, corto });
+    const sub = y > 56, corto = y < 24 ? false : Math.abs(y - antes) > 3 ? y > antes : s.corto;
+    if (sub !== s.sub || corto !== s.corto) this.setState({ sub, corto });
   };
   componentDidMount() {
     if (this.props.momento !== 'bajando') return;
@@ -400,7 +398,7 @@ class Component extends DCLogic {
     return {
       theme: s.tema || (this.props.theme === 'dark' ? 'dark' : 'light'), setTheme: (t) => this.setState({ tema: t }), cur, alMover: this.alMover,
       titulo: p.titulo, vuelve: !!previa, volver: this.volver, volverA: previa ? 'Volver a ' + this.PANTALLAS[previa].titulo : '',
-      claseTope: 'tope' + (s.bajo ? ' is-bajo' : '') + (s.sub ? ' is-sub' : ''), claseFila: 'tope__fila' + (p.moneda ? ' es-ancha' : ''),
+      claseTope: 'tope' + (s.sub ? ' is-sub' : ''), claseFila: 'tope__fila' + (p.moneda ? ' es-ancha' : ''),
       subRenglon: !!p.mes && !enBarra, mesTxt: MES[+n - 1] + ' ' + anio, mesEnBarra: !!p.mes && enBarra, abreMeses: this.props.momento === 'meses',
       mes: s.mes, setMes: (d) => this.setState({ mes: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') }),
       conMoneda: !!p.moneda, monedas: [{ value: 'ars', label: 'ARS' }, { value: 'usd', label: 'USD' }], moneda: s.moneda, setMoneda: (m) => this.setState({ moneda: m }),

@@ -6,6 +6,6 @@ Interruptor de tema claro/oscuro con perilla de vidrio: se estira al apretarla, 
 
 - Un toque sin arrastrar también cambia; Enter y espacio desde el teclado.
 - Vive en el pie del sidebar. No lo dupliques en configuración.
-- La perilla es la única pieza de vidrio de la app (`glass-fill`, `glass-edge`, `shadow-glass`). No lo uses en otro lado.
+- La perilla es de vidrio (`glass-fill`, `glass-edge`, `shadow-glass`).
 - El cambio de tema usa View Transitions: círculo de `dur-reveal` con `ease-out`. Sin soporte o con movimiento reducido, el tema cambia directo.
 - Mientras la apretás la perilla pasa de 28 a 36 px; durante el arrastre no hay transición de posición.
