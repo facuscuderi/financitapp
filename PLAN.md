@@ -356,7 +356,7 @@ los retoques finos, si hacen falta, después.
 - [ ] Barra de arriba en el celu (volver, título centrado y una sola cosa a la derecha): láminas en el canvas (página «La barra de arriba, en el celu», 27/12/2026), a validar por Facu.
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026. Se codea después de las pantallas del grupo.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados
-  a la app (27/12/2026). _Probado en Chrome simulando dedo y mouse; falta que Facu lo pruebe en su iPhone. Los paneles que se deslizan
+  a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
   (`swipe`) están en `/ds`: los estrena la pantalla del grupo._
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
