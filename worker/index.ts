@@ -1,6 +1,7 @@
 import { aHttps, servirApp } from "./app";
 import { recibirAtajo } from "./atajo";
 import { sincronizarBinance } from "./binance/tarea";
+import { mailDeEntrada } from "./entrada";
 import { invitaciones } from "./invitaciones/rutas";
 import { recibirMail } from "./mails/recibir";
 import { mercadoPago } from "./mercadopago/tarea";
@@ -93,6 +94,7 @@ export default {
       return recibirAtajo(request, env);
     }
     if (/^\/api\/invitaciones(\/|$)/.test(url.pathname)) return invitaciones(request, env);
+    if (url.pathname === "/api/mail-de-entrada") return mailDeEntrada(request, env);
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, { status: 405 });
 
     switch (url.pathname) {

@@ -7,4 +7,6 @@ interface Env {
   ATAJO_TOKEN?: string;
   /** Access Token de producción de Mercado Pago (`worker/mercadopago/`). Sin él, no se leen los pagos. */
   MP_ACCESS_TOKEN?: string;
+  /** Con qué firma Supabase el pedido de mandar el link para entrar (`worker/entrada.ts`). Lo pone `scripts/mail-de-entrada.mjs`. */
+  MAIL_HOOK_SECRET?: string;
 }

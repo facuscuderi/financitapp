@@ -151,14 +151,22 @@ Validado por Facu en el canvas y codeado el 26/12/2026 (página «Invitar y crea
 - Al codear: los tres dibujos nuevos pasan al design system; en los mails, el logo va en PNG (el SVG no se ve en Gmail). En el teléfono va sin el
   dibujo, y en el iPhone la app instalada no comparte la sesión con Safari: por eso conviene que la passkey quede creada en el paso 2.
 
-Falta, con Facu:
-- **Que salgan los mails.** El plan gratis de Cloudflare manda solo a direcciones verificadas en la cuenta: la de Facu ya está (26/12/2026), falta
-  la de Agos. Sin eso la invitación queda igual, la ficha avisa que el mail no salió y se pasa el link por WhatsApp.
-- **El link para entrar, en español y a Agos.** El mail de fábrica de Supabase llega solo a miembros de la organización. Hace falta dar de alta el
-  dominio en Email Sending, un token con ese permiso y cargarlo como SMTP en Auth, con la plantilla `mailDeLink()`. Verificar a Facu **antes** del
-  cambio, o se queda sin link. Mientras tanto, Agos entra con la invitación y con su passkey.
-- `/privacidad` publicada el 26/12/2026, con `privacidad@financitapp.com` redirigida al Gmail de Facu.
-- La passkey de una cuenta nueva se prueba recién en producción.
+La cuenta de Agos se creó el 26/12/2026 con el link por WhatsApp, y su passkey quedó registrada en producción. `/privacidad`, publicada el mismo día,
+con `privacidad@financitapp.com` redirigida al Gmail de Facu.
+
+**El link para entrar por mail** (codeado el 26/12/2026, apagado hasta el OK de Facu):
+- Cuando alguien pide su link, Supabase le avisa al Worker con un pedido firmado (Send Email Hook, `worker/entrada.ts`) y el Worker manda el mail en
+  español por el binding `MAILS`, igual que las invitaciones. Está en el plan gratis de los dos y no toca el DNS.
+- Se descartó el SMTP de Cloudflare en Supabase: pide dar de alta el dominio en Email Sending (DNS nuevos y DMARC `p=reject`) y un token que puede
+  mandar mails a nombre del dominio, y en el plan gratis llega a las mismas direcciones confirmadas.
+- `node scripts/mail-de-entrada.mjs` dice cómo está. `activar` pone el secreto, comprueba el Worker y recién ahí cambia Supabase (y sube el tope de 2
+  a 10 links por hora). `apagar` vuelve en el acto al mail de fábrica, que solo le llega a Facu. `sumar` agrega en Cloudflare las cuentas que falten.
+- Límite: el plan gratis de Cloudflare manda solo a direcciones confirmadas en la cuenta, también las invitaciones. Para abrir el registro hace falta el
+  plan pago de Workers, dar de alta el dominio y nada de código nuevo.
+
+Falta:
+- El OK de Facu para activarlo, y que Agos confirme el mail que le manda Cloudflare.
+- Que Agos cargue un gasto propio.
 
 ### 5. Grupo y daily dividido
 - Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.

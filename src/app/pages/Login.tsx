@@ -182,7 +182,7 @@ export function Login() {
                     <Notice tone="error">
                       {espera
                         ? `Esperá ${espera} segundos y pedilo de nuevo.`
-                        : "Ya pediste 2 links en la última hora, el máximo del mail gratis. Usá el último que te llegó o probá en un rato."}
+                        : "Se pidieron muchos links en la última hora. Usá el último que te llegó o probá en un rato."}
                     </Notice>
                   )}
                   {falla === "passkey" && (

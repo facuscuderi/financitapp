@@ -26,9 +26,12 @@ describe("mails", () => {
     expect(m.asunto).not.toContain("\n");
   });
 
-  it("el link para entrar deja los dos datos que completa Supabase", () => {
-    const { html } = mailDeLink();
-    expect(html).toContain('href="{{ .ConfirmationURL }}"');
-    expect(html).toContain("{{ .Email }}");
+  it("el link para entrar dice con qué cuenta y escapa la dirección", () => {
+    const m = mailDeLink({ mail: "sofia@ejemplo.test", url: "https://base.test/v?a=1&b=2" });
+    expect(m.asunto).toBe("Tu link para entrar a Financitapp");
+    expect(m.html).toContain('href="https://base.test/v?a=1&#38;b=2"');
+    expect(m.html).toContain("entrar con sofia@ejemplo.test.");
+    expect(m.texto).toContain("https://base.test/v?a=1&b=2");
+    expect(m.html).not.toContain("{{");
   });
 });

@@ -88,22 +88,21 @@ export function mailDeInvitacion(i: { de: string | null; url: string; vence: Dat
   };
 }
 
-/**
- * El link para entrar. Lo manda Supabase, que reemplaza `{{ .Email }}` y `{{ .ConfirmationURL }}`: esto es la plantilla que se carga
- * en la configuración de Auth.
- */
-export function mailDeLink(): Omit<Mail, "texto"> {
+/** El link para entrar, para quien ya tiene cuenta (`worker/entrada.ts`). */
+export function mailDeLink(l: { mail: string; url: string }): Mail {
+  const asunto = "Tu link para entrar a Financitapp";
+  const vence =
+    "El link sirve una sola vez y vence a los 15 minutos. Abrilo en el mismo navegador donde lo pediste.";
+  const noFuiste = "Si no lo pediste, borrá este mail: sin el link nadie entra.";
   return {
-    asunto: "Tu link para entrar a Financitapp",
+    asunto,
     html: hoja({
       titulo: "Entrá a Financitapp",
-      parrafo: "Tocá el botón para entrar con {{ .Email }}. No hace falta contraseña.",
+      parrafo: `Tocá el botón para entrar con ${escapar(l.mail)}. No hace falta contraseña.`,
       boton: "Entrar",
-      url: "{{ .ConfirmationURL }}",
-      pie: [
-        "El link sirve una sola vez y vence a los 15 minutos. Abrilo en el mismo navegador donde lo pediste.",
-        "Si no lo pediste, borrá este mail: sin el link nadie entra.",
-      ],
+      url: escapar(l.url),
+      pie: [vence, noFuiste],
     }),
+    texto: `Entrá a Financitapp con ${l.mail}: ${l.url}\n\n${vence}\n${noFuiste}\n`,
   };
 }
