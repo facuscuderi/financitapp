@@ -349,6 +349,7 @@ describe("panel de carga", () => {
       origen_ref: null,
       meses: null,
       canal: null,
+      suma_pagos: false,
       created_at: "2026-01-01T00:00:00Z",
     } as Fijo;
     const [c] = cambiosDeBorrar({ kind: "fijo", fila: fijo, mes: "2026-12", montos: [] });

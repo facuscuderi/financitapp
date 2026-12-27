@@ -34,6 +34,7 @@ const fijo = (id: string, extra: Partial<Fijo> = {}): Fijo => ({
   id,
   meses: null,
   canal: null,
+  suma_pagos: false,
   tipo: "gasto",
   descripcion: id,
   grupo: "suscripciones",

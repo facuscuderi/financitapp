@@ -20,6 +20,7 @@ const alquiler = {
   id: "alq",
   meses: null,
   canal: null,
+  suma_pagos: false,
   tipo: "gasto",
   descripcion: "Alquiler",
   grupo: "alquiler_expensas",

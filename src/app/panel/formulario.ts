@@ -571,6 +571,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
         desde,
         hasta: null,
         meses: fijoPrevio?.meses ?? null,
+        suma_pagos: false,
         orden: 0,
         origen: "manual",
         origen_ref: null,
