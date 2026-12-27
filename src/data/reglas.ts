@@ -2,8 +2,8 @@
  * Las reglas de los pagos que llegan solos, en lo que comparten el Worker (que decide cada pago al llegar) y la
  * pantalla (que resuelve el pago con que se arma una regla): qué mes cubre, a qué fijo va y qué importe le deja.
  */
-import { type Fecha, type Mes, mesDe, partesDeFecha, sumarMeses } from "../domain";
-import { dinero, fijoVigente, montoVigenteDe } from "./motor";
+import { add, type Fecha, type Mes, mesDe, partesDeFecha, sumarMeses, zero } from "../domain";
+import { aTexto, dinero, fijoVigente, montoVigenteDe } from "./motor";
 import type { Fila } from "./tablas";
 
 /** Un texto sin mayúsculas, acentos ni signos, para comparar nombres. */
@@ -38,10 +38,13 @@ export interface PagoDeFijo {
 export interface Destino {
   readonly fijo: Fila<"fijos">;
   readonly mes: Mes;
-  /** El importe que ya tenía el fijo ese mes (0 si no tenía) y el que se pagó, en la unidad mínima. */
+  /**
+   * El importe que ya tenía el fijo ese mes (0 si no tenía) y el que se pagó, en la unidad mínima. En uno que suma los
+   * pagos, solo lo que ya se cargó para ese mes: lo que viene de un mes anterior no cuenta.
+   */
   readonly antes: bigint;
   readonly pago: bigint;
-  /** Lo que hay que guardar en `fijo_montos` para que quede el pagado; null si ya es ese. */
+  /** Lo que hay que guardar en `fijo_montos` para que quede el pagado, o la suma con lo de antes; null si ya es ese. */
   readonly importe: { readonly monto: string; readonly solo_ese_mes: boolean } | null;
 }
 
@@ -53,27 +56,34 @@ function distancia(pago: bigint, antes: bigint): bigint {
 
 /**
  * El fijo que cubre un pago: una cuenta puede cobrar más de uno (los dos seguros), y es el del importe más parecido.
- * Null si ninguno es de esa moneda o suma en el mes que cubre.
+ * Null si ninguno es de esa moneda o suma en el mes que cubre. Uno que suma todos los pagos del mes (`suma_pagos`, el
+ * peaje) no va por `mesDelPago` sino por `impacto`, el mes en que pesa el pago: con la tarjeta, el que vence el resumen.
  */
 export function destinoDelPago(
   p: PagoDeFijo,
   fijos: readonly Fila<"fijos">[],
   montos: readonly Fila<"fijo_montos">[],
+  impacto: Mes,
 ): Destino | null {
-  const mes = mesDelPago(p.fecha);
-  const pago = dinero(p.monto, p.moneda).amount;
+  const pagado = dinero(p.monto, p.moneda);
+  const pago = pagado.amount;
   let mejor: { destino: Destino; lejos: bigint } | null = null;
   for (const fijo of fijos) {
+    const mes = fijo.suma_pagos ? impacto : mesDelPago(p.fecha);
     if (fijo.moneda !== p.moneda || !fijoVigente(fijo, mes)) continue;
     const rige = montoVigenteDe(fijo.id, montos, mes);
-    const antes = rige ? dinero(rige.monto, fijo.moneda).amount : 0n;
-    const lejos = distancia(pago, antes);
+    const tenia = rige ? dinero(rige.monto, fijo.moneda) : zero(pagado.currency);
+    const lejos = distancia(pago, tenia.amount);
     if (mejor && mejor.lejos <= lejos) continue;
-    const importe =
-      pago === antes
-        ? null
-        : { monto: p.monto, solo_ese_mes: rige?.solo_ese_mes === true && rige.mes === mes };
-    mejor = { lejos, destino: { fijo, mes, antes, pago, importe } };
+    const solo_ese_mes = rige?.solo_ese_mes === true && rige.mes === mes;
+    if (fijo.suma_pagos) {
+      const lleva = rige?.mes === mes ? tenia : zero(pagado.currency);
+      const importe = { monto: aTexto(add(lleva, pagado)), solo_ese_mes };
+      mejor = { lejos, destino: { fijo, mes, antes: lleva.amount, pago, importe } };
+      continue;
+    }
+    const importe = pago === tenia.amount ? null : { monto: p.monto, solo_ese_mes };
+    mejor = { lejos, destino: { fijo, mes, antes: tenia.amount, pago, importe } };
   }
   return mejor?.destino ?? null;
 }

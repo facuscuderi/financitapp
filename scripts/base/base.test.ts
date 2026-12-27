@@ -299,6 +299,61 @@ describe("permisos entre dos personas", () => {
     }
   });
 
+  it("sumar un pago al fijo: una sola vez cada uno, y un mes sin monto propio arranca de cero", async () => {
+    const f = idDe(UNA, 6); // Luz, con 300 desde enero
+    const sumar = async (id: string, monto: string, mes: string) =>
+      (
+        await consulta<{ v: boolean }>(
+          "select public.sumar_pago($1, $2, '2026-02-10', $3, 'ARS', 'nombre:luz', $4, $5) as v",
+          [UNA, id, monto, f, mes],
+        )
+      )[0]?.v;
+    const montos = () =>
+      consulta<{ m: string }>(
+        "select mes || ' ' || trim_scale(monto) || case when solo_ese_mes then ' solo' else '' end as m from public.fijo_montos where fijo_id = $1 order by mes, solo_ese_mes",
+        [f],
+      ).then((x) => x.map((r) => r.m));
+    await db.exec("begin; set local role service_role");
+    try {
+      expect(await sumar("mail:a", "10.10", "2026-02")).toBe(true);
+      expect(await sumar("mail:b", "20.20", "2026-02")).toBe(true);
+      expect(await sumar("mail:b", "20.20", "2026-02")).toBe(false);
+      expect(await sumar("mail:c", "5", "2026-01")).toBe(true);
+      expect(await montos()).toEqual(["2026-01 305", "2026-02 30.3"]);
+      // con un «solo ese mes», que es el que rige, suma ahí
+      await db.query(
+        "insert into public.fijo_montos (owner_id, fijo_id, mes, monto, solo_ese_mes) values ($1, $2, '2026-02', 100, true)",
+        [UNA, f],
+      );
+      expect(await sumar("mail:d", "1", "2026-02")).toBe(true);
+      expect(await montos()).toEqual(["2026-01 305", "2026-02 30.3", "2026-02 101 solo"]);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
+  it("sumar un pago al fijo de otra persona no anota ni suma nada", async () => {
+    await db.exec("begin");
+    try {
+      await expect(
+        db.query(
+          "select public.sumar_pago($1, 'mail:x', '2026-02-10', 1, 'ARS', 'nombre:luz', $2, '2026-02')",
+          [OTRA, idDe(UNA, 6)],
+        ),
+      ).rejects.toThrow("foreign key");
+    } finally {
+      await db.exec("rollback");
+    }
+    await expect(
+      comoUsuario(db, UNA, (sql) =>
+        sql(
+          "select public.sumar_pago($1, 'mail:x', '2026-02-10', 1, 'ARS', 'nombre:luz', $2, '2026-02')",
+          [UNA, idDe(UNA, 6)],
+        ),
+      ),
+    ).rejects.toThrow("permission denied");
+  });
+
   it("las funciones que saltean los permisos son solo las revisadas", async () => {
     const abiertas = await consulta<{ f: string }>(
       `select proname::text as f from pg_proc

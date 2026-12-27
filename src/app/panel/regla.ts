@@ -4,6 +4,7 @@
  * (`decidir`, en `worker/mercadopago/pagos.ts`); lo que comparten está en `src/data/reglas.ts`.
  */
 import {
+  aTexto,
   borrar,
   type Cambio,
   conOtroNombre,
@@ -19,7 +20,7 @@ import {
   normalizar,
   nuevaId,
 } from "../../data";
-import { type Fecha, type Mes, type Money, neg } from "../../domain";
+import { type Fecha, fromMinor, type Mes, type Money, neg } from "../../domain";
 import type { IconName } from "../ds";
 import { esCasa } from "../fijos";
 import { diaReciente, nombreMes } from "../formato";
@@ -63,6 +64,8 @@ export interface PagoSinRegla {
   pago: Pago;
   /** El movimiento que dejó en Confirmaciones, si sigue ahí. */
   pendiente: Mov | null;
+  /** Todos los de este destinatario que siguen en Confirmaciones, el más nuevo primero. */
+  pendientes: { pago: Pago; mov: Mov }[];
   /** Ya lo confirmaste. */
   confirmado: boolean;
 }
@@ -130,6 +133,9 @@ export function gruposDeReglas(d: DatosDeReglas): GrupoDeRegla[] {
 /** Un fijo que ya no suma más desde `mes`. */
 const termino = (f: Fijo, mes: Mes) => f.hasta !== null && f.hasta < mes;
 
+/** Va a un solo fijo, y ese junta todos los pagos del mes. */
+const suma = (fijos: readonly Fijo[]) => fijos.length === 1 && !!fijos[0]?.suma_pagos;
+
 /** La columna «Qué se hace con el pago». */
 export function queHace(g: GrupoDeRegla, hoyF: Fecha): string {
   if (g.tipo === "nombre") return "Va a Confirmaciones con este nombre";
@@ -137,7 +143,8 @@ export function queHace(g: GrupoDeRegla, hoyF: Fecha): string {
   // sin un fijo que siga, el Worker lo manda a confirmar
   if (g.fijos.every((f) => termino(f, mesDelPago(hoyF))))
     return "Va a Confirmaciones, el fijo terminó";
-  return g.actualiza ? "Actualiza el importe del fijo" : "Va al fijo sin cambiar el importe";
+  if (!g.actualiza) return "Va al fijo sin cambiar el importe";
+  return suma(g.fijos) ? "Suma al importe del fijo" : "Actualiza el importe del fijo";
 }
 
 /** Lo mismo en un teléfono, donde no entra la frase. */
@@ -145,7 +152,8 @@ export function queHaceCorto(g: GrupoDeRegla, hoyF: Fecha): string {
   if (g.tipo === "nombre") return "Solo el nombre";
   if (g.tipo === "nada") return "No se anota";
   if (g.fijos.every((f) => termino(f, mesDelPago(hoyF)))) return "El fijo terminó";
-  return g.actualiza ? "Actualiza el fijo" : "Va al fijo";
+  if (!g.actualiza) return "Va al fijo";
+  return suma(g.fijos) ? "Suma al fijo" : "Actualiza el fijo";
 }
 
 export const iconoDeFijo = (f: Pick<Fijo, "grupo"> | undefined): IconName =>
@@ -180,6 +188,7 @@ export function pagosSinRegla(d: DatosDeReglas): PagoSinRegla[] {
     if (p.resultado === "fijo" && conFijo.has(p.fijo_id)) continue;
     const pendiente = pendientes.get(p.id) ?? null;
     const ya = out.get(p.clave);
+    if (ya?.pendiente && pendiente) ya.pendientes.push({ pago: p, mov: pendiente });
     if (ya && (ya.pendiente || !pendiente)) continue;
     const nombre = nombres.get(p.id);
     const fijo = d.fijos.find((f) => f.id === p.fijo_id)?.descripcion;
@@ -191,6 +200,7 @@ export function pagosSinRegla(d: DatosDeReglas): PagoSinRegla[] {
         quienEs(p.clave, []),
       pago: p,
       pendiente,
+      pendientes: pendiente ? [{ pago: p, mov: pendiente }] : [],
       confirmado: !pendiente && nombre !== undefined,
     });
   }
@@ -295,6 +305,9 @@ const elegidosDe = (f: FormRegla, d: DatosDeReglas): Fijo[] =>
 export const textoFijos = (f: FormRegla, d: DatosDeReglas) =>
   juntar(elegidosDe(f, d).map((x) => x.descripcion)) || "Elegí a qué fijo va";
 
+/** El mes en que pesa un pago: lo calculó el Worker al dejarlo en Confirmaciones, con el vencimiento de su tarjeta. */
+const impactoDe = (p: Pago, mov: Mov | null): Mes => mov?.mes_impacto ?? mesDelPago(p.fecha);
+
 /**
  * Adónde va el pago con que se arma la regla. Igual que con los que lleguen, un segundo pago del mes no pisa el importe
  * del primero (`otro`) y queda para confirmar. Que sea muy distinto no lo frena: acá lo estás eligiendo vos.
@@ -304,12 +317,45 @@ function destinoDe(
   p: PagoSinRegla,
   d: DatosDeReglas,
 ): { va: Destino | null; otro: Fijo | null } {
-  const x = destinoDelPago(p.pago, elegidosDe(f, d), d.montos);
+  const x = destinoDelPago(p.pago, elegidosDe(f, d), d.montos, impactoDe(p.pago, p.pendiente));
   if (!x) return { va: null, otro: null };
   const otro =
     f.actualiza &&
+    !x.fijo.suma_pagos &&
     d.pagos.some((y) => y.resultado === "fijo" && y.fijo_id === x.fijo.id && y.mes === x.mes);
   return otro ? { va: null, otro: x.fijo } : { va: x, otro: null };
+}
+
+interface Sumado {
+  /** Los pagos que se suman, el más viejo primero, con el mes de cada uno. */
+  pagos: { pago: Pago; mov: Mov; fijo: Fijo; mes: Mes }[];
+  /** Cómo queda el fijo en cada mes que toca, en orden. */
+  meses: { fijo: Fijo; mes: Mes; total: Money; solo_ese_mes: boolean }[];
+}
+
+/**
+ * Los pagos que se suman a un fijo que los junta: no solo el elegido, todos los de ese destinatario que siguen en
+ * Confirmaciones, cada uno en su mes. Null si el fijo no suma pagos o la regla no toca el importe.
+ */
+function sumanDe(f: FormRegla, p: PagoSinRegla, d: DatosDeReglas): Sumado | null {
+  if (!f.actualiza || !destinoDe(f, p, d).va?.fijo.suma_pagos) return null;
+  const pagos: Sumado["pagos"] = [];
+  const meses = new Map<string, Sumado["meses"][number]>();
+  for (const { pago, mov } of [...p.pendientes].reverse()) {
+    const va = destinoDelPago(pago, elegidosDe(f, d), d.montos, impactoDe(pago, mov));
+    if (!va?.fijo.suma_pagos || !va.importe) continue;
+    const { fijo, mes } = va;
+    pagos.push({ pago, mov, fijo, mes });
+    const clave = `${fijo.id}|${mes}`;
+    // el destino sale de lo guardado: lo que ya sumó otro de estos va aparte
+    const lleva = meses.get(clave)?.total.amount ?? va.antes;
+    const total = fromMinor(lleva + va.pago, dinero(pago.monto, pago.moneda).currency);
+    meses.set(clave, { fijo, mes, total, solo_ese_mes: va.importe.solo_ese_mes });
+  }
+  return {
+    pagos,
+    meses: [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
+  };
 }
 
 export interface LineaRegla {
@@ -344,7 +390,20 @@ export function resumenDe(
     siguen("Llegan a Confirmaciones con este nombre");
     return out;
   }
-  if (p) {
+  const juntos = p && sumanDe(f, p, d);
+  if (p && juntos) {
+    const n = juntos.pagos.length;
+    const [uno] = juntos.meses;
+    const nombre = (uno?.fijo ?? elegidosDe(f, d)[0])?.descripcion ?? "";
+    if (n > 1)
+      out.push({
+        label: `Los ${n} pagos que llegaron`,
+        value: `Salen de Confirmaciones y se suman a ${nombre}`,
+      });
+    else este(`Sale de Confirmaciones y se suma a ${nombre}`);
+    for (const m of juntos.meses)
+      out.push({ label: `${m.fijo.descripcion} en ${nombreMes(m.mes)}`, value: neg(m.total) });
+  } else if (p) {
     const { va, otro } = destinoDe(f, p, d);
     if (!f.fijos.length) este("Sale de Confirmaciones y va al fijo");
     else if (va) este(`Sale de Confirmaciones y va a ${va.fijo.descripcion}`);
@@ -359,6 +418,10 @@ export function resumenDe(
         label: `${va.fijo.descripcion} en ${nombreMes(va.mes)}`,
         value: importeDe(p.pago),
       });
+  }
+  if (f.actualiza && suma(elegidosDe(f, d))) {
+    siguen("Se suman al importe del fijo");
+    return out;
   }
   if (f.fijos.length > 1)
     siguen(`Van al de importe más parecido${f.actualiza ? " y lo actualizan" : ""}`);
@@ -441,29 +504,39 @@ export function cambiosDeNueva(
     out.push(editar("pagos_mp", p.pago, { resultado: "ignorado" }), borrar("movimientos", mov));
     return out;
   }
-  const { va } = destinoDe(f, p, d);
-  if (!va) return out;
-  const { fijo, mes, importe } = va;
-  if (f.actualiza && importe) {
+  const poner = (fijo_id: string, mes: Mes, monto: string, solo_ese_mes: boolean) => {
     const ya = d.montos.find(
-      (m) => m.fijo_id === fijo.id && m.mes === mes && m.solo_ese_mes === importe.solo_ese_mes,
+      (m) => m.fijo_id === fijo_id && m.mes === mes && m.solo_ese_mes === solo_ese_mes,
     );
     out.push(
       ya
-        ? editar("fijo_montos", ya, { monto: importe.monto })
+        ? editar("fijo_montos", ya, { monto })
         : crear("fijo_montos", {
             id: nuevaId(),
-            fijo_id: fijo.id,
+            fijo_id,
             mes,
-            ...importe,
+            monto,
+            solo_ese_mes,
             created_at: ahora.toISOString(),
           }),
     );
+  };
+  const resuelto = (pago: Pago, m: Mov, fijo_id: string, mes: Mes) =>
+    out.push(
+      editar("pagos_mp", pago, { resultado: "fijo", fijo_id, mes }),
+      borrar("movimientos", m),
+    );
+  const juntos = sumanDe(f, p, d);
+  if (juntos) {
+    for (const m of juntos.meses) poner(m.fijo.id, m.mes, aTexto(m.total), m.solo_ese_mes);
+    for (const x of juntos.pagos) resuelto(x.pago, x.mov, x.fijo.id, x.mes);
+    return out;
   }
-  out.push(
-    editar("pagos_mp", p.pago, { resultado: "fijo", fijo_id: fijo.id, mes }),
-    borrar("movimientos", mov),
-  );
+  const { va } = destinoDe(f, p, d);
+  if (!va) return out;
+  if (f.actualiza && va.importe)
+    poner(va.fijo.id, va.mes, va.importe.monto, va.importe.solo_ese_mes);
+  resuelto(p.pago, mov, va.fijo.id, va.mes);
   return out;
 }
 

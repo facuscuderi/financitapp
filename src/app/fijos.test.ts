@@ -169,6 +169,46 @@ describe("panel de fijos", () => {
     ]);
   });
 
+  describe("sumar todos los pagos del mes", () => {
+    const peaje = fijo("Peaje", { grupo: "clubes_servicios", suma_pagos: true });
+    const ms = [monto("Peaje", "2026-12", "56291"), monto("Peaje", "2027-01", "27808.44")];
+    const b = { kind: "fijo" as const, fila: peaje, mes: "2027-01", montos: ms };
+    const labels = (f: ReturnType<typeof formFijoDe>, x: typeof b) =>
+      calcularFijo(f, x, cat, ctx).resumen.map((l) => l.label);
+
+    it("«Así queda» dice que suma, y con la tarjeta en qué mes", () => {
+      const f = formFijoDe(b, cat, "2026-12-26");
+      const { resumen } = calcularFijo(f, b, cat, ctx);
+      expect(resumen[0]).toMatchObject({ label: "Tu gasto", extra: " en enero" });
+      expect(resumen.find((l) => l.label === "Los pagos que llegan")?.value).toBe(
+        "Se suman al monto del mes",
+      );
+      expect(labels(f, b)).toContain("Con la tarjeta");
+      expect(labels({ ...f, suma: false }, b)).not.toContain("Los pagos que llegan");
+    });
+
+    it("se guarda, y se apaga si pasa a pagarlo otra persona", () => {
+      const comun = { ...b, fila: { ...peaje, suma_pagos: false } };
+      const guarda = (f: ReturnType<typeof formFijoDe>, x: typeof b) =>
+        cambiosDeFijo(f, calcularFijo(f, x, cat, ctx), x)[0];
+      expect(guarda({ ...formFijoDe(comun, cat, "2026-12-26"), suma: true }, comun)).toMatchObject({
+        despues: { suma_pagos: true },
+      });
+      const f = formFijoDe(b, cat, "2026-12-26");
+      expect(f.suma).toBe(true);
+      expect(guarda({ ...f, quien: "agos" }, b)).toMatchObject({
+        despues: { suma_pagos: false, pagado_por: "agos" },
+      });
+      expect(labels({ ...f, quien: "agos" }, b)).not.toContain("Los pagos que llegan");
+    });
+
+    it("no cuenta como aumento", () => {
+      expect(ultimoAumento(peaje, ms, "2027-01")).toBe("Suma los pagos del mes");
+      const sube = [monto("Peaje", "2026-12", "100"), monto("Peaje", "2027-01", "90000")];
+      expect(mayorSalto([peaje], sube, ["2026-12", "2027-01"], "ARS")).toBeNull();
+    });
+  });
+
   it("solo este mes edita el «solo ese mes» que ya había", () => {
     const b = { kind: "fijo" as const, fila: netflix, mes: "2026-12", montos };
     const f = { ...formFijoDe(b, cat, "2026-12-14"), monto: 27000, rige: "mes" as const };

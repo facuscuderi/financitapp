@@ -330,6 +330,27 @@ describe("panel de carga", () => {
     });
   });
 
+  it("editar uno que suma los pagos lo deja sumando, salvo que ahora lo pague otra persona", () => {
+    const fila = {
+      id: "f1",
+      tipo: "gasto",
+      descripcion: "Peaje",
+      grupo: "clubes_servicios",
+      moneda: "ARS",
+      dia_pago: 9,
+      medio_id: "visa",
+      pagado_por: null,
+      reparto: "mio",
+      reparto_con: [] as string[],
+      suma_pagos: true,
+    } as Fijo;
+    const b = { kind: "fijo" as const, fila, mes: "2026-12", montos: [] };
+    const f: Form = { ...formDe(b, cat), monto: 1000 };
+    const guarda = (x: Form) => cambiosDe(x, calcular(x, cat, "ARS"), b)[0];
+    expect(guarda(f)).toMatchObject({ despues: { suma_pagos: true } });
+    expect(guarda({ ...f, quien: "yami" })).toMatchObject({ despues: { suma_pagos: false } });
+  });
+
   it("borrar un fijo que viene de antes le pone hasta el mes anterior", () => {
     const fijo = {
       id: "f1",

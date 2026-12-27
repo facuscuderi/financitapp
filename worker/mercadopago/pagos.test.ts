@@ -83,6 +83,19 @@ const ctx = (extra: Partial<Contexto> = {}): Contexto => ({
   ],
   cargados: [],
   fijosPagos: new Set(),
+  medios: [
+    {
+      id: "visa",
+      nombre: "Visa Santander",
+      tipo: "credito",
+      banco: "Santander",
+      dia_cierre: 28,
+      dia_vencimiento: 8,
+    } as Fila<"medios_de_pago">,
+  ],
+  cierres: [
+    { medio_id: "visa", mes: "2026-12", cierre: "2026-12-30", vencimiento: "2027-01-08" },
+  ] as unknown as Contexto["cierres"],
   ...extra,
 });
 
@@ -226,6 +239,54 @@ describe("decidir", () => {
       { que: "a_confirmar", nota: "Otro pago de Luz este mes" },
       { que: "a_confirmar", nota: "Parece Luz, con un importe muy distinto" },
     ]);
+  });
+
+  describe("un fijo que suma los pagos del mes", () => {
+    const peaje = {
+      reglas: [regla("nombre:ausol", "peaje"), regla("nombre:aubasa", "peaje")],
+      fijos: [fijo("peaje", "Peaje", { suma_pagos: true })],
+      montos: [monto("peaje", "2027-01", "27808.44")],
+    };
+    const cobro = (extra: Partial<Salida> = {}) =>
+      salida({ claves: ["nombre:ausol"], monto: "3100.00", medio: "visa santander", ...extra });
+
+    it("suma siempre, aunque ya haya otro ese mes o el importe sea muy distinto", () => {
+      const fijosPagos = new Set(["peaje|2027-01"]);
+      expect(decidir(cobro(), ctx({ ...peaje, fijosPagos }))).toMatchObject({
+        que: "fijo",
+        mes: "2027-01",
+        suma: true,
+        monto: null,
+      });
+    });
+
+    it("va al mes en que vence la tarjeta, no al del día", () => {
+      const mes = (fecha: string, medio?: string) => {
+        const d = decidir(cobro({ fecha, ...(medio && { medio }) }), ctx(peaje));
+        return d.que === "fijo" && d.mes;
+      };
+      expect([mes("2026-12-10"), mes("2026-12-28"), mes("2026-12-31")]).toEqual([
+        "2027-01",
+        "2027-01",
+        "2027-02",
+      ]);
+      // sin tarjeta de crédito, el del día
+      expect(mes("2026-12-28", "Mercado Pago")).toBe("2026-12");
+    });
+
+    it("si el mismo pago ya llegó por el otro lado o lo cargaste, no se suma de nuevo", () => {
+      const cargados = [{ id: "x", fecha: "2026-12-20", monto: "3100", moneda: "ARS" }];
+      expect(decidir(cobro(), ctx({ ...peaje, cargados }))).toEqual({ que: "repetido", de: "x" });
+    });
+
+    it("si la regla no toca el importe, tampoco suma", () => {
+      const reglas = [regla("nombre:ausol", "peaje", { actualiza_monto: false })];
+      expect(decidir(cobro(), ctx({ ...peaje, reglas }))).toMatchObject({
+        que: "fijo",
+        suma: false,
+        monto: null,
+      });
+    });
   });
 
   it("un fijo que ya no está vigente no recibe el pago", () => {

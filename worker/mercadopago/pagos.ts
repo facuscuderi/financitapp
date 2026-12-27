@@ -2,7 +2,8 @@
  * Pagos de Mercado Pago, sin red: pasa lo que devuelve la API a una `Salida` (plata que salió de tu cuenta o de
  * tus tarjetas) y decide qué hacer con cada una. Puro: lo testea `pagos.test.ts`.
  *
- * - Un pago de un fijo (Edenor es Luz) no es un gasto nuevo: pone su importe en el mes del fijo.
+ * - Un pago de un fijo (Edenor es Luz) no es un gasto nuevo: pone su importe en el mes del fijo, o se suma a lo que
+ *   lleva ese mes si el fijo junta varios (`suma_pagos`, el peaje).
  * - Lo que ya cargaste a mano, o llegó de Apple Pay, no entra dos veces.
  * - El resto va a «Confirmaciones».
  */
@@ -237,6 +238,9 @@ export interface Contexto {
   readonly cargados: readonly Cargado[];
   /** `fijo|mes` que ya puso su importe con otro pago. */
   readonly fijosPagos: ReadonlySet<string>;
+  /** Las tarjetas y sus cierres: en qué mes pesa cada pago. */
+  readonly medios: readonly Fila<"medios_de_pago">[];
+  readonly cierres: readonly Fila<"cierres_de_tarjeta">[];
 }
 
 export type Decision =
@@ -246,10 +250,16 @@ export type Decision =
       readonly que: "fijo";
       readonly fijo: Fila<"fijos">;
       readonly mes: Mes;
-      /** El importe a guardar en `fijo_montos`; null si ya está bien o si la regla no lo toca. */
+      /** El pago se suma a lo que el fijo lleva ese mes (lo hace la base, con `sumar_pago`). */
+      readonly suma: boolean;
+      /** El importe a guardar en `fijo_montos`; null si ya está bien, si la regla no lo toca o si se suma. */
       readonly monto: { readonly monto: string; readonly solo_ese_mes: boolean } | null;
     }
   | { readonly que: "a_confirmar"; readonly nota: string | null; readonly nombre: string | null };
+
+/** El mes en que pesa una salida: con tarjeta de crédito, el que vence el resumen. */
+const impactoDe = (s: Salida, cat: Pick<Contexto, "medios" | "cierres">): Mes =>
+  mesDeImpactoDe(s.fecha, reconocerMedio(s.medio, cat.medios) ?? undefined, cat.cierres);
 
 export function decidir(s: Salida, ctx: Contexto): Decision {
   const clave = s.claves.find((c) => ctx.reglas.some((r) => r.clave === c));
@@ -262,19 +272,9 @@ export function decidir(s: Salida, ctx: Contexto): Decision {
     s,
     reglas.flatMap((r) => ctx.fijos.find((f) => f.id === r.fijo_id) ?? []),
     ctx.montos,
+    impactoDe(s, ctx),
   );
   const pago = dinero(s.monto, s.moneda).amount;
-  if (elegido) {
-    const { fijo, mes, antes } = elegido;
-    if (!reglas.some((r) => r.fijo_id === fijo.id && r.actualiza_monto))
-      return { que: "fijo", fijo, mes, monto: null };
-    if (ctx.fijosPagos.has(`${fijo.id}|${mes}`)) nota = `Otro pago de ${fijo.descripcion} este mes`;
-    // más del doble o menos de la mitad no es una factura más: que lo mires vos
-    else if (antes > 0n && (pago > antes * 2n || pago * 2n < antes))
-      nota = `Parece ${fijo.descripcion}, con un importe muy distinto`;
-    else return { que: "fijo", fijo, mes, monto: elegido.importe };
-  }
-
   const desde = sumarDias(s.fecha, -1);
   const hasta = sumarDias(s.fecha, 1);
   const igual = ctx.cargados.find(
@@ -284,6 +284,22 @@ export function decidir(s: Salida, ctx: Contexto): Decision {
       c.fecha <= hasta &&
       dinero(c.monto, s.moneda).amount === pago,
   );
+  if (elegido) {
+    const { fijo, mes, antes } = elegido;
+    if (!reglas.some((r) => r.fijo_id === fijo.id && r.actualiza_monto))
+      return { que: "fijo", fijo, mes, suma: false, monto: null };
+    // poner dos veces el mismo importe da igual, sumarlo no: antes, que no haya llegado por el otro lado
+    if (fijo.suma_pagos)
+      return igual
+        ? { que: "repetido", de: igual.id }
+        : { que: "fijo", fijo, mes, suma: true, monto: null };
+    if (ctx.fijosPagos.has(`${fijo.id}|${mes}`)) nota = `Otro pago de ${fijo.descripcion} este mes`;
+    // más del doble o menos de la mitad no es una factura más: que lo mires vos
+    else if (antes > 0n && (pago > antes * 2n || pago * 2n < antes))
+      nota = `Parece ${fijo.descripcion}, con un importe muy distinto`;
+    else return { que: "fijo", fijo, mes, suma: false, monto: elegido.importe };
+  }
+
   if (igual) return { que: "repetido", de: igual.id };
   return {
     que: "a_confirmar",
@@ -314,7 +330,7 @@ export function movimientoDe(
     monto: s.monto,
     moneda: s.moneda,
     medio_id: medio?.id ?? null,
-    mes_impacto: mesDeImpactoDe(s.fecha, medio ?? undefined, cat.cierres),
+    mes_impacto: impactoDe(s, cat),
     estado: "a_confirmar",
     origen,
     origen_ref: s.id,

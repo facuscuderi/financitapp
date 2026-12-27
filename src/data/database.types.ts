@@ -2026,6 +2026,19 @@ export type Database = {
       };
       restaurar: { Args: { p_id: string; p_tabla: string }; Returns: undefined };
       soy_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sumar_pago: {
+        Args: {
+          p_clave: string;
+          p_fecha: string;
+          p_fijo: string;
+          p_id: string;
+          p_mes: string;
+          p_moneda: string;
+          p_monto: number;
+          p_owner: string;
+        };
+        Returns: boolean;
+      };
       version_de_aceptacion: {
         Args: Record<PropertyKey, never>;
         Returns: number;

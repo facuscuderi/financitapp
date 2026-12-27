@@ -835,7 +835,10 @@ function Reglas(p: { abrir: (g: GrupoDeRegla, datos: DatosDeReglas) => void }) {
       />
       <span className="k">
         Valen para los pagos que llegan solos. Desde el 25, un pago cuenta para el fijo del mes que
-        viene.
+        viene
+        {grupos.some((g) => g.fijos.some((f) => f.suma_pagos)) &&
+          "; el que se suma a un fijo, para el mes en que vence la tarjeta"}
+        .
       </span>
     </>
   );

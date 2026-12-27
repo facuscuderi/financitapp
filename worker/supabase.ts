@@ -77,6 +77,21 @@ export async function upsert(
   if (!res.ok) throw new Error(`Supabase upsert ${tabla}: HTTP ${res.status} ${await res.text()}`);
 }
 
+/** Llama a una función de la base y devuelve lo que da. */
+export async function llamar<T>(
+  cfg: ConfigSupabase,
+  funcion: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  const res = await fetch(`${cfg.url}/rest/v1/rpc/${funcion}`, {
+    method: "POST",
+    headers: headers(cfg),
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(`Supabase ${funcion}: HTTP ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
 /** Cambia las filas que cumplen la consulta (`tabla?col=eq.x`) y las devuelve como quedaron. Ninguna: vuelve vacío. */
 export async function actualizar<T>(
   cfg: ConfigSupabase,

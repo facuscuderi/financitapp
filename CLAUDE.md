@@ -132,6 +132,11 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `/gasto-del-mes#cinco` abre la vista de 5 meses. Los ingresos fijos (sueldo, saldo app, SAC) se editan tocándolos en el
   resumen o en la vista de 5 meses de Gasto del mes: el mismo `PanelFijo` sin grupo, medio ni reparto (`esIngresoFijo`),
   con «Cuándo cambia» y día de cobro; uno que vino sin día sigue «Sin día».
+- Fijo que se paga de a varios (Peaje; `fijos.suma_pagos`, casilla «Sumar todos los pagos del mes» de `PanelFijo`): cada pago que llega se
+  suma al monto del mes en lugar de reemplazarlo. Va en el fijo y no en la regla, porque varias reglas (una por autopista) llenan el mismo.
+  El mes es el del vencimiento de la tarjeta (`mesDeImpactoDe`), no `mesDelPago`; un mes que solo hereda el monto anterior arranca de cero.
+  Suma la base con `sumar_pago` (solo el Worker), que anota el pago en `pagos_mp` en la misma transacción: nunca sumar con un upsert. Antes
+  se mira que no haya llegado por la otra fuente. Una regla nueva suma todos los que esperan en Confirmaciones, no solo el elegido.
 - Contratos de alquiler (tabla `contratos`, `consultas.contratos()`): cuelgan de su fijo, con `desde` (mes), `meses` y
   `ajuste_cada` (+ `indice`, «IPC»); los montos siguen en `fijo_montos`. `contratoDelMes(contratos, fijos, montos, mes, moneda)`
   (`fijos.ts`) da el mes del contrato, cuándo vence, el próximo ajuste y su estimado (la suba del último ajuste, de este

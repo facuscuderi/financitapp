@@ -40,6 +40,24 @@ beforeEach(() => {
         ),
       );
     }
+    // la prueba de verdad de la función está en `scripts/base/base.test.ts`
+    if (tabla === "sumar_pago") {
+      const p = JSON.parse(String(init.body)) as FilaSuelta;
+      tablas.pagos_mp ??= [];
+      if (tablas.pagos_mp.some((v) => v.id === p.p_id)) return Response.json(false);
+      tablas.pagos_mp.push({
+        id: p.p_id,
+        fecha: p.p_fecha,
+        monto: p.p_monto,
+        moneda: p.p_moneda,
+        clave: p.p_clave,
+        resultado: "fijo",
+        fijo_id: p.p_fijo,
+        mes: p.p_mes,
+      });
+      filas.push(p);
+      return Response.json(true);
+    }
     const nuevas = JSON.parse(String(init.body)) as FilaSuelta[];
     if (tabla === "buzones") Object.assign(filas[0] ?? {}, nuevas[0]);
     else filas.push(...nuevas);
@@ -121,6 +139,42 @@ it("y al revés; un segundo pago igual ya no se empareja", async () => {
   expect(
     await procesarSalidas(cfg, "agos", [otro], { origen: "mail_santander", nombreDe: () => "x" }),
   ).toMatchObject({ a_confirmar: 1 });
+});
+
+it("los cobros de un fijo que suma se agregan todos, y el que llega por los dos lados, una vez", async () => {
+  tablas.fijos = [
+    {
+      id: "peaje",
+      descripcion: "Peaje",
+      moneda: "ARS",
+      desde: "2026-01",
+      hasta: null,
+      meses: null,
+      suma_pagos: true,
+    },
+  ];
+  tablas.mp_reglas = [
+    { clave: "nombre:pan y vino", fijo_id: "peaje", actualiza_monto: true, ignorar: false },
+  ];
+  expect(await recibirMail(mensaje(), env, AHORA)).toBe("fijo");
+  expect(await recibirMail(mensaje(), env, AHORA)).toBe("ya_visto");
+  // el mismo, por Mercado Pago
+  expect(await procesarMp()).toMatchObject({ repetido: 1, fijo: 0 });
+  // dos iguales el mismo día por el mismo lado son dos cobros
+  const mas = ["dos", "tres"].map((n) => ({ ...deMercadoPago, id: `mail:<${n}@santander>` }));
+  expect(
+    await procesarSalidas(cfg, "agos", mas, { origen: "mail_santander", nombreDe: () => "x" }),
+  ).toMatchObject({ fijo: 2, a_confirmar: 0 });
+  expect(tablas.sumar_pago).toHaveLength(3);
+  expect(tablas.sumar_pago?.[0]).toMatchObject({
+    p_owner: "agos",
+    p_monto: "12345.00",
+    p_fijo: "peaje",
+    p_mes: "2027-01",
+  });
+  expect(tablas.fijo_montos ?? []).toEqual([]);
+  expect(tablas.movimientos ?? []).toEqual([]);
+  expect(tablas.avisos_del_banco?.[0]).toMatchObject({ resultado: "fijo", nombre: "Peaje" });
 });
 
 it("una dirección que no existe se rechaza", async () => {

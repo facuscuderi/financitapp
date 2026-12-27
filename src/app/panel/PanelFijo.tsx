@@ -28,6 +28,7 @@ import {
   type FormFijo,
   formFijoDe,
   type LineaFijo,
+  puedeSumar,
   volverASumar,
 } from "./fijo";
 import { nombreDe, puedeConModo, VOS } from "./formulario";
@@ -111,6 +112,7 @@ function Formulario({
   const mes = nombreMes(base.mes);
   const sim = simbolo(form.moneda).trim();
   const conModo = puedeConModo(x.c);
+  const suma = puedeSumar(form, base);
 
   function guardarTodo() {
     if (Object.keys(x.errores).length) {
@@ -145,7 +147,8 @@ function Formulario({
     ? undefined
     : deBaja
       ? `Lo borraste: ${mes} es el último mes`
-      : dia === null
+      : // el que suma pagos no se paga un día
+        dia === null || editando.suma_pagos
         ? undefined
         : yaSePago(base.mes, dia, hoyF)
           ? `El de ${mes} ya se ${ingreso ? "cobró" : "pagó"}, el ${dia}`
@@ -207,6 +210,15 @@ function Formulario({
             onChange={(v) => set({ moneda: v as FormFijo["moneda"] })}
           />
         </div>
+        {!ingreso && (
+          <CheckTile
+            icon="bill-list"
+            label="Sumar todos los pagos del mes"
+            checked={suma && form.suma}
+            disabled={!suma}
+            onChange={(on) => set({ suma: on })}
+          />
+        )}
         {x.cambio && (
           <div className="panel-campo">
             <span className="fa-field__label">Cuándo cambia</span>

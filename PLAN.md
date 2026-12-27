@@ -296,6 +296,7 @@ los retoques finos, si hacen falta, después.
   expensas, Movistar, seguros) le ponen el importe del mes. Cron del Worker en `worker/mercadopago/`.
 - [x] Reglas de pagos en Configuración (validada y en la app el 23/12/2026): ver, agregar, editar y borrar qué se hace con cada pago que llega
   solo (va a un fijo, solo el nombre o no se anota), sin SQL. Agregar una resuelve también el pago con que se arma, si seguía en A confirmar.
+- [x] Fijos que se pagan de a varios (Peaje; validado y en la app el 26/12/2026): con la casilla «Sumar todos los pagos del mes», cada pago que llega se suma al ítem
 - [ ] Conectar Mercado Pago de otros usuarios (OAuth), cuando se abra el registro.
 - [ ] Mails de Santander → «A confirmar». Cada persona reenvía sus avisos a una dirección propia de la app (decisión de Facu,
   22/12/2026: sirve para más usuarios y no pide acceso a la casilla).

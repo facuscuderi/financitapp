@@ -65,6 +65,8 @@ export interface FormFijo {
   con: string[];
   /** Lo pagás desde MODO: es el canal, no el medio. */
   conModo: boolean;
+  /** Se paga de a varios (el peaje): cada pago que llega se suma al monto del mes. */
+  suma: boolean;
 }
 
 /** El resto de los fijos del mes (tu parte, en negativo) y el sueldo, para «Así queda». */
@@ -78,6 +80,10 @@ const aInput = (texto: string) => Number.parseFloat(texto);
 /** Un ingreso fijo (sueldo, saldo app, SAC): sin medio, sin reparto y sin grupo; solo monto y día de cobro. */
 export const esIngresoFijo = (base: BaseFijo) =>
   base.kind === "fijo" && base.fila.tipo === "ingreso";
+
+/** Si puede sumar los pagos que llegan: un gasto que pagás vos. Los de otra persona no te llegan. */
+export const puedeSumar = (f: Pick<FormFijo, "quien">, base: BaseFijo) =>
+  !esIngresoFijo(base) && f.quien === VOS;
 
 /** El próximo mes en que suma un fijo después de `mes`: el siguiente, o el próximo de sus `meses` (el SAC). */
 function proximoMes(f: Fijo, mes: Mes): Mes {
@@ -114,6 +120,7 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
       rep: "mio",
       con: [],
       conModo: false,
+      suma: false,
     };
   const f = base.fila;
   const vigente = montoVigenteDe(f.id, base.montos, base.mes);
@@ -131,6 +138,7 @@ export function formFijoDe(base: BaseFijo, cat: Catalogo, hoyF: Fecha): FormFijo
     rep: f.reparto === "otro" ? "mio" : (f.reparto as Rep),
     con: f.reparto_con,
     conModo: f.canal === "modo",
+    suma: f.suma_pagos,
   };
 }
 
@@ -199,10 +207,12 @@ export function calcularFijo(
 
   const resumen: LineaFijo[] = [];
   const cuando = soloMes ? ` en ${mes}` : fijo?.meses ? " cada vez" : " por mes";
+  const suma = f.suma && puedeSumar(f, base);
   resumen.push({
     label: ingreso ? "Tu ingreso" : c.con.length ? "Tu parte" : "Tu gasto",
     value: parte,
-    extra: cuando,
+    // lo que lleva este mes: el que viene es otro
+    extra: suma ? ` en ${mes}` : cuando,
   });
   if (cambio && antes && fijo && base.kind === "fijo") {
     if (soloMes) {
@@ -252,6 +262,11 @@ export function calcularFijo(
     label: "Se repite",
     value: `${cadaCuanto(fijo?.meses ?? null, f.dia)}${base.kind === "nuevo" ? `, desde ${mes}` : ""}`,
   });
+  if (suma) {
+    resumen.push({ label: "Los pagos que llegan", value: "Se suman al monto del mes" });
+    if (c.medio?.tipo === "credito")
+      resumen.push({ label: "Con la tarjeta", value: "Suman el mes que vence el resumen" });
+  }
   // las deudas que arma el panel de movimientos, por mes o solo este mes
   for (const l of c.resumen)
     if (
@@ -296,6 +311,7 @@ export function cambiosDeFijo(
           reparto: previo.reparto,
           reparto_con: previo.reparto_con,
           canal: previo.canal,
+          suma_pagos: previo.suma_pagos,
         }
       : {
           descripcion: f.nombre.trim(),
@@ -306,6 +322,7 @@ export function cambiosDeFijo(
           reparto: x.c.reparto.reparto,
           reparto_con: x.c.reparto.reparto_con,
           canal: f.conModo && puedeConModo(x.c) ? "modo" : null,
+          suma_pagos: f.suma && puedeSumar(f, base),
         };
   const alta = (desde: Mes): Cambio[] => {
     const id = nuevaId();
@@ -319,7 +336,6 @@ export function cambiosDeFijo(
         hasta: null,
         // si es el mismo fijo en otra moneda, sigue cayendo en los mismos meses
         meses: base.kind === "fijo" ? base.fila.meses : null,
-        suma_pagos: false,
         orden: 0,
         origen: "manual",
         origen_ref: null,

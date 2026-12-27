@@ -522,6 +522,8 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
     dia_pago: f.fecha.getDate(),
     canal,
   };
+  // la casilla está en el panel de fijos; acá sigue como estaba, salvo que ahora lo pague otra persona
+  const sigueSumando = (x?: Fijo) => !!x?.suma_pagos && c.gasto && !c.pagadoPor;
 
   /** La entidad nueva, para cargar o cuando cambia de forma (de único a fijo, de fijo a cuotas…). */
   function nueva(
@@ -571,7 +573,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
         desde,
         hasta: null,
         meses: fijoPrevio?.meses ?? null,
-        suma_pagos: false,
+        suma_pagos: sigueSumando(fijoPrevio),
         orden: 0,
         origen: "manual",
         origen_ref: null,
@@ -607,7 +609,9 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
       if (c.moneda !== fijo.moneda)
         return [...cambiosParaTerminarFijo(fijo, base.mes, base.montos), ...nueva(undefined, fijo)];
       const grupo = c.gasto ? (fijo.grupo ?? grupoNuevo(c.medio)) : null;
-      const out: Cambio[] = [editar("fijos", fijo, { ...fijoCampos, grupo })];
+      const out: Cambio[] = [
+        editar("fijos", fijo, { ...fijoCampos, grupo, suma_pagos: sigueSumando(fijo) }),
+      ];
       // un monto distinto rige de este mes en adelante (o pisa el «solo este mes» que ya había)
       const vigente = montoDeFijoEn(base);
       if (!vigente || dinero(vigente.monto, fijo.moneda).amount !== total.amount) {

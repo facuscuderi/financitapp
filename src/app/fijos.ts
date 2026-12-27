@@ -97,6 +97,8 @@ const conAnio = (m: Mes, ref: Mes) =>
 
 /** El último cambio de monto de un fijo, visto desde `mes`. */
 export function ultimoAumento(f: Fijo, montos: readonly FijoMonto[], mes: Mes): string {
+  // varía con cada pago: compararlo con el mes anterior no dice nada
+  if (f.suma_pagos) return "Suma los pagos del mes";
   const propios = montos.filter((m) => m.fijo_id === f.id && m.mes <= mes);
   const aumentos = propios.filter((m) => !m.solo_ese_mes).sort((a, b) => (a.mes < b.mes ? 1 : -1));
   const [ultimo, anterior] = aumentos;
@@ -215,7 +217,8 @@ export function mayorSalto(
     let total = 0n;
     let top: { fijo: string; suba: bigint } | null = null;
     for (const f of fijos) {
-      if (f.tipo !== "gasto") continue;
+      // lo que suma pagos no sube de precio: un mes hubo más y otro menos
+      if (f.tipo !== "gasto" || f.suma_pagos) continue;
       const a = montoEn(f, montos, antes, moneda, con);
       const b = montoEn(f, montos, m, moneda, con);
       if (!a || !b) continue;

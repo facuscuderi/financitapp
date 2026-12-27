@@ -291,6 +291,79 @@ describe("una regla nueva", () => {
     expect(guardar(f, d)).toEqual([["crear", "mp_reglas", nueva]]);
   });
 
+  describe("a un fijo que suma los pagos del mes", () => {
+    const x = { ...f, fijos: ["Peaje"] };
+    const cobro = (id: string, fecha: string, m: string) =>
+      pago(id, "nombre:ausol", { fecha, monto: m });
+    const deEnero = { mes_impacto: "2027-01" };
+    const d = datos({
+      fijos: [fijo("Peaje", { grupo: "clubes_servicios", suma_pagos: true })],
+      montos: [monto("Peaje", "2026-12", "56291.00"), monto("Peaje", "2027-01", "12400.00")],
+      pagos: [
+        cobro("pago:1", HOY, "8700.00"),
+        // ya hay otro que fue a Peaje ese mes: no lo frena
+        pago("mail:0", "nombre:aubasa", { resultado: "fijo", fijo_id: "Peaje", mes: "2027-01" }),
+      ],
+      movimientos: [mov("pago:1", "Ausol", deEnero)],
+    });
+
+    it("suma a lo que lleva el mes en que vence la tarjeta", () => {
+      expect(textos(x, d)).toEqual([
+        ["El pago de hoy", "Sale de Confirmaciones y se suma a Peaje"],
+        ["Peaje en enero", "-21100.00"],
+        ["Los que vienen", "Se suman al importe del fijo"],
+      ]);
+      expect(guardar(x, d).slice(1)).toEqual([
+        ["editar", "fijo_montos", { monto: "21100.00" }],
+        ["editar", "pagos_mp", { resultado: "fijo", fijo_id: "Peaje", mes: "2027-01" }],
+        ["borrar", "movimientos", "m-pago:1"],
+      ]);
+    });
+
+    it("si hay varios esperando los suma todos, cada uno en su mes", () => {
+      const varios = {
+        ...d,
+        pagos: [cobro("pago:3", HOY, "100.50"), cobro("pago:2", "2026-12-13", "2000"), ...d.pagos],
+        movimientos: [
+          ...d.movimientos,
+          mov("pago:2", "Ausol", deEnero),
+          mov("pago:3", "Ausol", { mes_impacto: "2027-02" }),
+        ],
+      };
+      const elegido = { ...x, pago: pagosSinRegla(varios)[0]?.id ?? null };
+      expect(textos(elegido, varios)).toEqual([
+        ["Los 3 pagos que llegaron", "Salen de Confirmaciones y se suman a Peaje"],
+        ["Peaje en enero", "-23100.00"],
+        ["Peaje en febrero", "-100.50"],
+        ["Los que vienen", "Se suman al importe del fijo"],
+      ]);
+      const cambios = guardar(elegido, varios);
+      expect(cambios.filter((c) => c[1] === "fijo_montos")).toEqual([
+        ["editar", "fijo_montos", { monto: "23100.00" }],
+        [
+          "crear",
+          "fijo_montos",
+          { fijo_id: "Peaje", mes: "2027-02", monto: "100.50", solo_ese_mes: false },
+        ],
+      ]);
+      expect(cambios.filter((c) => c[1] === "pagos_mp")).toHaveLength(3);
+      expect(cambios.filter((c) => c[1] === "movimientos")).toHaveLength(3);
+    });
+
+    it("sin actualizar el importe, no suma; y la tabla dice lo que hace", () => {
+      expect(guardar({ ...x, actualiza: false }, d).map((c) => c[1])).toEqual([
+        "mp_reglas",
+        "pagos_mp",
+        "movimientos",
+      ]);
+      const [g] = gruposDeReglas({
+        ...d,
+        reglas: [regla("r", "nombre:ausol", { fijo_id: "Peaje" })],
+      });
+      expect(g && queHace(g, HOY)).toBe("Suma al importe del fijo");
+    });
+  });
+
   it("con dos fijos va al de importe más parecido", () => {
     const d = datos({
       pagos: [pago("pago:1", CUENTA, { monto: "150000.00000000" })],

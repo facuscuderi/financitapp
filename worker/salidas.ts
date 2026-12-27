@@ -19,6 +19,7 @@ import {
 import {
   type ConfigSupabase,
   insertarNuevas,
+  llamar,
   seleccionar,
   seleccionarTodo,
   upsert,
@@ -146,8 +147,27 @@ export async function procesarSalidas(
   const cuenta: Cuenta = { a_confirmar: 0, fijo: 0, repetido: 0, ignorado: 0 };
 
   for (const s of nuevas) {
-    const ctx: Contexto = { reglas, fijos, montos, cargados, fijosPagos };
+    const ctx: Contexto = { reglas, fijos, montos, cargados, fijosPagos, medios, cierres };
     const d = decidir(s, ctx);
+    if (d.que === "fijo" && d.suma) {
+      // suma y lo anota en `pagos_mp` de una: si algo falla, no queda sumado a medias ni se suma dos veces
+      const sumado = await llamar<boolean>(cfg, "sumar_pago", {
+        p_owner: dueno,
+        p_id: s.id,
+        p_fecha: s.fecha,
+        p_monto: s.monto,
+        p_moneda: s.moneda,
+        p_clave: s.claves[0],
+        p_fijo: d.fijo.id,
+        p_mes: d.mes,
+      });
+      // false: lo sumó otra pasada que corría a la vez
+      if (sumado) {
+        cuenta.fijo += 1;
+        de.alDecidir?.(s, "fijo", d.fijo.descripcion);
+      }
+      continue;
+    }
     const repetido = d.que === "repetido" ? d.de : null;
     let nombre = s.nombre;
     const otroPago = repetido?.startsWith(OTRO_PAGO) ? repetido.slice(OTRO_PAGO.length) : null;
