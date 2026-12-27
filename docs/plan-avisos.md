@@ -1,6 +1,6 @@
 # Plan: avisos push
 
-> A validar por Facu (27/12/2026). Nada de esto está codeado. Las láminas están en el canvas de Pantallas, página «Avisos». Se codea después
+> Láminas validadas por Facu el 27/12/2026. Nada de esto está codeado. Están en el canvas de Pantallas, página «Avisos». Se codea después
 > de las pantallas del grupo (`docs/plan-multiusuario.md`, etapa 5).
 
 ## Qué queremos
@@ -195,6 +195,8 @@ app muestra «no disponible». Lo que quede en la cola vence solo en un día.
 - Que «from Financitapp» siga saliendo en inglés: la fuente no es Apple.
 
 ## Lo que decide Facu
+
+Validó las láminas sin pedir cambios: 1 y 2 quedan como se recomiendan. La 3 se le pregunta al empezar cada etapa.
 
 1. **¿Esperar un minuto antes de avisar?** Recomendado: sí. Junta varios y no avisa lo que se corrigió o deshizo enseguida. Sin espera llega al toque,
    pero cada corrección es otro aviso.
