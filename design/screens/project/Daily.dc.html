@@ -101,7 +101,7 @@ body{margin:0;background:var(--bg)}
 <a class="lnk" href="GastoDelMes.dc.html">Ver gasto del mes</a>
 </div>
 <sc-for list="{{ medios }}" as="m" hint-placeholder-count="2">
-<div class="fila"><span style="flex: 1;">{{ m.nombre }}</span><span class="k">{{ m.cuantas }} compras</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ m.valor }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
+<div class="fila"><span style="flex: 1;">{{ m.nombre }}</span><span class="k">{{ m.cuantas }}</span><span style="min-width: 120px; text-align: right;"><x-import component-from-global-scope="Financitapp.Amount" value="{{ m.valor }}" size="sm" tone="down" tabular="{{ true }}"></x-import></span></div>
 </sc-for>
 </div>
 </section>
@@ -160,19 +160,22 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Select" label="Cómo se divide" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}"></x-import>
 </x-import>
+<sc-if value="{{ f.conSolo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Solo mío" size="md" default-value="{{ f.solo }}" on-change="{{ f.setSolo }}" placeholder="0"></x-import>
+</sc-if>
 </sc-if>
 </div>
 <x-import component-from-global-scope="Financitapp.Section" title="Así queda">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
 </x-import>
-<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" placeholder="Opcional"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" placeholder="Opcional" hint="{{ f.notaHint }}"></x-import>
 </x-import>
 
 <!-- Avisos: guardado y borrado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"panel":{"editor":"enum","options":["no","cargar"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"panel":{"editor":"enum","options":["no","cargar"],"default":"no"},"grupo":{"editor":"enum","options":["no","si"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -188,6 +191,8 @@ class Component extends DCLogic {
     const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
     return red || (ids.length === 1 ? ids[0] : null);
   }
+  // el design system puede llegar un instante después que la lámina
+  ds() { return window.Financitapp || { Amount: 'span', Button: 'span', formatAmount: String }; }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -217,6 +222,14 @@ class Component extends DCLogic {
   abrirMenu = () => this.setState((s) => ({ yoMenu: !(s && s.yoMenu) }));
   cerrarMenu = () => this.setState({ yoMenu: false });
   // ---- carga y edición del daily ----
+  // Tweak grupo: con Agos en el grupo, lo que dividen va al Daily de los dos y mueve un solo saldo (hoy, Agos te debe $ 40.000)
+  enGrupo(s) { return (this.props.grupo || 'no') !== 'no' && this.esDe(s).length === 2 && this.conQuien(s)[0] === 'agos'; }
+  filasDelGrupo(s, monto, parte, va, saldo) {
+    const h = window.React.createElement, F = this.ds(), x = Math.round((saldo + (s.quien === 'vos' ? monto - parte : -parte)) * 100) / 100;
+    return [{ label: 'Parte de Agos', value: h(F.Amount, { value: Math.round((monto - parte) * 100) / 100, size: 'sm' }) }, { label: 'Va a', value: va + ', el tuyo y el de Agos' },
+      { label: 'El saldo queda', value: Math.abs(x) < 0.01 ? 'Quedan a mano' : h(window.React.Fragment, null, x > 0 ? 'Agos te debe ' : 'Le debés ', h(F.Amount, { value: Math.abs(x), size: 'sm', tone: x > 0 ? 'up' : 'down' })) }];
+  }
+  parteEnGrupo(s, monto) { const solo = Math.min(s.solo || 0, monto); return Math.round(((monto - solo) / 2 + solo) * 100) / 100; }
   // solo los saldos con que pagás en el momento; en la app salen de Configuración
   cat() {
     return {
@@ -236,7 +249,7 @@ class Component extends DCLogic {
       quien: 'vos', rep: r.rep || (r.reparto ? 'mitad' : 'mio'), con: r.con || (r.reparto ? ['agos'] : []) };
   }
   abrir = (sel) => this.setState({ abierto: true, sel, tipo: sel.tipo, monto: sel.monto, nombre: sel.nombre, fecha: sel.fecha, medio: sel.medio,
-    conModo: sel.conModo, quien: sel.quien, rep: sel.rep, con: sel.con });
+    conModo: sel.conModo, quien: sel.quien, rep: sel.rep, con: sel.con, solo: null });
   cerrar = () => this.setState({ abierto: false });
   avisar = (message, deshacer) => {
     const id = 'a' + Date.now() + Math.random();
@@ -317,14 +330,16 @@ class Component extends DCLogic {
   }
   formVals() {
     const st = this.state && this.state.sel ? this.state : { ...this.selVacio(), sel: this.selVacio(), abierto: false };
-    const sel = st.sel, h = window.React.createElement, F = window.Financitapp;
+    const sel = st.sel, h = window.React.createElement, F = this.ds();
     const $ = (v) => h(F.Amount, { value: v || 0, size: 'sm', sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const gasto = st.tipo === 'gasto', mes = MESES[st.fecha.getMonth()], monto = st.monto || 0;
     const con = gasto ? this.conQuien(st) : [], deOtro = gasto && st.quien === 'vos' && st.rep === 'otro';
-    const parte = deOtro ? 0 : Math.round(monto / (con.length + 1) * 100) / 100;
+    const grupo = gasto && this.enGrupo(st);
+    const parte = grupo ? this.parteEnGrupo(st, monto) : deOtro ? 0 : Math.round(monto / (con.length + 1) * 100) / 100;
     const resumen = [];
     if (!gasto) resumen.push({ label: 'Entra', value: $(monto) }, { label: 'Va a', value: 'Ingresos de ' + mes });
+    else if (grupo) resumen.push({ label: 'Tu parte', value: $(-parte) }, ...this.filasDelGrupo(st, monto, parte, 'Daily de ' + mes, 40000));
     else {
       resumen.push({ label: con.length && !deOtro ? 'Tu parte' : 'Tu gasto', value: deOtro ? 'No suma a tu gasto' : $(-parte) });
       resumen.push({ label: 'Va a', value: deOtro ? 'Cuenta con ' + this.nombreDe(con[0]) : (st.quien === 'vos' ? 'Daily de ' : 'Únicos de ') + mes });
@@ -349,21 +364,23 @@ class Component extends DCLogic {
       medios, cuentas: medios, medio: gasto && st.quien !== 'vos' ? '' : st.medio, setMedio: (v) => this.setState({ medio: v }),
       sinMedio: gasto && st.quien !== 'vos', medioPh: st.quien === 'vos' ? undefined : 'Pagó ' + this.nombreDe(st.quien),
       conModo: this.puedeModo(st) && !!st.conModo, sinModo: !this.puedeModo(st), setConModo: (v) => this.setState({ conModo: v }),
-      fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }), nota: '', resumen, ...this.quienVals(st)
+      fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }), nota: '', notaHint: grupo ? 'Solo la ves vos' : undefined, conSolo: grupo, solo: undefined, setSolo: (v) => this.setState({ solo: v }), resumen, ...this.quienVals(st)
     };
   }
   guardar = (c) => {
     const s = this.state, base = s.sel.fila, nombre = s.nombre || 'Sin nombre';
     const medio = s.medio === 'santander' ? 'Santander' : 'Mercado Pago', id = base ? base.id : 'n' + Date.now();
     // un ingreso, lo que pagó otra persona o lo que no es tuyo no van al daily: se ven en Movimientos
-    const va = c.gasto && !c.deOtro && s.quien === 'vos';
-    const fila = { id, d: s.fecha.getDate(), hora: s.fecha.getHours() + ':' + String(s.fecha.getMinutes()).padStart(2, '0'), desc: nombre, medio,
-      pago: medio + (this.puedeModo(s) && s.conModo ? ' con MODO' : ''), parte: -c.parte, total: c.monto, rep: s.rep, con: s.con,
+    const deAgos = s.quien !== 'vos' && this.enGrupo(s), va = c.gasto && !c.deOtro && (s.quien === 'vos' || deAgos);
+    const fila = { id, d: s.fecha.getDate(), hora: s.fecha.getHours() + ':' + String(s.fecha.getMinutes()).padStart(2, '0'), desc: nombre, medio: deAgos ? 'Pagó Agos' : medio, grupo: this.enGrupo(s),
+      pago: deAgos ? 'Pagó Agos' : medio + (this.puedeModo(s) && s.conModo ? ' con MODO' : ''), parte: -c.parte, total: c.monto, rep: s.rep, con: s.con,
       reparto: !c.con.length ? null : c.con.length === 1 ? 'Mitad con ' + this.nombreDe(c.con[0]) : 'Con ' + c.con.map((x) => this.nombreDe(x)).join(' y ') };
     const antes = s.cambios || {};
     this.setState({ abierto: false, cambios: { ...antes, [id]: va ? fila : null } });
     this.avisar((base ? 'Guardaste ' : 'Cargaste ') + nombre, () => this.setState({ cambios: antes }));
   };
+  // un gasto del grupo se abre en su propia lámina: un link real, así el canvas navega
+  irA = (href) => { const a = document.createElement('a'); a.href = href; a.setAttribute('data-dc-link', ''); a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); };
   borrar = (fila) => {
     const antes = (this.state && this.state.cambios) || {};
     this.setState({ abierto: false, cambios: { ...antes, [fila.id]: null } });
@@ -422,6 +439,13 @@ class Component extends DCLogic {
       c(1, '9:07', 'Café Tostado', SM, 4600),
       c(1, '8:55', 'Carga SUBE', MP, 10000)
     ];
+    // Tweak grupo: los dos gastos del grupo, uno que pagaste y uno que pagó y cargó Agos. Los de antes de armarlo quedan como estaban
+    const enGrupo = (this.props.grupo || 'no') !== 'no', PA = 'Pagó Agos';
+    if (enGrupo) {
+      muestra.forEach((r) => { r.reparto = null; });
+      muestra.splice(muestra.findIndex((r) => r.desc === 'Helado Cadore' && r.d === 13), 1);
+      muestra.push({ ...c(14, '17:10', 'Merienda en Las Violetas', PA, 10000, A), grupo: 'GrupoGastoAgos.dc.html' }, { ...c(13, '22:40', 'Cena en El Preferido', SM, 50000, A), grupo: 'GrupoGasto.dc.html' });
+    }
     // lo que cargaste, editaste o borraste en el panel, sobre la muestra
     const cambios = (this.state && this.state.cambios) || {}, min = (r) => Number(r.hora.split(':')[0]) * 60 + Number(r.hora.split(':')[1]);
     const base = muestra.filter((r) => !(r.id in cambios)).concat(Object.values(cambios).filter(Boolean).map((r) => ({ ...r, dia: diaCorto(r.d) })))
@@ -437,7 +461,7 @@ class Component extends DCLogic {
     const noviembre = -1298400;
     const conAgos = base.filter((r) => r.reparto).length;
     return {
-      f: this.formVals(), avisos: (this.state && this.state.avisos) || [], cargar: () => this.abrir(this.selVacio()), editar: (r) => this.abrir(this.selDe(r)),
+      f: this.formVals(), avisos: (this.state && this.state.avisos) || [], cargar: () => this.abrir(this.selVacio()), editar: (r) => { if (typeof r.grupo === 'string') this.irA(r.grupo); else this.abrir(this.selDe(r)); },
       theme: this.tema(), themePref: this.pref(),
       setTheme: this.setTheme,
       menuAbierto: !!(this.state && this.state.yoMenu), abrirMenu: this.abrirMenu, cerrarMenu: this.cerrarMenu,
@@ -453,7 +477,7 @@ class Component extends DCLogic {
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
         { id: 'compartido', label: 'Compartido', items: [
           { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
-          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: enGrupo ? 'Grupo.dc.html' : 'Agos.dc.html' }] },
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
@@ -464,9 +488,9 @@ class Component extends DCLogic {
       // el número grande va sin − y en tinta: se entiende solo que es gasto
       totalGrande: Math.abs(total),
       cuantas: base.length,
-      medios: [MP, SA].map((m) => {
+      medios: [MP, SA].concat(base.some((r) => r.medio === PA) ? [PA] : []).map((m) => {
         const rows = base.filter((r) => r.medio === m);
-        return { nombre: m, cuantas: rows.length, valor: suma(rows) };
+        return { nombre: m, cuantas: rows.length + (rows.length === 1 ? ' compra' : ' compras'), valor: suma(rows) };
       }).sort((a, b) => a.valor - b.valor),
       filtros: [
         { value: 'todo', label: 'Todo', count: base.length, icon: 'list' },

@@ -40,6 +40,9 @@ body{margin:0;background:var(--bg)}
 .monto{min-width:120px;text-align:right}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+/* qué cambia al armar el grupo */
+.punto{display:flex;gap:10px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.punto .fa-icon,.punto svg{flex:none;margin-top:1px}
 /* lo que se carga (Gasto o Ingreso) va primero, de borde a borde del panel */
 .tabs-panel{margin:-8px -24px 0}
 </style>
@@ -82,18 +85,29 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" default-value="ars" variant="segmented" aria-label="Moneda"></x-import>
 <x-import component-from-global-scope="Financitapp.Button" variant="secondary" icon="hand-money" on-click="{{ saldar }}">Saldar</x-import>
 <a class="fa-btn fa-btn--secondary fa-btn--md" href="AgosImagen.dc.html"><x-import component-from-global-scope="Financitapp.Icon" name="share" size="{{ 18 }}"></x-import>Compartir imagen</a>
-<x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import>
+<sc-if value="{{ carga }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Button" variant="primary" icon="add-circle" kbd="N">Cargar gasto</x-import></sc-if>
 </div>
 </header>
 
 <div style="display: flex; flex-direction: column; padding: 0 40px 8px;">
+
+<!-- Tweak grupo «antes»: con el grupo armado, esta cuenta queda en su propia tab y no se le cargan gastos nuevos -->
+<sc-if value="{{ enAntes }}" hint-placeholder-val="{{ false }}">
+<div style="margin-bottom: 16px;"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ vistas }}" value="antes" variant="line" aria-label="Qué cuenta con Agos"></x-import></div>
+</sc-if>
+<!-- Tweak grupo «ofrecer»: Agos ya creó su cuenta y todavía no hay grupo -->
+<sc-if value="{{ ofrece }}" hint-placeholder-val="{{ false }}">
+<div style="margin-bottom: 24px; padding: 4px 0 24px; border-bottom: 1px solid var(--line);">
+<x-import component-from-global-scope="Financitapp.EmptyState" icon="users-group-rounded" title="Agos ya tiene su cuenta." actions="{{ accionArmar }}">Con un grupo, lo que cargue cualquiera de los dos lo ven los dos, con un solo saldo.</x-import>
+</div>
+</sc-if>
 
 <!-- 1. El saldo: un solo número grande, y cómo se equiparan las cuotas -->
 <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 0 40px;">
 <div style="display: flex; flex-direction: column; gap: 8px;">
 <span class="k">{{ totalLabel }}</span>
 <x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl"></x-import>
-<span class="k">Al 14 de diciembre. El daily compartido no suma acá.</span>
+<span class="k">{{ totalPie }}</span>
 </div>
 <div style="display: flex; flex-direction: column;">
 <div class="sec__head" style="margin-bottom: 4px;">
@@ -144,12 +158,26 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" on-change="{{ f.setNota }}" placeholder="Opcional"></x-import>
 </x-import>
 
+<!-- Armar el grupo: un solo dato, el mes en que arranca. Agos no tiene que aceptar nada: lo ve al entrar -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ g.abierto }}" on-close="{{ g.cerrar }}" title="Armar el grupo con Agos" footer="{{ g.footer }}" size="sm">
+<div class="form">
+<x-import component-from-global-scope="Financitapp.Select" label="Desde qué mes" options="{{ g.meses }}" value="{{ g.mes }}" on-change="{{ g.setMes }}"></x-import>
+<div style="display: flex; flex-direction: column; gap: 12px;">
+<div class="punto"><x-import component-from-global-scope="Financitapp.Icon" name="users-group-rounded" size="{{ 18 }}"></x-import><span>Los dos cargan, cambian y borran los gastos del grupo.</span></div>
+<div class="punto"><x-import component-from-global-scope="Financitapp.Icon" name="lock-keyhole-minimalistic" size="{{ 18 }}"></x-import><span>Agos ve solo eso. El resto de tu cuenta sigue siendo privado, y el de Agos también.</span></div>
+<div class="punto"><x-import component-from-global-scope="Financitapp.Icon" name="history" size="{{ 18 }}"></x-import><span>El saldo arranca en cero. Lo que venían llevando queda en «Cuenta de antes».</span></div>
+</div>
+</div>
+</x-import>
+
 <!-- Avisos: anotado, guardado, borrado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"grupo":{"editor":"enum","options":["no","ofrecer","armar","antes"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // el design system puede llegar un instante después que la lámina
+  ds() { return window.Financitapp || { Amount: 'span', Button: 'span', formatAmount: String }; }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -165,6 +193,7 @@ class Component extends DCLogic {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
     this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
     document.addEventListener('keydown', this.onKey);
+    if (this.props.grupo === 'armar') this.setState({ armar: true });
   }
   componentWillUnmount() {
     window.removeEventListener('storage', this.onStorage);
@@ -257,7 +286,7 @@ class Component extends DCLogic {
   };
   // lo que te debe o le debés, en palabras y con el monto del DS
   frase(quien, x) {
-    const h = window.React.createElement, F = window.Financitapp;
+    const h = window.React.createElement, F = this.ds();
     if (Math.abs(x) < 0.01) return 'Quedan a mano';
     return h(window.React.Fragment, null, x > 0 ? quien + ' te debe ' : 'Le debés ',
       h(F.Amount, { value: Math.abs(x), size: 'sm', tone: x > 0 ? 'up' : 'down' }));
@@ -266,7 +295,7 @@ class Component extends DCLogic {
     const s = this.state || {};
     const sel = s.sel || this.selVacio(this.FAM[0]);
     const st = s.sel ? s : this.estadoDe(sel);
-    const h = window.React.createElement, F = window.Financitapp;
+    const h = window.React.createElement, F = this.ds();
     const quien = sel.quien, recibi = st.sentido === 'recibi', monto = st.monto || 0;
     // el saldo sin este pago (al editar, sin el original) y cómo queda con él
     const antes = this.saldoCon(quien, sel.fila && sel.fila.id);
@@ -314,12 +343,20 @@ class Component extends DCLogic {
     this.setState((s) => ({ abierto: false, borrados: { ...(s.borrados || {}), [id]: true } }));
     this.avisar('Borraste el pago', () => this.setState((s) => ({ borrados: { ...(s.borrados || {}), [id]: false } })));
   };
+  // ---- armar el grupo, cuando la otra persona ya tiene su cuenta ----
+  grupoVals() {
+    const s = this.state || {}, h = window.React.createElement, F = this.ds(), cerrar = () => this.setState({ armar: false });
+    return { abierto: !!s.armar, cerrar, mes: s.armarMes || '2026-12', setMes: (v) => this.setState({ armarMes: v }),
+      meses: [{ value: '2026-12', label: 'Diciembre 2026', hint: 'Este mes' }, { value: '2027-01', label: 'Enero 2027' }],
+      footer: h(window.React.Fragment, null, h(F.Button, { variant: 'ghost', onClick: cerrar }, 'Cancelar'),
+        h('a', { className: 'fa-btn fa-btn--primary fa-btn--md', href: 'GrupoNuevo.dc.html', 'data-dc-link': '' }, 'Armar el grupo')) };
+  }
   // fila de la tabla → datos del panel
   selDe(r) { return { ...r.data, modo: 'editar', fila: r }; }
   renderVals() {
     const st = this.state || {};
     const movs = this.lista(), r2 = (x) => this.r2(x);
-    const total = this.saldoCon('Agos');
+    const total = this.saldoCon('Agos'), grupo = this.props.grupo || 'no', enAntes = grupo === 'antes';
     // vuelo: lo pagás vos hasta abril; hotel: lo paga Agos de febrero a julio
     const K = ['dic', 'ene', 'feb', 'mar', 'abr'];
     const vuelo = [59200, 59200, 59200, 59200, 59200];
@@ -342,13 +379,17 @@ class Component extends DCLogic {
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
         { id: 'compartido', label: 'Compartido', items: [
           { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
-          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: enAntes ? 'Grupo.dc.html' : 'Agos.dc.html' }] },
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
+      enAntes, carga: !enAntes, ofrece: grupo === 'ofrecer' || grupo === 'armar', g: this.grupoVals(),
+      accionArmar: [{ label: 'Armar el grupo', onClick: () => this.setState({ armar: true }) }],
+      vistas: [{ value: 'grupo', label: 'Grupo', icon: 'users-group-rounded', href: 'Grupo.dc.html' }, { value: 'antes', label: 'Cuenta de antes', icon: 'history', href: 'GrupoAntes.dc.html' }],
+      totalPie: enAntes ? 'Al 14 de diciembre. Lo de antes del grupo: no suma en su saldo.' : 'Al 14 de diciembre. El daily compartido no suma acá.',
       totalLabel: Math.abs(total) < 0.01 ? 'Con Agos están a mano' : total > 0 ? 'Agos te debe' : 'Le debés a Agos',
       total: Math.abs(total),
       saldar: () => this.abrir(this.selVacio('Agos')),

@@ -210,12 +210,15 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Select" label="Quién pagó" options="{{ f.quienes }}" value="{{ f.quien }}" on-change="{{ f.setQuien }}" action="{{ f.agregarPersona }}"></x-import>
 <x-import component-from-global-scope="Financitapp.Select" label="Cómo se divide" options="{{ f.duenos }}" values="{{ f.de }}" text="{{ f.textoDe }}" on-change="{{ f.setDe }}" action="{{ f.agregarDueno }}"></x-import>
 </x-import>
+<sc-if value="{{ f.conSolo }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="Financitapp.AmountInput" label="Solo mío" size="md" default-value="{{ f.solo }}" on-change="{{ f.setSolo }}" placeholder="0"></x-import>
+</sc-if>
 </sc-if>
 </div>
 <x-import component-from-global-scope="Financitapp.Section" title="Así queda">
 <x-import component-from-global-scope="Financitapp.Details" items="{{ f.resumen }}"></x-import>
 </x-import>
-<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" placeholder="Opcional"></x-import>
+<x-import component-from-global-scope="Financitapp.TextField" label="Nota" default-value="{{ f.nota }}" placeholder="Opcional" hint="{{ f.notaHint }}"></x-import>
 </x-import>
 
 <!-- Sumar un medio de pago o una persona sin salir de la carga; se editan y borran en Configuración -->
@@ -231,11 +234,16 @@ body{margin:0;background:var(--bg)}
 </div>
 </x-import>
 
+<!-- Ya lo cargó Agos: al dividir un pago que llegó solo, si hay uno igual pregunta antes. «Es el mismo» le pone tu pago al que ya está -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ r.abierto }}" on-close="{{ r.cerrar }}" title="¿Es el mismo gasto?" description="Agos ya cargó uno que pagaste vos, por el mismo monto." footer="{{ r.footer }}" size="sm">
+<x-import component-from-global-scope="Financitapp.Details" items="{{ r.datos }}"></x-import>
+</x-import>
+
 <!-- Avisos: guardado, borrado, confirmado, con Deshacer -->
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["pendientes","al-dia"],"default":"pendientes"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["pendientes","al-dia"],"default":"pendientes"},"grupo":{"editor":"enum","options":["no","confirmar","repetido"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -251,6 +259,8 @@ class Component extends DCLogic {
     const red = ids.filter((id) => B.some((b) => b.id === id && b.group === 'Tarjetas'))[0];
     return red || (ids.length === 1 ? ids[0] : null);
   }
+  // el design system puede llegar un instante después que la lámina
+  ds() { return window.Financitapp || { Amount: 'span', Button: 'span', formatAmount: String }; }
   // tema: claro, oscuro o el del sistema. Lo cambian la perilla del menú y Configuración; se guarda para las demás pantallas
   setTheme = (t) => {
     this.setState({ themePref: t });
@@ -266,6 +276,9 @@ class Component extends DCLogic {
     if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
     this.onKey = (e) => { if (e.key === 'Escape' && this.state && this.state.yoMenu) this.setState({ yoMenu: false }); };
     document.addEventListener('keydown', this.onKey);
+    // Tweak grupo: un pago que llegó solo, a medias con Agos, o uno que Agos ya había cargado
+    if (this.props.grupo === 'confirmar') this.abrir({ ...this.selDe(this.pendientes()[1]), rep: 'mitad', con: ['agos'] });
+    if (this.props.grupo === 'repetido') this.setState({ repetido: true });
   }
   componentWillUnmount() {
     window.removeEventListener('storage', this.onStorage);
@@ -306,7 +319,7 @@ class Component extends DCLogic {
   estadoDe(sel) {
     return { abierto: true, modal: null, sel, tipo: sel.tipo || 'gasto', monto: sel.monto == null ? null : sel.monto, nombre: sel.nombre || '',
       fecha: sel.fecha, medio: sel.medio || 'mp', quien: sel.quien || 'vos', frec: sel.frec || 'una', cuotas: sel.cuotas || 1,
-      rep: sel.rep || 'mio', con: sel.con || [], conModo: !!sel.conModo, moneda: sel.moneda || 'ars' };
+      rep: sel.rep || 'mio', con: sel.con || [], conModo: !!sel.conModo, moneda: sel.moneda || 'ars', solo: null };
   }
   abrir = (sel) => { this.setState(this.estadoDe(sel)); };
   cerrar = () => { this.setState({ abierto: false }); };
@@ -340,6 +353,14 @@ class Component extends DCLogic {
   }
   // si el pago pudo salir de MODO
   puedeModo(s) { return s.tipo === 'gasto' && s.quien === 'vos' && s.medio !== 'efectivo' && s.medio !== 'mp'; }
+  // Tweak grupo: con Agos en el grupo, lo que dividen va al Daily de los dos y mueve un solo saldo (hoy, Agos te debe $ 40.000)
+  enGrupo(s) { return (this.props.grupo || 'no') !== 'no' && this.esDe(s).length === 2 && this.conQuien(s)[0] === 'agos'; }
+  filasDelGrupo(s, monto, parte, va, saldo) {
+    const h = window.React.createElement, F = this.ds(), x = Math.round((saldo + (s.quien === 'vos' ? monto - parte : -parte)) * 100) / 100;
+    return [{ label: 'Parte de Agos', value: h(F.Amount, { value: Math.round((monto - parte) * 100) / 100, size: 'sm' }) }, { label: 'Va a', value: va + ', el tuyo y el de Agos' },
+      { label: 'El saldo queda', value: Math.abs(x) < 0.01 ? 'Quedan a mano' : h(window.React.Fragment, null, x > 0 ? 'Agos te debe ' : 'Le debés ', h(F.Amount, { value: Math.abs(x), size: 'sm', tone: x > 0 ? 'up' : 'down' })) }];
+  }
+  parteEnGrupo(s, monto) { const solo = Math.min(s.solo || 0, monto); return Math.round(((monto - solo) / 2 + solo) * 100) / 100; }
   // con quién se divide, sin contarte a vos
   conQuien(s) {
     const personas = this.cat().personas;
@@ -416,16 +437,17 @@ class Component extends DCLogic {
     const deOtro = gasto && st.quien === 'vos' && st.rep === 'otro';
     const con = gasto ? this.conQuien(st) : [];
     const monto = st.monto || 0;
-    const parte = deOtro ? 0 : r2(monto / (con.length + 1));
+    const grupo = gasto && st.frec === 'una' && this.enGrupo(st) && (st.quien !== 'vos' || this.medioDe(st.medio).clase === 'daily');
+    const parte = grupo ? this.parteEnGrupo(st, monto) : deOtro ? 0 : r2(monto / (con.length + 1));
     const x = { tipo: st.tipo, fecha: st.fecha || sel.fecha, medio: st.medio, quien: st.quien, frec: gasto || st.frec !== 'cuotas' ? st.frec : 'una', cuotas,
       deOtro: deOtro ? this.nombreDe(con[0]) : null };
-    return { gasto, enCuotas, cuotas, deOtro, con, monto, parte, x, va: this.destino(x) };
+    return { gasto, enCuotas, cuotas, deOtro, con, monto, parte, x, grupo, va: grupo ? this.destino({ ...x, quien: 'vos', medio: 'mp' }) : this.destino(x) };
   }
   formVals() {
     const s = this.state || {};
     const sel = s.sel || this.selVacio();
     const st = s.sel ? s : this.estadoDe(sel);
-    const h = window.React.createElement, F = window.Financitapp;
+    const h = window.React.createElement, F = this.ds();
     const r2 = (x) => Math.round(x * 100) / 100;
     const sim = st.moneda === 'usd' ? 'USD' : '$';
     const $ = (v) => h(F.Amount, { value: v || 0, currency: sim, size: 'sm', sign: v ? 'always' : 'auto', tone: v ? 'auto' : 'neutral' });
@@ -435,7 +457,8 @@ class Component extends DCLogic {
     const daily = va.indexOf('Daily') === 0;
     const pm = cuotas > 1 || st.frec === 'mensual' ? ' por mes' : '';
     const resumen = [];
-    if (gasto) {
+    if (c.grupo) resumen.push({ label: 'Tu parte', value: $(-parte) }, ...this.filasDelGrupo(st, monto, parte, va, 40000));
+    else if (gasto) {
       if (deOtro) resumen.push({ label: 'Tu gasto', value: 'No suma a tu gasto' });
       else resumen.push({ label: con.length ? 'Tu parte' : 'Tu gasto', value: $(-parte) });
       if (cuotas > 1 && !deOtro) resumen.push({ label: 'Cada cuota', value: $(-r2(parte / cuotas)) });
@@ -476,7 +499,7 @@ class Component extends DCLogic {
       nombre: sel.nombre || '', setNombre: (e) => this.setState({ nombre: e.target.value }),
       nombrePh: gasto ? 'Ej. Verdulería Don Tito' : 'Ej. Sueldo',
       fecha: sel.fecha, setFecha: (d) => this.setState({ fecha: d }),
-      nota: sel.nota || '',
+      nota: sel.nota || '', notaHint: c.grupo ? 'Solo la ves vos' : undefined, conSolo: !!c.grupo, solo: undefined, setSolo: (v) => this.setState({ solo: v }),
       agregarPersona: { label: 'Agregar persona', onClick: nuevaPersona('quien') },
       agregarDueno: { label: 'Agregar persona', onClick: nuevaPersona('de') },
       // si pagó otra persona no hay medio tuyo: el campo queda en su lugar, apagado
@@ -500,7 +523,7 @@ class Component extends DCLogic {
   // modal para sumar un medio de pago o una persona
   modalVals() {
     const s = this.state || {};
-    const h = window.React.createElement, F = window.Financitapp;
+    const h = window.React.createElement, F = this.ds();
     const esMedio = s.modal === 'medio';
     const agregar = () => {
       const n = (this.state.nuevoNombre || '').trim();
@@ -607,6 +630,14 @@ class Component extends DCLogic {
       : s.rep === 'mitad' ? 'Mitad con ' + this.nombreDe(c.con[0]) : 'Con ' + c.con.map((id) => this.nombreDe(id)).join(' y ');
     this.confirmar(s.sel.pend, reparto, c.parte, c);
   };
+  repetidoVals() {
+    const h = window.React.createElement, F = this.ds(), p = this.pendientes()[1], cerrar = () => this.setState({ repetido: false });
+    return { abierto: !!(this.state && this.state.repetido), cerrar,
+      datos: [{ label: 'Concepto', value: 'Pastas para la cena' }, { label: 'Monto total', value: h(F.Amount, { value: p.monto, size: 'sm' }) }, { label: 'Fecha', value: 'Hoy a las 17:20' },
+        { label: 'Quién pagó', value: 'Vos' }, { label: 'Cómo se divide', value: 'Mitad y mitad' }],
+      footer: h(window.React.Fragment, null, h(F.Button, { variant: 'ghost', onClick: () => { cerrar(); this.confirmar(p, 'Mitad con Agos', p.monto / 2); } }, 'Son dos distintos'),
+        h(F.Button, { variant: 'primary', onClick: () => { cerrar(); this.confirmar({ ...p, desc: 'Pastas para la cena' }, 'Mitad con Agos', p.monto / 2); } }, 'Es el mismo')) };
+  }
   // descartar: la fila se corre apenas a la derecha mientras se apaga, y se pliega
   descartar = (p) => {
     const antes = this.totalActual();
@@ -637,7 +668,7 @@ class Component extends DCLogic {
         cls: sal ? (sal.kind === 'ok' ? 'is-ok' : 'is-out') : '',
         okLabel: sal && sal.label ? sal.label : '',
         mio: () => this.confirmar(p, 'Todo tuyo', p.monto),
-        mitad: () => this.confirmar(p, 'Mitad con ' + primera.nombre, p.monto / 2),
+        mitad: () => this.props.grupo === 'repetido' && p.id === 'p2' ? this.setState({ repetido: true }) : this.confirmar(p, 'Mitad con ' + primera.nombre, p.monto / 2),
         personalizar: () => this.abrir(this.selDe(p)),
         descartar: () => this.descartar(p)
       };
@@ -659,14 +690,14 @@ class Component extends DCLogic {
           { id: 'cuotas', label: 'Cuotas', icon: 'calendar', href: 'Cuotas.dc.html' }] },
         { id: 'compartido', label: 'Compartido', items: [
           { id: 'agustina', label: 'Agustina', icon: 'user-circle', href: 'Agustina.dc.html' },
-          { id: 'agos', label: 'Agos', icon: 'user-circle', href: 'Agos.dc.html' }] },
+          { id: 'agos', label: 'Agos', icon: 'user-circle', href: (this.props.grupo || 'no') !== 'no' ? 'Grupo.dc.html' : 'Agos.dc.html' }] },
         { id: 'patrimonio', label: 'Patrimonio', items: [
           { id: 'inversiones', label: 'Inversiones', icon: 'graph-up', href: 'Inversiones.dc.html' },
           { id: 'cuentas', label: 'Cuentas', icon: 'wallet-2', href: 'Cuentas.dc.html' },
           { id: 'freelance', label: 'Freelance', icon: 'document-text', href: 'Freelance.dc.html' }] }
       ],
       monedas: [{ value: 'ars', label: 'ARS', icon: 'banknote-2' }, { value: 'usd', label: 'USD', icon: 'dollar-minimalistic' }],
-      f, m,
+      f, m, r: this.repetidoVals(),
       avisos: s.avisos || [],
       pend: conAcciones,
       hay: pend.length > 0, vacio: pend.length === 0,
