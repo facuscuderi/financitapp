@@ -366,7 +366,7 @@ los retoques finos, si hacen falta, después.
   - [ ] Etapa 5: grupo, con el daily y lo del mes juntos (decisión de Facu, 27/12/2026). La base del daily y la de lo del mes
     (únicos y cuotas), el saldo y la capa de datos, aplicados en producción (27/12/2026). Faltan las pantallas y pasar lo cargado desde diciembre
     (`docs/plan-grupo-del-mes.md`). Los fijos divididos, después.
-    Láminas con «Va a» (Daily o Del mes) y el historial de Splitwise en el canvas, página «Grupo»: a validar por Facu.
+    Láminas con «Va a» (Daily o Del mes) y el historial de Splitwise en el canvas, página «Grupo»: validadas por Facu el 27/12/2026.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.
