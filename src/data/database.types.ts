@@ -1035,9 +1035,8 @@ export type Database = {
           solo_mio: number | null;
           tipo: string;
           updated_at: string;
-          vino_del_banco: boolean | null;
         };
-        ComputedFields: "vino_del_banco";
+        ComputedFields: never;
         Insert: {
           canal?: string | null;
           created_at?: string;
@@ -1647,13 +1646,16 @@ export type Database = {
       };
       planes_de_cuotas: {
         Row: {
+          antes_hasta: string | null;
           canal: string | null;
           cantidad: number;
           created_at: string;
           descripcion: string;
           fecha_compra: string;
+          gasto_id: string | null;
           id: string;
           medio_id: string | null;
+          mi_parte: number | null;
           moneda: string;
           nota: string | null;
           origen: string;
@@ -1668,13 +1670,16 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          antes_hasta?: string | null;
           canal?: string | null;
           cantidad: number;
           created_at?: string;
           descripcion: string;
           fecha_compra: string;
+          gasto_id?: string | null;
           id?: string;
           medio_id?: string | null;
+          mi_parte?: number | null;
           moneda?: string;
           nota?: string | null;
           origen?: string;
@@ -1688,13 +1693,16 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          antes_hasta?: string | null;
           canal?: string | null;
           cantidad?: number;
           created_at?: string;
           descripcion?: string;
           fecha_compra?: string;
+          gasto_id?: string | null;
           id?: string;
           medio_id?: string | null;
+          mi_parte?: number | null;
           moneda?: string;
           nota?: string | null;
           origen?: string;
@@ -1708,6 +1716,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "planes_de_cuotas_gasto_id_fkey";
+            columns: ["gasto_id"];
+            isOneToOne: false;
+            referencedRelation: "gastos_de_grupo";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "planes_de_cuotas_medio_id_fkey";
             columns: ["owner_id", "medio_id"];
@@ -2403,6 +2418,7 @@ export type Database = {
       guardar_gasto: {
         Args: {
           p_canal?: string;
+          p_cantidad?: number;
           p_descripcion: string;
           p_es_daily: boolean;
           p_fecha: string;
@@ -2446,7 +2462,15 @@ export type Database = {
       };
       lo_compartido: { Args: { p_gasto: string }; Returns: Json };
       lo_del_pago: { Args: { p_pago: string }; Returns: Json };
+      llego_solo: {
+        Args: { p_de: string; p_fila: string; p_origen: string };
+        Returns: boolean;
+      };
       mis_grupos: { Args: Record<PropertyKey, never>; Returns: string[] };
+      mudar_fila: {
+        Args: { p_a_cuotas: boolean; p_de: string; p_gasto: string };
+        Returns: undefined;
+      };
       quitar_gasto: {
         Args: { p_id: string; p_sacar: boolean; p_version: number };
         Returns: number;
@@ -2487,15 +2511,6 @@ export type Database = {
       version_de_aceptacion: {
         Args: Record<PropertyKey, never>;
         Returns: number;
-      };
-      vino_del_banco: {
-        Args: {
-          m: Omit<
-            Database["public"]["Tables"]["movimientos"]["Row"],
-            Database["public"]["Tables"]["movimientos"]["ComputedFields"]
-          >;
-        };
-        Returns: boolean;
       };
     };
     Enums: {

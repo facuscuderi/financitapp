@@ -3,7 +3,7 @@
  * persona en cualquier mes, el que pasó o uno que viene. Los fijos compartidos (Netflix que paga Agustina) suman
  * cada mes con el monto que rige ese mes, aunque cambie; las cuotas, cada una en su mes; los movimientos, en su mes
  * de impacto. Los pagos entre personas lo bajan, y lo que la otra persona paga de lo tuyo también: se compensa solo.
- * Lo que está en un grupo tiene su propia cuenta (`grupo.ts`) y acá no entra.
+ * Lo que está en un grupo tiene su propia cuenta (`grupo.ts`) y acá no entra, salvo las cuotas de antes de que arrancara.
  */
 import {
   type Cuenta,
@@ -82,7 +82,9 @@ export function gastosCompartidosDe(
       id: p.id,
       descripcion: p.descripcion,
     });
-    out.push(...cuotas.filter((c) => c.mes <= hasta));
+    // una compra que ya estaba cuando arrancó el grupo sigue contando acá las cuotas de antes; las demás, allá
+    const ultima = enGrupo(p) ? (p.antes_hasta ?? "") : hasta;
+    out.push(...cuotas.filter((c) => c.mes <= hasta && c.mes <= ultima));
   }
   return out;
 }

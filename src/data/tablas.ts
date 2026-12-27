@@ -48,7 +48,7 @@ interface Dinero {
   avisos_del_banco: "monto";
   pagos_mp: "monto";
   fijo_montos: "monto";
-  planes_de_cuotas: "total";
+  planes_de_cuotas: "total" | "mi_parte";
   pagos_entre_personas: "monto";
   facturas: "monto" | "tipo_cambio" | "impuestos";
   operaciones: "cantidad" | "monto" | "comision" | "tipo_cambio" | "cantidad_destino";
@@ -69,6 +69,7 @@ type Oculta = "owner_id" | "updated_at";
 /** Lo que ponen solo las funciones del grupo (`grupo.ts`): viene de la base, y una fila que arma la app no lo lleva. */
 interface DeLaBase {
   movimientos: "gasto_id" | "mi_parte";
+  planes_de_cuotas: "gasto_id" | "mi_parte" | "antes_hasta";
 }
 type DeLaBaseDe<T extends Tabla> = T extends keyof DeLaBase ? DeLaBase[T] : never;
 
@@ -191,6 +192,9 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     moneda: 0,
     cantidad: 0,
     primer_mes: 0,
+    gasto_id: 0,
+    mi_parte: 1,
+    antes_hasta: 0,
     medio_id: 0,
     pagado_por: 0,
     reparto: 0,

@@ -1,9 +1,20 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { cuentaAl } from "../../src/data/compartido";
 import { cuentaDelGrupo } from "../../src/data/grupo";
-import { miParteDeMovimiento } from "../../src/data/motor";
+import { miParteDeCuota, miParteDeMovimiento, planDe } from "../../src/data/motor";
 import { type Fila, selectDe } from "../../src/data/tablas";
-import { dividirEnGrupo, money, type ParteDeGrupo, sum, toDecimalString } from "../../src/domain";
+import {
+  add,
+  dividirEnGrupo,
+  money,
+  neg,
+  type ParteDeGrupo,
+  sub,
+  sum,
+  sumarMeses,
+  toDecimalString,
+} from "../../src/domain";
 import { CONTROL_DE_GRUPOS } from "./grupo";
 import { baseLocal } from "./local";
 import { GRUPO, idDe, miembroDe, OTRA, sembrar, UNA } from "./sembrar";
@@ -17,6 +28,8 @@ const AGOS = miembroDe(OTRA);
 const CENA = "99999999-0000-4000-8000-000000000001";
 const SUPER = "99999999-0000-4000-8000-000000000002";
 const NADIE = "99999999-0000-4000-8000-00000000dead";
+
+const NADA = { movimientos: [], fijos: [], montos: [], planes: [], pagos: [] };
 
 let db: PGlite;
 
@@ -107,6 +120,7 @@ interface Gasto {
   canal: string | null;
   nota: string | null;
   repetido: boolean;
+  cuotas: number;
 }
 /** La cena del plan: $ 100.000 a medias, pagada por Facu. */
 const cena: Gasto = {
@@ -129,6 +143,7 @@ const cena: Gasto = {
   canal: null,
   nota: null,
   repetido: false,
+  cuotas: 1,
 };
 const enTexto = (partes: ParteDeGrupo[]) =>
   partes.map((p) => ({
@@ -150,10 +165,11 @@ async function guardar(usuario: string, cambios: Partial<Gasto> = {}): Promise<n
   const g = { ...cena, ...cambios };
   const [r] = await como<{ v: number }>(
     usuario,
-    "select public.guardar_gasto($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::text::jsonb,$13,$14,$15,$16,$17) as v",
+    "select public.guardar_gasto($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::text::jsonb,$13,$14,$15,$16,$17,$18) as v",
     [
       ...[g.id, g.grupo, g.version, g.que, g.fecha, g.hora, g.total, g.moneda, g.paga, g.mes],
       ...[g.daily, JSON.stringify(partesDe(g)), g.movimiento, g.medio, g.canal, g.nota, g.repetido],
+      g.cuotas,
     ],
   );
   return r?.v ?? -1;
@@ -182,6 +198,9 @@ const filas = <T extends Parameters<typeof selectDe>[0]>(
   ).then((r) => r.map((x) => x.f));
 const mia = async (usuario: string, gasto = CENA) =>
   (await filas(usuario, "movimientos", `gasto_id = '${gasto}'`))[0];
+
+const miPlan = async (usuario: string, gasto = CENA) =>
+  (await filas(usuario, "planes_de_cuotas", `gasto_id = '${gasto}'`))[0];
 
 /** El saldo de cada una, calculado con lo que lee cada una, y su Daily del mes. */
 async function cuentas(hasta = "2026-12") {
@@ -671,6 +690,269 @@ describe("avisos y controles", () => {
   });
 });
 
+describe("cuotas", () => {
+  /** Una compra de $ 100.000 en tres, desde enero. */
+  const tres = { daily: false, cuotas: 3, mes: "2027-01" };
+  const heladera = PAGO.replace(/1$/, "7");
+  /** Una compra en cuotas que ya estaba en la cuenta de alguien. */
+  const plan = (extra: Record<string, unknown> = {}) => {
+    const f = {
+      ...{ id: heladera, owner_id: UNA, descripcion: "Heladera", fecha_compra: "2026-10-05" },
+      ...{ total: "100000.03", moneda: "ARS", cantidad: 6, primer_mes: "2026-10" },
+      ...{ reparto: "mitad", reparto_con: [idDe(UNA, 1)], ...extra },
+    };
+    return todo(
+      `insert into public.planes_de_cuotas (${Object.keys(f).join(", ")}) values (${Object.keys(f)
+        .map((_, i) => `$${i + 1}`)
+        .join(", ")})`,
+      Object.values(f),
+    );
+  };
+
+  prueba("suman de a una por mes, y las partes de cada cuota cierran al centavo", async () => {
+    await guardar(UNA, { ...tres, medio: idDe(UNA, 4) });
+    expect(await mia(UNA)).toBeUndefined();
+    expect(await miPlan(UNA)).toMatchObject({
+      ...{ cantidad: 3, primer_mes: "2027-01", reparto: "mitad", medio_id: idDe(UNA, 4) },
+      ...{ mi_parte: "50000.00000000", antes_hasta: null, pagado_por: null },
+    });
+    expect(await miPlan(OTRA)).toMatchObject({ pagado_por: idDe(OTRA, 1), medio_id: null });
+    const saldos = [];
+    for (const mes of ["2026-12", "2027-01", "2027-02", "2027-03", "2027-04"]) {
+      const c = await cuentas(mes);
+      expect(toDecimalString(money(c.agos ?? "", "ARS"))).toBe(
+        toDecimalString(neg(money(c.facu ?? "", "ARS"))),
+      );
+      saldos.push(c.facu);
+    }
+    expect(saldos).toEqual(["0.00", "16666.67", "33333.34", "50000.00", "50000.00"]);
+    // lo que ve cada una en Cuotas suma lo mismo que la cuota
+    const [a, b] = [await miPlan(UNA), await miPlan(OTRA)];
+    if (!a || !b) throw new Error("Falta un plan");
+    for (const c of planDe(a).cuotas)
+      expect(add(miParteDeCuota(a, c), miParteDeCuota(b, c))).toEqual(c.monto);
+  });
+
+  prueba("de una vez a cuotas y al revés: la fila se muda con lo suyo", async () => {
+    await movimiento(UNA, PAGO, deMP);
+    await guardar(UNA, { movimiento: PAGO, medio: idDe(UNA, 4), nota: "mía" });
+    const suya = (await mia(OTRA))?.id;
+    // la pasa a cuotas la otra
+    expect(await guardar(OTRA, { ...tres, version: 1 })).toBe(2);
+    expect(await mia(UNA)).toBeUndefined();
+    const lo = { id: PAGO, medio_id: idDe(UNA, 4), nota: "mía", origen: "mercado_pago" };
+    expect(await miPlan(UNA)).toMatchObject({ ...lo, origen_ref: "pago:1" });
+    expect((await miPlan(OTRA))?.id).toBe(suya);
+    expect(await falla(guardar(OTRA, { ...tres, version: 2, paga: AGOS }))).toBe("vino_del_banco");
+    expect(await guardar(OTRA, { version: 2 })).toBe(3);
+    expect(await miPlan(UNA)).toBeUndefined();
+    expect(await mia(UNA)).toMatchObject({ ...lo, origen_ref: "pago:1", es_daily: true });
+    for (const u of [UNA, OTRA]) expect(await enPapelera(u)).toEqual([]);
+  });
+
+  prueba("borrar un pago del banco en cuotas lo devuelve a Confirmaciones, y vuelve", async () => {
+    await movimiento(UNA, PAGO, deMP);
+    await guardar(UNA, { ...tres, movimiento: PAGO });
+    await llamar(OTRA, "borrar_gasto", CENA, 1);
+    expect(await mia(UNA)).toMatchObject({
+      ...{ id: PAGO, estado: "a_confirmar", descripcion: "Cena (3 cuotas)", mi_parte: null },
+      ...{ reparto: "mio", origen_ref: "pago:1", monto: "100000.00000000" },
+    });
+    for (const u of [UNA, OTRA]) {
+      expect(await miPlan(u)).toBeUndefined();
+      expect(await enPapelera(u)).toEqual(["planes_de_cuotas Cena"]);
+    }
+    await llamar(UNA, "restaurar", "planes_de_cuotas", PAGO);
+    expect(await mia(UNA)).toBeUndefined();
+    expect(await miPlan(UNA)).toMatchObject({ id: PAGO, descripcion: "Cena", cantidad: 3 });
+    for (const u of [UNA, OTRA]) expect(await enPapelera(u)).toEqual([]);
+  });
+
+  prueba("sacarla del grupo la deja toda de quien pagó, y se puede volver atrás", async () => {
+    await guardar(UNA, tres);
+    await llamar(OTRA, "sacar_del_grupo", CENA, 1);
+    expect(await miPlan(UNA)).toMatchObject({ reparto: "mio", mi_parte: null });
+    expect(await miPlan(OTRA)).toBeUndefined();
+    await llamar(OTRA, "restaurar_gasto", CENA);
+    expect((await cuentas("2027-03")).facu).toBe("50000.00");
+    await llamar(OTRA, "sacar_del_grupo", CENA, 3);
+    await como(UNA, "update public.planes_de_cuotas set total = 6 where gasto_id = $1", [CENA]);
+    expect(await miPlan(UNA)).toBeUndefined();
+    expect(await falla(llamar(OTRA, "restaurar_gasto", CENA))).toBe("pago_ya_usado");
+  });
+
+  prueba("la otra ya la había cargado y llega el pago: queda una, en cuotas", async () => {
+    await guardar(OTRA, tres);
+    await movimiento(UNA, PAGO, { ...deMP, medio_id: idDe(UNA, 4) });
+    await llamar(UNA, "ligar_pago", CENA, PAGO);
+    expect(await filas(UNA, "movimientos", "monto = 100000")).toEqual([]);
+    expect(await miPlan(UNA)).toMatchObject({ id: PAGO, medio_id: idDe(UNA, 4), cantidad: 3 });
+    expect(await enPapelera(UNA)).toEqual([]);
+  });
+
+  for (const [que, reparto, paga, entre] of [
+    ["a medias, pagada por vos", { reparto: "mitad", reparto_con: [idDe(UNA, 1)] }, FACU, 2],
+    ["toda de la otra", { reparto: "otro", reparto_con: [idDe(UNA, 1)] }, FACU, AGOS],
+    ["toda tuya", { reparto: "mio", reparto_con: [], pagado_por: idDe(UNA, 1) }, AGOS, FACU],
+    ["a medias", { reparto: "mitad", reparto_con: [], pagado_por: idDe(UNA, 1) }, AGOS, 2],
+  ] as const)
+    prueba(`en curso, ${que}: la cuenta de antes y la del grupo suman la de hoy`, async () => {
+      await plan(reparto);
+      const saldo = async (mes: string) => {
+        const [persona] = await filas(UNA, "personas", `id = '${idDe(UNA, 1)}'`);
+        if (!persona) throw new Error("Sin persona");
+        const planes = await filas(UNA, "planes_de_cuotas", `id = '${heladera}'`);
+        return cuentaAl(persona, { ...NADA, planes }, mes, "ARS").saldo;
+      };
+      const meses = Array.from({ length: 7 }, (_, i) => sumarMeses("2026-09", i));
+      const hoy = await Promise.all(meses.map(saldo));
+      await guardar(UNA, {
+        ...{ que: "Heladera", fecha: "2026-10-05", total: "100000.03", mes: "2026-10", cuotas: 6 },
+        ...{ daily: false, paga, entre: entre === 2 ? [FACU, AGOS] : [entre] },
+        movimiento: heladera,
+      });
+      expect(await miPlan(UNA)).toMatchObject({ id: heladera, antes_hasta: "2026-11" });
+      expect(await miPlan(OTRA)).toMatchObject({ primer_mes: "2026-10", antes_hasta: null });
+      for (const [i, mes] of meses.entries()) {
+        const antes = await saldo(mes);
+        const grupo = money((await cuentas(mes)).facu ?? "", "ARS");
+        // hasta noviembre no se mueve nada; después, lo de antes queda quieto y sigue el grupo
+        const difiere = sub(add(antes, grupo), hoy[i] ?? money("0", "ARS")).amount;
+        expect(difiere >= -2n && difiere <= 2n, `${mes}: ${difiere}`).toBe(true);
+        if (mes < "2026-12") expect([antes, grupo.amount]).toEqual([hoy[i], 0n]);
+        else expect(antes).toEqual(hoy[2]);
+      }
+    });
+
+  prueba("una que era toda tuya no arrastra meses viejos a la cuenta de antes", async () => {
+    await plan({ reparto: "mio", reparto_con: [] });
+    await guardar(UNA, {
+      ...{ fecha: "2026-10-05", total: "100000.03", mes: "2026-10", cuotas: 6, daily: false },
+      movimiento: heladera,
+    });
+    expect((await miPlan(UNA))?.antes_hasta).toBeNull();
+  });
+
+  prueba("lo que no cierra no entra", async () => {
+    await plan({ owner_id: OTRA, reparto: "mio", reparto_con: [] });
+    const mal: [string | RegExp, Partial<Gasto>][] = [
+      ["cuotas", { ...tres, cuotas: 5 }],
+      ["cuotas", { ...tres, cuotas: 0 }],
+      ["cuotas", { cuotas: 3 }],
+      ["partes", { ...tres, solos: [[FACU, "10"]] }],
+      ["antes_del_arranque", { ...tres, fecha: "2026-08-01", mes: "2026-09" }],
+      // el plan de la otra no se liga
+      [/duplicate key/, { ...tres, movimiento: heladera }],
+    ];
+    for (const [codigo, x] of mal)
+      expect(await falla(guardar(UNA, x)), JSON.stringify(x)).toMatch(codigo);
+    expect(await todo("select 1 from public.planes_de_cuotas where gasto_id is not null")).toEqual(
+      [],
+    );
+  });
+
+  prueba(
+    "de a tres, a quien deja de participar se le va el plan sin pasar por su papelera",
+    async () => {
+      await todo(
+        "insert into public.miembros (id, grupo_id, usuario_id, nombre) values ($1, $2, $3, 'Yami')",
+        [NADIE, GRUPO, OTRO],
+      );
+      await guardar(UNA, { ...tres, entre: [FACU, AGOS, NADIE] });
+      expect(await miPlan(OTRO)).toMatchObject({ reparto: "varios" });
+      await guardar(UNA, { ...tres, version: 1 });
+      expect(await miPlan(OTRO)).toBeUndefined();
+      expect(await enPapelera(OTRO)).toEqual([]);
+    },
+  );
+
+  prueba("nadie de afuera la toca, y directo se cambia solo lo privado", async () => {
+    await guardar(UNA, tres);
+    await plan({ owner_id: INTRUSA, reparto: "mio", reparto_con: [] });
+    for (const p of [
+      () => guardar(INTRUSA, { ...tres, version: 1 }),
+      () => guardar(INTRUSA, { ...tres, id: SUPER, movimiento: heladera }),
+      () => llamar(INTRUSA, "borrar_gasto", CENA, 1),
+      () => llamar(INTRUSA, "sacar_del_grupo", CENA, 1),
+      () => llamar(INTRUSA, "restaurar_gasto", CENA),
+    ])
+      expect(await falla(p())).toBe("no_encontrado");
+    expect(await miPlan(INTRUSA)).toBeUndefined();
+    const con = (cambio: string, u: string | null = UNA, rol?: Rol) =>
+      como(
+        u,
+        `update public.planes_de_cuotas set ${cambio} where gasto_id = '${CENA}' returning 1`,
+        [],
+        rol,
+      );
+    expect(await con(`medio_id = '${idDe(UNA, 4)}', canal = 'modo', nota = 'x'`)).toHaveLength(1);
+    for (const c of [
+      ...["total = 1", "cantidad = 6", "mi_parte = 0", "gasto_id = null", "primer_mes = '2027-02'"],
+      ...["antes_hasta = '2026-11'", "reparto = 'mio', reparto_con = '{}'"],
+    ])
+      expect(await falla(con(c)), c).toBe(`del_grupo ${CENA}`);
+    expect(await falla(con("total = 1", null, "service_role"))).toBe(`del_grupo ${CENA}`);
+    expect(
+      await falla(como(UNA, "delete from public.planes_de_cuotas where gasto_id is not null")),
+    ).toBe(`del_grupo ${CENA}`);
+    expect(
+      await falla(
+        como(UNA, "update public.planes_de_cuotas set gasto_id = $1 where gasto_id is null", [
+          CENA,
+        ]),
+      ),
+    ).toBe(`del_grupo ${CENA}`);
+  });
+});
+
+it("la cuenta de un mes: lo que venía, cada lado y lo que pagó cada una", () => {
+  const g = (id: string, paga: string, total: string, mes: string, extra = {}) => ({
+    ...{ id, grupo_id: GRUPO, descripcion: id, fecha: `${mes}-01`, hora: null, total, mes },
+    ...{ moneda: "ARS", pagado_por: paga, cantidad: 1, es_daily: true, version: 1 },
+    ...{ borrado_at: null, created_at: "", ...extra },
+  });
+  const gastos = [
+    g("cena", FACU, "100000", "2026-12"),
+    g("hotel", AGOS, "120000", "2027-01", { es_daily: false }),
+    g("heladera", FACU, "90000", "2026-12", { es_daily: false, cantidad: 3 }),
+    g("super", AGOS, "20000", "2027-01"),
+  ];
+  const partes = gastos.flatMap((x) =>
+    [FACU, AGOS].map((m) => ({
+      ...{ gasto_id: x.id, miembro_id: m, grupo_id: GRUPO, solo: null },
+      monto: String(Number(x.total) / 2),
+    })),
+  );
+  const pagos = [
+    {
+      ...{ id: "p", grupo_id: GRUPO, de: AGOS, a: FACU, monto: "5000", moneda: "ARS" },
+      ...{ fecha: "2027-01-10", nota: null, version: 1, borrado_at: null, created_at: "" },
+    },
+  ];
+  const c = cuentaDelGrupo(
+    { grupo: { id: GRUPO, desde: "2026-12" }, gastos, partes, pagos },
+    FACU,
+    "2027-01",
+    "ARS",
+  );
+  const v = toDecimalString;
+  expect([c.venia, c.daily.efecto, c.delMes.efecto, c.pagos, c.saldo].map(v)).toEqual([
+    ...["65000.00", "-10000.00", "-45000.00", "-5000.00", "5000.00"],
+  ]);
+  expect([...c.delMes.pago].map(([m, x]) => [m, v(x)])).toEqual([
+    [AGOS, "120000.00"],
+    [FACU, "30000.00"],
+  ]);
+  expect(c.lineas.map((l) => [l.gasto?.id ?? "pago", l.cuota?.numero ?? null, v(l.monto)])).toEqual(
+    [
+      ["hotel", null, "120000.00"],
+      ["heladera", 2, "30000.00"],
+      ["super", null, "20000.00"],
+      ["pago", null, "5000.00"],
+    ],
+  );
+});
+
 it("el control encuentra lo que no cierra", async () => {
   await db.exec("begin");
   try {
@@ -681,6 +963,7 @@ it("el control encuentra lo que no cierra", async () => {
       ["update public.movimientos set mi_parte = 1 where gasto_id is not null", /no es igual/],
       ["update public.movimientos set pagado_por = null where gasto_id is not null", /no es igual/],
       ["update public.gastos_de_grupo set borrado_at = now()", /sin su gasto/],
+      ["update public.gastos_de_grupo set cantidad = 3, es_daily = false", /plan de cuotas/],
     ] as const) {
       await db.exec("savepoint sano");
       await db.exec(romper);
@@ -767,7 +1050,8 @@ describe("nadie de afuera", () => {
       "ficha_de",
       "lo_compartido",
       "lo_del_pago",
-      "vino_del_banco",
+      "llego_solo",
+      "mudar_fila",
       "sincronizar_gasto",
       "soltar_filas",
       "importe_valido",

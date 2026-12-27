@@ -80,6 +80,7 @@ afterEach(async () => {
   expect((await db.query(CONTROL_DE_GRUPOS)).rows).toEqual([]);
   vi.unstubAllGlobals();
   await db.exec(`delete from public.actividad_de_grupo; 
+    delete from public.planes_de_cuotas where gasto_id is not null;
     delete from public.movimientos where gasto_id is not null or origen = 'mercado_pago';
     delete from public.gastos_de_grupo; delete from public.pagos_de_grupo; delete from public.papelera;
     delete from public.pagos_mp where id like 'pago:%'`);
@@ -98,6 +99,7 @@ const gasto = (cambios: Partial<GastoAGuardar> = {}): GastoAGuardar => {
     pagadoPor,
     mes: "2026-12",
     esDaily: true,
+    cuotas: 1,
     partes: dividirEnGrupo(total, pagadoPor, [FACU, AGOS]),
     medio: null,
     canal: null,
@@ -105,7 +107,10 @@ const gasto = (cambios: Partial<GastoAGuardar> = {}): GastoAGuardar => {
     ...cambios,
   };
 };
-const leer = async <T extends "gastos_de_grupo" | "partes" | "movimientos">(t: T, id: string) => {
+const leer = async <T extends "gastos_de_grupo" | "partes" | "movimientos" | "planes_de_cuotas">(
+  t: T,
+  id: string,
+) => {
   const col = t === "gastos_de_grupo" ? "id" : "gasto_id";
   return qc.fetchQuery({ ...lista(t, { eq: { [col]: id } as never }), staleTime: 0 }) as Promise<
     Fila<T>[]
@@ -118,12 +123,13 @@ async function abrir(
 ): Promise<ContextoDelGasto & { gasto: Fila<"gastos_de_grupo"> }> {
   const [g] = await leer("gastos_de_grupo", id);
   if (!g) throw new Error("No está");
-  const [movimiento] = await leer("movimientos", id);
+  const [mov] = await leer("movimientos", id);
+  const [plan] = await leer("planes_de_cuotas", id);
   return {
     yo,
     fichas,
     antes: { gasto: g, partes: await leer("partes", id) },
-    movimiento,
+    mia: mov ?? plan,
     gasto: g,
   };
 }
@@ -159,19 +165,30 @@ describe("guardar", () => {
           partes: dividirEnGrupo(ars("100.01"), FACU, [FACU, AGOS], new Map([[FACU, ars("20")]])),
         },
       ],
+      [
+        "en cuotas, pagué yo",
+        FACU,
+        { esDaily: false, cuotas: 3, mes: "2027-01", medio: idDe(UNA, 4) },
+      ],
+      [
+        "en cuotas, pagó la otra",
+        FACU,
+        { esDaily: false, cuotas: 6, mes: "2027-01", pagadoPor: AGOS },
+      ],
     ];
     for (const [que, yo, c] of casos) {
+      const tabla = (c.cuotas ?? 1) > 1 ? "planes_de_cuotas" : "movimientos";
       const x = gasto(c);
       const en = { yo, fichas };
       const cambios = cambiosDeGasto(x, en);
       await guardarGasto(qc, x, en, true);
       const [g] = await leer("gastos_de_grupo", x.id);
-      const [m] = await leer("movimientos", x.id);
+      const [m] = await leer(tabla, x.id);
       const partes = await leer("partes", x.id);
       const de = (t: string) =>
         cambios.flatMap((k) => (k.tabla === t && k.tipo === "crear" ? [plata(k.fila)] : []));
       expect(de("gastos_de_grupo"), que).toEqual([plata(g ?? {})]);
-      expect(de("movimientos"), que).toEqual([plata(m ?? {})]);
+      expect(de(tabla), que).toEqual([plata(m ?? {})]);
       expect(de("partes"), que).toEqual(expect.arrayContaining(partes.map(plata)));
       expect(m && enGrupo(m), que).toBe(true);
     }
@@ -227,7 +244,7 @@ describe("guardar", () => {
     const x = gasto();
     await guardarGasto(qc, x, { yo: FACU, fichas });
     let g = await abrir(x.id);
-    expect(await borrarGasto(qc, g.gasto, g.movimiento)).toBe(2);
+    expect(await borrarGasto(qc, g.gasto, g.mia)).toBe(2);
     await entrar(OTRA);
     const [b] = await qc.fetchQuery(papelera());
     expect(b).toMatchObject({ tabla: "movimientos", gasto_id: x.id, monto: "100000.00000000" });
@@ -239,7 +256,7 @@ describe("guardar", () => {
     expect(await restaurarGasto(qc, x.id)).toBe(5);
     await entrar(UNA);
     g = await abrir(x.id);
-    await sacarDelGrupo(qc, g.gasto, g.movimiento);
+    await sacarDelGrupo(qc, g.gasto, g.mia);
     const [m] = await leer("movimientos", x.id);
     expect(m).toMatchObject({ reparto: "mio", mi_parte: null });
     expect(m && enGrupo(m)).toBe(false);
@@ -272,6 +289,48 @@ describe("guardar", () => {
     expect(await crearGrupo(qc, "Casa", idDe(UNA, 1), "2027-01").catch((e) => e)).toMatchObject({
       codigo: "sin_cuenta",
     });
+  });
+});
+
+describe("cuotas", () => {
+  const enCuotas = { esDaily: false, cuotas: 3, mes: "2027-01" };
+  it("de una vez a cuotas y al revés: tu fila se muda en el acto con su id y lo suyo", async () => {
+    const x = gasto({ medio: idDe(UNA, 4), nota: "x" });
+    await guardarGasto(qc, x, { yo: FACU, fichas });
+    const antes = await abrir(x.id);
+    const planes = lista("planes_de_cuotas", { eq: { gasto_id: x.id } as never });
+    await qc.fetchQuery(planes);
+    const cambio = guardarGasto(qc, { ...x, ...enCuotas }, antes);
+    await vi.waitFor(() => expect(enVivo(planes.queryKey)).toHaveLength(1));
+    const [optimista] = enVivo<Fila<"planes_de_cuotas">>(planes.queryKey);
+    expect(await cambio).toBe(2);
+    const [plan] = await leer("planes_de_cuotas", x.id);
+    expect(plata(plan ?? {})).toEqual(plata(optimista ?? {}));
+    expect(plan).toMatchObject({ id: antes.mia?.id, medio_id: idDe(UNA, 4), nota: "x" });
+    expect(await leer("movimientos", x.id)).toEqual([]);
+    expect(await guardarGasto(qc, x, await abrir(x.id))).toBe(3);
+    expect(await leer("planes_de_cuotas", x.id)).toEqual([]);
+    expect((await leer("movimientos", x.id))[0]?.id).toBe(antes.mia?.id);
+  });
+
+  it("borrar, la Papelera con su Deshacer, sacar y restaurar", async () => {
+    const x = gasto(enCuotas);
+    await guardarGasto(qc, x, { yo: FACU, fichas });
+    let g = await abrir(x.id);
+    expect(await borrarGasto(qc, g.gasto, g.mia)).toBe(2);
+    const [b] = await qc.fetchQuery(papelera());
+    expect(b).toMatchObject({ tabla: "planes_de_cuotas", gasto_id: x.id });
+    if (!b) return;
+    await recuperar(qc, b);
+    expect(await leer("planes_de_cuotas", x.id)).toHaveLength(1);
+    await recuperar(qc, b, true);
+    expect(await leer("planes_de_cuotas", x.id)).toEqual([]);
+    await restaurarGasto(qc, x.id);
+    g = await abrir(x.id);
+    await sacarDelGrupo(qc, g.gasto, g.mia);
+    const [p] = await leer("planes_de_cuotas", x.id);
+    expect(p).toMatchObject({ reparto: "mio", mi_parte: null });
+    expect(p && enGrupo(p)).toBe(false);
   });
 });
 
@@ -310,7 +369,7 @@ describe("lo que llega solo (worker/salidas.ts)", () => {
     const pendientes = () => qc.fetchQuery({ ...consultas.aConfirmar(), staleTime: 0 });
     const [llego] = await pendientes();
     const x = gasto();
-    await guardarGasto(qc, x, { yo: FACU, fichas, movimiento: llego });
+    await guardarGasto(qc, x, { yo: FACU, fichas, mia: llego });
     expect(await pendientes()).toEqual([]);
     expect(await llegan(UNA, "pago:1", "pago:2")).toMatchObject({ repetido: 0, a_confirmar: 1 });
   });

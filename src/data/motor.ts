@@ -3,6 +3,7 @@
  * las filas por acá y operan con `Money`, `Reparto`, `MedioDePago` y `PlanDeCuotas`.
  */
 import {
+  type Cuota,
   type Currency,
   DECIMALS,
   type Fecha,
@@ -15,10 +16,12 @@ import {
   money,
   mulRatio,
   type PlanDeCuotas,
+  parteDeCadaCuota,
   planDeCuotas,
   type Reparto,
   repartir,
   YO,
+  zero,
 } from "../domain";
 import type { Fila } from "./tablas";
 
@@ -45,7 +48,9 @@ interface ConReparto {
   solo_mio?: string | null;
   monto?: string;
   moneda?: string;
-  /** Solo en movimientos de un grupo: tu parte, la que se guardó con el gasto. Manda sobre el reparto. */
+  /** El monto de un plan de cuotas: la compra entera. */
+  total?: string;
+  /** Solo en lo de un grupo: tu parte, la que se guardó con el gasto. Manda sobre el reparto. */
   mi_parte?: string | null;
 }
 
@@ -81,16 +86,17 @@ export function repartoDe(f: ConReparto): Reparto {
  * y se toma en proporción, así vale también para el total convertido a otra moneda.
  */
 export function miParteDe(f: ConReparto, total: Money): Money {
-  if (f.mi_parte != null && f.monto && f.moneda) {
-    const d = dinero(f.monto, f.moneda).amount;
+  const entero = f.monto ?? f.total;
+  if (f.mi_parte != null && entero && f.moneda) {
+    const d = dinero(entero, f.moneda).amount;
     return mulRatio(total, { n: dinero(f.mi_parte, f.moneda).amount, d });
   }
   return miParte(repartir(total, pagadorDe(f), repartoDe(f)), total);
 }
 
 /**
- * Si un movimiento es de un grupo. Con `gasto_id` y sin `mi_parte`, el gasto se borró o se sacó del grupo y la fila quedó suelta:
- * es tuya y nada más.
+ * Si un movimiento o un plan de cuotas es de un grupo. Con `gasto_id` y sin `mi_parte`, el gasto se borró o se sacó del grupo y
+ * la fila quedó suelta: es tuya y nada más.
  */
 export const enGrupo = (m: Pick<Fila<"movimientos">, "gasto_id" | "mi_parte">) =>
   m.gasto_id != null && m.mi_parte != null;
@@ -143,6 +149,24 @@ export function planDe(p: Fila<"planes_de_cuotas">): PlanDeCuotas {
     cantidad: p.cantidad,
     primera: p.primer_mes,
   });
+}
+
+/** Tu parte de una cuota. `total`: la cuota en la moneda de la vista, si no es la del plan. */
+export function miParteDeCuota(
+  p: Fila<"planes_de_cuotas">,
+  c: Pick<Cuota, "numero" | "monto">,
+  total: Money = c.monto,
+): Money {
+  if (p.mi_parte == null) return miParteDe(p, total);
+  const partes = parteDeCadaCuota(
+    dinero(p.total, p.moneda),
+    dinero(p.mi_parte, p.moneda),
+    p.cantidad,
+    p.pagado_por === null,
+  );
+  const mia = partes[c.numero - 1] ?? zero(c.monto.currency);
+  if (total.currency === mia.currency) return mia;
+  return mulRatio(total, { n: mia.amount, d: c.monto.amount });
 }
 
 /**

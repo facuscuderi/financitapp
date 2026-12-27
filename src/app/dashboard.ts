@@ -6,7 +6,7 @@
  * - Tarjetas de crédito: el vencimiento de cada resumen, con tu parte de lo que suma ese mes en esa tarjeta
  *   (compras, cuotas y fijos), con la misma regla de cierres que el motor y Configuración (`resumenesDe`).
  */
-import { dinero, miParteDe, montoDelFijo, planDe } from "../data";
+import { dinero, miParteDe, miParteDeCuota, montoDelFijo, planDe } from "../data";
 import {
   type Currency,
   cuotaDelMes,
@@ -100,9 +100,14 @@ export function loQueSeViene(
     for (const r of resumenesDe(medio, x.cat.cierres, hoyF, 3)) {
       if (!r.vence || r.vence <= hoyF || r.vence > hasta) continue;
       const partes: Money[] = [];
-      const sumar = (f: Mov | Plan | Fijo, original: Money, fecha: Fecha) => {
+      const sumar = (
+        f: Mov | Plan | Fijo,
+        original: Money,
+        fecha: Fecha,
+        parte = (m: Money) => miParteDe(f, m),
+      ) => {
         const m = enVista(original, moneda, f, r.gasto, fecha, x.cat, x.cambio);
-        if (m) partes.push(miParteDe(f, m));
+        if (m) partes.push(parte(m));
       };
       const vence = r.vence;
       for (const m of x.movimientos) {
@@ -113,7 +118,7 @@ export function loQueSeViene(
       for (const p of x.planes) {
         if (p.medio_id !== medio.id) continue;
         const c = cuotaDelMes(planDe(p), r.gasto);
-        if (c) sumar(p, c.monto, vence);
+        if (c) sumar(p, c.monto, vence, (m) => miParteDeCuota(p, c, m));
       }
       for (const f of x.fijos) {
         if (f.medio_id !== medio.id || f.tipo !== "gasto") continue;

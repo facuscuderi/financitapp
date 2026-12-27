@@ -10,7 +10,7 @@
  * - Freelance: las facturas cobradas ese mes, netas de sus impuestos (Ingresos Brutos). En pesos, las C y las E con
  *   el dólar al que las cobraste; en dólares, las E que no pasaste a pesos.
  */
-import { dinero, type Fila, miParteDe, montoDelFijo, planDe } from "../data";
+import { dinero, type Fila, miParteDe, miParteDeCuota, montoDelFijo, planDe } from "../data";
 import {
   add,
   type Currency,
@@ -216,7 +216,7 @@ export function gastoDelMes(x: Datos, mes: Mes, moneda: Currency): MesDeGasto {
       desc: p.descripcion,
       pre: etiquetaCuota(c),
       medio: conOriginal(textoPago(p, x.cat), p, c.monto, moneda),
-      parte: neg(miParteDe(p, cuota)),
+      parte: neg(miParteDeCuota(p, c, cuota)),
       abre: { kind: "plan", fila: p },
     });
   }

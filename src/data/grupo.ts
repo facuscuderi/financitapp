@@ -1,112 +1,29 @@
 /**
  * El grupo: gastos con alguien que tiene su propia cuenta (docs/plan-multiusuario.md, etapa 5, con el contrato de cada función).
  *
- * El gasto se guarda una vez, sin punto de vista, y cada miembro tiene su fila en `movimientos`, con `gasto_id` y su parte en
- * `mi_parte`. Lo compartido se escribe solo con estas funciones, que en la base van todo junto o nada: la cache cambia en el
+ * El gasto se guarda una vez, sin punto de vista, y cada miembro tiene su fila, con `gasto_id` y su parte en `mi_parte`: en
+ * `movimientos` si es de una vez y en `planes_de_cuotas` si es en cuotas. Lo compartido se escribe solo con estas funciones, que en la base van todo junto o nada: la cache cambia en el
  * acto y, si la base rechaza, vuelve atrás y se tira una `FallaDeGrupo`. Para deshacer: lo nuevo se borra, lo borrado o sacado
  * se restaura y un cambio se vuelve a guardar como estaba, siempre con la versión que devolvió la función.
  */
 import type { QueryClient } from "@tanstack/react-query";
 import {
-  add,
-  type Currency,
   type Fecha,
   type Mes,
   type Money,
-  mesDe,
-  neg,
   type ParteDeGrupo,
-  sub,
-  sum,
+  sumarMeses,
   toDecimalString,
   zero,
 } from "../domain";
 import { aplicar, borrar, type Cambio, crear, editar, nuevaId } from "./cambios";
 import type { Database } from "./database.types";
 import { claveDeTabla } from "./lista";
-import { dinero } from "./motor";
 import { CLAVE_PAPELERA } from "./papelera";
 import { supabase } from "./supabase";
 import type { Fila, Tabla } from "./tablas";
 
-// La cuenta ------------------------------------------------------------------------------------------------------------
-
-export interface DatosDelGrupo {
-  grupo: Pick<Fila<"grupos">, "id" | "desde">;
-  gastos: readonly Fila<"gastos_de_grupo">[];
-  partes: readonly Fila<"partes">[];
-  pagos: readonly Fila<"pagos_de_grupo">[];
-}
-
-export type LineaDeGrupo = {
-  mes: Mes;
-  /** Lo que mueve tu saldo: positivo, te deben más. */
-  efecto: Money;
-} & (
-  | { gasto: Fila<"gastos_de_grupo">; pago?: undefined; miParte: Money }
-  | { pago: Fila<"pagos_de_grupo">; gasto?: undefined; miParte?: undefined }
-);
-
-export interface CuentaDelGrupo {
-  /** Positivo: te deben. Negativo: debés. Es la suma de los tres de abajo. */
-  saldo: Money;
-  daily: Money;
-  delMes: Money;
-  pagos: Money;
-  /** Todo lo que cuenta, también lo que no te mueve el saldo. En el orden en que vino, primero los gastos. */
-  lineas: LineaDeGrupo[];
-}
-
-/**
- * Tu cuenta en el grupo hasta `hasta` inclusive, en una moneda: lo que pagaste menos tu parte, más lo que pasaste y menos lo que
- * te pasaron. `yo` es tu miembro; con el del otro da lo mismo al revés.
- */
-export function cuentaDelGrupo(
-  x: DatosDelGrupo,
-  yo: string,
-  hasta: Mes,
-  moneda: Currency,
-): CuentaDelGrupo {
-  const nada = zero(moneda);
-  const mias = new Map(x.partes.filter((p) => p.miembro_id === yo).map((p) => [p.gasto_id, p]));
-  const cuenta = (f: { grupo_id: string; moneda: string; borrado_at: string | null }, mes: Mes) =>
-    f.grupo_id === x.grupo.id &&
-    f.moneda === moneda &&
-    f.borrado_at === null &&
-    mes >= x.grupo.desde &&
-    mes <= hasta;
-
-  const gastos = x.gastos
-    .filter((g) => cuenta(g, g.mes))
-    .map((gasto) => {
-      const parte = mias.get(gasto.id);
-      const miParte = parte ? dinero(parte.monto, moneda) : nada;
-      const puse = gasto.pagado_por === yo ? dinero(gasto.total, moneda) : nada;
-      return { mes: gasto.mes, gasto, miParte, efecto: sub(puse, miParte) };
-    });
-  const pagos = x.pagos
-    .filter((p) => cuenta(p, mesDe(p.fecha)))
-    .map((pago) => {
-      const monto = dinero(pago.monto, moneda);
-      const efecto = pago.de === yo ? monto : pago.a === yo ? neg(monto) : nada;
-      return { mes: mesDe(pago.fecha), pago, efecto };
-    });
-  const suma = (ls: readonly LineaDeGrupo[]) =>
-    sum(
-      ls.map((l) => l.efecto),
-      moneda,
-    );
-  const daily = suma(gastos.filter((l) => l.gasto.es_daily));
-  const delMes = suma(gastos.filter((l) => !l.gasto.es_daily));
-  const enPagos = suma(pagos);
-  return {
-    saldo: add(add(daily, delMes), enPagos),
-    daily,
-    delMes,
-    pagos: enPagos,
-    lineas: [...gastos, ...pagos],
-  };
-}
+export * from "./grupoCuenta";
 
 // Los errores ----------------------------------------------------------------------------------------------------------
 
@@ -117,6 +34,7 @@ const CODIGOS = [
   "importe",
   "mes",
   "antes_del_arranque",
+  "cuotas",
   "partes",
   "sin_dividir",
   "sin_cuenta",
@@ -167,6 +85,7 @@ const TOCA: Tabla[] = [
   "pagos_de_grupo",
   "actividad_de_grupo",
   "movimientos",
+  "planes_de_cuotas",
 ];
 
 /** Cambia la cache, llama a la función y al final revalida todo lo del grupo, también si falló (otro lo pudo haber cambiado). */
@@ -219,9 +138,12 @@ export interface GastoAGuardar {
   total: Money;
   /** El miembro que pagó. */
   pagadoPor: string;
-  /** El mes en que suma, para todos: el de la fecha, o el del vencimiento si pagaste con crédito. */
+  /** El mes en que suma, para todos: el de la fecha, o el que se eligió si es del mes. En cuotas, el de la primera. */
   mes: Mes;
+  /** Si no, es del mes: algo que todavía no se pagó (crédito) o en cuotas. */
   esDaily: boolean;
+  /** 1, una vez. Más: en cuotas, sin Daily ni «Solo mío». */
+  cuotas: number;
   /** Las de `dividirEnGrupo`. */
   partes: readonly ParteDeGrupo[];
   /** Lo tuyo, que el otro no ve. Va siempre completo: lo que falta queda vacío. */
@@ -234,14 +156,29 @@ export interface ContextoDelGasto {
   /** Tu miembro (`miMiembro`). */
   yo: string;
   fichas: readonly Fila<"fichas_de_miembros">[];
+  /** El mes en que arrancó el grupo: hace falta para pasar una compra en cuotas que ya estaba en curso. */
+  desde?: Mes;
   /** El gasto como estaba al abrirlo, con sus partes. Sin esto, es nuevo. */
   antes?: { gasto: Fila<"gastos_de_grupo">; partes: readonly Fila<"partes">[] };
-  /** Tu fila: la del gasto que se edita o, en uno nuevo, el movimiento que ya tenías (por confirmar o cargado). */
-  movimiento?: Fila<"movimientos">;
+  /** Tu fila: la del gasto que se edita o, en uno nuevo, la que ya tenías (un movimiento o una compra en cuotas). */
+  mia?: MiFila;
+}
+
+/** Tu fila de un gasto: un movimiento o, en cuotas, un plan. */
+export type MiFila = Fila<"movimientos"> | Fila<"planes_de_cuotas">;
+export const esPlan = (f: MiFila): f is Fila<"planes_de_cuotas"> => "primer_mes" in f;
+const borrarMia = (f: MiFila): Cambio =>
+  esPlan(f) ? borrar("planes_de_cuotas", f) : borrar("movimientos", f);
+
+/** Una compra que ya se dividía cuando arrancó el grupo: hasta qué mes queda en la cuenta de antes (lo mismo que en la base). */
+function antesHasta(p: Fila<"planes_de_cuotas"> | null, en: ContextoDelGasto): Mes | null {
+  if (!p || en.antes) return p?.antes_hasta ?? null;
+  const yaSeDividia = p.pagado_por !== null || p.reparto !== "mio";
+  return yaSeDividia && en.desde && p.primer_mes < en.desde ? sumarMeses(en.desde, -1) : null;
 }
 
 /** Cómo queda tu fila: lo mismo que hace `sincronizar_gasto` en la base. Null si no pagaste ni te toca nada. */
-export function miFilaDe(x: GastoAGuardar, en: ContextoDelGasto): Fila<"movimientos"> | null {
+export function miFilaDe(x: GastoAGuardar, en: ContextoDelGasto): MiFila | null {
   const { yo } = en;
   const mia = x.partes.find((p) => p.miembro === yo);
   const pagueYo = x.pagadoPor === yo;
@@ -261,36 +198,50 @@ export function miFilaDe(x: GastoAGuardar, en: ContextoDelGasto): Fila<"movimien
         ? "varios"
         : "mitad";
   const seDivide = reparto === "mitad" || reparto === "varios";
-  return {
-    id: en.movimiento?.id ?? nuevaId(),
-    origen: en.movimiento?.origen ?? "manual",
-    origen_ref: en.movimiento?.origen_ref ?? null,
-    created_at: en.movimiento?.created_at ?? new Date().toISOString(),
-    operacion_id: null,
-    tipo: "gasto",
-    estado: "confirmado",
+  const comun = {
+    id: en.mia?.id ?? nuevaId(),
+    origen: en.mia?.origen ?? "manual",
+    origen_ref: en.mia?.origen_ref ?? null,
+    created_at: en.mia?.created_at ?? new Date().toISOString(),
     descripcion: x.descripcion.trim(),
-    fecha: x.fecha,
-    hora: x.hora,
-    monto: toDecimalString(x.total),
     moneda: x.total.currency,
     pagado_por: pagueYo ? null : ficha(x.pagadoPor),
     reparto,
     reparto_con: con.map(ficha),
-    solo_mio: seDivide && mia?.solo ? toDecimalString(mia.solo) : null,
     gasto_id: x.id,
     mi_parte: toDecimalString(mia?.monto ?? zero(x.total.currency)),
-    es_daily: x.esDaily,
-    mes_impacto: x.mes,
     medio_id: pagueYo ? x.medio : null,
     canal: pagueYo ? x.canal : null,
     nota: x.nota,
+  };
+  if (x.cuotas > 1) {
+    const era = en.mia && esPlan(en.mia) ? en.mia : null;
+    return {
+      ...comun,
+      fecha_compra: x.fecha,
+      total: toDecimalString(x.total),
+      cantidad: x.cuotas,
+      primer_mes: x.mes,
+      antes_hasta: antesHasta(era, en),
+    };
+  }
+  return {
+    ...comun,
+    operacion_id: null,
+    tipo: "gasto",
+    estado: "confirmado",
+    fecha: x.fecha,
+    hora: x.hora,
+    monto: toDecimalString(x.total),
+    solo_mio: seDivide && mia?.solo ? toDecimalString(mia.solo) : null,
+    es_daily: x.esDaily,
+    mes_impacto: x.mes,
   };
 }
 
 /** Lo que cambia en la cache al guardar un gasto. */
 export function cambiosDeGasto(x: GastoAGuardar, en: ContextoDelGasto): Cambio[] {
-  const { antes, movimiento } = en;
+  const { antes, mia } = en;
   const compartido = {
     descripcion: x.descripcion.trim(),
     fecha: x.fecha,
@@ -300,6 +251,7 @@ export function cambiosDeGasto(x: GastoAGuardar, en: ContextoDelGasto): Cambio[]
     pagado_por: x.pagadoPor,
     mes: x.mes,
     es_daily: x.esDaily,
+    cantidad: x.cuotas,
   };
   const cambios: Cambio[] = [
     antes
@@ -308,7 +260,6 @@ export function cambiosDeGasto(x: GastoAGuardar, en: ContextoDelGasto): Cambio[]
           ...compartido,
           id: x.id,
           grupo_id: x.grupo,
-          cantidad: 1,
           version: 1,
           borrado_at: null,
           created_at: new Date().toISOString(),
@@ -325,9 +276,15 @@ export function cambiosDeGasto(x: GastoAGuardar, en: ContextoDelGasto): Cambio[]
     ),
   ];
   const fila = miFilaDe(x, en);
-  if (fila && movimiento) cambios.push(editar("movimientos", movimiento, fila));
-  else if (fila) cambios.push(crear("movimientos", fila));
-  else if (movimiento) cambios.push(borrar("movimientos", movimiento));
+  // si cambia de una vez a cuotas (o al revés), tu fila se muda de tabla con el mismo id
+  const sigue = fila && mia && esPlan(fila) === esPlan(mia);
+  if (sigue && esPlan(mia) && esPlan(fila)) cambios.push(editar("planes_de_cuotas", mia, fila));
+  else if (sigue && !esPlan(mia) && !esPlan(fila)) cambios.push(editar("movimientos", mia, fila));
+  else {
+    if (mia) cambios.push(borrarMia(mia));
+    if (fila)
+      cambios.push(esPlan(fila) ? crear("planes_de_cuotas", fila) : crear("movimientos", fila));
+  }
   return cambios;
 }
 
@@ -342,8 +299,10 @@ export function guardarGasto(
   repetido = false,
 ): Promise<number> {
   const cambios = cambiosDeGasto(x, en);
-  const mia = cambios.find((c) => c.tabla === "movimientos" && c.tipo === "crear");
-  const nace = mia?.tipo === "crear" ? (mia.fila as Fila<"movimientos">).id : null;
+  const mia = cambios.find(
+    (c) => (c.tabla === "movimientos" || c.tabla === "planes_de_cuotas") && c.tipo === "crear",
+  );
+  const nace = mia?.tipo === "crear" ? (mia.fila as MiFila).id : null;
   return cambiar(qc, cambios, () =>
     llamar("guardar_gasto", {
       p_id: x.id,
@@ -362,11 +321,12 @@ export function guardarGasto(
         monto: toDecimalString(p.monto),
         solo: p.solo && toDecimalString(p.solo),
       })),
-      p_movimiento: en.antes ? null : (en.movimiento?.id ?? nace),
+      p_movimiento: en.antes ? null : (en.mia?.id ?? nace),
       p_medio: x.medio,
       p_canal: x.canal,
       p_nota: x.nota,
       p_repetido: repetido,
+      p_cantidad: x.cuotas,
     }),
   );
 }
@@ -382,16 +342,22 @@ const AUTOMATICOS = ["mail_mp", "mail_modo", "mail_santander", "apple_pay", "mer
 function quitar(
   qc: QueryClient,
   g: Fila<"gastos_de_grupo">,
-  mia: Fila<"movimientos"> | undefined,
+  mia: MiFila | undefined,
   sacar: boolean,
 ): Promise<number> {
   const cambios: Cambio[] = [
     editar("gastos_de_grupo", g, { borrado_at: new Date().toISOString() }),
   ];
-  if (mia && mia.pagado_por === null && sacar) cambios.push(editar("movimientos", mia, SOLO));
-  else if (mia && mia.pagado_por === null && AUTOMATICOS.includes(mia.origen))
+  if (mia && mia.pagado_por === null && sacar)
+    cambios.push(
+      esPlan(mia)
+        ? editar("planes_de_cuotas", mia, { reparto: "mio", reparto_con: [], mi_parte: null })
+        : editar("movimientos", mia, SOLO),
+    );
+  // en cuotas, el que vuelve a Confirmaciones llega al revalidar
+  else if (mia && !esPlan(mia) && mia.pagado_por === null && AUTOMATICOS.includes(mia.origen))
     cambios.push(editar("movimientos", mia, { ...SOLO, es_daily: false, estado: "a_confirmar" }));
-  else if (mia) cambios.push(borrar("movimientos", mia));
+  else if (mia) cambios.push(borrarMia(mia));
   return cambiar(qc, cambios, () =>
     llamar(sacar ? "sacar_del_grupo" : "borrar_gasto", { p_id: g.id, p_version: g.version }),
   );
@@ -401,18 +367,12 @@ function quitar(
  * Lo borra para todos: 7 días en la papelera de cada uno. Si lo pagaste vos y ese pago vino del banco, además vuelve a tus
  * Confirmaciones. `mia`: tu fila del gasto.
  */
-export const borrarGasto = (
-  qc: QueryClient,
-  g: Fila<"gastos_de_grupo">,
-  mia?: Fila<"movimientos">,
-) => quitar(qc, g, mia, false);
+export const borrarGasto = (qc: QueryClient, g: Fila<"gastos_de_grupo">, mia?: MiFila) =>
+  quitar(qc, g, mia, false);
 
 /** Deja de ser del grupo y queda como todo de quien lo pagó. */
-export const sacarDelGrupo = (
-  qc: QueryClient,
-  g: Fila<"gastos_de_grupo">,
-  mia?: Fila<"movimientos">,
-) => quitar(qc, g, mia, true);
+export const sacarDelGrupo = (qc: QueryClient, g: Fila<"gastos_de_grupo">, mia?: MiFila) =>
+  quitar(qc, g, mia, true);
 
 /** Devuelve al grupo un gasto borrado o sacado. Si ya había vuelto, no hace nada. */
 export const restaurarGasto = (qc: QueryClient, id: string) =>
@@ -422,11 +382,26 @@ export const restaurarGasto = (qc: QueryClient, id: string) =>
  * El otro ya había cargado algo que pagaste vos y ahora te llegó ese pago (`llego`): tu fila pasa a ser esa, en lugar de la que
  * te habían creado (`era`).
  */
-export function ligarPago(
-  qc: QueryClient,
-  era: Fila<"movimientos">,
-  llego: Fila<"movimientos">,
-): Promise<void> {
+export function ligarPago(qc: QueryClient, era: MiFila, llego: Fila<"movimientos">): Promise<void> {
+  const pedir = () => llamar("ligar_pago", { p_gasto: era.gasto_id ?? "", p_movimiento: llego.id });
+  if (esPlan(era)) {
+    const queda: Fila<"planes_de_cuotas"> = {
+      ...era,
+      id: llego.id,
+      origen: llego.origen,
+      origen_ref: llego.origen_ref,
+      created_at: llego.created_at,
+      nota: era.nota ?? llego.nota,
+      medio_id: llego.medio_id ?? era.medio_id,
+      canal: llego.canal ?? era.canal,
+    };
+    const cambios = [
+      borrar("planes_de_cuotas", era),
+      borrar("movimientos", llego),
+      crear("planes_de_cuotas", queda),
+    ];
+    return cambiar(qc, cambios, pedir);
+  }
   const queda: Fila<"movimientos"> = {
     ...era,
     id: llego.id,
@@ -437,9 +412,7 @@ export function ligarPago(
     medio_id: llego.medio_id ?? era.medio_id,
     canal: llego.canal ?? era.canal,
   };
-  return cambiar(qc, [borrar("movimientos", era), editar("movimientos", llego, queda)], () =>
-    llamar("ligar_pago", { p_gasto: era.gasto_id ?? "", p_movimiento: llego.id }),
-  );
+  return cambiar(qc, [borrar("movimientos", era), editar("movimientos", llego, queda)], pedir);
 }
 
 // Un pago entre los dos ------------------------------------------------------------------------------------------------

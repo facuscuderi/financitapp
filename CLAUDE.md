@@ -362,10 +362,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 ## Grupo (`docs/plan-multiusuario.md`, etapa 5: ahí está cada función y sus errores)
 
-- El gasto se guarda una vez (`gastos_de_grupo` y `partes`) y cada miembro tiene su fila en `movimientos`, con `gasto_id` y `mi_parte`. `mi_parte` se lee
-  solo en `miParteDe`. Lo compartido se escribe solo por funciones de la base, desde `src/data/grupo.ts`: un trigger rechaza cambiarlo directo.
+- El gasto se guarda una vez (`gastos_de_grupo` y `partes`) y cada miembro tiene su fila, con `gasto_id` y `mi_parte`: en `movimientos` si es de una vez y
+  en `planes_de_cuotas` si es en cuotas (`docs/plan-grupo-del-mes.md`). `mi_parte` se lee solo en `miParteDe` y, por cuota, en `miParteDeCuota`. Lo compartido se escribe solo por funciones de la base, desde `src/data/grupo.ts`: un trigger rechaza cambiarlo directo.
 - Una función del grupo empieza por `entrar_al_grupo` (o `quitar_gasto`, que lo hace), y a la cuenta de otra persona le toca solo filas con ese `gasto_id`.
   Pruebas: `scripts/base/grupo.test.ts` (permisos, intrusos, casos) y `grupoEnLaApp.test.ts` (la cache, el cliente y el Worker contra la base local).
+- Lo del mes son únicos y cuotas; un gasto con crédito es uno que no va al Daily, con su mes. Los fijos divididos quedan para después (Facu, 27/12/2026).
+- `npm run arrancar-grupo` pasa al grupo lo ya cargado con la otra persona: ensaya sobre el último respaldo, y solo con `aplicar` toca producción.
 - `CONTROL_DE_GRUPOS` (`scripts/base/grupo.ts`) da lo que no cierra entre el gasto, las partes y las filas; lo corre también `npm run respaldo`.
 
 ## Performance

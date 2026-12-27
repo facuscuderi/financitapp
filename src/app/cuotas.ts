@@ -2,8 +2,9 @@
  * Cuotas sin la UI: los planes vistos desde un mes (qué cuota va, cuándo empezó y termina, cuánto falta, tu parte)
  * y lo comprometido de los meses que vienen. Las cuotas salen del motor (`planDe`, `cuotaDelMes`).
  */
-import { miParteDe, planDe } from "../data";
+import { miParteDeCuota, planDe } from "../data";
 import {
+  type Cuota,
   type Currency,
   cuotaDelMes,
   etiquetaCuota,
@@ -83,15 +84,9 @@ function compraDe(p: Plan): string {
 }
 
 /** Tu parte de una cuota en la moneda de la vista (al dólar del día que se paga), o cero si no hay con qué pasarla. */
-function tuCuota(
-  p: Plan,
-  c: { mes: Mes; monto: Money },
-  moneda: Currency,
-  cat: Catalogo,
-  cambio?: Dolar | null,
-): Money {
+function tuCuota(p: Plan, c: Cuota, moneda: Currency, cat: Catalogo, cambio?: Dolar | null): Money {
   const m = enVista(c.monto, moneda, p, c.mes, `${c.mes}-01`, cat, cambio);
-  return m ? miParteDe(p, m) : zero(moneda);
+  return m ? miParteDeCuota(p, c, m) : zero(moneda);
 }
 
 /** Un plan visto desde `mes`, en su moneda o en la de la vista. */
@@ -104,7 +99,7 @@ export function filaDePlan(
 ): FilaPlan {
   const plan = planDe(p);
   const cuota = cuotaDelMes(plan, mes);
-  const tuya = (c: { mes: Mes; monto: Money }) => neg(tuCuota(p, c, moneda, cat, cambio));
+  const tuya = (c: Cuota) => neg(tuCuota(p, c, moneda, cat, cambio));
   const ultima = plan.cuotas[plan.cuotas.length - 1];
   return {
     id: p.id,
@@ -161,7 +156,7 @@ export function comprometido(
       planes.map((r) => {
         const c = cuotaDelMes(planDe(r.plan), m);
         if (!c) return zero(moneda);
-        return con ? tuCuota(r.plan, c, moneda, con.cat, con.cambio) : miParteDe(r.plan, c.monto);
+        return con ? tuCuota(r.plan, c, moneda, con.cat, con.cambio) : miParteDeCuota(r.plan, c);
       }),
       moneda,
     );

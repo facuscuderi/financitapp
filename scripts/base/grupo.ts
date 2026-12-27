@@ -21,15 +21,33 @@ from tocan t
 join vivos g on g.id = t.gasto_id
 left join public.movimientos v on v.gasto_id = t.gasto_id and v.owner_id = t.usuario_id
 left join public.fichas_de_miembros f on f.owner_id = t.usuario_id and f.miembro_id = g.pagado_por
-where (
+where g.cantidad = 1 and (
   v.tipo, v.estado, v.descripcion, v.fecha, v.hora, v.monto, v.moneda, v.es_daily, v.mes_impacto, v.mi_parte, v.pagado_por
 ) is distinct from (
   'gasto', 'confirmado', g.descripcion, g.fecha, g.hora, g.total, g.moneda, g.es_daily, g.mes, t.parte,
   case when g.pagado_por <> t.miembro_id then f.persona_id end
 )
 union all
-select 'Una fila del grupo sin su gasto, o de alguien que no está: ' || v.id
-from public.movimientos v
-where v.gasto_id is not null and v.mi_parte is not null
-  and not exists (select 1 from tocan t where t.gasto_id = v.gasto_id and t.usuario_id = v.owner_id)
+select 'Falta el plan de cuotas de alguien o no es igual al gasto: ' || t.gasto_id
+from tocan t
+join vivos g on g.id = t.gasto_id
+left join public.planes_de_cuotas v on v.gasto_id = t.gasto_id and v.owner_id = t.usuario_id
+left join public.fichas_de_miembros f on f.owner_id = t.usuario_id and f.miembro_id = g.pagado_por
+where g.cantidad > 1 and (
+  v.descripcion, v.fecha_compra, v.total, v.moneda, v.cantidad, v.primer_mes, v.mi_parte, v.pagado_por
+) is distinct from (
+  g.descripcion, g.fecha, g.total, g.moneda, g.cantidad, g.mes, t.parte,
+  case when g.pagado_por <> t.miembro_id then f.persona_id end
+)
+union all
+select 'Una fila del grupo sin su gasto, repetida o de alguien que no está: ' || v.id
+from (
+  select id, owner_id, gasto_id, mi_parte, false as en_cuotas from public.movimientos
+  union all
+  select id, owner_id, gasto_id, mi_parte, true from public.planes_de_cuotas
+) v
+where v.gasto_id is not null and v.mi_parte is not null and not exists (
+  select 1 from tocan t join vivos g on g.id = t.gasto_id
+  where t.gasto_id = v.gasto_id and t.usuario_id = v.owner_id and v.en_cuotas = (g.cantidad > 1)
+)
 `;

@@ -84,7 +84,8 @@ export const papelera = () =>
 const CON: Partial<Record<string, Tabla[]>> = {
   fijos: ["fijo_montos", "contratos"],
   operaciones: ["movimientos"],
-  movimientos: ["gastos_de_grupo", "actividad_de_grupo"],
+  movimientos: ["planes_de_cuotas", "gastos_de_grupo", "actividad_de_grupo"],
+  planes_de_cuotas: ["movimientos", "gastos_de_grupo", "actividad_de_grupo"],
   pagos_de_grupo: ["actividad_de_grupo"],
 };
 
