@@ -172,7 +172,7 @@ Falta:
 ### 5. Grupo: el daily y lo del mes, juntos
 **Decisión de Facu (27/12/2026):** lo del mes, que era la etapa 7, se programa con el daily y sale todo junto, porque el saldo suma los dos. En este orden:
 1. **Base y motor de lo del mes** (lo que falta de la base): compras con crédito, cuotas y fijos divididos, y las cuotas con Agos que ya están en curso.
-   Cómo se guarda un fijo del grupo está sin definir: se analiza y se acuerda antes de escribir la migración.
+   La propuesta, con las decisiones que faltan, está en `docs/plan-grupo-del-mes.md`: se acuerda antes de escribir la migración.
 2. **Pantallas**, las del canvas (página «Grupo»). En el celu, Daily y Del mes son dos tabs que se deslizan, validadas el 27/12/2026, y el mes va en su
    propio renglón con flechas mientras Facu no diga otra cosa.
 
