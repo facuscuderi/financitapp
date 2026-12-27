@@ -13,6 +13,7 @@ import {
   mesDeImpacto,
   miParte,
   money,
+  mulRatio,
   type PlanDeCuotas,
   planDeCuotas,
   type Reparto,
@@ -44,6 +45,8 @@ interface ConReparto {
   solo_mio?: string | null;
   monto?: string;
   moneda?: string;
+  /** Solo en movimientos de un grupo: tu parte, la que se guardó con el gasto. Manda sobre el reparto. */
+  mi_parte?: string | null;
 }
 
 /** Lo solo tuyo de una fila, listo para el `Reparto` (nada si se divide todo). */
@@ -73,10 +76,24 @@ export function repartoDe(f: ConReparto): Reparto {
   }
 }
 
-/** Tu parte de un total con el reparto de la fila: lo que suma a tu gasto. */
+/**
+ * Tu parte de un total con el reparto de la fila: lo que suma a tu gasto. En un gasto del grupo ya viene hecha (`mi_parte`)
+ * y se toma en proporción, así vale también para el total convertido a otra moneda.
+ */
 export function miParteDe(f: ConReparto, total: Money): Money {
+  if (f.mi_parte != null && f.monto && f.moneda) {
+    const d = dinero(f.monto, f.moneda).amount;
+    return mulRatio(total, { n: dinero(f.mi_parte, f.moneda).amount, d });
+  }
   return miParte(repartir(total, pagadorDe(f), repartoDe(f)), total);
 }
+
+/**
+ * Si un movimiento es de un grupo. Con `gasto_id` y sin `mi_parte`, el gasto se borró o se sacó del grupo y la fila quedó suelta:
+ * es tuya y nada más.
+ */
+export const enGrupo = (m: Pick<Fila<"movimientos">, "gasto_id" | "mi_parte">) =>
+  m.gasto_id != null && m.mi_parte != null;
 
 /** Tu parte de un movimiento. */
 export const miParteDeMovimiento = (m: Fila<"movimientos">) =>

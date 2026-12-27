@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { abrir, carpetaDeRespaldos, type Respaldo } from "./archivos";
+import { CONTROL_DE_GRUPOS } from "./grupo";
 import { baseLocal, migraciones } from "./local";
 import { restaurar } from "./restaurar";
 import { ESTRUCTURA, TABLAS, type Volcado, volcar } from "./tablas";
@@ -72,10 +73,12 @@ for (const v of (await db.query<Volcado>(volcar(tablas))).rows) {
   if (antes?.n !== v.n) problemas.push(`${v.tabla}: ${antes?.n} filas y volvieron ${v.n}`);
   else if (antes.filas !== v.filas) problemas.push(`${v.tabla}: volvió con algo distinto`);
 }
+for (const c of (await db.query<{ problema: string }>(CONTROL_DE_GRUPOS)).rows)
+  problemas.push(c.problema);
 await db.close();
 
 if (problemas.length) {
-  console.error(`\nLa restauración no quedó igual:\n${problemas.map((p) => `- ${p}`).join("\n")}`);
+  console.error(`\nHay algo que no cierra:\n${problemas.map((p) => `- ${p}`).join("\n")}`);
   process.exit(1);
 }
 console.log("Restaurado en una base local: la misma estructura y las mismas filas, una por una.");

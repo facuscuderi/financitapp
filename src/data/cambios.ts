@@ -94,12 +94,20 @@ async function enviar(c: Cambio): Promise<void> {
   if (res.error) throw new Error(res.error.message);
 }
 
+async function enviarTodos(cambios: readonly Cambio[]): Promise<void> {
+  for (const c of cambios) await enviar(c);
+}
+
 /**
  * Aplica una tanda de cambios: primero en la cache (la pantalla cambia en el acto), después en la base, en
  * orden. Si algo falla, la cache vuelve a como estaba y se tira el error. Al final se revalidan las listas
- * tocadas, para quedar iguales a la base.
+ * tocadas, para quedar iguales a la base. Lo que en la base hace una función entera (`grupo.ts`) pasa su `mandar`.
  */
-export async function aplicar(qc: QueryClient, cambios: readonly Cambio[]): Promise<void> {
+export async function aplicar<R = void>(
+  qc: QueryClient,
+  cambios: readonly Cambio[],
+  mandar: (cambios: readonly Cambio[]) => Promise<R> = enviarTodos as () => Promise<R>,
+): Promise<R> {
   const tablas = [...new Set(cambios.map((c) => c.tabla))];
   await Promise.all(tablas.map((t) => qc.cancelQueries({ queryKey: claveDeTabla(t) })));
   const antes = tablas.flatMap((t) =>
@@ -113,7 +121,7 @@ export async function aplicar(qc: QueryClient, cambios: readonly Cambio[]): Prom
     }
   }
   try {
-    for (const c of cambios) await enviar(c);
+    return await mandar(cambios);
   } catch (e) {
     for (const [key, filas] of antes) qc.setQueryData(key, filas);
     throw e;

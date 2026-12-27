@@ -31,6 +31,9 @@ export interface Borrado {
   fijo_id: string | null;
   parte_de: string | null;
   operacion_id: string | null;
+  /** Con `mi_parte`, se borró siendo de un grupo: vuelve para todos. */
+  gasto_id?: string | null;
+  mi_parte?: string | null;
 }
 
 const CAMPOS = [
@@ -54,6 +57,8 @@ const CAMPOS = [
   "fijo_id",
   "parte_de",
   "operacion_id",
+  "gasto_id",
+  "mi_parte",
 ] as const satisfies readonly (keyof Borrado)[];
 
 export const CLAVE_PAPELERA = ["papelera"] as const;
@@ -79,7 +84,31 @@ export const papelera = () =>
 const CON: Partial<Record<string, Tabla[]>> = {
   fijos: ["fijo_montos", "contratos"],
   operaciones: ["movimientos"],
+  movimientos: ["gastos_de_grupo", "actividad_de_grupo"],
+  pagos_de_grupo: ["actividad_de_grupo"],
 };
+
+/** Vuelve a borrar lo que había vuelto. Lo de un grupo, para todos y con la versión que tiene ahora. */
+async function volverABorrar(b: Borrado) {
+  const pago = b.tabla === "pagos_de_grupo";
+  if (!pago && (b.gasto_id == null || b.mi_parte == null))
+    // lo que cuelga de la fila se va con ella (on delete cascade) y también queda en la papelera
+    // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico
+    return (supabase as unknown as { from: (t: string) => any })
+      .from(b.tabla)
+      .delete()
+      .eq("id", b.fila_id);
+  const id = pago ? b.fila_id : (b.gasto_id ?? "");
+  const { data, error } = await supabase
+    .from(pago ? "pagos_de_grupo" : "gastos_de_grupo")
+    .select("version")
+    .eq("id", id);
+  if (error) return { error };
+  return supabase.rpc(pago ? "borrar_pago" : "borrar_gasto", {
+    p_id: id,
+    p_version: data[0]?.version ?? 0,
+  });
+}
 
 /**
  * Devuelve lo borrado a su lugar con lo que se borró junto (`restaurar` en la base), o lo vuelve a borrar si `deshacer`.
@@ -95,12 +124,7 @@ export async function recuperar(qc: QueryClient, b: Borrado, deshacer = false): 
     );
   try {
     const { error } = deshacer
-      ? // lo que cuelga de la fila se va con ella (on delete cascade) y también queda en la papelera
-        // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico
-        await (supabase as unknown as { from: (t: string) => any })
-          .from(b.tabla)
-          .delete()
-          .eq("id", b.fila_id)
+      ? await volverABorrar(b)
       : await supabase.rpc("restaurar", { p_tabla: b.tabla, p_id: b.fila_id });
     if (error) throw new Error(error.message);
   } catch (e) {

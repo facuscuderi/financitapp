@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type Cuenta, toDecimalString } from "../domain";
+import { type Cuenta, money, toDecimalString } from "../domain";
 import { cuentaAl, type DatosCompartidos, gastosCompartidosDe } from "./compartido";
+import { miParteDe } from "./motor";
 import type { Fila } from "./tablas";
 
 const T = "2026-01-01T00:00:00Z";
@@ -223,4 +224,28 @@ it("lo que es solo tuyo no entra en la cuenta", () => {
     movimientos: [mov("pastas", "62000.00000000", { ...pastas, pagado_por: "yami" })],
   };
   expect(s(cuentaAl(persona("yami"), pagoElla, "2026-12", "ARS"))).toBe("-32000.00");
+});
+
+describe("lo de un grupo", () => {
+  const delGrupo = { gasto_id: "g", mi_parte: "2000", reparto: "mitad", reparto_con: ["agos"] };
+  const ids = (movimientos: Fila<"movimientos">[]) =>
+    gastosCompartidosDe(
+      { movimientos, fijos: [], montos: [], planes: [], pagos: [] },
+      "2026-12",
+      "ARS",
+    ).map((g) => g.id);
+
+  it("no suma en la cuenta de antes con esa persona; una fila que quedó suelta, como cualquiera", () => {
+    expect(
+      ids([mov("a", "5000", delGrupo), mov("b", "10", { ...delGrupo, gasto_id: null })]),
+    ).toEqual(["b"]);
+    expect(ids([mov("c", "10", { ...delGrupo, mi_parte: null })])).toEqual(["c"]);
+  });
+
+  it("tu parte es la guardada, no la del reparto, también en otra moneda y si es cero", () => {
+    const m = mov("a", "5000", delGrupo);
+    expect(toDecimalString(miParteDe(m, money("5000", "ARS")))).toBe("2000.00");
+    expect(toDecimalString(miParteDe(m, money("10", "USD")))).toBe("4.00");
+    expect(toDecimalString(miParteDe({ ...m, mi_parte: "0" }, money("5000", "ARS")))).toBe("0.00");
+  });
 });

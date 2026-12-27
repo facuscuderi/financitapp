@@ -103,23 +103,33 @@ export async function atender(
       if (ruta.startsWith("rpc/")) {
         const args = Object.entries(JSON.parse(cuerpo || "{}") as Record<string, unknown>);
         const lista = args.map(
-          ([k, v]) => `${nombre(k)} => ${v === null ? "null" : literal(String(v))}`,
+          ([k, v]) =>
+            `${nombre(k)} => ${v === null ? "null" : literal(typeof v === "object" ? JSON.stringify(v) : String(v))}`,
         );
         const { rows } = await tx.query<{ v: unknown }>(
           `select public.${nombre(ruta.slice(4))}(${lista.join(", ")}) as v`,
         );
         const v = rows[0]?.v;
-        // una función que no devuelve nada llega vacía; las que dan una fila, la app no las usa por acá
-        return typeof v === "boolean" ? { status: 200, cuerpo: v } : { status: 204, cuerpo: null };
+        // una función que no devuelve nada llega vacía («void» acá es un texto vacío)
+        return v === "" || v == null ? { status: 204, cuerpo: null } : { status: 200, cuerpo: v };
       }
+      const sql = consulta(metodo, ruta, url.searchParams, cuerpo);
+      // el Worker lee lo que insertó; la app no lo pide
+      const vuelve = metodo === "POST" && usuario === SERVICIO;
       const { rows } = await tx.query<{ fila: unknown }>(
-        consulta(metodo, ruta, url.searchParams, cuerpo),
+        vuelve ? `${sql} returning to_jsonb(public.${nombre(ruta)}.*) as fila` : sql,
       );
-      if (metodo === "GET" || (metodo === "PATCH" && usuario === SERVICIO))
-        return { status: 200, cuerpo: rows.map((r) => r.fila) };
+      if (metodo === "GET" || (metodo === "PATCH" && usuario === SERVICIO) || vuelve)
+        return { status: vuelve ? 201 : 200, cuerpo: rows.map((r) => r.fila) };
       return { status: metodo === "POST" ? 201 : 204, cuerpo: null };
     });
   } catch (error) {
-    return { status: 400, cuerpo: { message: (error as Error).message, code: "local" } };
+    const e = error as Error & { code?: string; detail?: string };
+    // un código «PT409» de una función es el estado de la respuesta, como en PostgREST
+    const status = Number(/^PT(\d{3})$/.exec(e.code ?? "")?.[1] ?? 400);
+    return {
+      status,
+      cuerpo: { message: e.message, code: e.code ?? "local", details: e.detail ?? null },
+    };
   }
 }

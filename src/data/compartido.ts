@@ -3,6 +3,7 @@
  * persona en cualquier mes, el que pasó o uno que viene. Los fijos compartidos (Netflix que paga Agustina) suman
  * cada mes con el monto que rige ese mes, aunque cambie; las cuotas, cada una en su mes; los movimientos, en su mes
  * de impacto. Los pagos entre personas lo bajan, y lo que la otra persona paga de lo tuyo también: se compensa solo.
+ * Lo que está en un grupo tiene su propia cuenta (`grupo.ts`) y acá no entra.
  */
 import {
   type Cuenta,
@@ -16,7 +17,7 @@ import {
   sumarMeses,
   YO,
 } from "../domain";
-import { dinero, montoDelFijo, pagadorDe, planDe, repartoDe } from "./motor";
+import { dinero, enGrupo, montoDelFijo, pagadorDe, planDe, repartoDe } from "./motor";
 import type { Fila } from "./tablas";
 
 export interface DatosCompartidos {
@@ -42,6 +43,7 @@ export function gastosCompartidosDe(
 ): GastoCompartido[] {
   const out: GastoCompartido[] = [];
   for (const m of x.movimientos) {
+    if (enGrupo(m)) continue;
     if (m.tipo !== "gasto" || m.moneda !== moneda || !esCompartida(m) || m.mes_impacto > hasta)
       continue;
     out.push(

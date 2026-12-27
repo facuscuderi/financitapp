@@ -4,6 +4,7 @@ export * from "./cuentas";
 export * from "./cuotas";
 export * from "./fechas";
 export * from "./feriados";
+export * from "./grupo";
 export * from "./impacto";
 export * from "./inversiones";
 export * from "./money";

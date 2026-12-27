@@ -345,6 +345,14 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - `npm run build && npm run recorrer -- invitacion [carpeta] [ancho]` hace el circuito entero en local (`scripts/base/circuito.ts`): invitar, crear la cuenta,
   medios de pago y el link gastado. Con `PUERTO=4281` corren dos recorridos a la vez.
 
+## Grupo (`docs/plan-multiusuario.md`, etapa 5: ahí está cada función y sus errores)
+
+- El gasto se guarda una vez (`gastos_de_grupo` y `partes`) y cada miembro tiene su fila en `movimientos`, con `gasto_id` y `mi_parte`. `mi_parte` se lee
+  solo en `miParteDe`. Lo compartido se escribe solo por funciones de la base, desde `src/data/grupo.ts`: un trigger rechaza cambiarlo directo.
+- Una función del grupo empieza por `entrar_al_grupo` (o `quitar_gasto`, que lo hace), y a la cuenta de otra persona le toca solo filas con ese `gasto_id`.
+  Pruebas: `scripts/base/grupo.test.ts` (permisos, intrusos, casos) y `grupoEnLaApp.test.ts` (la cache, el cliente y el Worker contra la base local).
+- `CONTROL_DE_GRUPOS` (`scripts/base/grupo.ts`) da lo que no cierra entre el gasto, las partes y las filas; lo corre también `npm run respaldo`.
+
 ## Performance
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**

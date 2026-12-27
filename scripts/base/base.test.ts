@@ -363,8 +363,19 @@ describe("permisos entre dos personas", () => {
     );
     // las del panel de administración, en admin.test.ts
     expect(abiertas.map((x) => x.f).filter((f) => !f.startsWith("admin_"))).toEqual([
+      // las del grupo, en grupo.test.ts
+      "borrar_gasto",
+      "borrar_pago",
+      "crear_grupo",
+      "guardar_gasto",
+      "guardar_pago",
+      "ligar_pago",
+      "mis_grupos",
       "registrar_uso",
       "restaurar",
+      "restaurar_gasto",
+      "restaurar_pago",
+      "sacar_del_grupo",
       "soy_admin",
     ]);
   });

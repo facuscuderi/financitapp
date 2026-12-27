@@ -1,4 +1,4 @@
-import type { Tables } from "./database.types";
+import type { Database, Tables } from "./database.types";
 
 /**
  * Las tablas que lee el front, con la forma en que viajan y se guardan en la cache: la plata como texto
@@ -33,11 +33,18 @@ export type Tabla =
   | "mp_reglas"
   | "pagos_mp"
   | "sincronizaciones"
-  | "invitaciones";
+  | "invitaciones"
+  | "grupos"
+  | "miembros"
+  | "fichas_de_miembros"
+  | "gastos_de_grupo"
+  | "partes"
+  | "pagos_de_grupo"
+  | "actividad_de_grupo";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
-  movimientos: "monto" | "solo_mio";
+  movimientos: "monto" | "solo_mio" | "mi_parte";
   avisos_del_banco: "monto";
   pagos_mp: "monto";
   fijo_montos: "monto";
@@ -50,19 +57,33 @@ interface Dinero {
   saldos: "monto";
   precios_mensuales: "precio";
   plazos_fijos: "cantidad" | "tasa";
+  gastos_de_grupo: "total";
+  partes: "monto" | "solo";
+  pagos_de_grupo: "monto";
 }
 type DineroDe<T extends Tabla> = T extends keyof Dinero ? Dinero[T] : never;
 
 /** Lo que no viaja al front: el dueño lo pone la base (`auth.uid()`) y `updated_at`, el trigger. */
 type Oculta = "owner_id" | "updated_at";
 
+/** Lo que ponen solo las funciones del grupo (`grupo.ts`): viene de la base, y una fila que arma la app no lo lleva. */
+interface DeLaBase {
+  movimientos: "gasto_id" | "mi_parte";
+}
+type DeLaBaseDe<T extends Tabla> = T extends keyof DeLaBase ? DeLaBase[T] : never;
+
+type Valor<T extends Tabla, K extends keyof Tables<T>> =
+  K extends DineroDe<T> ? (null extends Tables<T>[K] ? string | null : string) : Tables<T>[K];
+
+/** Funciones internas de la base que reciben una fila (`vino_del_banco`): Supabase las da como columnas, pero no se pueden leer. */
+type DeTabla = Database["public"]["Tables"];
+type Calculada<T extends Tabla> = T extends keyof DeTabla ? DeTabla[T]["ComputedFields"] : never;
+
 /** Una fila como la ve el front: sin `owner_id` ni `updated_at`, y la plata como texto. */
 export type Fila<T extends Tabla> = {
-  [K in Exclude<keyof Tables<T>, Oculta>]: K extends DineroDe<T>
-    ? null extends Tables<T>[K]
-      ? string | null
-      : string
-    : Tables<T>[K];
+  [K in Exclude<keyof Tables<T>, Oculta | DeLaBaseDe<T> | Calculada<T>>]: Valor<T, K>;
+} & {
+  [K in keyof Tables<T> & DeLaBaseDe<T>]?: Valor<T, K>;
 };
 
 type Columnas<T extends Tabla> = Record<keyof Fila<T>, 0 | 1>;
@@ -119,6 +140,8 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     reparto: 0,
     reparto_con: 0,
     solo_mio: 1,
+    gasto_id: 0,
+    mi_parte: 1,
     es_daily: 0,
     mes_impacto: 0,
     estado: 0,
@@ -294,6 +317,50 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     usuario_id: 0,
     created_at: 0,
   },
+  grupos: { id: 0, nombre: 0, creado_por: 0, desde: 0, created_at: 0 },
+  miembros: { id: 0, grupo_id: 0, usuario_id: 0, nombre: 0, created_at: 0 },
+  fichas_de_miembros: { miembro_id: 0, persona_id: 0 },
+  gastos_de_grupo: {
+    id: 0,
+    grupo_id: 0,
+    descripcion: 0,
+    fecha: 0,
+    hora: 0,
+    total: 1,
+    moneda: 0,
+    pagado_por: 0,
+    cantidad: 0,
+    mes: 0,
+    es_daily: 0,
+    version: 0,
+    borrado_at: 0,
+    created_at: 0,
+  },
+  partes: { gasto_id: 0, miembro_id: 0, grupo_id: 0, monto: 1, solo: 1 },
+  pagos_de_grupo: {
+    id: 0,
+    grupo_id: 0,
+    de: 0,
+    a: 0,
+    monto: 1,
+    moneda: 0,
+    fecha: 0,
+    nota: 0,
+    version: 0,
+    borrado_at: 0,
+    created_at: 0,
+  },
+  actividad_de_grupo: {
+    id: 0,
+    grupo_id: 0,
+    miembro_id: 0,
+    que: 0,
+    gasto_id: 0,
+    pago_id: 0,
+    antes: 0,
+    despues: 0,
+    created_at: 0,
+  },
   mp_reglas: {
     id: 0,
     clave: 0,
@@ -348,6 +415,13 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   pagos_mp: ["id"],
   sincronizaciones: ["origen"],
   invitaciones: ["id"],
+  grupos: ["id"],
+  miembros: ["id"],
+  fichas_de_miembros: ["miembro_id"],
+  gastos_de_grupo: ["id"],
+  partes: ["gasto_id", "miembro_id"],
+  pagos_de_grupo: ["id"],
+  actividad_de_grupo: ["id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

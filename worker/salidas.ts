@@ -125,6 +125,8 @@ export async function procesarSalidas(
       cfg,
       `cierres_de_tarjeta?select=${selectDe("cierres_de_tarjeta")}&${mio}`,
     ),
+    // entra también la fila que te creó otra persona del grupo por algo que pagaste vos: nace `manual` y sin `pagado_por`. Una
+    // que vino de un pago y se ligó al grupo conserva su origen y no entra: si no, haría pasar por repetido a otro pago igual
     seleccionarTodo<Cargado>(
       cfg,
       `movimientos?select=id,fecha,monto::text,moneda&${mio}&tipo=eq.gasto&pagado_por=is.null&origen=in.(${cargadoPor})&fecha=gte.${primera}&order=id`,

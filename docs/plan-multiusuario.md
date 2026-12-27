@@ -173,6 +173,37 @@ Falta:
 - Pantalla del grupo: saldo, gastos, actividad, pasarse plata. **Canvas antes de codear.** Va en la pestaña de Agos.
 - **Hecho:** el ejemplo de arriba da igual en las dos cuentas, y también editando, borrando y deshaciendo desde las dos.
 
+**La base, para quien codee las pantallas.** Aplicada en producción el 27/12/2026 (migración `grupos`), con tests; faltan las pantallas. Se usa por
+`src/data/grupo.ts` (cambia la cache en el acto y vuelve atrás si la base rechaza), nunca con `useCambios` ni llamando a la función suelta.
+
+| En el front | En la base | Recibe | Devuelve | Errores propios |
+| --- | --- | --- | --- | --- |
+| `crearGrupo` | `crear_grupo` | nombre, tu ficha de esa persona, mes de arranque | id del grupo | `sin_cuenta`, `ya_hay_grupo` (cuál) |
+| `guardarGasto` | `guardar_gasto` | el gasto (`GastoAGuardar`), tu contexto (`ContextoDelGasto`) y si ya aceptó el aviso de repetido | versión | `repetido` (cuál), `importe`, `mes`, `antes_del_arranque`, `partes`, `sin_dividir`, `sin_cuenta`, `ya_en_el_grupo` (cuál), `vino_del_banco` |
+| `borrarGasto` | `borrar_gasto` | el gasto y tu fila | versión | |
+| `sacarDelGrupo` | `sacar_del_grupo` | el gasto y tu fila | versión | `sin_cuenta` |
+| `restaurarGasto` | `restaurar_gasto` | id | versión | `vencido`, `pago_ya_usado` |
+| `ligarPago` | `ligar_pago` | tu fila del grupo y el pago que llegó | nada | `no_pagaste`, `importe`, `ya_en_el_grupo` |
+| `guardarPago` | `guardar_pago` | el pago (`PagoAGuardar`) y cómo estaba | versión | `importe`, `partes`, `antes_del_arranque` |
+| `borrarPago`, `restaurarPago` | `borrar_pago`, `restaurar_pago` | el pago; el id | versión | `vencido` |
+
+- Cualquiera puede dar `no_encontrado` (no existe o no sos del grupo: no dice cuál), `borrado` y `version`, con la que hay ahora en `detalle`.
+  Llegan como `FallaDeGrupo` (`codigo`, `detalle`); lo que no está en la lista, sin red incluido, es `no_se_pudo`. El texto lo pone la pantalla.
+- **Deshacer:** lo nuevo se borra, lo borrado o sacado se restaura, y un cambio se guarda otra vez como estaba. Siempre con la versión que devolvió la
+  función: la fila de la cache puede tener la anterior hasta que se revalida.
+- **Partes:** `dividirEnGrupo(total, quién pagó, entre quiénes, solos)`. Al editar van también los `solo` de los demás (`partes.solo`), o se pierden.
+- **Un movimiento que ya existe** (por confirmar o cargado) va en `movimiento`: se liga y conserva su id y su origen. Si el aviso `repetido` dice que ya
+  lo cargó la otra persona y lo pagaste vos, «es el mismo» es `ligarPago`.
+- **Lo tuyo** (medio, MODO, nota) va siempre completo en `guardarGasto`; si solo cambia eso, no sube la versión ni deja actividad.
+- **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo` y `actividadDeGrupo`. Tu miembro sale
+  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, daily, del mes, pagos y líneas), una por moneda y hasta el mes en curso.
+- **`enGrupo(fila)`** dice si un movimiento es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.
+- **Lo que hay que tocar en las pantallas:** editar y borrar una fila con `enGrupo` va por estas funciones (directo da `del_grupo`; solo medio, MODO y
+  nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien
+  del grupo.
+- El grupo lo crea quien invitó, y a la otra persona le aparece sin aceptar nada: alcanza para dos que se conocen, a revisar si se abre el registro.
+- `gastos_de_grupo.cantidad` ya admite cuotas (etapa 7), pero hoy las funciones guardan siempre 1 y `cuentaDelGrupo` no las reparte por mes.
+
 ### 6. Arranque real
 - Grupo en cero, con lo más reciente cargado a mano. Unas semanas en paralelo con Splitwise.
 - **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.

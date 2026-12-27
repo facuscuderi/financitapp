@@ -13,6 +13,7 @@ export {
 } from "./cambios";
 export * from "./compartido";
 export { consultas, precargar } from "./consultas";
+export * from "./grupo";
 export {
   abrirInvitacion,
   cancelarInvitacion,

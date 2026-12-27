@@ -8,6 +8,10 @@ export const OTRA = "bbbbbbbb-0000-4000-8000-000000000000";
 export const idDe = (dueno: string, n: number) =>
   `${dueno.slice(0, 8)}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+/** El grupo que comparten, y el lugar de cada una (`miembroDe(UNA)`). Arranca en diciembre de 2026, sin gastos. */
+export const GRUPO = "eeeeeeee-0000-4000-8000-000000000001";
+export const miembroDe = (dueno: string) => idDe(dueno, 21);
+
 const ACTIVO = "cccccccc-0000-4000-8000-000000000001";
 
 /** Las filas de una persona. Una tabla nueva con dueño suma la suya acá: si falta, los tests de permisos avisan. */
@@ -16,6 +20,10 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
   const plata = { monto: "1000.50", moneda: "ARS" };
   return [
     ["personas", { id: id(1), nombre: "Alguien" }],
+    [
+      "fichas_de_miembros",
+      { miembro_id: miembroDe(dueno === UNA ? OTRA : UNA), persona_id: id(1) },
+    ],
     ["cuentas", { id: id(2), nombre: "Banco", tipo: "banco" }],
     ["saldos", { id: id(3), cuenta_id: id(2), fecha: "2026-12-01", monto: "5000" }],
     ["medios_de_pago", { id: id(4), nombre: "Tarjeta", tipo: "credito", dia_cierre: 12 }],
@@ -123,11 +131,21 @@ export async function sembrar(db: PGlite) {
     "insert into public.activos (id, ticker, nombre, clase, moneda) values ($1, 'PRUEBA', 'Prueba', 'cedear', 'USD')",
     [ACTIVO],
   );
+  await db.query(
+    "insert into public.grupos (id, nombre, desde) values ($1, 'Las dos', '2026-12')",
+    [GRUPO],
+  );
   for (const dueno of [UNA, OTRA]) {
     await db.query("insert into auth.users (id, email) values ($1, $2)", [
       dueno,
       `${dueno.slice(0, 4)}@ejemplo.test`,
     ]);
+    await db.query(
+      "insert into public.miembros (id, grupo_id, usuario_id, nombre) values ($1, $2, $3, 'Alguien')",
+      [miembroDe(dueno), GRUPO, dueno],
+    );
+  }
+  for (const dueno of [UNA, OTRA]) {
     for (const [tabla, campos] of filasDe(dueno)) {
       const fila = { owner_id: dueno, ...campos };
       const nombres = Object.keys(fila);

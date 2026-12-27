@@ -37,6 +37,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      actividad_de_grupo: {
+        Row: {
+          antes: Json | null;
+          created_at: string;
+          despues: Json | null;
+          gasto_id: string | null;
+          grupo_id: string;
+          id: string;
+          miembro_id: string;
+          pago_id: string | null;
+          que: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          antes?: Json | null;
+          created_at?: string;
+          despues?: Json | null;
+          gasto_id?: string | null;
+          grupo_id: string;
+          id?: string;
+          miembro_id: string;
+          pago_id?: string | null;
+          que: string;
+        };
+        Update: {
+          antes?: Json | null;
+          created_at?: string;
+          despues?: Json | null;
+          gasto_id?: string | null;
+          grupo_id?: string;
+          id?: string;
+          miembro_id?: string;
+          pago_id?: string | null;
+          que?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "actividad_de_grupo_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "actividad_de_grupo_grupo_id_gasto_id_fkey";
+            columns: ["grupo_id", "gasto_id"];
+            isOneToOne: false;
+            referencedRelation: "gastos_de_grupo";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "actividad_de_grupo_grupo_id_miembro_id_fkey";
+            columns: ["grupo_id", "miembro_id"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "actividad_de_grupo_grupo_id_pago_id_fkey";
+            columns: ["grupo_id", "pago_id"];
+            isOneToOne: false;
+            referencedRelation: "pagos_de_grupo";
+            referencedColumns: ["grupo_id", "id"];
+          },
+        ];
+      };
       activos: {
         Row: {
           clase: string;
@@ -509,6 +575,40 @@ export type Database = {
           },
         ];
       };
+      fichas_de_miembros: {
+        Row: {
+          miembro_id: string;
+          owner_id: string;
+          persona_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          miembro_id: string;
+          owner_id?: string;
+          persona_id: string;
+        };
+        Update: {
+          miembro_id?: string;
+          owner_id?: string;
+          persona_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fichas_de_miembros_miembro_id_fkey";
+            columns: ["miembro_id"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fichas_de_miembros_owner_id_persona_id_fkey";
+            columns: ["owner_id", "persona_id"];
+            isOneToOne: false;
+            referencedRelation: "personas";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       fijo_montos: {
         Row: {
           created_at: string;
@@ -646,6 +746,108 @@ export type Database = {
           },
         ];
       };
+      gastos_de_grupo: {
+        Row: {
+          borrado_at: string | null;
+          cantidad: number;
+          created_at: string;
+          descripcion: string;
+          es_daily: boolean;
+          fecha: string;
+          grupo_id: string;
+          hora: string | null;
+          id: string;
+          mes: string;
+          moneda: string;
+          pagado_por: string;
+          total: number;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          borrado_at?: string | null;
+          cantidad?: number;
+          created_at?: string;
+          descripcion: string;
+          es_daily: boolean;
+          fecha: string;
+          grupo_id: string;
+          hora?: string | null;
+          id?: string;
+          mes: string;
+          moneda: string;
+          pagado_por: string;
+          total: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          borrado_at?: string | null;
+          cantidad?: number;
+          created_at?: string;
+          descripcion?: string;
+          es_daily?: boolean;
+          fecha?: string;
+          grupo_id?: string;
+          hora?: string | null;
+          id?: string;
+          mes?: string;
+          moneda?: string;
+          pagado_por?: string;
+          total?: number;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gastos_de_grupo_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gastos_de_grupo_grupo_id_pagado_por_fkey";
+            columns: ["grupo_id", "pagado_por"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "gastos_de_grupo_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
+      grupos: {
+        Row: {
+          creado_por: string | null;
+          created_at: string;
+          desde: string;
+          id: string;
+          nombre: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          creado_por?: string | null;
+          created_at?: string;
+          desde: string;
+          id?: string;
+          nombre: string;
+        };
+        Update: {
+          creado_por?: string | null;
+          created_at?: string;
+          desde?: string;
+          id?: string;
+          nombre?: string;
+        };
+        Relationships: [];
+      };
       invitaciones: {
         Row: {
           created_at: string;
@@ -751,6 +953,39 @@ export type Database = {
           },
         ];
       };
+      miembros: {
+        Row: {
+          created_at: string;
+          grupo_id: string;
+          id: string;
+          nombre: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          grupo_id: string;
+          id?: string;
+          nombre: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          grupo_id?: string;
+          id?: string;
+          nombre?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "miembros_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       monedas: {
         Row: {
           codigo: string;
@@ -781,10 +1016,12 @@ export type Database = {
           es_daily: boolean;
           estado: string;
           fecha: string;
+          gasto_id: string | null;
           hora: string | null;
           id: string;
           medio_id: string | null;
           mes_impacto: string;
+          mi_parte: number | null;
           moneda: string;
           monto: number;
           nota: string | null;
@@ -798,8 +1035,9 @@ export type Database = {
           solo_mio: number | null;
           tipo: string;
           updated_at: string;
+          vino_del_banco: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: "vino_del_banco";
         Insert: {
           canal?: string | null;
           created_at?: string;
@@ -807,10 +1045,12 @@ export type Database = {
           es_daily?: boolean;
           estado?: string;
           fecha: string;
+          gasto_id?: string | null;
           hora?: string | null;
           id?: string;
           medio_id?: string | null;
           mes_impacto: string;
+          mi_parte?: number | null;
           moneda?: string;
           monto: number;
           nota?: string | null;
@@ -832,10 +1072,12 @@ export type Database = {
           es_daily?: boolean;
           estado?: string;
           fecha?: string;
+          gasto_id?: string | null;
           hora?: string | null;
           id?: string;
           medio_id?: string | null;
           mes_impacto?: string;
+          mi_parte?: number | null;
           moneda?: string;
           monto?: number;
           nota?: string | null;
@@ -851,6 +1093,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "movimientos_gasto_id_fkey";
+            columns: ["gasto_id"];
+            isOneToOne: false;
+            referencedRelation: "gastos_de_grupo";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "movimientos_medio_id_fkey";
             columns: ["owner_id", "medio_id"];
@@ -1039,6 +1288,81 @@ export type Database = {
           },
         ];
       };
+      pagos_de_grupo: {
+        Row: {
+          a: string;
+          borrado_at: string | null;
+          created_at: string;
+          de: string;
+          fecha: string;
+          grupo_id: string;
+          id: string;
+          moneda: string;
+          monto: number;
+          nota: string | null;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          a: string;
+          borrado_at?: string | null;
+          created_at?: string;
+          de: string;
+          fecha: string;
+          grupo_id: string;
+          id?: string;
+          moneda: string;
+          monto: number;
+          nota?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          a?: string;
+          borrado_at?: string | null;
+          created_at?: string;
+          de?: string;
+          fecha?: string;
+          grupo_id?: string;
+          id?: string;
+          moneda?: string;
+          monto?: number;
+          nota?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagos_de_grupo_grupo_id_a_fkey";
+            columns: ["grupo_id", "a"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "pagos_de_grupo_grupo_id_de_fkey";
+            columns: ["grupo_id", "de"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "pagos_de_grupo_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagos_de_grupo_moneda_fkey";
+            columns: ["moneda"];
+            isOneToOne: false;
+            referencedRelation: "monedas";
+            referencedColumns: ["codigo"];
+          },
+        ];
+      };
       pagos_entre_personas: {
         Row: {
           created_at: string;
@@ -1198,6 +1522,46 @@ export type Database = {
           tabla?: string;
         };
         Relationships: [];
+      };
+      partes: {
+        Row: {
+          gasto_id: string;
+          grupo_id: string;
+          miembro_id: string;
+          monto: number;
+          solo: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          gasto_id: string;
+          grupo_id: string;
+          miembro_id: string;
+          monto: number;
+          solo?: number | null;
+        };
+        Update: {
+          gasto_id?: string;
+          grupo_id?: string;
+          miembro_id?: string;
+          monto?: number;
+          solo?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "partes_grupo_id_gasto_id_fkey";
+            columns: ["grupo_id", "gasto_id"];
+            isOneToOne: false;
+            referencedRelation: "gastos_de_grupo";
+            referencedColumns: ["grupo_id", "id"];
+          },
+          {
+            foreignKeyName: "partes_grupo_id_miembro_id_fkey";
+            columns: ["grupo_id", "miembro_id"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["grupo_id", "id"];
+          },
+        ];
       };
       perfiles: {
         Row: {
@@ -1824,10 +2188,12 @@ export type Database = {
           es_daily: boolean;
           estado: string;
           fecha: string;
+          gasto_id: string | null;
           hora: string | null;
           id: string;
           medio_id: string | null;
           mes_impacto: string;
+          mi_parte: number | null;
           moneda: string;
           monto: number;
           nota: string | null;
@@ -2018,13 +2384,92 @@ export type Database = {
           ultimo_dispositivo: string;
         }[];
       };
+      borrar_gasto: {
+        Args: { p_id: string; p_version: number };
+        Returns: number;
+      };
+      borrar_pago: {
+        Args: { p_id: string; p_version: number };
+        Returns: number;
+      };
+      crear_grupo: {
+        Args: { p_desde: string; p_nombre: string; p_persona: string };
+        Returns: string;
+      };
+      entrar_al_grupo: { Args: { p_grupo: string }; Returns: string };
       exigir_acceso: { Args: { p_de: string }; Returns: undefined };
       exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
+      ficha_de: { Args: { p_de: string; p_miembro: string }; Returns: string };
+      guardar_gasto: {
+        Args: {
+          p_canal?: string;
+          p_descripcion: string;
+          p_es_daily: boolean;
+          p_fecha: string;
+          p_grupo: string;
+          p_hora: string;
+          p_id: string;
+          p_medio?: string;
+          p_mes: string;
+          p_moneda: string;
+          p_movimiento?: string;
+          p_nota?: string;
+          p_pagado_por: string;
+          p_partes: Json;
+          p_repetido?: boolean;
+          p_total: number;
+          p_version: number;
+        };
+        Returns: number;
+      };
+      guardar_pago: {
+        Args: {
+          p_a: string;
+          p_de: string;
+          p_fecha: string;
+          p_grupo: string;
+          p_id: string;
+          p_moneda: string;
+          p_monto: number;
+          p_nota?: string;
+          p_version: number;
+        };
+        Returns: number;
+      };
+      importe_valido: {
+        Args: { p_moneda: string; p_monto: number };
+        Returns: boolean;
+      };
+      ligar_pago: {
+        Args: { p_gasto: string; p_movimiento: string };
+        Returns: undefined;
+      };
+      lo_compartido: { Args: { p_gasto: string }; Returns: Json };
+      lo_del_pago: { Args: { p_pago: string }; Returns: Json };
+      mis_grupos: { Args: Record<PropertyKey, never>; Returns: string[] };
+      quitar_gasto: {
+        Args: { p_id: string; p_sacar: boolean; p_version: number };
+        Returns: number;
+      };
       registrar_uso: {
         Args: { p_dispositivo: string; p_pantalla: string };
         Returns: undefined;
       };
       restaurar: { Args: { p_id: string; p_tabla: string }; Returns: undefined };
+      restaurar_gasto: { Args: { p_id: string }; Returns: number };
+      restaurar_pago: { Args: { p_id: string }; Returns: number };
+      sacar_del_grupo: {
+        Args: { p_id: string; p_version: number };
+        Returns: number;
+      };
+      sincronizar_gasto: {
+        Args: { p_gasto: string; p_mio?: string };
+        Returns: undefined;
+      };
+      soltar_filas: {
+        Args: { p_gasto: string; p_sacar: boolean };
+        Returns: undefined;
+      };
       soy_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       sumar_pago: {
         Args: {
@@ -2042,6 +2487,15 @@ export type Database = {
       version_de_aceptacion: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      vino_del_banco: {
+        Args: {
+          m: Omit<
+            Database["public"]["Tables"]["movimientos"]["Row"],
+            Database["public"]["Tables"]["movimientos"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
       };
     };
     Enums: {
