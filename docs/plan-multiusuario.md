@@ -154,7 +154,7 @@ Validado por Facu en el canvas y codeado el 26/12/2026 (página «Invitar y crea
 La cuenta de Agos se creó el 26/12/2026 con el link por WhatsApp, y su passkey quedó registrada en producción. `/privacidad`, publicada el mismo día,
 con `privacidad@financitapp.com` redirigida al Gmail de Facu.
 
-**El link para entrar por mail** (codeado el 26/12/2026, apagado hasta el OK de Facu):
+**El link para entrar por mail** (activado el 26/12/2026, con el OK de Facu):
 - Cuando alguien pide su link, Supabase le avisa al Worker con un pedido firmado (Send Email Hook, `worker/entrada.ts`) y el Worker manda el mail en
   español por el binding `MAILS`, igual que las invitaciones. Está en el plan gratis de los dos y no toca el DNS.
 - Se descartó el SMTP de Cloudflare en Supabase: pide dar de alta el dominio en Email Sending (DNS nuevos y DMARC `p=reject`) y un token que puede
@@ -165,7 +165,7 @@ con `privacidad@financitapp.com` redirigida al Gmail de Facu.
   plan pago de Workers, dar de alta el dominio y nada de código nuevo.
 
 Falta:
-- El OK de Facu para activarlo, y que Agos confirme el mail que le manda Cloudflare.
+- Ver el primer mail real en la bandeja de Facu, y que Agos confirme el que le mandó Cloudflare: hasta entonces entra solo con su passkey.
 - Que Agos cargue un gasto propio.
 
 ### 5. Grupo y daily dividido

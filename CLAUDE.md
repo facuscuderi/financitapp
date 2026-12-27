@@ -32,7 +32,8 @@ Leé esto antes de arrancar. Está pensado para que un chat nuevo no tenga que r
 - Front: cliente en `src/data/supabase.ts` con la clave publicable (es pública; los datos los protege RLS). La secreta solo en el Worker
   (`SUPABASE_SECRET_KEY`, en local en `.dev.vars`).
 - Auth: link mágico con PKCE, registro cerrado (`disable_signup`), el link vence a los 15 min, URLs permitidas: producción y
-  `localhost:5173`. Las plantillas de mail no se pueden cambiar en el plan gratis sin SMTP propio (el mail sale en inglés).
+  `localhost:5173`. El mail lo manda el Worker, en español (Send Email Hook, `worker/entrada.ts`, desde el 26/12/2026): si no sale, nadie recibe su link.
+  `node scripts/mail-de-entrada.mjs` dice cómo está; `apagar` vuelve al mail de fábrica y `sumar` agrega en Cloudflare las cuentas que falten.
 - Sesión para siempre: sin `sessions_timebox` ni `sessions_inactivity_timeout`; solo se sale con «Cerrar sesión», que cierra
   únicamente ese navegador (`signOut({ scope: "local" })`). Nunca `signOut()` a secas: el default es global y desloguea
   a Facu en todos sus dispositivos (también cuando una sesión de Claude prueba salir con el link de desarrollo).
@@ -408,7 +409,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 ## Entrar en desarrollo (sin mail)
 
 - `node scripts/sesion-dev.mjs` imprime un link de un solo uso (`/login?token_hash=…`) que entra como Facu sin mandar mail
-  ni gastar el tope de 2 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.com`.
+  ni gastar el tope de 10 por hora. Usa la clave secreta de `.dev.vars`. Con otra base: `node scripts/sesion-dev.mjs https://financitapp.com`.
 - Con otra persona: el mail como segundo argumento (`node scripts/sesion-dev.mjs http://localhost:5173 mail`).
 - `npm run build && npm run recorrer -- nuevo [carpeta] [ancho]` abre cada pantalla y su panel de carga como una cuenta recién creada (`dueno`, como la
   de Facu) sobre una copia local del último respaldo, sin `.dev.vars` ni tocar producción: dice qué errores da, si se ve algo de otra cuenta y deja
