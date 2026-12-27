@@ -235,6 +235,8 @@ export const consultas = {
         ["created_at", "desc"],
       ],
     }),
+  /** Lo que solo ves vos de esos pagos: en qué cuenta entró o de cuál salió, y tu nota. Sin nada anotado, no hay fila. */
+  misPagosDeGrupo: () => lista("mis_pagos_de_grupo"),
   /** Lo que se habían dividido antes del grupo, en otra app. Es solo para leer y no cambia: se pide una vez. */
   historialDeGrupo: (grupo: string) => ({
     ...lista("historial_de_grupo", {

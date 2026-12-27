@@ -1073,6 +1073,49 @@ export type Database = {
           },
         ];
       };
+      mis_pagos_de_grupo: {
+        Row: {
+          created_at: string;
+          medio_id: string | null;
+          nota: string | null;
+          owner_id: string;
+          pago_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          medio_id?: string | null;
+          nota?: string | null;
+          owner_id?: string;
+          pago_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          medio_id?: string | null;
+          nota?: string | null;
+          owner_id?: string;
+          pago_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mis_pagos_de_grupo_owner_id_medio_id_fkey";
+            columns: ["owner_id", "medio_id"];
+            isOneToOne: false;
+            referencedRelation: "medios_de_pago";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "mis_pagos_de_grupo_pago_id_fkey";
+            columns: ["pago_id"];
+            isOneToOne: false;
+            referencedRelation: "pagos_de_grupo";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       monedas: {
         Row: {
           codigo: string;
@@ -1385,7 +1428,6 @@ export type Database = {
           id: string;
           moneda: string;
           monto: number;
-          nota: string | null;
           updated_at: string;
           version: number;
         };
@@ -1400,7 +1442,6 @@ export type Database = {
           id?: string;
           moneda: string;
           monto: number;
-          nota?: string | null;
           updated_at?: string;
           version?: number;
         };
@@ -1414,7 +1455,6 @@ export type Database = {
           id?: string;
           moneda?: string;
           monto?: number;
-          nota?: string | null;
           updated_at?: string;
           version?: number;
         };
@@ -2535,6 +2575,7 @@ export type Database = {
           p_fecha: string;
           p_grupo: string;
           p_id: string;
+          p_medio?: string;
           p_moneda: string;
           p_monto: number;
           p_nota?: string;

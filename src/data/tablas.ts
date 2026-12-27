@@ -41,7 +41,8 @@ export type Tabla =
   | "partes"
   | "pagos_de_grupo"
   | "actividad_de_grupo"
-  | "historial_de_grupo";
+  | "historial_de_grupo"
+  | "mis_pagos_de_grupo";
 
 /** Columnas de plata o cantidades (`numeric`): se leen con `::text` y se escriben como string. */
 interface Dinero {
@@ -352,11 +353,11 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     monto: 1,
     moneda: 0,
     fecha: 0,
-    nota: 0,
     version: 0,
     borrado_at: 0,
     created_at: 0,
   },
+  mis_pagos_de_grupo: { pago_id: 0, medio_id: 0, nota: 0, created_at: 0 },
   historial_de_grupo: {
     id: 0,
     grupo_id: 0,
@@ -447,6 +448,7 @@ export const CLAVE: { [T in Tabla]: readonly (keyof Fila<T> & string)[] } = {
   pagos_de_grupo: ["id"],
   actividad_de_grupo: ["id"],
   historial_de_grupo: ["id"],
+  mis_pagos_de_grupo: ["pago_id"],
 };
 
 /** El `select` de PostgREST de una tabla: todas sus columnas, la plata como texto. */

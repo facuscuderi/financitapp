@@ -119,6 +119,7 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
         vence_at: "2027-01-01T00:00:00Z",
       },
     ],
+    ["mis_pagos_de_grupo", { pago_id: id(22), medio_id: id(4), nota: "Mía" }],
     ["admin_accesos", { id: id(19), admin_id: dueno }],
     ["papelera", { tabla: "movimientos", fila_id: id(18), fila: "{}" }],
   ];
@@ -145,6 +146,16 @@ export async function sembrar(db: PGlite) {
       [miembroDe(dueno), GRUPO, dueno],
     );
   }
+  // un pago borrado de cada una: no suma en la cuenta, y de él cuelga lo privado
+  for (const [de, a] of [
+    [UNA, OTRA],
+    [OTRA, UNA],
+  ] as const)
+    await db.query(
+      `insert into public.pagos_de_grupo (id, grupo_id, de, a, monto, moneda, fecha, borrado_at)
+       values ($1, $2, $3, $4, 10, 'ARS', '2026-12-01', now())`,
+      [idDe(de, 22), GRUPO, miembroDe(de), miembroDe(a)],
+    );
   for (const dueno of [UNA, OTRA]) {
     for (const [tabla, campos] of filasDe(dueno)) {
       const fila = { owner_id: dueno, ...campos };

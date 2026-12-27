@@ -342,6 +342,51 @@ describe("el ejemplo del plan", () => {
     expect(await llamar(UNA, "restaurar_pago", PAGO)).toBe(4);
   });
 
+  prueba("la cuenta y la nota de un pago las ve solo quien las puso", async () => {
+    const pago = (u: string, version: number | null, monto: string, nota: string, medio?: string) =>
+      llamar(
+        u,
+        "guardar_pago",
+        ...[PAGO, GRUPO, version, AGOS, FACU, monto, "ARS", "2026-12-22", nota, medio ?? null],
+      );
+    const privado = async (u: string) =>
+      (await filas(u, "mis_pagos_de_grupo", `pago_id = '${PAGO}'`)).map((x) => [
+        x.medio_id,
+        x.nota,
+      ]);
+    await pago(UNA, null, "5", " secreta ", idDe(UNA, 4));
+    expect(await privado(UNA)).toEqual([[idDe(UNA, 4), "secreta"]]);
+    expect(await privado(OTRA)).toEqual([]);
+    // la otra pone lo suyo sin cambiar el pago: ni versión nueva, ni actividad, ni toca lo tuyo
+    expect(await pago(OTRA, 1, "5", "de ella", idDe(OTRA, 4))).toBe(1);
+    expect(await privado(OTRA)).toEqual([[idDe(OTRA, 4), "de ella"]]);
+    expect(await pago(OTRA, 1, "6", "")).toBe(2);
+    expect(await privado(OTRA)).toEqual([]);
+    expect(await privado(UNA)).toEqual([[idDe(UNA, 4), "secreta"]]);
+    expect(await filas(UNA, "actividad_de_grupo")).toHaveLength(2);
+
+    // nada de lo que lee la otra lo nombra, tampoco su papelera
+    await llamar(OTRA, "borrar_pago", PAGO, 2);
+    for (const u of [OTRA, INTRUSA])
+      for (const t of ["pagos_de_grupo", "actividad_de_grupo", "mis_pagos_de_grupo", "papelera"])
+        expect(
+          JSON.stringify(await como(u, `select to_jsonb(x) as f from public.${t} x`)),
+          t,
+        ).not.toMatch(`secreta|${idDe(UNA, 4)}`);
+    await llamar(OTRA, "restaurar_pago", PAGO);
+    expect(await privado(UNA)).toEqual([[idDe(UNA, 4), "secreta"]]);
+
+    // con un medio de la otra no entra, y directo no se escribe
+    expect(await falla(pago(UNA, 4, "6", "", idDe(OTRA, 4)))).toMatch("foreign key");
+    for (const sql of [
+      "update public.mis_pagos_de_grupo set nota = 'x'",
+      "delete from public.mis_pagos_de_grupo",
+      `insert into public.mis_pagos_de_grupo (pago_id, nota) values ('${PAGO}', 'x')`,
+    ])
+      for (const u of [UNA, INTRUSA])
+        expect(await falla(como(u, sql)), sql).toMatch("permission denied");
+  });
+
   prueba("lo de un mes que viene no suma hasta ese mes", async () => {
     await guardar(UNA, { daily: false, mes: "2027-01" });
     expect((await cuentas("2026-12")).facu).toBe("0.00");

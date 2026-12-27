@@ -192,7 +192,7 @@ Falta:
 | `sacarDelGrupo` | `sacar_del_grupo` | el gasto y tu fila | versión | `sin_cuenta` |
 | `restaurarGasto` | `restaurar_gasto` | id | versión | `vencido`, `pago_ya_usado` |
 | `ligarPago` | `ligar_pago` | tu fila del grupo y el pago que llegó | nada | `no_pagaste`, `importe`, `ya_en_el_grupo` |
-| `guardarPago` | `guardar_pago` | el pago (`PagoAGuardar`) y cómo estaba | versión | `importe`, `partes`, `antes_del_arranque` |
+| `guardarPago` | `guardar_pago` | el pago (`PagoAGuardar`), cómo estaba y lo tuyo de ese pago | versión | `importe`, `partes`, `antes_del_arranque` |
 | `borrarPago`, `restaurarPago` | `borrar_pago`, `restaurar_pago` | el pago; el id | versión | `vencido` |
 
 - Cualquiera puede dar `no_encontrado` (no existe o no sos del grupo: no dice cuál), `borrado` y `version`, con la que hay ahora en `detalle`.
@@ -203,6 +203,10 @@ Falta:
 - **Un movimiento o una compra en cuotas que ya existe** (por confirmar o cargado) va en `mia`: se liga y conserva su id y su origen. Si el aviso `repetido` dice que ya
   lo cargó la otra persona y lo pagaste vos, «es el mismo» es `ligarPago`.
 - **Lo tuyo** (medio, MODO, nota) va siempre completo en `guardarGasto`; si solo cambia eso, no sube la versión ni deja actividad.
+- **Lo tuyo de un pago** (`mis_pagos_de_grupo`, `consultas.misPagosDeGrupo`): en qué cuenta entró o de cuál salió, y tu nota. La otra persona no lo ve, ni
+  en la actividad. Va siempre completo en `guardarPago`; si solo cambia eso, no sube la versión ni deja actividad.
+- **Crear el grupo desde la app:** solo con alguien que tiene cuenta y con quien no haya nada compartido cargado sin `gasto_id`, porque quedaría en dos
+  lugares. El de Agos lo crea `arrancar-grupo`.
 - **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo`, `historialDeGrupo` y `actividadDeGrupo`. Tu miembro sale
   de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos, historial y líneas de un mes), una por moneda.
 - **`enGrupo(fila)`** dice si un movimiento o un plan de cuotas es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.

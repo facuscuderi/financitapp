@@ -83,6 +83,7 @@ const TOCA: Tabla[] = [
   "gastos_de_grupo",
   "partes",
   "pagos_de_grupo",
+  "mis_pagos_de_grupo",
   "actividad_de_grupo",
   "movimientos",
   "planes_de_cuotas",
@@ -426,14 +427,17 @@ export interface PagoAGuardar {
   a: string;
   monto: Money;
   fecha: Fecha;
+  /** Lo que ves solo vos: la cuenta donde entró o de donde salió, y tu nota. Van siempre completos, o se pierden. */
+  medio: string | null;
   nota: string | null;
 }
 
-/** Carga un pago o cambia el que estaba (`antes`). Devuelve la versión que queda. */
+/** Carga un pago o cambia el que estaba (`antes`, y `mio`: lo tuyo de ese pago). Devuelve la versión que queda. */
 export function guardarPago(
   qc: QueryClient,
   x: PagoAGuardar,
   antes?: Fila<"pagos_de_grupo">,
+  mio?: Fila<"mis_pagos_de_grupo">,
 ): Promise<number> {
   const datos = {
     de: x.de,
@@ -441,8 +445,9 @@ export function guardarPago(
     monto: toDecimalString(x.monto),
     moneda: x.monto.currency,
     fecha: x.fecha,
-    nota: x.nota?.trim() || null,
   };
+  const tuyo = { medio_id: x.medio, nota: x.nota?.trim() || null };
+  const vacio = !tuyo.medio_id && !tuyo.nota;
   const cambio = antes
     ? editar("pagos_de_grupo", antes, datos)
     : crear("pagos_de_grupo", {
@@ -453,7 +458,18 @@ export function guardarPago(
         borrado_at: null,
         created_at: new Date().toISOString(),
       });
-  return cambiar(qc, [cambio], () =>
+  const privado = mio
+    ? [vacio ? borrar("mis_pagos_de_grupo", mio) : editar("mis_pagos_de_grupo", mio, tuyo)]
+    : vacio
+      ? []
+      : [
+          crear("mis_pagos_de_grupo", {
+            ...tuyo,
+            pago_id: x.id,
+            created_at: new Date().toISOString(),
+          }),
+        ];
+  return cambiar(qc, [cambio, ...privado], () =>
     llamar("guardar_pago", {
       p_id: x.id,
       p_grupo: x.grupo,
@@ -463,7 +479,8 @@ export function guardarPago(
       p_monto: datos.monto,
       p_moneda: datos.moneda,
       p_fecha: x.fecha,
-      p_nota: datos.nota,
+      p_nota: tuyo.nota,
+      p_medio: tuyo.medio_id,
     }),
   );
 }

@@ -266,9 +266,30 @@ describe("guardar", () => {
     const pagos = () => qc.fetchQuery({ ...consultas.pagosDeGrupo(GRUPO), staleTime: 0 });
     const x = {
       ...{ id: nuevaId(), grupo: GRUPO, de: AGOS, a: FACU },
-      ...{ monto: ars("40000.50"), fecha: "2026-12-22", nota: null },
+      ...{ monto: ars("40000.50"), fecha: "2026-12-22", medio: idDe(UNA, 4), nota: "mía" },
     };
-    expect(await guardarPago(qc, x)).toBe(1);
+    const tuyo = async () =>
+      (await qc.fetchQuery({ ...consultas.misPagosDeGrupo(), staleTime: 0 })).filter(
+        (p) => p.pago_id === x.id,
+      );
+    await tuyo();
+    const guardando = guardarPago(qc, x);
+    await vi.waitFor(() =>
+      expect(
+        enVivo<Fila<"mis_pagos_de_grupo">>(consultas.misPagosDeGrupo().queryKey).filter(
+          (p) => p.pago_id === x.id,
+        ),
+      ).toMatchObject([{ medio_id: idDe(UNA, 4), nota: "mía" }]),
+    );
+    expect(await guardando).toBe(1);
+    expect(await tuyo()).toMatchObject([{ medio_id: idDe(UNA, 4), nota: "mía" }]);
+    // solo cambia lo tuyo: el pago queda en la misma versión
+    const otraNota = { ...x, nota: "otra" };
+    expect(await guardarPago(qc, otraNota, (await pagos())[0], (await tuyo())[0])).toBe(1);
+    expect(await tuyo()).toMatchObject([{ nota: "otra" }]);
+    const sinNada = { ...x, medio: null, nota: " " };
+    expect(await guardarPago(qc, sinNada, (await pagos())[0], (await tuyo())[0])).toBe(1);
+    expect(await tuyo()).toEqual([]);
     expect(await guardarPago(qc, { ...x, monto: ars("9") }, (await pagos())[0])).toBe(2);
     const [p] = await pagos();
     expect(p).toMatchObject({ monto: "9.00000000", version: 2 });

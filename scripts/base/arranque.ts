@@ -227,7 +227,7 @@ const llamadas = [
   ...nuevas.map(crear),
   ...alGrupo.map((p) => {
     const [de, a] = p.sentido === "me_paso" ? ["ella", "yo"] : ["yo", "ella"];
-    return `  perform public.guardar_pago(gen_random_uuid(), grupo, null, ${de}, ${a}, ${p.monto}, ${q(p.moneda)}, ${q(p.fecha)}, ${q(p.nota)});`;
+    return `  perform public.guardar_pago(gen_random_uuid(), grupo, null, ${de}, ${a}, ${p.monto}, ${q(p.moneda)}, ${q(p.fecha)}, ${q(p.nota)}, ${q(p.medio_id)});`;
   }),
 ];
 const historial = viejas.map((f) => {
@@ -549,7 +549,7 @@ const { rows: suyas } = await db.query<{ n: number }>(
 
 // Nada más cambió: afuera de las tablas del grupo, solo las filas que pasan, los pagos, y la ficha
 const DEL_GRUPO =
-  /^(grupos|miembros|fichas_de_miembros|gastos_de_grupo|partes|pagos_de_grupo|actividad_de_grupo|historial_de_grupo)$/;
+  /^(grupos|miembros|fichas_de_miembros|gastos_de_grupo|partes|pagos_de_grupo|actividad_de_grupo|historial_de_grupo|mis_pagos_de_grupo)$/;
 const ahora = await foto(ajeno);
 // correrlo dos veces o deshacerlo después de un cambio no hace nada
 const rechaza = async (que: string, previo: string, sentencia: string) => {
