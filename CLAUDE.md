@@ -515,7 +515,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch), en la barra de navegación
-  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba (esta, a validar y sin codear).
+  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba (esta, validada y sin codear).
 - Botones, tabs segmentadas y selector de mes van en cápsula; campos y chips, nunca. El primario es cobalto lleno, sin vidrio.
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.

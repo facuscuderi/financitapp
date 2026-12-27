@@ -54,7 +54,7 @@ body{margin:0}
 .mes-arriba .fa-monthpick__btn > .fa-icon:first-child{display:none}
 .mes-arriba .fa-monthpick__label{min-width:0;font-size:13px;line-height:18px;color:var(--ink-2)}
 
-/* ---- el menú de los tres puntos ---- */
+/* ---- el menú de la tuerca ---- */
 .menu-fondo{position:absolute;inset:0;z-index:40}
 .menu{position:absolute;z-index:41;right:16px;top:calc(var(--arriba) + var(--tope) - 2px);display:flex;flex-direction:column;width:220px;padding:5px;transform-origin:top right}
 .menu .fa-option{box-sizing:border-box;width:100%;height:44px;border:0;background:transparent;font:inherit;font-size:15px;text-align:left}
@@ -129,7 +129,7 @@ body{margin:0}
 </div>
 <div class="tope__der">
 <sc-if value="{{ conMoneda }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="Financitapp.Tabs" items="{{ monedas }}" value="{{ moneda }}" on-change="{{ setMoneda }}" variant="segmented" class="es-vidrio" aria-label="Moneda"></x-import></sc-if>
-<sc-if value="{{ conMenu }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="menu-dots" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="{{ menuTxt }}" on-click="{{ abrirMenu }}"></x-import></sc-if>
+<sc-if value="{{ conMenu }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" icon-only="{{ true }}" icon="settings" aria-label="Ajustes" aria-haspopup="menu" aria-expanded="{{ menuTxt }}" on-click="{{ abrirMenu }}"></x-import></sc-if>
 </div>
 </div>
 </header>
@@ -283,7 +283,7 @@ body{margin:0}
 
 <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
 <div class="menu-fondo" onClick="{{ abrirMenu }}"></div>
-<div class="fa-pop menu" role="menu" aria-label="Más opciones">
+<div class="fa-pop menu" role="menu" aria-label="Ajustes">
 <button type="button" class="fa-option" role="menuitem" onClick="{{ abrirMenu }}"><x-import component-from-global-scope="Financitapp.Icon" name="share" size="{{ 18 }}"></x-import>Compartir imagen</button>
 <button type="button" class="fa-option" role="menuitem" onClick="{{ cambiarMoneda }}"><x-import component-from-global-scope="Financitapp.Icon" name="{{ otraIcono }}" size="{{ 18 }}"></x-import>{{ otraMoneda }}</button>
 </div>
