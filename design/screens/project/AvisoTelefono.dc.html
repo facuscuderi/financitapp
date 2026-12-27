@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Un aviso en el teléfono</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* la pantalla bloqueada: fondo liso, la hora y los avisos abajo, como los pone el iPhone */
+.tel{position:relative;box-sizing:border-box;width:100%;height:100vh;min-height:844px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:78px 12px 128px;background:#5B6570;color:#fff;font-family:-apple-system,system-ui,sans-serif}
+.tel__hora{display:flex;flex-direction:column;align-items:center;gap:0}
+.tel__dia{font-size:21px;line-height:26px;font-weight:600}
+.tel__reloj{font-size:92px;line-height:96px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.tel__lista{display:flex;flex-direction:column;gap:8px}
+/* un aviso, como lo muestra el sistema: ícono, título y texto. La letra es la del teléfono */
+.av-uno{display:flex;align-items:center;gap:11px;box-sizing:border-box;width:100%;padding:12px 14px 12px 12px;border-radius:22px;font-family:-apple-system,system-ui,sans-serif;font-size:15px;line-height:19px;text-align:left}
+.av-app{flex:none;width:38px;height:38px}
+.av-uno__txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.av-uno__cab{display:flex;align-items:baseline;gap:8px}
+.av-uno__tit{flex:1;min-width:0;font-weight:600}
+.av-uno__hora{flex:none;font-size:13px}
+.av-uno__de{font-weight:600}
+.tel .av-uno{background:rgba(247,247,248,.9);color:#111}
+.tel .av-uno__hora{color:#5A5A5F}
+.tel[data-theme="dark"]{background:#1B1E22}
+.tel[data-theme="dark"] .av-uno{background:rgba(56,57,61,.94);color:#fff}
+.tel[data-theme="dark"] .av-uno__hora{color:#B4B4BA}
+.tel a.av-uno{text-decoration:none}
+</style>
+</helmet>
+<div class="tel" data-theme="{{ theme }}">
+<div class="tel__hora"><span class="tel__dia">{{ dia }}</span><span class="tel__reloj">{{ hora }}</span></div>
+<div class="tel__lista">
+<sc-for list="{{ avisos }}" as="a" hint-placeholder-count="1">
+<a class="av-uno" href="{{ a.href }}" data-dc-link><svg class="av-app" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#121110"></rect><g fill="none" stroke="#FFFFFF" stroke-width="6"><path d="M26.60 9.23A15 15 0 0 1 35.49 14.36"></path><path d="M38.10 18.87A15 15 0 0 1 38.10 29.13"></path><path d="M35.49 33.64A15 15 0 0 1 26.60 38.77"></path><path d="M21.40 38.77A15 15 0 0 1 12.51 33.64"></path><path d="M9.90 29.13A15 15 0 0 1 9.90 18.87" stroke-opacity="0.35"></path><path d="M12.51 14.36A15 15 0 0 1 21.40 9.23" stroke-opacity="0.35"></path></g></svg><span class="av-uno__txt"><span class="av-uno__cab"><span class="av-uno__tit">{{ a.titulo }}</span><span class="av-uno__hora">{{ a.hace }}</span></span><span class="av-uno__de">from Financitapp</span><span>{{ a.texto }}</span></span></a>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"caso":{"editor":"enum","options":["cargo","cambio","borro","pago","grupo","varios","sin-montos"],"default":"cargo"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  // «from Financitapp» lo pone el iPhone solo, en inglés: no se puede sacar
+  renderVals() {
+    const G = 'AvisoAbre.dc.html', A = (titulo, texto, hace, href) => ({ titulo, texto, hace: hace || 'ahora', href: href || G });
+    const casos = {
+      cargo: [A('Agos cargó Merienda en Las Violetas', '$ 20.000, tu parte es $ 10.000')],
+      cambio: [A('Agos cambió Cena en El Preferido', 'Tu parte pasó de $ 50.000 a $ 52.000')],
+      borro: [A('Agos borró Cena en El Preferido', 'Tu parte era $ 50.000. Lo podés recuperar por 7 días', '', 'GrupoActividad.dc.html')],
+      pago: [A('Agos te pasó $ 59.200', 'Ya está anotado en lo que comparten', '', 'GrupoCelu.dc.html')],
+      grupo: [A('Facu armó un grupo con vos', 'Lo que cargue cualquiera de los dos lo ven los dos', '', 'GrupoDeAgos.dc.html')],
+      varios: [A('Agos cargó 4 gastos', 'Suman $ 186.400, tu parte es $ 93.200', '', 'GrupoCelu.dc.html'), A('Agos cambió Pizzería Güerrín', 'Tu parte pasó de $ 16.400 a $ 18.900', 'hace 2 h'), A('Agos te pasó $ 59.200', 'Ya está anotado en lo que comparten', 'hace 5 h', 'GrupoCelu.dc.html')],
+      'sin-montos': [A('Agos cargó Merienda en Las Violetas', 'Abrí Financitapp para ver tu parte'), A('Agos cambió Pizzería Güerrín', 'Abrí Financitapp para ver tu parte', 'hace 2 h'), A('Agos te pasó plata', 'Abrí Financitapp para ver cuánto', 'hace 5 h', 'GrupoCelu.dc.html')]
+    };
+    return { theme: this.props.theme === 'dark' ? 'dark' : 'light', dia: 'Lunes 14 de diciembre', hora: (this.props.caso || 'cargo') === 'cargo' ? '17:13' : '21:34', avisos: casos[this.props.caso] || casos.cargo };
+  }
+}
+</script>
+</body>
+</html>

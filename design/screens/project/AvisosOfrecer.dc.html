@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ofrecer los avisos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.of{position:relative;height:100vh;overflow:hidden;color:var(--ink);font-family:var(--font-sans)}
+.of__txt{margin:0;font-size:15px;line-height:23px;color:var(--ink-2)}
+.of__cuerpo{display:flex;flex-direction:column;gap:20px}
+.of__muestra{padding:20px;border-radius:var(--radius-lg);background:var(--sunken)}
+.of__muestra .av-uno{background:var(--surface-raised);box-shadow:var(--shadow-sm);color:var(--ink)}
+.of__muestra .av-uno__hora{color:var(--ink-3)}
+[data-theme="dark"] .of__muestra .av-uno{background:var(--gray-200)}
+.k{font-size:13px;line-height:18px;color:var(--ink-3)}
+.of__pie{display:flex;justify-content:flex-end;gap:8px;width:100%}
+/* en el celu sube desde abajo y los botones ocupan el ancho */
+.of-celu .fa-overlay--right{padding:8px 0 0;align-items:flex-end;justify-content:stretch}
+.of-celu .fa-sheet{width:100% !important;height:auto;max-height:calc(100vh - 12px);border-bottom:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;animation-name:of-sube}
+@keyframes of-sube{from{transform:translateY(calc(100% + 16px))}}
+.of-celu .fa-sheet__bar{padding-left:20px}
+.of-celu .fa-sheet__body{padding:4px 20px 20px}
+.of-celu .fa-sheet__foot{padding:12px 20px 34px}
+.of-celu .of__muestra{padding:16px 12px}
+.of-celu .of__pie{flex-direction:column-reverse}
+.of-celu .fa-sheet__foot > *{flex:1 1 100%}
+.of-celu .of__pie .fa-btn{width:100%}
+.of-celu .fa-toaster{left:12px;right:12px;bottom:146px;transform:none}
+/* la pregunta del iPhone: la hace el teléfono, no Financitapp. Letra y colores del sistema */
+.ios{position:absolute;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);font-family:-apple-system,system-ui,sans-serif}
+.ios__caja{width:300px;box-sizing:border-box;padding:22px 16px 16px;border-radius:32px;background:#F7F7F8;color:#111;box-shadow:0 16px 48px rgba(0,0,0,.24)}
+.of[data-theme="dark"] .ios__caja{background:#2C2C2E;color:#fff}
+.ios__t{margin:0 8px 6px;font-size:17px;line-height:22px;font-weight:600}
+.ios__p{margin:0 8px 20px;font-size:15px;line-height:20px}
+.ios__b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ios__b button{height:48px;border:0;border-radius:999px;background:rgba(120,120,128,.18);color:inherit;font:600 16px/20px -apple-system,system-ui,sans-serif;cursor:pointer}
+/* pantallas propias: el Dashboard de quien invitaste y el final de «Creá tu cuenta» */
+.pag{height:100%;box-sizing:border-box;display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.pag__cab{padding:28px 20px 20px}
+.pag__cab h1{margin:0;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.02em}
+.tira{display:flex;gap:10px;margin:0 20px;padding:0 0 24px;border-bottom:1px solid var(--line);font-size:15px;line-height:22px;color:var(--ink-2)}
+.tira .fa-icon{margin-top:2px}
+.tira__c{flex:1;display:flex;flex-direction:column;gap:14px}
+.tira b{font-weight:500;color:var(--ink)}
+.tira__b{display:flex;gap:4px}
+.pag .fa-empty--page{padding:36px 28px 0}
+.fin{flex:1;display:flex;flex-direction:column;gap:20px;padding:24px 24px 0}
+.fin h1{margin:0;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.02em}
+.fin__pie{display:flex;flex-direction:column;gap:8px;padding:16px 24px 34px}
+.fin__pie .fa-btn{width:100%}
+/* un aviso, como lo muestra el sistema: ícono, título y texto. La letra es la del teléfono */
+.av-uno{display:flex;align-items:center;gap:11px;box-sizing:border-box;width:100%;padding:12px 14px 12px 12px;border-radius:22px;font-family:-apple-system,system-ui,sans-serif;font-size:15px;line-height:19px;text-align:left}
+.av-app{flex:none;width:38px;height:38px}
+.av-uno__txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.av-uno__cab{display:flex;align-items:baseline;gap:8px}
+.av-uno__tit{flex:1;min-width:0;font-weight:600}
+.av-uno__hora{flex:none;font-size:13px}
+.av-uno__de{font-weight:600}
+/* los pasos que se hacen afuera de Financitapp, con el ícono que hay que tocar en la misma oración */
+.pasos-av{display:flex;flex-direction:column;gap:10px;margin:0;padding:0 0 0 20px;max-width:460px;font-size:15px;line-height:23px;color:var(--ink-2)}
+.pasos-av li::marker{color:var(--ink-3)}
+.pasos-av li{padding-left:4px}
+.pasos-av b{font-weight:600;color:var(--ink)}
+.ico{display:inline-block;width:19px;height:19px;margin:0 2px;vertical-align:-4px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.av-celu .barra{position:absolute;z-index:19;left:21px;right:21px;bottom:12px;height:62px;display:flex;padding:0 6px;border-radius:var(--radius-full);background:rgba(250,250,250,.72);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 8px 30px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(0,0,0,.1);color:#000}
+.av-celu[data-theme="dark"] .barra{background:rgba(52,52,51,.76);box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.2);color:#fff}
+.av-celu .barra__item{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin:4px 0;border-radius:var(--radius-full);color:inherit;text-decoration:none;font-size:10px;line-height:13px;font-weight:600}
+.av-celu .barra__item.es-activa{background:rgba(0,0,0,.09)}
+.av-celu[data-theme="dark"] .barra__item.es-activa{background:rgba(0,0,0,.42)}
+.av-celu .barra__n{position:absolute;top:5px;left:calc(50% + 3px);min-width:16px;height:16px;box-sizing:border-box;padding:0 4px;border-radius:var(--radius-full);background:#000;color:#fff;font-size:10px;line-height:16px;font-weight:700;text-align:center}
+.av-celu[data-theme="dark"] .barra__n{background:#fff;color:#000}
+</style>
+</helmet>
+<div class="{{ raiz }}" data-theme="{{ theme }}">
+<sc-if value="{{ enGrupo }}" hint-placeholder-val="{{ true }}">
+<dc-import name="Grupo" celu="{{ celu }}" theme="{{ theme }}" hint-size="100%,100vh"></dc-import>
+
+<!-- La primera vez que abrís el grupo en este dispositivo. El permiso se pide recién al tocar «Activar avisos» -->
+<x-import component-from-global-scope="Financitapp.Modal" open="{{ modal }}" on-close="{{ cerrar }}" title="Enterate cuando Agos cargue algo" footer="{{ pie }}" size="sm">
+<div class="of__cuerpo">
+<p class="of__txt">Te llega un aviso cuando carga un gasto de los dos, cuando cambia tu parte y cuando te pasa plata.</p>
+<div class="of__muestra"><div class="av-uno"><svg class="av-app" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#121110"></rect><g fill="none" stroke="#FFFFFF" stroke-width="6"><path d="M26.60 9.23A15 15 0 0 1 35.49 14.36"></path><path d="M38.10 18.87A15 15 0 0 1 38.10 29.13"></path><path d="M35.49 33.64A15 15 0 0 1 26.60 38.77"></path><path d="M21.40 38.77A15 15 0 0 1 12.51 33.64"></path><path d="M9.90 29.13A15 15 0 0 1 9.90 18.87" stroke-opacity="0.35"></path><path d="M12.51 14.36A15 15 0 0 1 21.40 9.23" stroke-opacity="0.35"></path></g></svg><span class="av-uno__txt"><span class="av-uno__cab"><span class="av-uno__tit">Agos cargó Helado Cadore</span><span class="av-uno__hora">ahora</span></span><span>$ 11.800, tu parte es $ 5.900</span></span></div></div>
+<span class="k">En Configuración elegís qué avisa y si muestra los montos.</span>
+</div>
+</x-import>
+<x-import component-from-global-scope="Financitapp.Sheet" open="{{ hoja }}" on-close="{{ cerrar }}" title="Enterate cuando Agos cargue algo" footer="{{ pie }}">
+<div class="of__cuerpo">
+<p class="of__txt">Te llega un aviso cuando carga un gasto de los dos, cuando cambia tu parte y cuando te pasa plata.</p>
+<div class="of__muestra"><div class="av-uno"><svg class="av-app" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#121110"></rect><g fill="none" stroke="#FFFFFF" stroke-width="6"><path d="M26.60 9.23A15 15 0 0 1 35.49 14.36"></path><path d="M38.10 18.87A15 15 0 0 1 38.10 29.13"></path><path d="M35.49 33.64A15 15 0 0 1 26.60 38.77"></path><path d="M21.40 38.77A15 15 0 0 1 12.51 33.64"></path><path d="M9.90 29.13A15 15 0 0 1 9.90 18.87" stroke-opacity="0.35"></path><path d="M12.51 14.36A15 15 0 0 1 21.40 9.23" stroke-opacity="0.35"></path></g></svg><span class="av-uno__txt"><span class="av-uno__cab"><span class="av-uno__tit">Agos cargó Helado Cadore</span><span class="av-uno__hora">ahora</span></span><span>$ 11.800, tu parte es $ 5.900</span></span></div></div>
+<span class="k">En Configuración elegís qué avisa y si muestra los montos.</span>
+</div>
+</x-import>
+<sc-if value="{{ permiso }}" hint-placeholder-val="{{ false }}">
+<div class="ios" role="dialog" aria-label="Permiso del iPhone"><div class="ios__caja">
+<p class="ios__t">“Financitapp” quiere enviarte notificaciones</p>
+<p class="ios__p">Las notificaciones pueden incluir alertas, sonidos y globos en los íconos. Puedes configurarlas en Configuración.</p>
+<div class="ios__b"><button type="button" onClick="{{ cerrar }}">No permitir</button><button type="button" onClick="{{ permitir }}">Permitir</button></div>
+</div></div>
+</sc-if>
+<x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
+</sc-if>
+
+<!-- Antes del grupo: quien fue invitado y ya tiene la app en el inicio. Sin esto, el aviso de «armó un grupo con vos» no tiene adónde llegar -->
+<sc-if value="{{ inicio }}" hint-placeholder-val="{{ false }}">
+<div class="pag">
+<header class="pag__cab"><div class="k" style="margin-bottom: 2px;">Lunes 14 de diciembre</div><h1>Dashboard</h1></header>
+<div class="tira"><x-import component-from-global-scope="Financitapp.Icon" name="bell" size="{{ 18 }}"></x-import><div class="tira__c"><span><b>Enterate cuando Facu arme el grupo.</b> Te llega un aviso a este iPhone, y después cuando cargue gastos de los dos.</span>
+<div class="tira__b"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" on-click="{{ nada }}">Activar avisos</x-import><x-import component-from-global-scope="Financitapp.Button" variant="ghost" on-click="{{ nada }}">Ahora no</x-import></div></div></div>
+<x-import component-from-global-scope="Financitapp.EmptyState" size="page" illustration="bienvenida" title="Todavía no hay nada cargado">Cargá tu primer movimiento y acá vas a ver cómo viene el mes.</x-import>
+</div>
+<nav class="barra av-barra" aria-label="Principal">
+<sc-for list="{{ barra }}" as="b" hint-placeholder-count="5">
+<a class="{{ b.clase }}" href="{{ b.href }}"><x-import component-from-global-scope="Financitapp.Icon" name="{{ b.icon }}" size="{{ 24 }}"></x-import>{{ b.label }}</a>
+</sc-for>
+</nav>
+</sc-if>
+
+<!-- Al terminar la cuenta en Safari del iPhone: el momento de pasar a la app. Solo iPhone sin instalar; en el resto no aparece -->
+<sc-if value="{{ cuenta }}" hint-placeholder-val="{{ false }}">
+<div class="pag">
+<div style="padding: 24px 24px 0;"><x-import component-from-global-scope="Financitapp.Logo" size="{{ 24 }}"></x-import></div>
+<div class="fin">
+<h1>Tu cuenta está lista. Poné Financitapp en tu inicio</h1>
+<p class="of__txt">Se abre como una app, a pantalla completa, y te puede avisar cuando Facu cargue un gasto.</p>
+<ol class="pasos-av">
+<li>En la barra de la dirección, tocá <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"></path></svg> o <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2" fill="currentColor"></circle><circle cx="12" cy="12" r="1.2" fill="currentColor"></circle><circle cx="18.5" cy="12" r="1.2" fill="currentColor"></circle></svg> y después <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M8.5 6.5L12 3l3.5 3.5M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"></path></svg> <b>Compartir</b>. Si ya ves Compartir, tocalo directo.</li>
+<li>Bajá hasta <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M12 8.5v7M8.5 12h7"></path></svg> <b>Agregar a inicio</b>.</li>
+<li>Dejá prendido <b>Abrir como app web</b> y tocá <b>Agregar</b>.</li>
+<li>{{ pasoTres }}</li>
+</ol>
+</div>
+<div class="fin__pie"><x-import component-from-global-scope="Financitapp.Button" variant="secondary" size="lg" on-click="{{ nada }}">Seguir en Safari</x-import></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"momento":{"editor":"enum","options":["ofrecer","permiso","listo","inicio","cuenta"],"default":"ofrecer"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { m: null };
+  ds() { return window.Financitapp || { Button: 'span' }; }
+  ir = (m) => this.setState({ m });
+  renderVals() {
+    const R = React.createElement, B = this.ds().Button, celu = this.props.celu === 'si', m = this.state.m || this.props.momento || 'ofrecer';
+    const activar = () => this.ir('permiso'), tam = celu ? 'lg' : 'md';
+    return {
+      raiz: 'of ' + (celu ? 'of-celu av-celu' : 'of-compu'), theme: this.props.theme === 'dark' ? 'dark' : 'light', celu: celu ? 'si' : 'no',
+      enGrupo: m !== 'inicio' && m !== 'cuenta', inicio: m === 'inicio', cuenta: m === 'cuenta',
+      modal: !celu && m === 'ofrecer', hoja: celu && m === 'ofrecer', permiso: m === 'permiso', cerrar: () => this.ir('nada'), permitir: () => this.ir('listo'), nada: () => {},
+      pie: R('div', { className: 'of__pie' }, R(B, { key: 'n', variant: 'ghost', size: tam, onClick: () => this.ir('nada') }, 'Ahora no'), R(B, { key: 's', variant: 'primary', size: tam, icon: 'bell', onClick: activar }, 'Activar avisos')),
+      avisos: m === 'listo' ? [{ id: 'listo', icon: 'check-circle', message: 'Listo, los avisos llegan a este iPhone', onClose: () => this.ir('nada') }] : [],
+      pasoTres: 'Abrí Financitapp desde el ícono nuevo y entrá con Face ID.',
+      barra: [['Inicio', 'widget-5'], ['Confirmar', 'check-circle'], ['Gastos', 'pie-chart-2'], ['Cartera', 'graph-up'], ['Más', 'hamburger-menu']].map(([label, icon], i) => ({ label, icon, href: '#', clase: 'barra__item' + (i === 0 ? ' es-activa' : '') }))
+    };
+  }
+}
+</script>
+</body>
+</html>
