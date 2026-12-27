@@ -390,7 +390,7 @@ async function mirar(ruta: string): Promise<string[]> {
   };
   await foto();
   // el panel de carga de la pantalla, con su atajo
-  if (!ruta.includes("#") && !/configuracion|mas/.test(ruta)) {
+  if (!ruta.includes("#") && !ruta.includes("configuracion")) {
     await tecla(en, "n", "KeyN", 78);
     await dormir(900);
     await foto("_panel");

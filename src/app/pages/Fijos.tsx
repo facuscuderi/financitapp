@@ -47,7 +47,7 @@ import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { type BaseContrato, cadaTantos, mesConAnio } from "../panel/contrato";
 import { type AperturaContrato, PanelContrato } from "../panel/PanelContrato";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -105,7 +105,6 @@ export function Fijos() {
     vez += 1;
     setApertura({ base: { kind: "nuevo", mes, moneda }, vez });
   }
-  useAtajo("n", cargar);
   function editar(r: Fila) {
     vez += 1;
     setApertura({
@@ -134,6 +133,8 @@ export function Fijos() {
     (!fijos.data && fijos.isPending) || (!montos.data && montos.isPending) || esperando;
   const error = (!fijos.data && fijos.isError) || (!montos.data && montos.isError) || sinDolar;
 
+  useCargar("Cargar fijo", cargar, cargando || error || filas.length > 0);
+
   return (
     <>
       <Encabezado
@@ -142,9 +143,6 @@ export function Fijos() {
           <>
             <MesNav mes={mes} onChange={setMes} />
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar fijo
-            </Button>
           </>
         }
       />

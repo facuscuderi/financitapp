@@ -19,7 +19,9 @@ import { tablaDe } from "../inversiones";
 import { sim } from "../inversionesUi";
 import type { Cuenta } from "../panel/cuenta";
 import { type AperturaCuenta, PanelCuenta } from "../panel/PanelCuenta";
+import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { BANCOS, patrimonio } from "../patrimonio";
+import { useCargar } from "../shell/cargar";
 import { useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
 import { MonedaTabs } from "./MesNav";
@@ -53,6 +55,7 @@ let vez = 0;
 export function Cuentas() {
   const [moneda, setMoneda] = useState<Currency>("ARS");
   const [apertura, setApertura] = useState<AperturaCuenta | null>(null);
+  const [mov, setMov] = useState<Apertura | null>(null);
   const cuentas = useQuery(consultas.cuentas());
   const saldos = useQuery(consultas.saldos());
   // de Inversiones salen el MEP de cada día y el resto del patrimonio; no frenan la pantalla
@@ -126,6 +129,12 @@ export function Cuentas() {
     { key: "saldo", label: "Saldo", amount: true, currency: sim(m), width: 180 },
   ];
 
+  // el flotante carga un movimiento, como en toda la app: una cuenta se agrega muy de vez en cuando
+  useCargar("Cargar movimiento", () => {
+    vez += 1;
+    setMov({ base: { kind: "nuevo", moneda }, modo: "nuevo", titulo: "Nuevo movimiento", vez });
+  });
+
   return (
     <>
       <Encabezado
@@ -135,7 +144,7 @@ export function Cuentas() {
             <>
               <MonedaTabs value={moneda} onChange={setMoneda} />
               <Button
-                variant="primary"
+                variant="secondary"
                 icon="add-circle"
                 onClick={() => abrir(null)}
                 disabled={cargando}
@@ -279,6 +288,7 @@ export function Cuentas() {
           ))}
         </div>
       )}
+      <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
       <PanelCuenta
         apertura={apertura}
         onCerrar={() => setApertura(null)}

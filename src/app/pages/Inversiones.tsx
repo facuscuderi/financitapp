@@ -3,7 +3,6 @@ import { type Currency, type Fecha, type Money, partesDeFecha } from "../../doma
 import {
   Amount,
   Brand,
-  Button,
   EmptyState,
   LineChart,
   Loading,
@@ -40,7 +39,7 @@ import {
   unDecimal,
 } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
@@ -70,9 +69,10 @@ export function Inversiones() {
     setApertura({ base, vez });
   }
   const cargar = () => abrir({ kind: "nuevo" });
-  useAtajo("n", cargar);
 
   const vacio = !!inv.datos && inv.datos.operaciones.length === 0;
+
+  useCargar("Cargar operación", cargar, !vacio);
 
   return (
     <>
@@ -89,9 +89,6 @@ export function Inversiones() {
                 aria-label="Vista"
               />
               <MonedaTabs value={moneda} onChange={setMoneda} />
-              <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-                Cargar operación
-              </Button>
             </>
           )
         }

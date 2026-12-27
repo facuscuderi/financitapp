@@ -17,7 +17,6 @@ import { comprometido, type FilaPlan, MES_CORTO, planesDesde } from "../cuotas";
 import {
   Amount,
   BarChart,
-  Button,
   EmptyState,
   Loading,
   marca,
@@ -31,7 +30,7 @@ import { useCatalogo } from "../panel/catalogo";
 import { mesLargo } from "../panel/cuota";
 import type { Catalogo } from "../panel/formulario";
 import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -60,7 +59,6 @@ export function Cuotas() {
     vez += 1;
     setApertura({ base: { kind: "nuevo", moneda }, vista: mes, vez });
   }
-  useAtajo("n", cargar);
   function editar(r: FilaPlan) {
     vez += 1;
     setApertura({ base: { kind: "plan", fila: r.plan }, vista: mes, vez });
@@ -70,6 +68,8 @@ export function Cuotas() {
   const cargando = (!planes.data && planes.isPending) || esperando;
   const error = (!planes.data && planes.isError) || sinDolar;
 
+  useCargar("Cargar cuota", cargar, cargando || error || enCurso.length > 0);
+
   return (
     <>
       <Encabezado
@@ -78,9 +78,6 @@ export function Cuotas() {
           <>
             <MesNav mes={mes} onChange={setMes} />
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar cuota
-            </Button>
           </>
         }
       />

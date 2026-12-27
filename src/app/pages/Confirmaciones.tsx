@@ -30,7 +30,7 @@ import { cuandoLlego, fechaCorta, hoy, nombreMes } from "../formato";
 import { marcaDeMedio } from "../panel/catalogo";
 import { type Calculo, vaAlDaily } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { Encabezado } from "./Encabezado";
@@ -240,7 +240,6 @@ export function Confirmaciones() {
       vez,
     });
   }
-  useAtajo("n", cargar);
   function personalizar(m: Mov) {
     vez += 1;
     setApertura({
@@ -324,16 +323,11 @@ export function Confirmaciones() {
 
   const ultimoDe = (origen: string) => autos.data?.find((m) => m.origen === origen)?.created_at;
 
+  useCargar("Cargar movimiento", cargar);
+
   return (
     <>
-      <Encabezado
-        titulo="Confirmaciones"
-        acciones={
-          <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-            Cargar movimiento
-          </Button>
-        }
-      />
+      <Encabezado titulo="Confirmaciones" />
       {error ? (
         <div className="pagina">
           <EmptyState

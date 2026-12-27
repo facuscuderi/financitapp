@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { soyAdmin } from "../../data/admin";
 import { Icon, type NavItem, ThemeToggle } from "../ds";
+import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { useCargar } from "../shell/cargar";
 import { BARRA } from "../shell/nav";
 import { useCerrarSesion, useMenu } from "../shell/useMenu";
 import { useTheme } from "../theme";
@@ -20,12 +23,24 @@ function Fila({ item }: { item: Pick<NavItem, "label" | "icon" | "to"> }) {
   );
 }
 
+let vez = 0;
+
 /** Más: lo que no entra en la barra de abajo del teléfono, con las secciones y el orden del menú, y tu cuenta. */
 export function Mas() {
   const { sections } = useMenu();
   const { theme, setPref } = useTheme();
   const cerrarSesion = useCerrarSesion();
   const admin = !!useQuery(soyAdmin()).data;
+  const [mov, setMov] = useState<Apertura | null>(null);
+  useCargar("Cargar movimiento", () => {
+    vez += 1;
+    setMov({
+      base: { kind: "nuevo", moneda: "ARS" },
+      modo: "nuevo",
+      titulo: "Nuevo movimiento",
+      vez,
+    });
+  });
   const grupos = sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !enBarra.has(i.id)) }))
     .filter((s) => s.items.length);
@@ -58,6 +73,7 @@ export function Mas() {
           </button>
         </section>
       </div>
+      <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
     </>
   );
 }

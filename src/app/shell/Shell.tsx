@@ -1,8 +1,9 @@
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { ScrollArea, Sidebar, TabBar } from "../ds";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FloatingButton, ScrollArea, Sidebar, TabBar } from "../ds";
 import { FacturaProvider } from "../factura/Lector";
 import { PieDelMenu } from "./Cuenta";
+import { achicar, alCambiarLaCarga, cargaActual, SIN_BAJAR } from "./cargar";
 import { BARRA, guardarOrden } from "./nav";
 import { useMenu } from "./useMenu";
 import "./shell.css";
@@ -45,6 +46,39 @@ function Barra() {
   );
 }
 
+/** El botón para cargar: el mismo en toda la app. Qué dice y qué abre lo pone cada pantalla con `useCargar`. */
+function BotonParaCargar() {
+  const carga = useSyncExternalStore(alCambiarLaCarga, cargaActual);
+  const [corto, setCorto] = useState(false);
+  const scroll = useRef(SIN_BAJAR);
+  useEffect(() => {
+    const el = hoja();
+    if (!el) return;
+    const mover = () => {
+      scroll.current = achicar(scroll.current, el.scrollTop, el.scrollHeight - el.clientHeight);
+      setCorto(scroll.current.corto);
+    };
+    el.addEventListener("scroll", mover, { passive: true });
+    return () => el.removeEventListener("scroll", mover);
+  }, []);
+  // con el botón puesto, el aviso con «Deshacer» sube y la hoja deja lugar al final (components.css y shell.css)
+  const hay = !!carga;
+  useEffect(() => {
+    if (!hay) return;
+    const { dataset } = document.documentElement;
+    dataset.cargar = "";
+    return () => {
+      delete dataset.cargar;
+    };
+  }, [hay]);
+  if (!carga) return null;
+  return (
+    <FloatingButton compact={corto} kbd="N" onClick={carga.abrir}>
+      {carga.texto}
+    </FloatingButton>
+  );
+}
+
 /**
  * Shell: menú fijo al alto de la ventana y una hoja de contenido que scrollea sola con ScrollArea.
  * En el teléfono no hay menú: la hoja ocupa toda la pantalla y la barra de abajo flota encima.
@@ -64,6 +98,7 @@ export function Shell() {
           <Menu />
         </aside>
         <main className="hoja-marco">
+          <BotonParaCargar />
           <ScrollArea className="hoja" fade="bottom">
             <Outlet />
           </ScrollArea>

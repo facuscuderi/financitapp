@@ -13,16 +13,7 @@ import {
   sumarMeses,
 } from "../../domain";
 import { loQueSeViene, type Proximo } from "../dashboard";
-import {
-  Amount,
-  Button,
-  ButtonLink,
-  EmptyState,
-  Loading,
-  Skeleton,
-  Table,
-  type TableColumn,
-} from "../ds";
+import { Amount, ButtonLink, EmptyState, Loading, Skeleton, Table, type TableColumn } from "../ds";
 import { type FilaMov, filasDeMovimientos } from "../filas";
 import { fechaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { gastoDelMes, porcentaje } from "../gasto";
@@ -30,7 +21,7 @@ import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { usePatrimonio } from "../usePatrimonio";
 import { Encabezado } from "./Encabezado";
@@ -110,7 +101,6 @@ export function Dashboard() {
       vez,
     });
   }
-  useAtajo("n", cargar);
 
   function abrirMov(r: FilaMov) {
     if (!r.abre) return;
@@ -203,6 +193,8 @@ export function Dashboard() {
     },
   ];
 
+  useCargar("Cargar movimiento", cargar, !vacio);
+
   return (
     <>
       <Encabezado
@@ -222,9 +214,6 @@ export function Dashboard() {
                   <span className="fa-tag dash-confirmar__n">{cuantosPendientes}</span>
                 </ButtonLink>
               )}
-              <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-                Cargar movimiento
-              </Button>
             </>
           )
         }

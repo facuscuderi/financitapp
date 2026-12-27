@@ -88,8 +88,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
 - Lo que va pegado abajo en mobile suma `--tabbar-alto`, y lo que toca un borde, `env(safe-area-inset-*)` (la app instalada va a pantalla completa).
   Con el teclado abierto, `teclado.ts` marca `<html data-teclado>` y deja el alto a la vista en `--vv-alto` y `--vv-arriba`: paneles y avisos lo usan.
-- Encabezado en mobile: la acción principal es el «+» redondo de arriba a la derecha (sale solo del botón `primary`); lo que ya está en la
-  barra lleva `className="solo-compu"`.
+- Botón para cargar (pedido de Facu, 27/12/2026): uno solo, flotante, abajo a la derecha y arriba de la barra en el teléfono. Lo dibuja el Shell
+  (`FloatingButton` del DS) y cada pantalla dice qué carga con `useCargar(texto, abrir, visible)` (`shell/cargar.ts`), que también pone el atajo N:
+  nada de botón `primary` ni `useAtajo("n")` en el encabezado. `visible` en false donde el `EmptyState` ya trae la misma acción. Al bajar queda el
+  «+» solo. Con el botón puesto, `<html data-cargar>` sube los avisos y deja lugar al final de la hoja. En Cuentas y Más carga un movimiento; en
+  Configuración y Admin no va.
+- En el encabezado del teléfono, lo que ya está en la barra lleva `className="solo-compu"`.
 - La pantalla se llama «Confirmaciones» en toda la app (24/12/2026; antes «A confirmar», cuya dirección redirige). En la base el estado sigue
   siendo `a_confirmar`, y en el canvas todavía se llama `AConfirmar`.
 - Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,

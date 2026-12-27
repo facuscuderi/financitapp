@@ -603,7 +603,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-details dt { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
 .fa-details dt .fa-icon { color: var(--gray-400); }
 .fa-details dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink); text-align: right; }
-.fa-toaster { position: fixed; z-index: 60; left: 50%; bottom: var(--space-6); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.fa-toaster { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--space-6) + var(--cargar-alto, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .fa-toaster.is-contained { position: absolute; }
 .fa-toast { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; max-width: 520px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--ink); color: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
@@ -953,7 +953,7 @@ a.fa-btn { text-decoration: none; }
   .fa-modal__head { padding-left: var(--space-5); }
   .fa-modal__body { padding: var(--space-4) var(--space-5); }
   /* arriba de la barra de navegación */
-  .fa-toaster { left: var(--space-3); right: var(--space-3); bottom: calc(var(--tabbar-alto, 0px) + var(--space-3)); transform: none; }
+  .fa-toaster { left: var(--space-3); right: var(--space-3); bottom: calc(var(--tabbar-alto, 0px) + var(--cargar-alto, 0px) + var(--space-3)); transform: none; }
   :root[data-teclado] .fa-toaster { bottom: auto; top: calc(var(--vv-arriba) + var(--vv-alto) - 60px); }
   /* sin sangría a los costados: el nombre gana 24 px y queda a plomo con el título de la sección */
   .fa-table :is(td, th):first-child { padding-left: 0; }
@@ -977,6 +977,43 @@ a.fa-btn { text-decoration: none; }
   .fa-skel-cell:last-child { padding-right: 0; }
   .fa-empty--page { padding: var(--space-12) var(--space-2); }
   .fa-ringchart { flex-direction: column; align-items: stretch; gap: var(--space-5); }
+}
+
+/* Botón flotante para cargar (FloatingButton): abajo a la derecha de la hoja. Cobalto lleno, nunca vidrio. Al bajar por la
+   lista queda el «+» solo: cambia el ancho, el lugar no. <html data-cargar> avisa que está, y los avisos suben para no taparlo. */
+.fa-fab { position: absolute; z-index: 29; right: 24px; bottom: 24px; display: flex; align-items: center; height: 48px; padding: 0 15px; border: 0;
+  border-radius: var(--radius-full); background: var(--accent-fill); color: var(--on-accent); font: 600 15px/24px var(--font-sans); cursor: pointer;
+  box-shadow: 0 1px 3px rgba(28, 27, 24, 0.16), 0 8px 24px rgba(28, 27, 24, 0.18); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+[data-theme="dark"] .fa-fab { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5); }
+.fa-fab:active { background: var(--accent-fill-press); transform: scale(0.97); }
+.fa-fab__mas { flex: 0 0 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat,
+  linear-gradient(currentColor, currentColor) center / 2px 18px no-repeat; }
+.fa-fab__texto { display: grid; grid-template-columns: 1fr; white-space: nowrap;
+  transition: grid-template-columns var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-out); }
+.fa-fab__texto > span { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
+.fa-fab__texto > span::before { content: ""; flex: none; }
+.fa-fab .fa-kbd { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: inherit; }
+.fa-fab.is-compact .fa-fab__texto { grid-template-columns: 0fr; opacity: 0; }
+@media (hover: hover) {
+  .fa-fab:hover:not(:active) { background: var(--accent-fill-hover); }
+  .fa-fab.is-compact:hover .fa-fab__texto { grid-template-columns: 1fr; opacity: 1; }
+}
+[data-fa-kbd] .fa-fab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-fa-kbd] .fa-fab.is-compact:focus-visible .fa-fab__texto { grid-template-columns: 1fr; opacity: 1; }
+/* en una ventana angosta, el aviso centrado llegaría hasta el botón: va arriba */
+@media (max-width: 1100px) {
+  :root[data-cargar] { --cargar-alto: 68px; }
+}
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  :root[data-cargar] { --cargar-alto: 64px; }
+  .fa-fab { right: 21px; bottom: calc(var(--tabbar-alto, 0px) + 12px); height: 52px; padding: 0 17px; font-size: 16px; }
+  .fa-fab .fa-kbd { display: none; }
+  /* buscando con el teclado abierto, no estorba */
+  :root[data-teclado] .fa-fab { visibility: hidden; }
+}
+@media (max-width: 349px) {
+  .fa-fab { right: 12px; }
 }
 
 /* Barra de navegación del teléfono (TabBar): la de iOS, con sus medidas (las mismas están en TabBar.tsx).

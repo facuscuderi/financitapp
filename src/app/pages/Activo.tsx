@@ -58,7 +58,7 @@ import {
   tablaDePlazos,
   tasaTexto,
 } from "../plazos";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
@@ -111,7 +111,8 @@ export function Activo() {
     ? inv.datos?.operaciones.find((o) => o.activo_id === activo.id)?.plataforma_id
     : undefined;
   const cargar = () => abrir({ kind: "nuevo", tipo: "compra", activo: activo?.id, plataforma });
-  useAtajo("n", cargar);
+
+  useCargar("Cargar operación", cargar);
 
   return (
     <>
@@ -125,9 +126,6 @@ export function Activo() {
         acciones={
           <>
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar operación
-            </Button>
           </>
         }
       />

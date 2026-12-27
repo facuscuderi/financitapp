@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { consultas } from "../../data";
 import { type Currency, type Mes, mesDe, partesDeMes } from "../../domain";
 import {
-  Button,
   type EmptyAction,
   EmptyState,
   type IconName,
@@ -20,7 +19,7 @@ import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -132,8 +131,6 @@ export function Movimientos() {
     });
   }
 
-  useAtajo("n", cargar);
-
   const cargando = (!movs.data && movs.isPending) || esperando;
   const error = (!movs.data && movs.isError) || sinDolar;
   const deQue =
@@ -185,6 +182,8 @@ export function Movimientos() {
     },
   ];
 
+  useCargar("Cargar movimiento", cargar);
+
   return (
     <>
       <Encabezado
@@ -193,9 +192,6 @@ export function Movimientos() {
           <>
             <MesNav mes={mes} onChange={setMes} />
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar movimiento
-            </Button>
           </>
         }
       />

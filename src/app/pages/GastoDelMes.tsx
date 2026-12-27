@@ -19,7 +19,6 @@ import {
 import {
   Amount,
   BarChart,
-  Button,
   EmptyState,
   Loading,
   Skeleton,
@@ -42,7 +41,7 @@ import { diaDePago } from "../panel/formulario";
 import { type AperturaCuota, PanelCuota } from "../panel/PanelCuota";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -143,7 +142,6 @@ export function GastoDelMes() {
       vez,
     });
   }
-  useAtajo("n", cargar);
 
   function abrir(c: Concepto) {
     if (!c.abre) {
@@ -184,6 +182,12 @@ export function GastoDelMes() {
   const error = (!movs.data && movs.isError) || (!fijos.data && fijos.isError) || sinDolar;
   const sim = moneda === "ARS" ? "$" : "US$";
 
+  useCargar(
+    "Cargar movimiento",
+    cargar,
+    !(vista === "mes" && !cargando && !error && sinNada(meses.get(mes))),
+  );
+
   return (
     <>
       <Encabezado
@@ -202,9 +206,6 @@ export function GastoDelMes() {
             />
             <MesNav mes={mes} onChange={setMes} meses={vista === "cinco" ? 5 : 1} />
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar movimiento
-            </Button>
           </>
         }
       />
@@ -279,6 +280,10 @@ export function GastoDelMes() {
   );
 }
 
+/** Un mes sin gastos ni ingresos: la pantalla queda vacía, con su propio botón para cargar. */
+const sinNada = (d: MesDeGasto | undefined) =>
+  !!d && !d.conceptos.length && d.totalIngresos.amount === 0n;
+
 interface VistaProps {
   meses: Map<Mes, MesDeGasto>;
   mes: Mes;
@@ -320,7 +325,7 @@ function VistaMes(
   const antes = p.meses.get(mesAntes);
   const gastado = neg(d.gasto);
 
-  if (!d.conceptos.length && d.totalIngresos.amount === 0n)
+  if (sinNada(d))
     return (
       <div className="pagina">
         <EmptyState

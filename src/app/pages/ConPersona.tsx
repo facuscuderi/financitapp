@@ -19,7 +19,7 @@ import { type AperturaImagen, PanelImagen } from "../panel/PanelImagen";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
 import { personaDe } from "../personas";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCompartido } from "../useCompartido";
 import { CargandoCuenta, FilaQueViene, SaldoGrande, TablaCuenta } from "./CuentaCompartida";
 import { Encabezado } from "./Encabezado";
@@ -56,11 +56,10 @@ export function ConPersona() {
     setMov({
       base: { kind: "nuevo", moneda },
       modo: "nuevo",
-      titulo: "Nuevo gasto",
+      titulo: "Nuevo movimiento",
       vez,
     });
   }
-  useAtajo("n", cargar);
 
   const lineas = useMemo(
     () =>
@@ -85,6 +84,8 @@ export function ConPersona() {
   const listo = !!datos && !!persona;
   const sinPersona = !!cat.personas.length && !persona;
 
+  useCargar("Cargar movimiento", cargar, !sinPersona);
+
   return (
     <>
       <Encabezado
@@ -103,9 +104,6 @@ export function ConPersona() {
             </Button>
             <Button variant="secondary" icon="share" onClick={compartir} disabled={!listo}>
               Compartir imagen
-            </Button>
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar gasto
             </Button>
           </>
         }

@@ -21,7 +21,6 @@ import { conOriginal, type Dolar, enVista } from "../cambio";
 import {
   Amount,
   BarChart,
-  Button,
   ButtonLink,
   EmptyState,
   Loading,
@@ -36,7 +35,7 @@ import { porcentaje } from "../gasto";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import type { Catalogo, Mov } from "../panel/formulario";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
@@ -131,7 +130,6 @@ export function Daily() {
       daily: true,
     });
   }
-  useAtajo("n", cargar);
   function abrir(c: Compra) {
     vez += 1;
     setApertura({
@@ -148,6 +146,8 @@ export function Daily() {
   const cargando = (!movs.data && movs.isPending) || esperando;
   const error = (!movs.data && movs.isError) || sinDolar;
   const cuantosPendientes = pendientes.data?.length ?? 0;
+
+  useCargar("Cargar gasto", cargar, cargando || error || compras.length > 0);
 
   return (
     <>
@@ -168,9 +168,6 @@ export function Daily() {
                 <span className="fa-tag daily-confirmar__n">{cuantosPendientes}</span>
               </ButtonLink>
             )}
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar gasto
-            </Button>
           </>
         }
       />

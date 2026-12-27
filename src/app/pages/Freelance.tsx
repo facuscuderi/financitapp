@@ -28,7 +28,7 @@ import {
 } from "../factura/factura";
 import { diaEn } from "../fijos";
 import { fechaCorta, hoy, MESES } from "../formato";
-import { useAtajo } from "../useAtajo";
+import { useCargar } from "../shell/cargar";
 import { Encabezado } from "./Encabezado";
 import { MonedaTabs } from "./MesNav";
 import "./daily.css";
@@ -72,7 +72,6 @@ export function Freelance() {
   const montos = useQuery(consultas.fijoMontos());
 
   const cargar = () => lector.abrir({ kind: "nueva" });
-  useAtajo("n", cargar);
 
   const nombres = useMemo(
     () => new Map((clientes.data ?? []).map((c) => [c.id, c.nombre])),
@@ -105,6 +104,8 @@ export function Freelance() {
   const cargando = !facturas.data && facturas.isPending;
   const error = !facturas.data && facturas.isError;
 
+  useCargar("Cargar factura", cargar, cargando || error || filas.length > 0);
+
   return (
     <>
       <Encabezado
@@ -131,9 +132,6 @@ export function Freelance() {
               />
             </div>
             <MonedaTabs value={moneda} onChange={setMoneda} />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={cargar}>
-              Cargar factura
-            </Button>
           </>
         }
       />
