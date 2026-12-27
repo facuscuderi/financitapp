@@ -164,9 +164,9 @@ con `privacidad@financitapp.com` redirigida al Gmail de Facu.
 - Límite: el plan gratis de Cloudflare manda solo a direcciones confirmadas en la cuenta, también las invitaciones. Para abrir el registro hace falta el
   plan pago de Workers, dar de alta el dominio y nada de código nuevo.
 - Diseño nuevo de los dos mails, validado por Facu (27/12/2026): el sobre animado arriba y el botón a todo el ancho.
+- Las direcciones de Facu y de Agos están confirmadas en Cloudflare (27/12/2026). Facu ya entró con un link; Agos, hasta ahora, solo con su passkey.
 
 Falta:
-- Que Agos confirme el mail que le mandó Cloudflare: hasta entonces entra solo con su passkey. El de Facu llegó y entró con él (27/12/2026).
 - Que Agos cargue un gasto propio.
 
 ### 5. Grupo: el daily y lo del mes, juntos
