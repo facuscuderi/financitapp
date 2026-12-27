@@ -965,6 +965,8 @@ a.fa-btn { text-decoration: none; }
   .fa-overlay--right { padding: var(--space-2) 0 0; align-items: flex-end; justify-content: stretch; }
   :root[data-teclado] .fa-overlay--right { padding-bottom: 0; }
   :root[data-teclado] .fa-sheet { max-height: calc(var(--vv-alto) - var(--space-3)); padding-bottom: 0; }
+  /* el panel sigue por detrás del teclado: el de iOS 26 flota con su barrita de flechas, y alrededor se veía la página */
+  :root[data-teclado] .fa-sheet::after { content: ""; position: absolute; top: 100%; left: -1px; right: -1px; height: 100lvh; background: inherit; pointer-events: none; }
   .fa-sheet { width: 100% !important; max-height: calc(100dvh - env(safe-area-inset-top) - var(--space-3)); border-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);
     animation-name: fa-sheet-up; }
@@ -1015,12 +1017,13 @@ a.fa-btn { text-decoration: none; }
   transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 [data-theme="dark"] .fa-fab { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5); }
 .fa-fab:active { background: var(--accent-fill-press); transform: scale(0.97); }
-.fa-fab__mas { flex: 0 0 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat,
+/* el ancho va en `width`: Safari no cuenta un `flex-basis` al medir el botón, y le faltaban esos 18 px */
+.fa-fab__mas { flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat,
   linear-gradient(currentColor, currentColor) center / 2px 18px no-repeat; }
 .fa-fab__texto { display: grid; grid-template-columns: 1fr; white-space: nowrap;
   transition: grid-template-columns var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-out); }
 .fa-fab__texto > span { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
-.fa-fab__texto > span::before { content: ""; flex: none; }
+.fa-fab__texto > span::before { content: ""; }
 .fa-fab .fa-kbd { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: inherit; }
 .fa-fab.is-compact .fa-fab__texto { grid-template-columns: 0fr; opacity: 0; }
 @media (hover: hover) {

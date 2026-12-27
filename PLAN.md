@@ -352,7 +352,7 @@ los retoques finos, si hacen falta, después.
 - [x] Barra del teléfono igual a la del video de Facu (24/12/2026): la de iOS 26, con la lente que agranda y curva al deslizar el dedo, en blanco
   y negro, con nombres cortos y la hamburguesa en Más. _Validada por Facu el 24/12/2026._
 - [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
-- [x] Botón flotante para cargar desde cualquier pantalla (27/12/2026; láminas en la página «Botón para cargar» del canvas): en el celu va arriba de la barra y en Cuentas dice «Cargar movimiento». La pantalla nueva del grupo tiene que usar este mismo (`useCargar`). Falta probar en un iPhone que el teclado suba solo.
+- [x] Botón flotante para cargar desde cualquier pantalla (27/12/2026; láminas en la página «Botón para cargar» del canvas): en el celu va arriba de la barra y en Cuentas dice «Cargar movimiento». La pantalla nueva del grupo tiene que usar este mismo (`useCargar`). En su iPhone el teclado sube solo (27/12/2026).
 - [ ] Barra de arriba en el celu (volver, título centrado y una sola cosa a la derecha): láminas en el canvas (página «La barra de arriba, en el celu», 27/12/2026), a validar por Facu.
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026. Se codea después de las pantallas del grupo.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados

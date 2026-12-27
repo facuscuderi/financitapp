@@ -88,6 +88,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
 - Lo que va pegado abajo en mobile suma `--tabbar-alto`, y lo que toca un borde, `env(safe-area-inset-*)` (la app instalada va a pantalla completa).
   Con el teclado abierto, `teclado.ts` marca `<html data-teclado>` y deja el alto a la vista en `--vv-alto` y `--vv-arriba`: paneles y avisos lo usan.
+  El de iOS 26 flota: el panel sigue por detrás (`.fa-sheet::after`), si no se ve la página alrededor.
+- Safari no cuenta un `flex-basis` al medir algo que se ajusta a su contenido (un botón, una cápsula): ahí el ancho fijo va en `width`.
 - Botón para cargar (pedido de Facu, 27/12/2026): uno solo, flotante, abajo a la derecha y arriba de la barra en el teléfono. Lo dibuja el Shell
   (`FloatingButton` del DS) y cada pantalla dice qué carga con `useCargar(texto, abrir, visible)` (`shell/cargar.ts`), que también pone el atajo N:
   nada de botón `primary` ni `useAtajo("n")` en el encabezado. `visible` en false donde el `EmptyState` ya trae la misma acción. Al bajar queda el
