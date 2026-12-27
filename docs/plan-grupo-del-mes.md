@@ -52,7 +52,7 @@ Pedido de Facu (27/12/2026): que el grupo arranque con todo lo que ya se dividí
 | Suma en el Daily o en Gasto del mes | No: esa plata ya está en lo que vino de la planilla | Sí, tu parte |
 | Se edita | No | Sí |
 
-**El historial** va en su propia tabla, `historial_de_grupo` (migración sin aplicar todavía), con sus pagos y sus dólares. Lo leen los dos miembros y no lo escribe
+**El historial** va en su propia tabla, `historial_de_grupo` (en producción desde el 27/12/2026, vacía), con sus pagos y sus dólares. Lo leen los dos miembros y no lo escribe
 nadie, tampoco el Worker: no hay función para cargarlo ni cambiarlo. Cada fila guarda de dónde vino y una referencia que sale de su contenido, así que el mismo
 archivo no entra dos veces. Borrarlo entero no toca ningún gasto. Da el saldo con que empieza el grupo: `cuentaDelGrupo` lo pide siempre.
 
@@ -94,7 +94,7 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 
 1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
 2. **Pantallas**, con el canvas: «Va a» en el panel, la etiqueta «Único» y sacar Crédito y Fijo de Del mes.
-3. **Migración `historial_de_grupo`**, con el OK de Facu. Crea una tabla y una columna vacías, y no cambia ningún dato.
+3. **Migración `historial_de_grupo`** ✅ 27/12/2026: aplicada con el OK de Facu. Creó una tabla y una columna vacías.
 4. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
 
 **Volver atrás:** sin grupo creado, lo nuevo queda vacío y no molesta. Con el grupo recién creado, `deshacer`.

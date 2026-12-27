@@ -12,7 +12,7 @@ const DIA = 24 * 60 * MINUTO;
  * Sube cuando cambia la forma de las filas (una columna nueva en `tablas.ts`): la cache guardada con la forma
  * vieja se descarta entera al abrir.
  */
-const VERSION = "10";
+const VERSION = "11";
 
 /**
  * Cache de datos de toda la app. Lo que ya se vio abre al instante (de memoria o de IndexedDB) y se revalida
