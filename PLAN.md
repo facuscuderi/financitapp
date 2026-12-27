@@ -353,14 +353,14 @@ los retoques finos, si hacen falta, después.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
   - [x] Etapa 3: nada fijo a nombre de Facu y primer uso de una cuenta nueva (26/12/2026).
-  - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). Falta que salgan los mails, prender `/privacidad` e invitar a Agos.
+  - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). `/privacidad`, publicada. Falta que salgan los mails e invitar a Agos.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.
   - [x] Base (26/12/2026): quién administra, aceptaciones, registro de accesos y las funciones que leen, con pruebas de permisos.
   - [x] `/admin` con Resumen, Usuarios, Uso y Sistema (26/12/2026).
   - [ ] Una persona, con su plata si aceptó.
-  - [ ] Aceptación y `/privacidad`, antes de invitar a alguien.
+  - [ ] Aceptación, si algún día hace falta (`/privacidad` ya está publicada, 26/12/2026).
 
 ---
 

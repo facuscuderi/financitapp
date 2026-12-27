@@ -1,7 +1,7 @@
 # Plan: landing pública
 
-Estado (25/12/2026): validada en el canvas (quinta versión, página Landing) y **en código** (`src/app/landing/`). `/privacidad` está en código
-sin publicar (etapa 5). Falta el alta en Google Search Console.
+Estado (25/12/2026): validada en el canvas (quinta versión, página Landing) y **en código** (`src/app/landing/`). `/privacidad` está
+publicada desde el 26/12/2026 (etapa 5). Falta el alta en Google Search Console.
 
 Láminas: `Landing.dc.html` (la página entera; en Play se scrollea), `LandingAbajo.dc.html` (la misma, sin el hero, para ver el resto
 de un vistazo) y `LandingCompartir.dc.html` (la imagen para compartir).
@@ -86,12 +86,9 @@ los nombres sin los montos: no entran.
 2. [x] `Landing.tsx` y `landing.css` nuevos con los componentes del DS, y la lógica del mes en un archivo puro con tests (lo que queda, las cuotas por mes, la cifra).
 3. [x] Landing en el HTML del build, `/` según la sesión, redirección de `/bienvenida`. Probar: con sesión, sin sesión, app instalada y sin red.
 4. [x] Cabecera, JSON-LD, imagen para compartir, `robots.txt`, `sitemap.xml` y `noindex` por dirección.
-5. [ ] `/privacidad`: validada en el canvas (página Privacidad) y en código desde el 25/12/2026, **sin publicar**. Sale escrita en el HTML del build
-   como la landing, con su link en el pie. Se prende con `PRIVACIDAD_PUBLICA` (`src/app/landing/publica.ts`) y su línea en el sitemap. Antes:
-   - Decidir la casilla de contacto. El texto usa `privacidad@financitapp.com`, que todavía no existe: hoy el Worker rechaza lo que llega ahí.
+5. [x] `/privacidad`: validada en el canvas (página Privacidad) y publicada el 26/12/2026. Sale escrita en el HTML del build
+   como la landing, con su link en el pie. `privacidad@financitapp.com` le llega al Gmail de Facu (regla de Email Routing). Queda pendiente:
    - Decidir con qué nombre y domicilio figura el responsable (la ley 25.326 pide los dos; el texto dice solo «Financitapp», pedido de Facu, 25/12/2026).
-   - Sale junto con la aceptación del panel de administración (`docs/plan-admin.md`, etapa 6): el permiso, el registro de cada vista y el cambio
-     en Configuración que cuenta el texto todavía no existen.
    - Que la revise un abogado antes de abrir el registro.
    - Si cambia qué se guarda o a quién se le pide algo (un proveedor nuevo, otra conexión), se cambia el texto y su fecha en el mismo commit.
 6. [ ] Medida; falta dar de alta el sitio en Google Search Console (lo hace Facu con su cuenta).

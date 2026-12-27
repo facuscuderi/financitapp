@@ -152,12 +152,12 @@ Validado por Facu en el canvas y codeado el 26/12/2026 (página «Invitar y crea
   dibujo, y en el iPhone la app instalada no comparte la sesión con Safari: por eso conviene que la passkey quede creada en el paso 2.
 
 Falta, con Facu:
-- **Que salgan los mails.** El plan gratis de Cloudflare manda solo a direcciones verificadas en la cuenta: verificar la de Facu y la de Agos. Sin
-  eso la invitación queda igual, la ficha avisa que el mail no salió y se pasa el link por WhatsApp.
+- **Que salgan los mails.** El plan gratis de Cloudflare manda solo a direcciones verificadas en la cuenta: la de Facu ya está (26/12/2026), falta
+  la de Agos. Sin eso la invitación queda igual, la ficha avisa que el mail no salió y se pasa el link por WhatsApp.
 - **El link para entrar, en español y a Agos.** El mail de fábrica de Supabase llega solo a miembros de la organización. Hace falta dar de alta el
   dominio en Email Sending, un token con ese permiso y cargarlo como SMTP en Auth, con la plantilla `mailDeLink()`. Verificar a Facu **antes** del
   cambio, o se queda sin link. Mientras tanto, Agos entra con la invitación y con su passkey.
-- **Prender `/privacidad`:** el texto ya está al día. Falta que `privacidad@financitapp.com` le llegue a alguien.
+- `/privacidad` publicada el 26/12/2026, con `privacidad@financitapp.com` redirigida al Gmail de Facu.
 - La passkey de una cuenta nueva se prueba recién en producción.
 
 ### 5. Grupo y daily dividido
