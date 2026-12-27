@@ -31,6 +31,8 @@ export type LineaDeGrupo = {
   efecto: Money;
   /** Lo que se pagó ese mes: el gasto, la cuota o el pago entre ustedes. */
   monto: Money;
+  /** Una cuota que ya estaba arreglada antes del grupo (`saldado_hasta`): se muestra, pero no mueve nada. */
+  saldada?: boolean;
 } & (
   | {
       gasto: Fila<"gastos_de_grupo">;
@@ -56,7 +58,7 @@ export type LineaDeGrupo = {
     }
 );
 
-/** Un lado del mes (Daily o Del mes): cuánto te mueve el saldo y cuánto pagó cada miembro. */
+/** Un lado del mes (Daily o Del mes): cuánto te mueve el saldo y cuánto pagó cada miembro, sin lo que ya estaba saldado. */
 export interface LadoDelGrupo {
   efecto: Money;
   pago: ReadonlyMap<string, Money>;
@@ -88,10 +90,11 @@ function lineasDeGasto(
   const total = dinero(gasto.total, moneda);
   const miParte = parte ? dinero(parte.monto, moneda) : zero(moneda);
   const pagueYo = gasto.pagado_por === yo;
-  const linea = (mes: Mes, monto: Money, mia: Money, cuota: Cuota | null): LineaDeGrupo => ({
-    ...{ mes, gasto, cuota, monto, miParte: mia },
-    efecto: sub(pagueYo ? monto : zero(moneda), mia),
-  });
+  const linea = (mes: Mes, monto: Money, mia: Money, cuota: Cuota | null): LineaDeGrupo => {
+    const saldada = gasto.saldado_hasta != null && mes <= gasto.saldado_hasta;
+    const efecto = saldada ? zero(moneda) : sub(pagueYo ? monto : zero(moneda), mia);
+    return { mes, gasto, cuota, monto, miParte: mia, efecto, ...(saldada && { saldada }) };
+  };
   if (gasto.cantidad === 1) return [linea(gasto.mes, total, miParte, null)];
   const mias = parteDeCadaCuota(total, miParte, gasto.cantidad, pagueYo);
   return planDeCuotas({ total, cantidad: gasto.cantidad, primera: gasto.mes }).cuotas.map((c, i) =>
@@ -142,7 +145,7 @@ export function cuentaDelGrupo(
   const lado = (ls: readonly LineaDeGrupo[]): LadoDelGrupo => {
     const pago = new Map<string, Money>();
     for (const l of ls) {
-      if (!l.gasto) continue;
+      if (!l.gasto || l.saldada) continue;
       const quien = l.gasto.pagado_por;
       pago.set(quien, add(pago.get(quien) ?? zero(moneda), l.monto));
     }

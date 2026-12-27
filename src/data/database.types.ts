@@ -760,6 +760,7 @@ export type Database = {
           mes: string;
           moneda: string;
           pagado_por: string;
+          saldado_hasta: string | null;
           total: number;
           updated_at: string;
           version: number;
@@ -778,6 +779,7 @@ export type Database = {
           mes: string;
           moneda: string;
           pagado_por: string;
+          saldado_hasta?: string | null;
           total: number;
           updated_at?: string;
           version?: number;
@@ -795,6 +797,7 @@ export type Database = {
           mes?: string;
           moneda?: string;
           pagado_por?: string;
+          saldado_hasta?: string | null;
           total?: number;
           updated_at?: string;
           version?: number;

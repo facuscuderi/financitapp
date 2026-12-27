@@ -910,7 +910,7 @@ it("la cuenta de un mes: lo que venía, cada lado y lo que pagó cada una", () =
   const g = (id: string, paga: string, total: string, mes: string, extra = {}) => ({
     ...{ id, grupo_id: GRUPO, descripcion: id, fecha: `${mes}-01`, hora: null, total, mes },
     ...{ moneda: "ARS", pagado_por: paga, cantidad: 1, es_daily: true, version: 1 },
-    ...{ borrado_at: null, created_at: "", ...extra },
+    ...{ saldado_hasta: null, borrado_at: null, created_at: "", ...extra },
   });
   const gastos = [
     g("cena", FACU, "100000", "2026-12"),
@@ -991,6 +991,52 @@ const viejo = (
      (grupo_id, fuente, ref, orden, fecha, descripcion, total, moneda, pagado_por, debe, deuda, es_pago)
    values ('${GRUPO}', 'splitwise', '${ref}', 1, '${fecha}', 'Viejo', ${total}, '${extra || "ARS"}', '${pone}',
      '${pone === FACU ? AGOS : FACU}', ${deuda}, ${total === deuda})`;
+
+describe("lo que ya estaba saldado al arrancar", () => {
+  prueba(
+    "esas cuotas se ven y no mueven el saldo, las que siguen sí, y editar no lo cambia",
+    async () => {
+      const compra = { total: "60000", daily: false, cuotas: 6 };
+      await guardar(UNA, compra);
+      await todo("update public.gastos_de_grupo set saldado_hasta = '2026-12' where id = $1", [
+        CENA,
+      ]);
+      expect(await cuentas("2026-12")).toMatchObject({ facu: "0.00", agos: "0.00" });
+      expect(await cuentas("2027-02")).toMatchObject({ facu: "10000.00", agos: "-10000.00" });
+      // tu parte de esa cuota sigue siendo tu gasto
+      const plan = await miPlan(UNA);
+      const cuota = plan && planDe(plan).cuotas[0];
+      expect(cuota && toDecimalString(miParteDeCuota(plan, cuota))).toBe("5000.00");
+
+      await guardar(OTRA, { ...compra, version: 1, total: "120000" });
+      expect(await cuentas("2026-12")).toMatchObject({ facu: "0.00", agos: "0.00" });
+      expect(await cuentas("2027-01")).toMatchObject({ facu: "10000.00", agos: "-10000.00" });
+
+      const [grupo] = await filas(UNA, "grupos");
+      if (!grupo) throw new Error("Sin grupo");
+      const { lineas, delMes } = cuentaDelGrupo(
+        {
+          grupo,
+          gastos: await filas(UNA, "gastos_de_grupo"),
+          partes: await filas(UNA, "partes"),
+          ...{ pagos: [], historial: [] },
+        },
+        ...([FACU, "2026-12", "ARS"] as const),
+      );
+      expect(lineas.map((l) => [l.cuota?.numero, l.saldada, toDecimalString(l.monto)])).toEqual([
+        [1, true, "20000.00"],
+      ]);
+      expect(delMes.pago.size).toBe(0);
+      for (const [u, rol] of [
+        [UNA, "authenticated"],
+        [null, "service_role"],
+      ] as const)
+        expect(
+          await falla(como(u, "update public.gastos_de_grupo set saldado_hasta = null", [], rol)),
+        ).toMatch("permission denied");
+    },
+  );
+});
 
 describe("el historial de antes del grupo", () => {
   prueba("da el saldo con que empieza y no suma en el mes de nadie", async () => {

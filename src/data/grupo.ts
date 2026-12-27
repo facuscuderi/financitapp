@@ -260,6 +260,7 @@ export function cambiosDeGasto(x: GastoAGuardar, en: ContextoDelGasto): Cambio[]
           ...compartido,
           id: x.id,
           grupo_id: x.grupo,
+          saldado_hasta: null,
           version: 1,
           borrado_at: null,
           created_at: new Date().toISOString(),

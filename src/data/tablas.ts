@@ -338,6 +338,7 @@ const COLUMNAS: { [T in Tabla]: Columnas<T> } = {
     cantidad: 0,
     mes: 0,
     es_daily: 0,
+    saldado_hasta: 0,
     version: 0,
     borrado_at: 0,
     created_at: 0,

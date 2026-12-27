@@ -54,7 +54,12 @@ interface Pase {
   noCrear: string[];
   /** Lo de la app que no va al grupo. */
   noPasan: string[];
-  /** Si los pagos entre los dos cargados en la app desde el arranque fueron de verdad: van al grupo. Si no, se borran. */
+  /** Desde qué mes cuentan las cuotas que ya estaban en curso. Las de antes quedan marcadas como saldadas. */
+  cuotasDesde: string;
+  /**
+   * Si los pagos entre los dos cargados en la app desde el arranque fueron plata de verdad: van al grupo. Si no, eran la marca de
+   * que las cuotas anteriores a `cuotasDesde` estaban saldadas, y se borran: ahora lo dice cada compra.
+   */
   pagos: boolean;
   /** Cuánto te tienen que deber en pesos al terminar el mes de arranque: si no da, no se hace. */
   saldo: string;
@@ -65,6 +70,8 @@ if (!ruta || !["ensayar", "aplicar", "deshacer"].includes(modo))
 const pase = JSON.parse(readFileSync(ruta, "utf8")) as Pase;
 const { desde, nombre } = pase;
 if (!/^\d{4}-\d{2}$/.test(desde) || !nombre) throw new Error("Al pase le falta desde o nombre");
+if (!/^\d{4}-\d{2}$/.test(pase.cuotasDesde) || pase.cuotasDesde < desde)
+  throw new Error("cuotasDesde tiene que ser el mes de arranque o uno posterior");
 const DESHACER = join(dirname(resolve(ruta)), "deshacer.sql");
 
 async function enProduccion(query: string) {
@@ -260,6 +267,8 @@ ${llamadas.join("\n")}
   delete from public.pagos_entre_personas where id = any (${ids(pagos)});
   -- la cuenta de antes queda cerrada: las cuotas que ya vencieron y el Daily viejo están en el historial
   update public.planes_de_cuotas set antes_hasta = null where id = any (${ids(planes)});
+  update public.gastos_de_grupo g set saldado_hasta = ${q(sumarMeses(pase.cuotasDesde, -1))}
+  from public.planes_de_cuotas p where p.gasto_id = g.id and p.id = any (${ids(planes.filter((p) => pase.cuotasDesde > desde && p.primer_mes < pase.cuotasDesde))});
   update public.personas set daily_suma_a_cuenta = false where ${mias} and id = ${q(otra.persona)};
 end;
 $arranque$;`;
@@ -406,12 +415,13 @@ for (const f of nuevas)
         `«${f.fecha} ${f.descripcion}» de Splitwise se parece a «${m.fecha} ${m.descripcion}» de la app (${m.reparto})`,
       );
 // Las cuotas que vencieron antes del arranque tienen que estar en Splitwise: en el grupo cuentan solo por ahí
-const cuotasDeAntes = planes.flatMap((p) =>
-  planDe(p)
-    .cuotas.filter((c) => c.mes < desde)
-    .map((c) => ({ p, c })),
-);
-for (const { p, c } of cuotasDeAntes)
+const cuotasAntesDe = (mes: string) =>
+  planes.flatMap((p) =>
+    planDe(p)
+      .cuotas.filter((c) => c.mes < mes)
+      .map((c) => ({ p, c })),
+  );
+for (const { p, c } of cuotasAntesDe(desde))
   if (
     !viejas.some(
       (f) =>
@@ -488,8 +498,20 @@ for (const moneda of ["ARS", "USD"] as const) {
     recientes.filter((f) => yaEstan.has(f)),
     moneda,
   );
+  // la marca que se borra tiene que cubrir justo las cuotas que ahora quedan como saldadas: si no, tapaba otra cosa
+  if (!pase.pagos)
+    igual(
+      `La cuenta de antes sin el Daily, hasta las cuotas de ${pase.cuotasDesde}`,
+      zero(moneda),
+      cuentaAl(
+        { ...persona, daily_suma_a_cuenta: false },
+        antes,
+        sumarMeses(pase.cuotasDesde, -1),
+        moneda,
+      ).saldo,
+    );
   const previas = sum(
-    cuotasDeAntes
+    cuotasAntesDe(pase.cuotasDesde)
       .filter(({ p }) => p.moneda === moneda)
       .map(({ p, c }) =>
         p.pagado_por ? neg(miParteDeCuota(p, c)) : sub(c.monto, miParteDeCuota(p, c)),
@@ -558,7 +580,7 @@ await db.close();
 
 console.log(`Sobre el respaldo del ${creado}, desde ${desde}:
 - Historial: ${viejas.length} filas (${viejas.filter((f) => f.esPago).length} pagos, ${viejas.filter((f) => f.moneda === "USD").length} en dólares), de ${viejas[0]?.fecha} a ${viejas.at(-1)?.fecha}.
-- De la app pasan ${movs.filter((m) => m.es_daily).length} gastos del Daily, ${movs.filter((m) => !m.es_daily).length} únicos, ${planes.length} compras en cuotas y ${alGrupo.length} pagos${pagos.length > alGrupo.length ? ` (se borran ${pagos.length})` : ""}.
+- De la app pasan ${movs.filter((m) => m.es_daily).length} gastos del Daily, ${movs.filter((m) => !m.es_daily).length} únicos, ${planes.length} compras en cuotas y ${alGrupo.length} pagos${pagos.length > alGrupo.length ? ` (${pagos.length} era una marca y se borra)` : ""}. Las cuotas cuentan desde ${pase.cuotasDesde}.
 - De Splitwise se crean ${nuevas.length} (${nuevas.filter((f) => f.neto < 0).length} que pagó la otra persona) y ${yaEstan.size} ya estaban. En la otra cuenta quedan ${suyas[0]?.n} filas.
 - Últimos meses, Splitwise y el grupo:
 ${tabla.map((t) => `    ${t}`).join("\n")}

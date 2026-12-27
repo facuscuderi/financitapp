@@ -35,3 +35,7 @@ revoke all on public.historial_de_grupo from anon, authenticated, service_role;
 grant select on public.historial_de_grupo to authenticated, service_role;
 create policy "historial_de_grupo: las propias" on public.historial_de_grupo
   for select to authenticated using (grupo_id in (select public.mis_grupos()));
+
+-- Una compra en cuotas que ya estaba en curso cuando arrancó el grupo: hasta qué mes sus cuotas ya estaban arregladas entre
+-- ustedes. Se ven, con su número, pero no mueven el saldo. La pone el mismo script y editar el gasto no la cambia.
+alter table public.gastos_de_grupo add column saldado_hasta public.mes;
