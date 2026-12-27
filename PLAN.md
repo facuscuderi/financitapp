@@ -350,6 +350,7 @@ los retoques finos, si hacen falta, después.
 - [x] Barra del teléfono igual a la del video de Facu (24/12/2026): la de iOS 26, con la lente que agranda y curva al deslizar el dedo, en blanco
   y negro, con nombres cortos y la hamburguesa en Más. _Validada por Facu el 24/12/2026._
 - [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
+- [ ] Botón flotante para cargar desde cualquier pantalla: láminas en el canvas (página «Botón para cargar», 27/12/2026), a validar por Facu.
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).

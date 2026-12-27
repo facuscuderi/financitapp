@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Botón para cargar, en la compu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/financitapp/tokens.css">
+<link rel="stylesheet" href="ds/financitapp/components/bundle.css">
+<script src="ds/financitapp/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* La pantalla es la de siempre, importada: acá se le saca el botón cobalto del encabezado y se le suma el flotante.
+   Nada de esto toca Main, Daily, Movimientos ni Inversiones */
+.con-flota{position:relative;height:100vh;overflow:hidden}
+.con-flota header .fa-btn--primary{display:none}
+/* lo último de la pantalla termina arriba del botón: 24 + 48 + 16 */
+.con-flota .hoja > .fa-scroll__vp{padding-bottom:88px;box-sizing:border-box}
+.flotac{position:absolute;z-index:29;right:32px;bottom:32px;box-sizing:border-box;display:flex;align-items:center;height:48px;padding:0 15px;border:0;border-radius:999px;background:var(--accent-fill);color:var(--on-accent);font:600 15px/24px var(--font-sans);text-decoration:none;cursor:pointer;box-shadow:0 1px 3px rgba(28,27,24,.16),0 8px 24px rgba(28,27,24,.18);transition:background-color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+.flotac:hover{background:var(--accent-fill-hover);color:var(--on-accent)}
+.flotac:active{background:var(--accent-fill-press);transform:scale(.97)}
+.flotac[data-theme="dark"]{box-shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.5)}
+.flotac__mas{flex:0 0 18px;height:18px;background:linear-gradient(currentColor,currentColor) center/18px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 18px no-repeat}
+.flotac__txt{display:grid;grid-template-columns:1fr;white-space:nowrap;transition:grid-template-columns var(--dur-slow) var(--ease-out),opacity var(--dur-base) var(--ease-out)}
+.flotac__txt > span{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;padding-left:10px}
+.flotac__txt .fa-kbd{background:transparent;border-color:rgba(255,255,255,.6);color:inherit}
+/* al bajar queda el «+»; al pasar el mouse o llegar con Tab vuelve el texto */
+.flotac.is-corto:not(:hover,:focus-visible) .flotac__txt{grid-template-columns:0fr;opacity:0}
+.flotac.is-corto:not(:hover,:focus-visible) .flotac__txt > span{padding-left:0}
+[data-fa-kbd] .flotac:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+</helmet>
+<div class="con-flota" data-flota="1">
+<sc-if value="{{ esDash }}" hint-placeholder-val="{{ true }}"><dc-import name="Main" theme="{{ theme }}" hint-size="100%,100vh"></dc-import></sc-if>
+<sc-if value="{{ esDaily }}" hint-placeholder-val="{{ false }}"><dc-import name="Daily" theme="{{ theme }}" hint-size="100%,100vh"></dc-import></sc-if>
+<sc-if value="{{ esMovs }}" hint-placeholder-val="{{ false }}"><dc-import name="Movimientos" theme="{{ theme }}" hint-size="100%,100vh"></dc-import></sc-if>
+<sc-if value="{{ esInv }}" hint-placeholder-val="{{ false }}"><dc-import name="Inversiones" theme="{{ theme }}" hint-size="100%,100vh"></dc-import></sc-if>
+<a class="{{ clase }}" data-theme="{{ temaVivo }}" href="{{ destino }}" aria-label="{{ texto }}">
+<span class="flotac__mas" aria-hidden="true"></span>
+<span class="flotac__txt" aria-hidden="true"><span><span>{{ texto }}</span><kbd class="fa-kbd">N</kbd></span></span>
+</a>
+<sc-if value="{{ aviso }}" hint-placeholder-val="{{ false }}">
+<div data-theme="{{ temaVivo }}"><x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"pantalla":{"editor":"enum","options":["dashboard","daily","movimientos","inversiones"],"default":"dashboard"},"momento":{"editor":"enum","options":["arriba","final","aviso"],"default":"arriba"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { corto: this.props.momento === 'final', tema: null, aviso: this.props.momento === 'aviso' };
+  componentDidMount() {
+    // el scroll y el tema son los de la pantalla importada, que se dibuja un instante después
+    this.reloj = setInterval(() => {
+      const raiz = document.querySelector('[data-flota]'), vp = raiz && raiz.querySelector('.hoja > .fa-scroll__vp');
+      const hoja = raiz && raiz.querySelector('main');
+      const con = hoja && hoja.closest('[data-theme]');
+      // la preferencia guardada le gana al tema de la lámina: acá la lámina manda al entrar, y después, la perilla
+      if (con && !this.forzado) { this.forzado = true; con.dataset.theme = this.props.theme || 'light'; }
+      if (con && con.dataset.theme !== this.state.tema) this.setState({ tema: con.dataset.theme });
+      if (!vp) return;
+      if (vp !== this.vp) { this.vp = vp; this.desde = Date.now(); vp.addEventListener('scroll', this.alMover, { passive: true }); }
+      if (this.props.momento === 'final' && Date.now() - this.desde < 1600) vp.scrollTop = vp.scrollHeight;
+    }, 150);
+  }
+  componentWillUnmount() { clearInterval(this.reloj); if (this.vp) this.vp.removeEventListener('scroll', this.alMover); }
+  alMover = () => {
+    const y = this.vp.scrollTop, antes = this.y || 0;
+    this.y = y;
+    if (y < 24) { if (this.state.corto) this.setState({ corto: false }); }
+    else if (Math.abs(y - antes) > 3 && (y > antes) !== this.state.corto) this.setState({ corto: y > antes });
+  };
+  renderVals() {
+    const p = this.props.pantalla || 'dashboard', theme = this.props.theme || 'light', quitar = () => this.setState({ aviso: false });
+    return {
+      theme, temaVivo: this.state.tema || theme, clase: 'flotac' + (this.state.corto ? ' is-corto' : ''),
+      esDash: p === 'dashboard', esDaily: p === 'daily', esMovs: p === 'movimientos', esInv: p === 'inversiones',
+      texto: { daily: 'Cargar gasto', inversiones: 'Cargar operación' }[p] || 'Cargar movimiento',
+      destino: { daily: 'CargarDaily.dc.html', inversiones: 'CargarOperacion.dc.html' }[p] || 'CargarGasto.dc.html',
+      aviso: this.state.aviso, avisos: [{ id: 'a1', icon: 'check-circle', message: 'Cargaste Café Tostado', action: { label: 'Deshacer', onClick: quitar }, onClose: quitar }]
+    };
+  }
+}
+</script>
+</body>
+</html>
