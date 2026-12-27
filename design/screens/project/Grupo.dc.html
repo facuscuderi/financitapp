@@ -51,13 +51,20 @@ body{margin:0;background:var(--bg)}
 .lado__titulo{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 /* el celu: el nombre, lo que se deben y la lista. Nada más a la vista */
 .es-celu .solo-compu{display:none !important}
-.es-celu .solo-celu{display:block;position:absolute;inset:0}
+.es-celu .solo-celu{display:flex;flex-direction:column;position:absolute;inset:0}
 .es-celu .hoja-marco{margin:0;border:0;border-radius:0}
-.es-celu .celu{height:100%;overflow-y:auto;scrollbar-width:none;padding:20px 20px 176px;box-sizing:border-box}
+.es-celu .celu{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:12px 20px 176px;box-sizing:border-box}
 .es-celu .celu::-webkit-scrollbar{display:none}
-.es-celu .celu__arriba{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-right:-10px}
-.es-celu .celu__arriba .fa-btn{width:44px;height:44px}
-.es-celu .celu__saldo{display:flex;flex-direction:column;gap:4px;margin:12px 0 24px}
+/* la barra de arriba: volver, el nombre al medio y el menú */
+.es-celu .celu__arriba{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:52px;padding:0 8px}
+.es-celu .celu__arriba .fa-btn{width:44px;height:44px;padding:0;color:var(--ink)}
+.es-celu .celu__arriba h1{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:17px;line-height:22px;font-weight:600}
+.es-celu .celu__saldo{display:flex;flex-direction:column;gap:2px;margin:0 0 20px}
+.es-celu .celu__mes{margin-bottom:12px}
+.es-celu .celu__mes .fa-monthpick{display:flex;height:44px}
+.es-celu .celu__mes .fa-monthpick > .fa-monthpick__step{width:48px}
+.es-celu .celu__mes .fa-monthpick > .fa-monthpick__btn{flex:1;justify-content:center}
+.es-celu .celu__mes .fa-monthpick__label{min-width:0}
 .es-celu .celu__saldo .k{font-size:15px;line-height:20px;color:var(--ink-2)}
 .es-celu .partes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--radius-lg);background:var(--sunken)}
 .es-celu .parte{display:flex;flex-direction:column;gap:2px;padding:8px 12px 10px;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink-2);font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer}
@@ -69,7 +76,6 @@ body{margin:0;background:var(--bg)}
 .es-celu .item .fa-tag{flex:0 0 56px;width:56px;padding:0}
 .es-celu .item__desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .es-celu .celu__vacio{margin:0;padding:20px 0;font-size:15px;line-height:22px;color:var(--ink-2)}
-.es-celu .celu__antes{display:block;padding:20px 0;text-align:center}
 .es-celu .flota{right:20px;bottom:86px}
 .es-celu .barra{position:absolute;z-index:19;left:21px;right:21px;bottom:12px;height:62px;display:flex;padding:0 6px;border-radius:var(--radius-full);background:rgba(250,250,250,.72);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 8px 30px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(0,0,0,.1);color:#000}
 .es-celu[data-theme="dark"] .barra{background:rgba(52,52,51,.76);box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.2);color:#fff}
@@ -90,7 +96,7 @@ body{margin:0;background:var(--bg)}
 .es-celu .fa-pair{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
 /* el aviso va arriba del botón */
 .es-celu .fa-toaster{left:12px;right:12px;bottom:146px;transform:none}
-.es-celu .yo-menu.menu-celu{left:auto;right:10px;top:72px;bottom:auto;width:220px;transform-origin:top right}
+.es-celu .yo-menu.menu-celu{left:auto;right:10px;top:52px;bottom:auto;width:220px;transform-origin:top right}
 .es-celu .menu-celu .yo-menu__item{min-height:44px;font-size:15px}
 .form{display:flex;flex-direction:column;gap:16px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -241,15 +247,18 @@ body{margin:0;background:var(--bg)}
 
 <!-- El celu: el nombre, lo que se deben, y la lista del Daily o del mes. Cada fila, la fecha, el concepto y la parte que se debe -->
 <div class="solo-celu">
-<div class="celu">
 <div class="celu__arriba">
-<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em;">{{ otro }}</h1>
+<x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="alt-arrow-left" aria-label="Volver"></x-import>
+<h1>{{ otro }}</h1>
 <x-import component-from-global-scope="Financitapp.Button" variant="ghost" icon="menu-dots" aria-label="Más opciones" on-click="{{ abrirMas }}"></x-import>
 </div>
+<div class="celu">
 <div class="celu__saldo">
 <span class="k">{{ totalLabel }}</span>
-<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="xl" tone="{{ totalTono }}"></x-import>
+<x-import component-from-global-scope="Financitapp.Amount" value="{{ total }}" size="lg" tone="{{ totalTono }}"></x-import>
 </div>
+<!-- El mes: las flechas pasan al de al lado y el nombre abre la lista. El saldo y las dos partes son las de ese mes -->
+<div class="celu__mes"><x-import component-from-global-scope="Financitapp.MonthPicker" value="{{ mesElegido }}" on-change="{{ irAlMes }}"></x-import></div>
 <div class="partes" role="tablist" aria-label="Qué ver">
 <sc-for list="{{ partes }}" as="q" hint-placeholder-count="2">
 <button type="button" class="parte" role="tab" aria-selected="{{ q.activa }}" onClick="{{ q.elegir }}"><span>{{ q.label }}</span><x-import component-from-global-scope="Financitapp.Amount" value="{{ q.saldo }}" size="sm" tone="{{ q.tone }}" sign="{{ q.sign }}"></x-import></button>
@@ -261,7 +270,6 @@ body{margin:0;background:var(--bg)}
 </sc-for>
 </ul>
 <sc-if value="{{ sinItems }}" hint-placeholder-val="{{ false }}"><p class="celu__vacio">{{ sinDailyTxt }}</p></sc-if>
-<a class="lnk celu__antes" href="{{ hrefPrev }}">Ver {{ mesPrev }}</a>
 </div>
 <sc-if value="{{ masAbierto }}" hint-placeholder-val="{{ false }}">
 <div class="yo-fondo" onClick="{{ abrirMas }}"></div>
@@ -364,7 +372,7 @@ body{margin:0;background:var(--bg)}
 <x-import component-from-global-scope="Financitapp.Toaster" toasts="{{ avisos }}"></x-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","primero","debo","la-otra-persona","nuevo","a-mano","cargando","error"],"default":"gastos"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"vista":{"editor":"enum","options":["grupo","actividad"],"default":"grupo"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","gasto","gasto-agos","borrado","saldar","repetido","cambio"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"estado":{"editor":"enum","options":["gastos","primero","debo","la-otra-persona","nuevo","a-mano","cargando","error"],"default":"gastos"},"celu":{"editor":"enum","options":["no","si"],"default":"no"},"vista":{"editor":"enum","options":["grupo","actividad"],"default":"grupo"},"panel":{"editor":"enum","options":["no","cargar","cargar-agos","gasto","gasto-agos","borrado","saldar","repetido","cambio","menu"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // logo del medio o la plataforma: lo reconoce por el nombre (también en los que sumes); una tarjeta muestra su red
   marca(t) {
@@ -427,7 +435,10 @@ class Component extends DCLogic {
   ds() { return window.Financitapp || { Amount: 'span', Button: 'span' }; }
   r2(x) { return Math.round(x * 100) / 100; }
   // Tweak estado: diciembre por la mitad, el 1 de enero, cuando debés vos, lo que ve Agos y los estados de la pantalla
-  estado() { return this.props.estado || 'gastos'; }
+  estado() {
+    const e = this.props.estado || 'gastos', m = (this.state || {}).mesVisto;
+    return m === 'enero' ? 'primero' : m === 'diciembre' && e === 'primero' ? 'gastos' : e;
+  }
   hoy() { const e = this.estado(); return e === 'primero' ? new Date(2027, 0, 1, 10, 30) : new Date(2026, 11, 14, 19, 30); }
   esDeAgos() { return this.estado() === 'la-otra-persona'; }
   yo() { return this.esDeAgos() ? 'Agos' : 'Facu'; }
@@ -663,6 +674,7 @@ class Component extends DCLogic {
       : { id: g.id, g, desc: g.desc, pre: g.pre, fecha: this.diaCorto(g.f), tipo: g.tipo, pago: g.quien === 'vos' ? 'Vos' : o, saldo: this.efecto(g), tag: g.tipo === 'Daily' ? this.diaTag(g.f) : g.pre || g.tipo });
     const filasDaily = daily.map(filaDe), filasMes = (venia ? [{ id: 'antes', desc: 'Venía de ' + prev, pre: null, tipo: null, pago: '', saldo: venia, tag: this.diaTag(new Date(hoy.getFullYear(), hoy.getMonth(), 1)) }] : []).concat(delMes.map(filaDe));
     const editar = (r) => { if (!r.g) return; if (r.g.pago) this.abrirPago({ modo: 'editar', g: r.g, sentido: r.g.sentido, monto: r.g.total, fecha: r.g.f, cuenta: r.g.cuenta, nota: r.g.nota }); else this.abrir(this.selDe(r.g)); };
+    const mas = s.mas === undefined ? this.props.panel === 'menu' : s.mas;
     const parte = s.parte || (daily.length ? 'daily' : 'mes'), vista = this.props.vista || 'grupo';
     const vueltos = s.vueltos || {};
     const nuevo = e === 'nuevo' && !gs.length;
@@ -697,7 +709,7 @@ class Component extends DCLogic {
       totalLabel: Math.abs(total) < 0.01 ? 'Con ' + o + ' están a mano' : total > 0 ? o + ' te debe' : 'Vos le debés a ' + o, totalTono: Math.abs(total) < 0.01 ? 'neutral' : total > 0 ? 'up' : 'down',
       total: Math.abs(total), totalPie: 'Al ' + hoy.getDate() + ' de ' + mes,
       sDaily: lado(sDaily, daily), sMes: lado(sMes, delMes),
-      mes, mesPrev: prev, hrefPrev: '#', hayDaily: daily.length > 0, sinDaily: !daily.length,
+      mes, hayDaily: daily.length > 0, sinDaily: !daily.length,
       sinDailyTxt: 'Todavía no hay nada en el daily de ' + mes + '. ' + (total > 0 ? 'Lo que pague ' + o + ' va tapando lo que te debe.' : total < 0 ? 'Lo que pagues vos va tapando lo que debés.' : ''),
       // fecha (o cuota), concepto, quién pagó y la parte que se debe: lo mismo de los dos lados
       cols: [{ key: 'desc', label: 'Concepto', lead: { pre: (r) => r.tag } }, { key: 'pago', label: 'Pagó', muted: true, width: 72 }, { key: 'saldo', label: 'Parte', amount: true, tone: 'auto', sign: 'always', width: 136 }],
@@ -705,7 +717,9 @@ class Component extends DCLogic {
       // el celu
       partes: [['daily', 'Daily', sDaily], ['mes', 'Del mes', sMes]].map(([id, label, x]) => ({ label, saldo: x, tone: tono(x), sign: signo(x), activa: parte === id ? 'true' : 'false', elegir: () => this.setState({ parte: id }) })),
       items: (parte === 'daily' ? filasDaily : filasMes).map((r) => ({ ...r, abrir: () => editar(r) })), sinItems: parte === 'daily' && !daily.length,
-      masAbierto: !!s.mas, abrirMas: () => this.setState({ mas: !s.mas }),
+      masAbierto: mas, abrirMas: () => this.setState({ mas: !mas }),
+      // la muestra tiene dos meses: el grupo arranca en diciembre
+      irAlMes: (d) => this.setState({ mesVisto: d.getFullYear() > 2026 ? 'enero' : 'diciembre', parte: null }),
       barra: [['Inicio', 'widget-5', 'Main'], ['Confirmar', 'check-circle', 'AConfirmar'], ['Gastos', 'pie-chart-2', 'GastoDelMes'], ['Cartera', 'graph-up', 'Inversiones'], ['Más', 'hamburger-menu', 'Grupo']]
         .map(([label, icon, f]) => ({ label, icon, href: f + '.dc.html', n: label === 'Confirmar' && !a ? 3 : null, clase: 'barra__item' + (label === 'Más' ? ' es-activa' : '') })),
       actividad: (s.actos || []).concat(this.actos()).map((x) => ({ ...x, tag: this.diaTag(x.f), hora: this.hora(x.f), vuelve: !!x.vuelve && !vueltos[x.id], recuperar: () => this.recuperar(x) })),
