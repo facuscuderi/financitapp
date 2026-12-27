@@ -74,12 +74,8 @@ export function Cuotas() {
     <>
       <Encabezado
         titulo="Cuotas"
-        acciones={
-          <>
-            <MesNav mes={mes} onChange={setMes} />
-            <MonedaTabs value={moneda} onChange={setMoneda} />
-          </>
-        }
+        mes={<MesNav mes={mes} onChange={setMes} />}
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {error ? (
         <div className="pagina">

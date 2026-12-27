@@ -199,23 +199,16 @@ export function Dashboard() {
     <>
       <Encabezado
         titulo="Dashboard"
+        moneda={vacio ? undefined : <MonedaTabs value={moneda} onChange={setMoneda} />}
         acciones={
-          vacio ? undefined : (
-            <>
-              <MonedaTabs value={moneda} onChange={setMoneda} />
-              {cuantosPendientes > 0 && (
-                <ButtonLink
-                  to="/confirmaciones"
-                  variant="secondary"
-                  icon="check-circle"
-                  className="solo-compu"
-                >
+          vacio
+            ? undefined
+            : cuantosPendientes > 0 && (
+                <ButtonLink to="/confirmaciones" variant="secondary" icon="check-circle">
                   Confirmaciones{" "}
                   <span className="fa-tag dash-confirmar__n">{cuantosPendientes}</span>
                 </ButtonLink>
-              )}
-            </>
-          )
+              )
         }
       />
       {vacio ? (

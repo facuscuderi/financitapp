@@ -85,7 +85,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   por píxel en un canvas, porque Safari no aplica filtros SVG a lo de atrás; corre en cada cuadro, así que nada de objetos nuevos ahí adentro).
   Todo toque pasa por `onSelect`, también el de la abierta, que vuelve arriba. `/mas` (`pages/Mas.tsx`) tiene el resto del menú,
   Configuración, el tema y Cerrar sesión: un ítem nuevo de `nav.ts` aparece ahí solo.
-  `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay barra superior ni menú hamburguesa.
+  `useMenu()` da secciones, activo y pendientes a la barra, al menú de escritorio y a Más. No hay menú hamburguesa.
 - Lo que va pegado abajo en mobile suma `--tabbar-alto`, y lo que toca un borde, `env(safe-area-inset-*)` (la app instalada va a pantalla completa).
   Con el teclado abierto, `teclado.ts` marca `<html data-teclado>` y deja el alto a la vista en `--vv-alto` y `--vv-arriba`: paneles y avisos lo usan.
   El de iOS 26 flota: el panel sigue por detrás (`.fa-sheet::after`), si no se ve la página alrededor.
@@ -95,7 +95,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   nada de botón `primary` ni `useAtajo("n")` en el encabezado. `visible` en false donde el `EmptyState` ya trae la misma acción. Al bajar queda el
   «+» solo. Con el botón puesto, `<html data-cargar>` sube los avisos y deja lugar al final de la hoja. En Cuentas y Más carga un movimiento; en
   Configuración y Admin no va.
-- En el encabezado del teléfono, lo que ya está en la barra lleva `className="solo-compu"`.
+- Encabezado de una pantalla (`pages/Encabezado.tsx`): `titulo`, `mes`, `moneda`, `vista`, `acciones` y `ajustes`. En la compu, vista, mes, moneda y
+  acciones a la derecha. En el teléfono es la barra de arriba (validada por Facu, 27/12/2026): volver, el título con el mes debajo y una sola cosa a la
+  derecha (ARS / USD, o la tuerca si hay `ajustes`, nunca tres puntos); `vista` baja a un renglón que sube con la pantalla. `acciones` es solo de la compu:
+  lo que haga falta en el teléfono va en `ajustes` o en la página, con `className="solo-celu"` (y `solo-compu` al revés). `useTelefono()` da el corte de mobile en JS.
+- Volver y la pestaña marcada salen del camino que hiciste (`shell/camino.ts`, con tests), que sigue al historial del navegador y aguanta refrescar: el botón
+  lleva a la pantalla anterior y, si entraste derecho, a Más (un activo, a Inversiones). Las cinco de la barra no tienen volver.
 - La pantalla se llama «Confirmaciones» en toda la app (24/12/2026; antes «A confirmar», cuya dirección redirige). En la base el estado sigue
   siendo `a_confirmar`, y en el canvas todavía se llama `AConfirmar`.
 - Consultas de finanzas (`consultas.ts`): `movimientosEntre(desde, hasta)` (confirmados, por fecha), `fijos()`, `fijoMontos()`,
@@ -515,7 +520,7 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch), en la barra de navegación
-  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba (esta, validada y sin codear).
+  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba.
 - Botones, tabs segmentadas y selector de mes van en cápsula; campos y chips, nunca. El primario es cobalto lleno, sin vidrio.
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.

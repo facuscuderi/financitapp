@@ -123,11 +123,7 @@ export function Activo() {
             Inversiones
           </Link>
         }
-        acciones={
-          <>
-            <MonedaTabs value={moneda} onChange={setMoneda} />
-          </>
-        }
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {inv.error ? (
         <div className="pagina">

@@ -2,13 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { soyAdmin } from "../../data/admin";
-import { Icon, type NavItem, ThemeToggle } from "../ds";
+import { Icon, type NavItem } from "../ds";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useCargar } from "../shell/cargar";
 import { BARRA } from "../shell/nav";
 import { useCerrarSesion, useMenu } from "../shell/useMenu";
-import { useTheme } from "../theme";
 import { Encabezado } from "./Encabezado";
+import { TemaTabs } from "./TemaTabs";
 import "./mas.css";
 
 const enBarra = new Set(BARRA.map((i) => i.id));
@@ -28,7 +28,6 @@ let vez = 0;
 /** Más: lo que no entra en la barra de abajo del teléfono, con las secciones y el orden del menú, y tu cuenta. */
 export function Mas() {
   const { sections } = useMenu();
-  const { theme, setPref } = useTheme();
   const cerrarSesion = useCerrarSesion();
   const admin = !!useQuery(soyAdmin()).data;
   const [mov, setMov] = useState<Apertura | null>(null);
@@ -65,7 +64,7 @@ export function Mas() {
           <div className="mas-fila">
             <Icon name="sun-2" size={22} />
             <span className="mas-fila__texto">Tema</span>
-            <ThemeToggle theme={theme} onChange={(t, from) => setPref(t, from)} />
+            <TemaTabs />
           </div>
           <button type="button" className="mas-fila mas-fila--salir" onClick={cerrarSesion}>
             <Icon name="logout-2" size={22} />

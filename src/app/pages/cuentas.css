@@ -4,6 +4,12 @@
   flex: none;
   white-space: nowrap;
 }
+.cuentas-leyenda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .cuentas-total {
   font-weight: 500;
 }

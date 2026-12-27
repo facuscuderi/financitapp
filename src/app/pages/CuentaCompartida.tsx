@@ -29,12 +29,22 @@ export function CargandoCuenta() {
 }
 
 /** El número grande de la cuenta: quién le debe a quién, sin signo, y hasta cuándo cuenta. */
-export function SaldoGrande(p: { label: string; saldo: Money; sim: string; leyenda: ReactNode }) {
+export function SaldoGrande(p: {
+  label: string;
+  saldo: Money;
+  sim: string;
+  leyenda: ReactNode;
+  /** Solo en el teléfono: en la compu está en el encabezado. Va abajo del monto, que con millones ocupa todo el ancho. */
+  accion?: ReactNode;
+}) {
   return (
     <div className="daily-total">
       <span className="k">{p.label}</span>
       <Amount money={abs(p.saldo)} currency={p.sim} size="xl" />
-      <span className="k">{p.leyenda}</span>
+      <div className="cuentas-leyenda">
+        <span className="k">{p.leyenda}</span>
+        {p.accion && <span className="solo-celu">{p.accion}</span>}
+      </div>
     </div>
   );
 }

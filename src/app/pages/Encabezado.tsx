@@ -1,4 +1,10 @@
 import { type ReactNode, useEffect } from "react";
+import { Button, cx } from "../ds";
+import { useVolver } from "../shell/camino";
+import { MenuDeOpciones, type Opcion } from "../shell/MenuDeOpciones";
+import { PANTALLAS } from "../shell/nav";
+import { useMenu } from "../shell/useMenu";
+import { useTelefono } from "../useTelefono";
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESES = [
@@ -22,26 +28,104 @@ export function fechaLarga(d = new Date()): string {
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d.getDate()} de ${MESES[d.getMonth()]}`;
 }
 
-/** Encabezado de una pantalla: la fecha arriba (o `arriba`, el link a la pantalla de la que viene), el título y las acciones. */
-export function Encabezado({
-  titulo,
-  acciones,
-  arriba,
-}: {
+interface EncabezadoProps {
   titulo: string;
+  /** Lo que se elige en la pantalla: el mes (o el año), la moneda y la vista (Mes / 5 meses). */
+  mes?: ReactNode;
+  moneda?: ReactNode;
+  vista?: ReactNode;
+  /** Solo en la compu. En el teléfono, lo que haga falta va en la página o en `ajustes`. */
   acciones?: ReactNode;
+  /** En la compu, en lugar de la fecha: el link a la pantalla de la que cuelga. */
   arriba?: ReactNode;
-}) {
+  /** Solo en el teléfono: lo que abre la tuerca. Con ajustes no va la moneda, que pasa a ser uno. */
+  ajustes?: Opcion[];
+}
+
+/**
+ * Encabezado de una pantalla. En la compu, la fecha, el título y a la derecha lo que se elige y las acciones. En el
+ * teléfono es la barra de arriba: volver, el título con el mes debajo y una sola cosa a la derecha (la moneda o la tuerca).
+ */
+export function Encabezado(p: EncabezadoProps) {
+  const { titulo, mes, moneda, vista, acciones } = p;
+  const telefono = useTelefono();
   useEffect(() => {
     document.title = titulo === "Dashboard" ? "Financitapp" : `${titulo} | Financitapp`;
   }, [titulo]);
+  if (telefono) return <BarraDeArriba {...p} />;
   return (
     <header className="encabezado">
       <div>
-        <div className="encabezado__fecha">{arriba ?? fechaLarga()}</div>
+        <div className="encabezado__fecha">{p.arriba ?? fechaLarga()}</div>
         <h1 className="encabezado__titulo">{titulo}</h1>
       </div>
-      {acciones && <div className="encabezado__acciones">{acciones}</div>}
+      {(vista || mes || moneda || acciones) && (
+        <div className="encabezado__acciones">
+          {vista}
+          {mes}
+          {moneda}
+          {acciones}
+        </div>
+      )}
     </header>
+  );
+}
+
+function BarraDeArriba({ titulo, mes, moneda, vista, ajustes }: EncabezadoProps) {
+  return (
+    <div className="cabeza">
+      <header className="tope">
+        <div className={cx("tope__fila", !!moneda && !ajustes && "es-ancha")}>
+          <div>
+            <Volver />
+          </div>
+          <div className="tope__medio">
+            <h1 className="tope__titulo">{titulo}</h1>
+            {mes && <div className="tope__mes">{mes}</div>}
+          </div>
+          <div className="tope__der">
+            {ajustes ? (
+              <MenuDeOpciones
+                opciones={ajustes}
+                etiqueta="Ajustes"
+                boton={(b) => (
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    icon="settings"
+                    iconOnly
+                    aria-label="Ajustes"
+                    {...b}
+                  />
+                )}
+              />
+            ) : (
+              moneda
+            )}
+          </div>
+        </div>
+      </header>
+      {vista && <div className="renglon">{vista}</div>}
+    </div>
+  );
+}
+
+function Volver() {
+  const v = useVolver();
+  const { sections } = useMenu();
+  if (!v) return null;
+  const nombre =
+    [...PANTALLAS, ...sections.flatMap((s) => s.items)].find((x) => x.to === v.ruta)?.label ??
+    // el detalle de un activo
+    decodeURIComponent(v.ruta.split("/").pop() ?? "");
+  return (
+    <Button
+      variant="secondary"
+      size="lg"
+      icon="alt-arrow-left"
+      iconOnly
+      aria-label={`Volver a ${nombre}`}
+      onClick={v.volver}
+    />
   );
 }

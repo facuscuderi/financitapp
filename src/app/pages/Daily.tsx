@@ -153,22 +153,14 @@ export function Daily() {
     <>
       <Encabezado
         titulo="Daily"
+        mes={<MesNav mes={mes} onChange={setMes} />}
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
         acciones={
-          <>
-            <MesNav mes={mes} onChange={setMes} />
-            <MonedaTabs value={moneda} onChange={setMoneda} />
-            {cuantosPendientes > 0 && (
-              <ButtonLink
-                to="/confirmaciones"
-                variant="secondary"
-                icon="check-circle"
-                className="solo-compu"
-              >
-                Confirmaciones{" "}
-                <span className="fa-tag daily-confirmar__n">{cuantosPendientes}</span>
-              </ButtonLink>
-            )}
-          </>
+          cuantosPendientes > 0 && (
+            <ButtonLink to="/confirmaciones" variant="secondary" icon="check-circle">
+              Confirmaciones <span className="fa-tag daily-confirmar__n">{cuantosPendientes}</span>
+            </ButtonLink>
+          )
         }
       />
       {error ? (

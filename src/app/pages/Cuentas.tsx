@@ -139,19 +139,17 @@ export function Cuentas() {
     <>
       <Encabezado
         titulo="Cuentas"
+        moneda={vacio || error ? undefined : <MonedaTabs value={moneda} onChange={setMoneda} />}
         acciones={
           vacio || error ? undefined : (
-            <>
-              <MonedaTabs value={moneda} onChange={setMoneda} />
-              <Button
-                variant="secondary"
-                icon="add-circle"
-                onClick={() => abrir(null)}
-                disabled={cargando}
-              >
-                Agregar cuenta
-              </Button>
-            </>
+            <Button
+              variant="secondary"
+              icon="add-circle"
+              onClick={() => abrir(null)}
+              disabled={cargando}
+            >
+              Agregar cuenta
+            </Button>
           )
         }
       />
@@ -261,7 +259,19 @@ export function Cuentas() {
             <section key={g.moneda} className="sec">
               <div className="sec__head">
                 <h2 className="h2">{g.titulo}</h2>
-                <span className="k">{cuantas(g.bancos.length)}</span>
+                {/* en el teléfono, cuántas son ya está arriba, en «Por moneda» */}
+                <span className="k solo-compu">{cuantas(g.bancos.length)}</span>
+                {i === 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="add-circle"
+                    className="solo-celu"
+                    onClick={() => abrir(null)}
+                  >
+                    Agregar cuenta
+                  </Button>
+                )}
               </div>
               <Table
                 caption={`Cuentas ${g.titulo.toLowerCase()}, con su saldo`}

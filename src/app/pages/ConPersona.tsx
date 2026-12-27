@@ -90,10 +90,10 @@ export function ConPersona() {
     <>
       <Encabezado
         titulo={titulo}
+        mes={<MesNav mes={mes} onChange={setMes} />}
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
         acciones={
           <>
-            <MesNav mes={mes} onChange={setMes} />
-            <MonedaTabs value={moneda} onChange={setMoneda} />
             <Button
               variant="secondary"
               icon="hand-money"
@@ -107,6 +107,16 @@ export function ConPersona() {
             </Button>
           </>
         }
+        ajustes={[
+          { label: "Compartir imagen", icon: "share", onClick: compartir, disabled: !listo },
+          moneda === "ARS"
+            ? {
+                label: "Ver en dólares",
+                icon: "dollar-minimalistic",
+                onClick: () => setMoneda("USD"),
+              }
+            : { label: "Ver en pesos", icon: "banknote-2", onClick: () => setMoneda("ARS") },
+        ]}
       />
       {error ? (
         <div className="pagina">
@@ -151,6 +161,7 @@ export function ConPersona() {
           hoyF={hoyF}
           moneda={moneda}
           onPago={abrirSaldar}
+          onSaldar={() => abrirSaldar()}
         />
       )}
       <PanelSaldar apertura={saldar} onCerrar={() => setSaldar(null)} datos={datos} />
@@ -174,6 +185,7 @@ function Cuenta(p: {
   hoyF: string;
   moneda: Currency;
   onPago: (l: Linea) => void;
+  onSaldar: () => void;
 }) {
   const { persona, lineas, hastaMes, mes, moneda } = p;
   const sim = simbolo(moneda).trim();
@@ -238,6 +250,11 @@ function Cuenta(p: {
             persona.daily_suma_a_cuenta
               ? alDia(mes, p.hoyF)
               : `${alDia(mes, p.hoyF)}. El daily compartido no suma acá.`
+          }
+          accion={
+            <Button variant="secondary" size="lg" icon="hand-money" onClick={p.onSaldar}>
+              Saldar
+            </Button>
           }
         />
         <div className="daily-medios">

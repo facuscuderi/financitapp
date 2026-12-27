@@ -54,10 +54,10 @@ import {
 } from "../panel/regla";
 import { DIAS_DE_PAPELERA, type FilaPapelera, filasDePapelera } from "../papelera";
 import { enCompartido } from "../personas";
-import { type ThemePref, useTheme } from "../theme";
 import { useCambios } from "../useCambios";
 import { useReglas } from "../useReglas";
 import { Encabezado } from "./Encabezado";
+import { TemaTabs } from "./TemaTabs";
 import "./config.css";
 
 type Seccion = "medios" | "cierres" | "personas" | "integ" | "reglas" | "acceso" | "papelera";
@@ -72,12 +72,6 @@ const SECCIONES: TabItem[] = [
   { value: "papelera", label: "Papelera", icon: "trash-bin-minimalistic" },
 ];
 
-const TEMAS: TabItem[] = [
-  { value: "light", label: "Claro", icon: "sun-2" },
-  { value: "dark", label: "Oscuro", icon: "moon" },
-  { value: "system", label: "Sistema", icon: "monitor" },
-];
-
 /** La sección del hash (`/configuracion#acceso`), así se puede linkear una. */
 function seccionDelHash(): Seccion {
   const h = window.location.hash.slice(1);
@@ -88,7 +82,6 @@ let vez = 0;
 
 /** Configuración: una sección por tab (medios, cierres, personas, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
 export function Configuracion() {
-  const { pref, setPref } = useTheme();
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
   const [resumen, setResumen] = useState<FilaCierre | null>(null);
@@ -155,15 +148,8 @@ export function Configuracion() {
     <>
       <Encabezado
         titulo="Configuración"
-        acciones={
-          <Tabs
-            items={TEMAS}
-            value={pref}
-            onChange={(v) => setPref(v as ThemePref)}
-            variant="segmented"
-            aria-label="Tema"
-          />
-        }
+        // en el teléfono, el tema está en Más
+        acciones={<TemaTabs />}
       />
       <div className="pagina">
         <section className="cfg">

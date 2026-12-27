@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FloatingButton, ScrollArea, Sidebar, TabBar } from "../ds";
 import { FacturaProvider } from "../factura/Lector";
 import { PieDelMenu } from "./Cuenta";
+import { pestanaDe, useAnotarCamino, useCamino } from "./camino";
 import { achicar, alCambiarLaCarga, cargaActual, SIN_BAJAR } from "./cargar";
 import { BARRA, guardarOrden } from "./nav";
 import { useMenu } from "./useMenu";
@@ -26,18 +27,18 @@ function Menu() {
   );
 }
 
-/** La barra de abajo del teléfono: cuatro pantallas y Más, que queda marcada en todas las que se abren desde ahí. */
+/** La barra de abajo del teléfono: cuatro pantallas y Más. En las demás queda marcada la pestaña desde la que entraste. */
 function Barra() {
-  const { activo, pendientes } = useMenu();
+  const { pendientes } = useMenu();
+  const activa = pestanaDe(useCamino());
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = BARRA.map((it) => (it.id === "confirmar" ? { ...it, badge: pendientes } : it));
-  const enBarra = BARRA.some((i) => i.id === activo);
   return (
     <TabBar
       aria-label="Navegación"
       items={items}
-      active={enBarra ? activo : "mas"}
+      active={activa}
       // tocar la pestaña de la pantalla abierta vuelve arriba, como en iOS
       onSelect={(it) =>
         it.to === path ? hoja()?.scrollTo({ top: 0, behavior: "smooth" }) : navigate({ to: it.to })
@@ -85,6 +86,7 @@ function BotonParaCargar() {
  */
 export function Shell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  useAnotarCamino();
   // cada pantalla arranca arriba de todo
   // biome-ignore lint/correctness/useExhaustiveDependencies: corre en cada cambio de ruta
   useEffect(() => {

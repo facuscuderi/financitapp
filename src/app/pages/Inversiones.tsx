@@ -78,20 +78,18 @@ export function Inversiones() {
     <>
       <Encabezado
         titulo="Inversiones"
-        acciones={
+        vista={
           vacio ? null : (
-            <>
-              <Tabs
-                items={[...VISTAS]}
-                value={vista}
-                onChange={(v) => setVista(v as Vista)}
-                variant="segmented"
-                aria-label="Vista"
-              />
-              <MonedaTabs value={moneda} onChange={setMoneda} />
-            </>
+            <Tabs
+              items={[...VISTAS]}
+              value={vista}
+              onChange={(v) => setVista(v as Vista)}
+              variant="segmented"
+              aria-label="Vista"
+            />
           )
         }
+        moneda={vacio ? null : <MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {inv.error ? (
         <div className="pagina">

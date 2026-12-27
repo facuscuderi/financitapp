@@ -111,21 +111,22 @@ export function Catalogo() {
     <>
       <Encabezado
         titulo="Design system"
-        acciones={
-          <>
-            <Tabs
-              variant="segmented"
-              aria-label="Moneda"
-              items={[
-                { value: "ars", icon: "banknote-2", label: "ARS" },
-                { value: "usd", icon: "dollar-minimalistic", label: "USD" },
-              ]}
-            />
-            <Button variant="primary" icon="add-circle" kbd="N" onClick={() => setSheet(true)}>
-              Cargar gasto
-            </Button>
-          </>
+        moneda={
+          <Tabs
+            variant="segmented"
+            aria-label="Moneda"
+            items={[
+              { value: "ars", icon: "banknote-2", label: "ARS" },
+              { value: "usd", icon: "dollar-minimalistic", label: "USD" },
+            ]}
+          />
         }
+        acciones={
+          <Button variant="primary" icon="add-circle" kbd="N" onClick={() => setSheet(true)}>
+            Cargar gasto
+          </Button>
+        }
+        ajustes={[{ label: "Cargar gasto", icon: "add-circle", onClick: () => setSheet(true) }]}
       />
       <div className="pagina">
         <section className="sec">

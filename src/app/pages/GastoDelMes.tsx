@@ -192,22 +192,20 @@ export function GastoDelMes() {
     <>
       <Encabezado
         titulo="Gasto del mes"
-        acciones={
-          <>
-            <Tabs
-              items={[
-                { value: "mes", icon: "calendar-minimalistic", label: "Mes" },
-                { value: "cinco", icon: "calendar-range", label: "5 meses" },
-              ]}
-              value={vista}
-              onChange={(v) => setVista(v as Vista)}
-              variant="segmented"
-              aria-label="Vista"
-            />
-            <MesNav mes={mes} onChange={setMes} meses={vista === "cinco" ? 5 : 1} />
-            <MonedaTabs value={moneda} onChange={setMoneda} />
-          </>
+        vista={
+          <Tabs
+            items={[
+              { value: "mes", icon: "calendar-minimalistic", label: "Mes" },
+              { value: "cinco", icon: "calendar-range", label: "5 meses" },
+            ]}
+            value={vista}
+            onChange={(v) => setVista(v as Vista)}
+            variant="segmented"
+            aria-label="Vista"
+          />
         }
+        mes={<MesNav mes={mes} onChange={setMes} meses={vista === "cinco" ? 5 : 1} />}
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {error ? (
         <div className="pagina">

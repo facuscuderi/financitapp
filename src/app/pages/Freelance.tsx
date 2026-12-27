@@ -6,7 +6,6 @@ import { type Currency, DECIMALS, type Money, mesDe, neg, partesDeFecha, sum } f
 import {
   Amount,
   BarChart,
-  Button,
   EmptyState,
   Loading,
   Skeleton,
@@ -30,7 +29,7 @@ import { diaEn } from "../fijos";
 import { fechaCorta, hoy, MESES } from "../formato";
 import { useCargar } from "../shell/cargar";
 import { Encabezado } from "./Encabezado";
-import { MonedaTabs } from "./MesNav";
+import { AnioNav, MonedaTabs } from "./MesNav";
 import "./daily.css";
 import "./freelance.css";
 
@@ -101,6 +100,19 @@ export function Freelance() {
     return out;
   }, [facturas.data, anio, moneda, nombres]);
 
+  // los años con facturas, más este y el que estás mirando: del más nuevo al más viejo
+  const anios = useMemo(
+    () =>
+      [
+        ...new Set([
+          anioHoy,
+          anio,
+          ...(facturas.data ?? []).map((f) => partesDeFecha(f.fecha).anio),
+        ]),
+      ].sort((a, b) => b - a),
+    [facturas.data, anioHoy, anio],
+  );
+
   const cargando = !facturas.data && facturas.isPending;
   const error = !facturas.data && facturas.isError;
 
@@ -110,30 +122,8 @@ export function Freelance() {
     <>
       <Encabezado
         titulo="Freelance"
-        acciones={
-          <>
-            <div className="mes-nav">
-              <Button
-                variant="ghost"
-                icon="alt-arrow-left"
-                iconOnly
-                aria-label={String(anio - 1)}
-                onClick={() => setAnio(anio - 1)}
-              />
-              <span className="mes-nav__label" aria-live="polite">
-                {anio}
-              </span>
-              <Button
-                variant="ghost"
-                icon="alt-arrow-right"
-                iconOnly
-                aria-label={String(anio + 1)}
-                onClick={() => setAnio(anio + 1)}
-              />
-            </div>
-            <MonedaTabs value={moneda} onChange={setMoneda} />
-          </>
-        }
+        mes={<AnioNav anio={anio} anios={anios} onChange={setAnio} />}
+        moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {error ? (
         <div className="pagina">
