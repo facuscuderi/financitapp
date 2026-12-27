@@ -353,6 +353,12 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-sm);
 }
+.lnd .fa-tab__icon {
+  transition:
+    width var(--dur-base) var(--ease-out),
+    margin-right var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
 
 /* ---- Pie: el anillo de la marca asoma como la app arriba. Al pasar se pagan las dos cuotas que faltan ---- */
 .lnd__pie {

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { crear, editar, type Fila, nuevaId, supabase } from "../../data";
 import { type Fecha, mesDe, partesDeFecha } from "../../domain";
 import {
@@ -32,9 +32,12 @@ import {
 import { hoy, MESES, nombreDelDia, nombreMes } from "../formato";
 import { EN_COMPARTIDO, enCompartido } from "../personas";
 import { useCambios } from "../useCambios";
-import { ConexionBanco } from "./ConexionBanco";
 import { CuentaDePersona } from "./CuentaDePersona";
 import "./panel.css";
+
+// conectar el banco es lo más pesado de Configuración y se abre poco: baja aparte, después de la pantalla
+const conexion = () => import("./ConexionBanco");
+const ConexionBanco = lazy(() => conexion().then((m) => ({ default: m.ConexionBanco })));
 
 /** «Sábado 12 de diciembre de 2026». */
 function diaLargo(f: Fecha): string {
@@ -85,6 +88,9 @@ export function PanelConfig(
   // mientras se cierra sigue mostrando lo último que abrió
   const [ultima, setUltima] = useState(p.apertura);
   if (p.apertura && p.apertura !== ultima) setUltima(p.apertura);
+  useEffect(() => {
+    void conexion();
+  }, []);
   if (!ultima) return null;
   const abierto = !!p.apertura;
   const comun = { abierto, onCerrar: p.onCerrar };
@@ -105,7 +111,11 @@ export function PanelConfig(
   if (ultima.kind === "passkey")
     return <PanelPasskey key={ultima.vez} {...comun} passkey={ultima.passkey} />;
   if (ultima.integ.id === "santander")
-    return <ConexionBanco key={ultima.vez} {...comun} onCargar={p.onCargar} />;
+    return (
+      <Suspense fallback={null}>
+        <ConexionBanco key={ultima.vez} {...comun} onCargar={p.onCargar} />
+      </Suspense>
+    );
   return <PanelInteg {...comun} integ={ultima.integ} />;
 }
 

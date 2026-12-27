@@ -250,6 +250,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - MODO es el canal del pago (`canal` en movimientos, planes de cuotas y fijos), no un medio: `conModo` en el `Form` y `puedeConModo`
   (no en efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.
+- Vidrio de los botones `secondary` y `danger` (también un link con la clase): el gesto está en `ds/vidrio.ts`, una sola escucha que engancha
+  `App.tsx` con `import()` (no suma al arranque). Lee `--p`, `--o`, `--mx` y `--my` del botón y le pone `transform`: no darles otro.
+  Para ver el vidrio en una PC con la transparencia de Windows apagada, emular `prefers-reduced-transparency: no-preference`.
+- `Tabs`: `--a` (0 a 1) es cuánto tiene de activa cada una y abre su ícono al ritmo del dedo (cuentas en `ds/deslizar.ts`, con tests). `full` las
+  reparte en partes iguales y `swipe` es el id de un `.fa-swipe` con un panel por ítem (ejemplo en `/ds`), montado junto con las tabs.
+  No se arrastran las que son links ni una fila que no entra, que ya se desliza sola.
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.
 - Todo campo de números es calculadora (`ds/cuenta.ts`, con tests; fracciones de bigint, nunca float): plata con `AmountInput`,
@@ -364,7 +370,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**
   (el arranque más su chunk). Lo controla el plugin `presupuesto` de `vite.config.ts` en cada build: imprime cómo
-  viene y avisa si se pasa. Hoy: arranque 186 kB, la más pesada Configuración con 267 kB (antes, un solo chunk de 382 kB).
+  viene y avisa si se pasa. Hoy: arranque 187 kB, la más pesada Dashboard con 266 kB (antes, un solo chunk de 382 kB).
 - Medición (20/12/2026, CPU 4× más lenta, 4G lenta de 150 ms y 1,6 Mbps, HTTP/2, sin service worker, mediana de 5):
   FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con
@@ -505,7 +511,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
 - Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch), en la barra de navegación
-  del teléfono y, desde el 27/12/2026, en los botones secundarios y la barra de arriba (validado por Facu en el canvas; falta pasarlo a la app).
+  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba (esta, a validar y sin codear).
+- Botones, tabs segmentadas y selector de mes van en cápsula; campos y chips, nunca. El primario es cobalto lleno, sin vidrio.
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
 - En paneles y modales, `Tabs` (de línea y segmented) ocupa siempre todo el ancho, con las opciones repartidas (lo hace el DS).

@@ -8,6 +8,8 @@ import { ThemeProvider } from "./theme";
 import { contarUso } from "./uso";
 
 installKeyboardModality();
+// el gesto de los botones de vidrio baja aparte: no hace falta para mostrar nada
+import("./ds/vidrio").then((m) => m.installGlass());
 seguirTeclado();
 contarUso(router);
 

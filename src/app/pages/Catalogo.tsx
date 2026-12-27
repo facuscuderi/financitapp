@@ -261,6 +261,45 @@ export function Catalogo() {
 
         <section className="sec">
           <div className="sec__head">
+            <h2 className="h2">Tabs que se deslizan</h2>
+          </div>
+          <div style={{ maxWidth: 480, display: "flex", flexDirection: "column", gap: 16 }}>
+            <Tabs
+              full
+              swipe="ds-paneles"
+              aria-label="Clase de gasto"
+              items={[
+                { value: "fijos", label: "Fijos", icon: "refresh" },
+                { value: "cuotas", label: "Cuotas", icon: "card" },
+                { value: "unicos", label: "Únicos", icon: "wallet-2" },
+              ]}
+            />
+            <div className="fa-swipe" id="ds-paneles">
+              {["Fijos", "Cuotas", "Únicos del mes"].map((g) => (
+                <div key={g} style={{ padding: "0 4px 16px" }}>
+                  <Table<Mov>
+                    columns={COLS.filter((c) => c.key !== "medio")}
+                    rows={MOVS.filter((m) => m.grupo === g)}
+                  />
+                  <Button size="sm">Ver todo</Button>
+                </div>
+              ))}
+            </div>
+            <Tabs
+              full
+              variant="segmented"
+              aria-label="Período"
+              items={[
+                { value: "mes", label: "Mes", icon: "calendar" },
+                { value: "cinco", label: "5 meses", icon: "chart-2" },
+                { value: "anio", label: "Año", icon: "calendar" },
+              ]}
+            />
+          </div>
+        </section>
+
+        <section className="sec">
+          <div className="sec__head">
             <h2 className="h2">Estados</h2>
             <Button size="sm" onClick={() => setCarga((c) => !c)}>
               {carga ? "Ver cargado" : "Ver cargando"}
