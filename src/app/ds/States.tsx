@@ -175,6 +175,8 @@ export interface EmptyStateProps {
   title?: ReactNode;
   children?: ReactNode;
   illustration?: IllustrationName;
+  /** Las iniciales de dos personas, en el dibujo «grupo». */
+  initials?: readonly [string, string];
   /** section: ícono al principio. Con tone error, `close-circle`. */
   icon?: IconName;
   /** Botones: elementos o datos `{ label, icon, variant, onClick | to }`. */
@@ -201,7 +203,7 @@ export function EmptyState(p: EmptyStateProps) {
       style={p.style}
       role={err ? "alert" : undefined}
     >
-      {page && p.illustration && <Illustration name={p.illustration} />}
+      {page && p.illustration && <Illustration name={p.illustration} initials={p.initials} />}
       {page ? (
         <>
           {p.title && <h2 className="fa-empty__title">{p.title}</h2>}

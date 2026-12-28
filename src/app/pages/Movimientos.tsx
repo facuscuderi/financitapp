@@ -21,6 +21,7 @@ import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
+import { usePagosDeGrupos } from "../useGrupo";
 import { Encabezado } from "./Encabezado";
 import { MesNav, MonedaTabs } from "./MesNav";
 import "./movimientos.css";
@@ -64,6 +65,7 @@ export function Movimientos() {
   const fijos = useQuery(consultas.fijos());
   const montos = useQuery(consultas.fijoMontos());
   const planes = useQuery(consultas.planes());
+  const pagosDeGrupo = usePagosDeGrupos();
   const cat = useCatalogo();
   const { cambio, esperando, error: sinDolar } = useCambio(mesDe(desde), moneda);
 
@@ -75,6 +77,7 @@ export function Movimientos() {
         montos: montos.data ?? [],
         planes: planes.data ?? [],
         pagos: pagos.data ?? [],
+        pagosDeGrupo,
         cat,
         desde,
         hasta,
@@ -88,6 +91,7 @@ export function Movimientos() {
       montos.data,
       planes.data,
       pagos.data,
+      pagosDeGrupo,
       cat,
       desde,
       hasta,
@@ -113,7 +117,14 @@ export function Movimientos() {
     });
   }
   function abrir(r: FilaMov) {
-    const persona = r.pago && cat.personas.find((x) => x.id === r.pago?.persona_id);
+    const deGrupo = r.pagoDeGrupo;
+    const suya = deGrupo?.g.persona ?? r.pago?.persona_id;
+    const persona = cat.personas.find((x) => x.id === suya);
+    if (deGrupo && persona) {
+      vez += 1;
+      setSaldar({ persona, moneda: deGrupo.pago.moneda as Currency, vez, grupo: deGrupo });
+      return;
+    }
     if (r.pago && persona) {
       vez += 1;
       // en su moneda, aunque la vista esté en la otra
@@ -251,7 +262,7 @@ export function Movimientos() {
                   groupBy={(r) => nombreDelDia(r.fecha, hoyF, anual)}
                   groupTotal="importe"
                   onRowClick={abrir}
-                  rowClickable={(r) => !!r.abre || !!r.pago}
+                  rowClickable={(r) => !!r.abre || !!r.pago || !!r.pagoDeGrupo}
                 />
                 <span className="k">
                   Tocá un movimiento para editarlo o borrarlo. Lo compartido muestra solo tu parte.

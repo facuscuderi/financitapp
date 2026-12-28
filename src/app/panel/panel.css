@@ -117,3 +117,29 @@
   line-height: 18px;
   color: var(--ink-3);
 }
+/* un gasto del grupo: a dónde va, y sacarlo al lado del título de su sección */
+.panel-va {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.panel-sacar {
+  margin: -6px -12px -6px 0;
+}
+/* armar un grupo con alguien que ya tiene su cuenta (canvas: Agos.dc.html) */
+.ofrecer-grupo {
+  margin-bottom: 24px;
+  padding: 4px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.ofrecer-punto {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.ofrecer-punto .fa-icon {
+  flex: none;
+  margin-top: 1px;
+}

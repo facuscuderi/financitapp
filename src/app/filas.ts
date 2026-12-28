@@ -8,6 +8,7 @@ import { type Currency, type Fecha, type Mes, type Money, mesDe, neg } from "../
 import { conOriginal, type Dolar, enVista } from "./cambio";
 import type { IconName } from "./ds";
 import { nombreMes } from "./formato";
+import type { GrupoCon } from "./grupo";
 import {
   type Base,
   type Catalogo,
@@ -37,6 +38,8 @@ export interface FilaMov {
   abre: Base | null;
   /** Un pago entre personas: abre el panel para saldar. */
   pago?: Fila<"pagos_entre_personas">;
+  /** Lo mismo, de un grupo. */
+  pagoDeGrupo?: PagoDeGrupo;
   icon: IconName;
   /** La bajada del panel: de dónde vino. */
   origen: string;
@@ -63,20 +66,25 @@ export function textoReparto(
 /** Lo que se suma al nombre del medio si pagaste desde MODO. */
 export const CON_MODO = " con MODO";
 
-/** «Mercado Pago» o «Paga Agustina». */
-export function textoMedio(
-  f: { medio_id: string | null; pagado_por: string | null },
-  cat: Catalogo,
-) {
-  if (f.pagado_por) return `Paga ${nombreDe(cat, f.pagado_por)}`;
+/** Lo que hace falta de una fila para decir con qué se pagó. */
+interface Pagado {
+  medio_id: string | null;
+  pagado_por: string | null;
+  gasto_id?: string | null;
+}
+
+/** «Mercado Pago» o «Paga Agustina»; «Pagó Agos» en un gasto del grupo que ya está pagado (unas cuotas se siguen pagando). */
+export function textoMedio(f: Pagado, cat: Catalogo) {
+  if (f.pagado_por)
+    return `${f.gasto_id && !("primer_mes" in f) ? "Pagó" : "Paga"} ${nombreDe(cat, f.pagado_por)}`;
   return cat.medios.find((m) => m.id === f.medio_id)?.nombre ?? "Sin medio";
 }
 
+/** Si el texto de un medio es de otra persona («Paga Agustina», «Pagó Agos»): no lleva logo. */
+export const pagoOtro = (texto: string) => /^Pag[aó] /.test(texto);
+
 /** Lo mismo con el canal: «Visa Santander con MODO». Para mostrar; para agrupar por medio, `textoMedio`. */
-export function textoPago(
-  f: { medio_id: string | null; pagado_por: string | null; canal: string | null },
-  cat: Catalogo,
-) {
+export function textoPago(f: Pagado & { canal: string | null }, cat: Catalogo) {
   const medio = textoMedio(f, cat);
   return f.canal === "modo" && !f.pagado_por ? `${medio}${CON_MODO}` : medio;
 }
@@ -90,12 +98,20 @@ function origenDe(o: string): string {
   return "Vino de inversiones";
 }
 
+/** Un pago entre los dos de un grupo, con la cuenta donde te entró o de donde te salió. */
+export interface PagoDeGrupo {
+  g: GrupoCon;
+  pago: Fila<"pagos_de_grupo">;
+  medio: string | null;
+}
+
 export interface Fuentes {
   movimientos: readonly Mov[];
   fijos: readonly Fijo[];
   montos: readonly FijoMonto[];
   planes: readonly Plan[];
   pagos: readonly Fila<"pagos_entre_personas">[];
+  pagosDeGrupo?: readonly PagoDeGrupo[];
   cat: Catalogo;
   desde: Fecha;
   hasta: Fecha;
@@ -207,7 +223,22 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
     });
   }
 
-  for (const p of x.pagos) {
+  const pagos = [
+    ...x.pagos.map((pago) => ({
+      ...pago,
+      quien: nombreDe(cat, pago.persona_id),
+      entra: pago.sentido === "me_paso",
+      abre: { pago },
+    })),
+    ...(x.pagosDeGrupo ?? []).map((de) => ({
+      ...de.pago,
+      medio_id: de.medio,
+      quien: de.g.nombre,
+      entra: de.pago.a === de.g.yo,
+      abre: { pagoDeGrupo: de },
+    })),
+  ];
+  for (const p of pagos) {
     if (p.fecha < x.desde || p.fecha > x.hasta) continue;
     const original = dinero(p.monto, p.moneda);
     // plata que pasó de mano en mano ese día: siempre al MEP
@@ -221,8 +252,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       x.cambio,
     );
     if (!monto) continue;
-    const quien = nombreDe(cat, p.persona_id);
-    const entra = p.sentido === "me_paso";
+    const { quien, entra } = p;
     out.push({
       id: p.id,
       fecha: p.fecha,
@@ -234,7 +264,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       reparto: "",
       importe: entra ? monto : neg(monto),
       abre: null,
-      pago: p,
+      ...p.abre,
       icon: "users-group-rounded",
       origen: "",
     });

@@ -32,6 +32,7 @@ import {
 import { hoy, MESES, nombreDelDia, nombreMes } from "../formato";
 import { EN_COMPARTIDO, enCompartido } from "../personas";
 import { useCambios } from "../useCambios";
+import { useGrupos } from "../useGrupo";
 import { CuentaDePersona } from "./CuentaDePersona";
 import "./panel.css";
 
@@ -311,6 +312,9 @@ function PanelPersona(
 ) {
   const x = p.persona;
   const guardar = useCambios();
+  // con un grupo, el saldo es de los dos: no se borra desde acá ni se elige si suma
+  const { fichas } = useGrupos();
+  const enUnGrupo = !!x && fichas.some((f) => f.persona_id === x.id);
   const [nombre, setNombre] = useState(x?.nombre ?? "");
   const [visible, setVisible] = useState(x ? enCompartido(x) : true);
   const [sumaDaily, setSumaDaily] = useState(x?.daily_suma_a_cuenta ?? true);
@@ -379,7 +383,7 @@ function PanelPersona(
         </>
       }
       footerStart={
-        x ? (
+        x && !enUnGrupo ? (
           <Button variant="ghost" destructive icon="trash-bin-minimalistic" onClick={borrarla}>
             Borrar
           </Button>
@@ -402,12 +406,14 @@ function PanelPersona(
           checked={visible}
           onChange={setVisible}
         />
-        <Switch
-          label="Su parte del daily suma a su cuenta"
-          hint="Apagado, el daily que comparten no genera deuda."
-          checked={sumaDaily}
-          onChange={setSumaDaily}
-        />
+        {!enUnGrupo && (
+          <Switch
+            label="Su parte del daily suma a su cuenta"
+            hint="Apagado, el daily que comparten no genera deuda."
+            checked={sumaDaily}
+            onChange={setSumaDaily}
+          />
+        )}
         <Switch
           label="Botón rápido en Confirmaciones"
           hint={

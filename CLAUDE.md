@@ -371,6 +371,14 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   en `planes_de_cuotas` si es en cuotas (`docs/plan-grupo-del-mes.md`). `mi_parte` se lee solo en `miParteDe` y, por cuota, en `miParteDeCuota`. Lo compartido se escribe solo por funciones de la base, desde `src/data/grupo.ts`: un trigger rechaza cambiarlo directo.
 - Una función del grupo empieza por `entrar_al_grupo` (o `quitar_gasto`, que lo hace), y a la cuenta de otra persona le toca solo filas con ese `gasto_id`.
   Pruebas: `scripts/base/grupo.test.ts` (permisos, intrusos, casos) y `grupoEnLaApp.test.ts` (la cache, el cliente y el Worker contra la base local).
+- Pantallas (27/12/2026): `/compartido/<nombre>` es `ConGrupo` si hay un grupo con esa persona y la cuenta de siempre (`CuentaConPersona`) si no. Las piezas están
+  en `PiezasDeGrupo`, `HistorialDeGrupo` y `ActividadDeGrupo`; la lógica pura, con tests, en `src/app/grupo.ts`; los datos, en `useGrupos` y `useDatosDelGrupo`.
+- Guardar algo del grupo es siempre `useCambiosDeGrupo` (aviso, «Deshacer» y el texto de cada `FallaDeGrupo`, `textoDeFalla`), nunca `useCambios`. Un movimiento o una
+  cuota con `enGrupo` se abre con el panel del gasto entero (`gastoAbierto.ts`). Si entra al grupo, a dónde va y «Así queda» salen de `panel/enGrupo.ts`
+  (`destinoDe`, `aDondeVa`, `calcularEnGrupo`), también en Confirmaciones y en Cuotas. Si los dos lo cambian a la vez, `juntar` suma los dos cambios.
+- Armar el grupo (`OfrecerGrupo`) se ofrece solo con quien ya tiene cuenta y nada compartido cargado: con Agos no aparece, el suyo lo crea `arrancar-grupo`.
+- `npm run build && npm run recorrer -- grupo [carpeta] [ancho]` hace el circuito con dos cuentas de muestra (`scripts/base/circuitoDeGrupo.ts`) y mira que las dos
+  vean el mismo saldo después de cada paso. No usa el respaldo.
 - Lo del mes son únicos y cuotas; un gasto con crédito es uno que no va al Daily, con su mes. Los fijos divididos quedan para después (Facu, 27/12/2026).
 - `npm run arrancar-grupo` pasa al grupo lo ya cargado con la otra persona: ensaya sobre el último respaldo, y solo con `aplicar` toca producción.
 - `CONTROL_DE_GRUPOS` (`scripts/base/grupo.ts`) da lo que no cierra entre el gasto, las partes y las filas; lo corre también `npm run respaldo`.
@@ -379,7 +387,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**
   (el arranque más su chunk). Lo controla el plugin `presupuesto` de `vite.config.ts` en cada build: imprime cómo
-  viene y avisa si se pasa. Hoy: arranque 187 kB, la más pesada Dashboard con 266 kB (antes, un solo chunk de 382 kB).
+  viene y avisa si se pasa. Hoy: arranque 189 kB, la más pesada Dashboard con 267 kB (antes, un solo chunk de 382 kB).
 - Medición (20/12/2026, CPU 4× más lenta, 4G lenta de 150 ms y 1,6 Mbps, HTTP/2, sin service worker, mediana de 5):
   FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con
@@ -390,8 +398,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - CSS: va todo en un archivo (`cssCodeSplit: false`) y el de cada pantalla se importa en `src/app/estilos.ts`, en ese
   orden: partirlo daba vuelta empates de la cascada (`.sec__head` del Shell contra `.movs-cabeza` y otros). Un CSS
   de pantalla nuevo se suma ahí, no en la pantalla.
-- El barrel del DS (`ds/index.ts`) no arrastra todos los componentes porque el plugin `dsSinEfectos` marca los `.tsx`
-  del DS sin efectos: un componente del DS no puede tener efectos al importarse (nada fuera de funciones).
+- El barrel del DS (`ds/index.ts`) no arrastra todos los componentes porque el plugin `sinEfectos` marca los `.tsx`
+  del DS (y la lógica del grupo) sin efectos: un componente del DS no puede tener efectos al importarse (nada fuera de funciones).
 - `react`, `@supabase` y `@tanstack` van en chunks propios (`codeSplitting.groups`) para que el navegador los reuse
   entre deploys. No agrupar ahí librerías que solo usa una pantalla: pasarían al arranque.
 - Supabase sin `supabase-js`: `src/data/supabase.ts` arma el cliente con `auth-js` y `postgrest-js` (la misma clave

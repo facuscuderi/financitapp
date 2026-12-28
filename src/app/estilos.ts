@@ -11,6 +11,7 @@ import "./pages/login.css";
 import "./pages/confirmaciones.css";
 import "./panel/imagen.css";
 import "./pages/cuentas.css";
+import "./pages/grupo.css";
 import "./pages/config.css";
 import "./panel/conexion.css";
 import "./pages/fijos.css";

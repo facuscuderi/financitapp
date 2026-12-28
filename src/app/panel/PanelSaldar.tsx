@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { borrar, cuentaAl, type DatosCompartidos, type Fila } from "../../data";
+import { borrar, consultas, cuentaAl, type DatosCompartidos, type Fila, nuevaId } from "../../data";
+import { cuentaDelGrupo } from "../../data/grupoCuenta";
 import { type Currency, type Money, mesDe, neg } from "../../domain";
 import type { Persona } from "../compartido";
 import {
@@ -15,8 +17,11 @@ import {
   TextField,
 } from "../ds";
 import { hoy, MESES, nombreMes } from "../formato";
+import type { GrupoCon } from "../grupo";
 import { useCambios } from "../useCambios";
+import { useCambiosDeGrupo } from "../useCambiosDeGrupo";
 import { useCompartido } from "../useCompartido";
+import { useDatosDelGrupo } from "../useGrupo";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { aFecha, CUENTAS } from "./formulario";
 import {
@@ -24,6 +29,9 @@ import {
   erroresDe,
   type FormSaldar,
   formDeSaldar,
+  type PagoGuardado,
+  pagoAGuardar,
+  pagoDelGrupo,
   type Sentido,
   saldoCon,
 } from "./saldar";
@@ -35,6 +43,8 @@ export interface AperturaSaldar {
   pago?: Fila<"pagos_entre_personas">;
   moneda: Currency;
   vez: number;
+  /** Un pago del grupo, que ven los dos: la cuenta y el pago salen de acá y no de `pago`. */
+  grupo?: { g: GrupoCon; pago?: Fila<"pagos_de_grupo"> };
 }
 
 interface Props {
@@ -50,11 +60,13 @@ export function PanelSaldar(p: Props) {
   const [ultima, setUltima] = useState(p.apertura);
   if (p.apertura && p.apertura !== ultima) setUltima(p.apertura);
   if (!ultima) return null;
+  if (ultima.grupo)
+    return <DelGrupo a={ultima} x={ultima.grupo} abierto={!!p.apertura} onCerrar={p.onCerrar} />;
   if (p.datos === undefined)
     return <ConSusDatos a={ultima} abierto={!!p.apertura} onCerrar={p.onCerrar} />;
   if (!p.datos) return null;
   return (
-    <Formulario
+    <Solo
       key={ultima.vez}
       a={ultima}
       abierto={!!p.apertura}
@@ -68,8 +80,79 @@ export function PanelSaldar(p: Props) {
 function ConSusDatos(p: { a: AperturaSaldar; abierto: boolean; onCerrar: () => void }) {
   const { datos } = useCompartido();
   if (!datos) return null;
+  return <Solo key={p.a.vez} a={p.a} abierto={p.abierto} onCerrar={p.onCerrar} datos={datos} />;
+}
+
+/** Con alguien sin grupo: la cuenta la llevás solo vos. */
+function Solo(p: {
+  a: AperturaSaldar;
+  abierto: boolean;
+  onCerrar: () => void;
+  datos: DatosCompartidos;
+}) {
+  const { persona, pago, moneda } = p.a;
+  const guardar = useCambios();
+  // el saldo sin este pago (al editar, sin el guardado)
+  const sinEste = { ...p.datos, pagos: p.datos.pagos.filter((x) => x.id !== pago?.id) };
   return (
-    <Formulario key={p.a.vez} a={p.a} abierto={p.abierto} onCerrar={p.onCerrar} datos={datos} />
+    <Formulario
+      persona={persona}
+      moneda={moneda}
+      abierto={p.abierto}
+      onCerrar={p.onCerrar}
+      pago={pago}
+      saldoAl={(mes) => cuentaAl(persona, sinEste, mes, moneda).saldo}
+      onGuardar={(f) =>
+        guardar(cambiosDeSaldar(f, { persona: persona.id, moneda, pago }), {
+          aviso: pago
+            ? "Guardaste el pago"
+            : f.sentido === "me_paso"
+              ? `Anotaste lo que te pasó ${persona.nombre}`
+              : `Anotaste lo que le pasaste a ${persona.nombre}`,
+        })
+      }
+      onBorrar={() => {
+        if (pago) guardar([borrar("pagos_entre_personas", pago)], { aviso: "Borraste el pago" });
+      }}
+    />
+  );
+}
+
+/** Con alguien del grupo: el pago lo ven los dos; la cuenta y la nota, cada uno las suyas. */
+function DelGrupo(p: {
+  a: AperturaSaldar;
+  x: NonNullable<AperturaSaldar["grupo"]>;
+  abierto: boolean;
+  onCerrar: () => void;
+}) {
+  const { g, pago } = p.x;
+  const { datos } = useDatosDelGrupo(g);
+  const { persona } = p.a;
+  const cambios = useCambiosDeGrupo();
+  const mios = useQuery(consultas.misPagosDeGrupo());
+  const mio = pago && mios.data?.find((m) => m.pago_id === pago.id);
+  // guardar sin saber lo tuyo lo borraría
+  if (!datos || (pago && !mios.data)) return null;
+  const moneda = (pago?.moneda as Currency | undefined) ?? p.a.moneda;
+  const sinEste = { ...datos, pagos: datos.pagos.filter((x) => x.id !== pago?.id) };
+  return (
+    <Formulario
+      key={p.a.vez}
+      persona={persona}
+      moneda={moneda}
+      abierto={p.abierto}
+      onCerrar={p.onCerrar}
+      pago={pago && pagoDelGrupo(pago, mio, g.yo)}
+      saldoAl={(mes) => cuentaDelGrupo(sinEste, g.yo, mes, moneda).saldo}
+      grupo={g}
+      onGuardar={(f) => {
+        const x = pagoAGuardar(f, g, moneda, pago?.id ?? nuevaId());
+        if (x) void cambios.guardarPago(g, x, pago, mio);
+      }}
+      onBorrar={() => {
+        if (pago) void cambios.borrarPago(g, pago);
+      }}
+    />
   );
 }
 
@@ -91,20 +174,23 @@ function Frase({ nombre, saldo, sim }: { nombre: string; saldo: Money; sim: stri
 }
 
 function Formulario(p: {
-  a: AperturaSaldar;
+  persona: Persona;
+  moneda: Currency;
   abierto: boolean;
   onCerrar: () => void;
-  datos: DatosCompartidos;
+  /** El que se edita. */
+  pago?: PagoGuardado;
+  /** El saldo a fin de un mes, sin este pago. */
+  saldoAl: (mes: string) => Money;
+  /** Si lo ven los dos: dice qué es solo tuyo y desde cuándo se puede anotar. */
+  grupo?: GrupoCon;
+  onGuardar: (f: FormSaldar) => void;
+  onBorrar: () => void;
 }) {
-  const { a, datos } = p;
+  const { persona, pago, moneda, saldoAl, grupo } = p;
   const cat = useCatalogo();
-  const guardar = useCambios();
-  const { persona, pago, moneda } = a;
   const sim = simbolo(moneda);
   const mesHoy = mesDe(hoy());
-  // el saldo sin este pago (al editar, sin el guardado), hasta el mes del pago o el de hoy si es antes
-  const sinEste = { ...datos, pagos: datos.pagos.filter((x) => x.id !== pago?.id) };
-  const saldoAl = (mes: string) => cuentaAl(persona, sinEste, mes, moneda).saldo;
 
   const cuentas = cat.medios.filter(
     (m) => CUENTAS.has(m.tipo) && (!m.borrado_at || m.id === pago?.medio_id),
@@ -118,11 +204,11 @@ function Formulario(p: {
   const form: FormSaldar = { ...f, medio: f.medio ?? (pago ? null : (cuentas[0]?.id ?? null)) };
 
   const mesPago = mesDe(aFecha(form.fecha));
-  // los meses son texto ISO: el más tarde es el último al ordenar
+  // hasta el mes del pago o el de hoy si es antes. Los meses son texto ISO: el más tarde es el último al ordenar
   const mes = [mesHoy, mesPago].sort()[1] ?? mesHoy;
   const antes = saldoAl(mes);
   const despues = saldoCon(antes, form);
-  const errores = erroresDe(form);
+  const errores = erroresDe(form, grupo?.desde);
   const err = intentado ? errores : {};
   const meDio = form.sentido === "me_paso";
   const nombre = persona.nombre;
@@ -133,20 +219,12 @@ function Formulario(p: {
       setIntentado(true);
       return;
     }
-    const cambios = cambiosDeSaldar(form, { persona: persona.id, moneda, pago });
-    guardar(cambios, {
-      aviso: pago
-        ? "Guardaste el pago"
-        : meDio
-          ? `Anotaste lo que te pasó ${nombre}`
-          : `Anotaste lo que le pasaste a ${nombre}`,
-    });
+    p.onGuardar(form);
     p.onCerrar();
   }
 
   function borrarTodo() {
-    if (!pago) return;
-    guardar([borrar("pagos_entre_personas", pago)], { aviso: "Borraste el pago" });
+    p.onBorrar();
     p.onCerrar();
   }
 
@@ -208,10 +286,16 @@ function Formulario(p: {
         />
         {/* sin cuentas (débito, saldo, efectivo) cargadas, no hay dónde elegir: solo la fecha */}
         <div className={cuentas.length ? "panel-f2" : undefined}>
-          <DatePicker label="Fecha" defaultValue={f.fecha} onChange={(d) => set({ fecha: d })} />
+          <DatePicker
+            label="Fecha"
+            defaultValue={f.fecha}
+            onChange={(d) => set({ fecha: d })}
+            error={err.fecha}
+          />
           {cuentas.length > 0 && (
             <Select
               label={meDio ? "Dónde entró" : "Desde dónde"}
+              hint={grupo && "Solo lo ves vos"}
               options={cuentas.map(opcionDeMedio)}
               value={form.medio ?? undefined}
               onChange={(v) => set({ medio: v })}
@@ -236,6 +320,7 @@ function Formulario(p: {
       </Section>
       <TextField
         label="Nota"
+        hint={grupo && "Solo la ves vos"}
         defaultValue={f.nota}
         onChange={(e) => set({ nota: e.target.value })}
         placeholder="Opcional"

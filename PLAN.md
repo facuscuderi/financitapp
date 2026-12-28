@@ -364,8 +364,8 @@ los retoques finos, si hacen falta, después.
   - [x] Etapa 3: nada fijo a nombre de Facu y primer uso de una cuenta nueva (26/12/2026).
   - [ ] Etapa 4: invitar y crear la cuenta, codeado (26/12/2026). `/privacidad`, publicada, y la cuenta de Agos, creada (entró con su passkey). El mail para entrar sale en español, activado, probado por Facu y con el sobre animado (27/12/2026). Agos ya confirmó su dirección en Cloudflare. Falta que cargue un gasto.
   - [ ] Etapa 5: grupo, con el daily y lo del mes juntos (decisión de Facu, 27/12/2026). La base del daily y la de lo del mes
-    (únicos y cuotas), el saldo y la capa de datos, aplicados en producción (27/12/2026). Faltan las pantallas y pasar lo cargado desde diciembre
-    (`docs/plan-grupo-del-mes.md`). Los fijos divididos, después.
+    (únicos y cuotas), el saldo y la capa de datos, aplicados en producción (27/12/2026). Las pantallas, publicadas (27/12/2026): sin grupo creado no se nota nada.
+    Falta pasar lo cargado desde diciembre (`docs/plan-grupo-del-mes.md`), con otro OK de Facu, y probarlas en el iPhone. Los fijos divididos, después.
     Láminas con «Va a» (Daily o Del mes) y el historial de Splitwise en el canvas, página «Grupo»: validadas por Facu el 27/12/2026.
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).

@@ -77,14 +77,21 @@ export interface Form {
   /** Pagaste desde MODO: es el canal, no el medio (la plata sale del medio). */
   conModo: boolean;
   nota: string;
+  /** En un gasto del grupo que pagó la otra persona (o si no tenés tarjetas cargadas): si va al Daily o a lo del mes. */
+  vaA?: "daily" | "mes";
+  /** Con `vaA` en el mes, o en cuotas: el mes en que suma o el de la primera. */
+  mesVa?: Mes;
 }
 
 /** Qué abre el panel: algo nuevo, un movimiento (editar o confirmar), un fijo en un mes o un plan de cuotas. */
 export type Base =
-  | { kind: "nuevo"; moneda: Currency }
+  /** `con`: la persona con quien arranca a medias (desde la pestaña del grupo). */
+  | { kind: "nuevo"; moneda: Currency; con?: string }
   | { kind: "mov"; fila: Mov }
   | { kind: "fijo"; fila: Fijo; mes: Mes; montos: FijoMonto[] }
-  | { kind: "plan"; fila: Plan };
+  | { kind: "plan"; fila: Plan }
+  /** Un gasto del grupo: el panel lo trae con su id. */
+  | { kind: "gasto"; id: string; moneda: Currency };
 
 /**
  * Con qué se paga el daily: el saldo de un banco (`debito`), el de una billetera y efectivo. Lo de saldo va siempre al
@@ -116,12 +123,12 @@ export function diaDePago(m: Mes, dia: number | null): Fecha {
 }
 
 /** Plata de la base al `AmountInput` (solo para mostrar el valor inicial). */
-const aInput = (texto: string) => Number.parseFloat(texto);
+export const aInput = (texto: string) => Number.parseFloat(texto);
 
 // ---------- del dato al formulario ----------
 
 export function monedaDe(base: Base): Currency {
-  return (base.kind === "nuevo" ? base.moneda : base.fila.moneda) as Currency;
+  return ("moneda" in base ? base.moneda : base.fila.moneda) as Currency;
 }
 
 export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
@@ -145,8 +152,11 @@ export function formDe(base: Base, cat: Catalogo, ahora = new Date()): Form {
     con: f.reparto_con,
   });
   switch (base.kind) {
-    case "nuevo":
+    // lo arma `formDeGasto` (`enGrupo.ts`)
+    case "gasto":
       return vacio;
+    case "nuevo":
+      return base.con ? { ...vacio, rep: "mitad", con: [base.con] } : vacio;
     case "mov": {
       const m = base.fila;
       return {
@@ -225,6 +235,10 @@ export interface Linea {
   value: Money | string;
   /** Un monto que ni entra ni sale (lo que se divide): va sin signo y en tinta. */
   sinSigno?: boolean;
+  /** Lo que va antes del monto: «Agos te debe», «El 1 de enero,». */
+  antes?: string;
+  /** Lo que se deben: sin signo, en verde si te deben y en rojo si debés. */
+  deuda?: boolean;
 }
 
 export interface Calculo {
@@ -591,6 +605,9 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
   }
 
   switch (base.kind) {
+    // lo del grupo se guarda con `useCambiosDeGrupo`
+    case "gasto":
+      return [];
     case "nuevo":
       return nueva();
     case "mov": {
@@ -638,6 +655,7 @@ export function cambiosDe(f: Form, c: Calculo, base: Base, ahora = new Date()): 
 export function cambiosDeBorrar(base: Base): Cambio[] {
   switch (base.kind) {
     case "nuevo":
+    case "gasto":
       return [];
     case "mov":
       return [borrarFila("movimientos", base.fila)];

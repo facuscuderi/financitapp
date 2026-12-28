@@ -101,6 +101,7 @@ function que(b: Borrado, todos: readonly Borrado[], n: Nombres): Que {
         monto: montoDelFijo(todos, b.fila_id),
         sale: !ingreso,
       };
+    case "pagos_de_grupo":
     case "pagos_entre_personas": {
       const quien = n.personas?.find((p) => p.id === b.persona_id)?.nombre ?? "otra persona";
       const entra = b.sentido === "me_paso";

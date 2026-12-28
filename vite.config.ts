@@ -9,10 +9,13 @@ import { PRIVACIDAD_PUBLICA } from "./src/app/landing/publica.ts";
 // Los componentes del DS no hacen nada al importarse. Dicho explícito, el barrel (`ds/index.ts`, que importa
 // los CSS) deja de arrastrarlos a todos al arranque: los gráficos, el DatePicker o las ilustraciones viajan
 // con la pantalla que los usa. Si un componente necesitara correr algo al importarse, sacarlo de acá.
-const dsSinEfectos: Plugin = {
-  name: "ds-sin-efectos",
+// Lo del grupo, igual: `src/data/index.ts` lo nombra, pero al abrir la app no hace falta.
+const SIN_EFECTOS =
+  /\/src\/(app\/ds\/[A-Za-z]+\.tsx|data\/grupo(Cuenta)?\.ts|app\/(use)?[Gg]rupo\.ts)$/;
+const sinEfectos: Plugin = {
+  name: "sin-efectos",
   transform(_code, id) {
-    if (/\/src\/app\/ds\/[A-Za-z]+\.tsx$/.test(id)) return { moduleSideEffects: false };
+    if (SIN_EFECTOS.test(id)) return { moduleSideEffects: false };
   },
 };
 
@@ -128,7 +131,7 @@ const presupuesto: Plugin = {
 export default defineConfig({
   plugins: [
     react(),
-    dsSinEfectos,
+    sinEfectos,
     landing,
     presupuesto,
     cloudflare(),

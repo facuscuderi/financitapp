@@ -1,7 +1,7 @@
 # Plan: lo del mes en el grupo (crédito y cuotas)
 
 > Decidido con Facu el 27/12/2026. Completa la etapa 5 de `docs/plan-multiusuario.md`. La base está en producción
-> desde el 27/12/2026 (migración `grupo_cuotas`). Faltan las pantallas y cargar lo que ya estaba.
+> desde el 27/12/2026 (migración `grupo_cuotas`). Las pantallas están publicadas. Falta cargar lo que ya estaba.
 
 ## Qué decidió Facu
 
@@ -93,7 +93,7 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 ## Lo que falta, en orden
 
 1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
-2. **Pantallas**, con el canvas: «Va a» en el panel, la etiqueta «Único» y sacar Crédito y Fijo de Del mes.
+2. **Pantallas** ✅ 27/12/2026: la pestaña del grupo, la carga, Confirmaciones, saldar, actividad e historial. Sin grupo creado, la app se ve igual que antes.
 3. **Migración `historial_de_grupo`** ✅ 27/12/2026: aplicada con el OK de Facu. Creó una tabla y una columna vacías.
 4. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
 

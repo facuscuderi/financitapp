@@ -340,6 +340,9 @@ const SOLO: Partial<Fila<"movimientos">> = {
   mi_parte: null,
 };
 const AUTOMATICOS = ["mail_mp", "mail_modo", "mail_santander", "apple_pay", "mercado_pago"];
+/** Si al borrar el gasto tu fila vuelve a Confirmaciones: lo pagaste vos y ese pago llegó solo. */
+export const vuelveAConfirmar = (f: MiFila | undefined) =>
+  !!f && f.pagado_por === null && AUTOMATICOS.includes(f.origen);
 
 function quitar(
   qc: QueryClient,
@@ -357,7 +360,7 @@ function quitar(
         : editar("movimientos", mia, SOLO),
     );
   // en cuotas, el que vuelve a Confirmaciones llega al revalidar
-  else if (mia && !esPlan(mia) && mia.pagado_por === null && AUTOMATICOS.includes(mia.origen))
+  else if (mia && !esPlan(mia) && vuelveAConfirmar(mia))
     cambios.push(editar("movimientos", mia, { ...SOLO, es_daily: false, estado: "a_confirmar" }));
   else if (mia) cambios.push(borrarMia(mia));
   return cambiar(qc, cambios, () =>

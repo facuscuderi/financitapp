@@ -24,6 +24,7 @@ import {
   Table,
   type TableColumn,
 } from "../ds";
+import { pagoOtro } from "../filas";
 import { hoy, nombreMes } from "../formato";
 import { porcentaje } from "../gasto";
 import { useCatalogo } from "../panel/catalogo";
@@ -232,7 +233,7 @@ function DelMes(p: {
           groupBy={(r) => r.medio}
           groupTotal={["falta", "parte"]}
           groupTone={() => "down"}
-          groupBrand={(k) => (k.startsWith("Paga ") ? null : marca(k))}
+          groupBrand={(k) => (pagoOtro(k) ? null : marca(k))}
           onRowClick={p.editar}
         />
         <span className="k">Tocá una cuota para cambiarla o borrarla.</span>

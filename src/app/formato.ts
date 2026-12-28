@@ -1,4 +1,4 @@
-import { diasEntre, type Fecha, type Mes, partesDeFecha, partesDeMes } from "../domain";
+import { diasDelMes, diasEntre, type Fecha, type Mes, partesDeFecha, partesDeMes } from "../domain";
 
 export const MESES = [
   "enero",
@@ -24,6 +24,12 @@ export function nombreMes(m: Mes): string {
 export function fechaCorta(f: Fecha): string {
   const { mes, dia } = partesDeFecha(f);
   return `${dia} ${(MESES[mes - 1] ?? "").slice(0, 3)}`;
+}
+
+/** «Diciembre 2026». */
+export function mesConAnio(m: Mes): string {
+  const nombre = nombreMes(m);
+  return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${partesDeMes(m).anio}`;
 }
 
 /** Hoy en el reloj de este navegador, como `Fecha` del motor. */
@@ -75,4 +81,16 @@ export function cuandoLlego(iso: string, ahora = new Date()): string {
     return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d.getDate()}`;
   }
   return fechaCorta(hoy(d));
+}
+
+/** «14 de noviembre de 2026». */
+export function fechaConAnio(f: Fecha): string {
+  const { anio, mes, dia } = partesDeFecha(f);
+  return `${dia} de ${MESES[mes - 1]} de ${anio}`;
+}
+
+/** «Al 30 de noviembre»: cómo se lee el saldo con que cerró un mes. */
+export function finDeMes(m: Mes): string {
+  const { anio, mes } = partesDeMes(m);
+  return `Al ${diasDelMes(anio, mes)} de ${nombreMes(m)}`;
 }

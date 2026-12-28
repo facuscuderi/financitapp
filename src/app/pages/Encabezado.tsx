@@ -40,6 +40,8 @@ interface EncabezadoProps {
   arriba?: ReactNode;
   /** Solo en el teléfono: lo que abre la tuerca. Con ajustes no va la moneda, que pasa a ser uno. */
   ajustes?: Opcion[];
+  /** Solo en el teléfono, en una parte de la pantalla que se abre sola (la actividad del grupo): vuelve a la pantalla, no a la anterior. */
+  volver?: { a: string; ir: () => void };
 }
 
 /**
@@ -71,13 +73,13 @@ export function Encabezado(p: EncabezadoProps) {
   );
 }
 
-function BarraDeArriba({ titulo, mes, moneda, vista, ajustes }: EncabezadoProps) {
+function BarraDeArriba({ titulo, mes, moneda, vista, ajustes, volver }: EncabezadoProps) {
   return (
     <div className="cabeza">
       <header className="tope">
         <div className={cx("tope__fila", !!moneda && !ajustes && "es-ancha")}>
           <div>
-            <Volver />
+            <Volver propio={volver} />
           </div>
           <div className="tope__medio">
             <h1 className="tope__titulo">{titulo}</h1>
@@ -110,22 +112,25 @@ function BarraDeArriba({ titulo, mes, moneda, vista, ajustes }: EncabezadoProps)
   );
 }
 
-function Volver() {
+function Volver({ propio }: { propio: EncabezadoProps["volver"] }) {
   const v = useVolver();
   const { sections } = useMenu();
+  if (propio) return <BotonDeVolver a={propio.a} onClick={propio.ir} />;
   if (!v) return null;
   const nombre =
     [...PANTALLAS, ...sections.flatMap((s) => s.items)].find((x) => x.to === v.ruta)?.label ??
     // el detalle de un activo
     decodeURIComponent(v.ruta.split("/").pop() ?? "");
-  return (
-    <Button
-      variant="secondary"
-      size="lg"
-      icon="alt-arrow-left"
-      iconOnly
-      aria-label={`Volver a ${nombre}`}
-      onClick={v.volver}
-    />
-  );
+  return <BotonDeVolver a={nombre} onClick={v.volver} />;
 }
+
+const BotonDeVolver = ({ a, onClick }: { a: string; onClick: () => void }) => (
+  <Button
+    variant="secondary"
+    size="lg"
+    icon="alt-arrow-left"
+    iconOnly
+    aria-label={`Volver a ${a}`}
+    onClick={onClick}
+  />
+);

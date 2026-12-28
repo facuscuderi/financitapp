@@ -1,15 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import type { Cambio } from "../../data";
 import {
   borrar,
   consultas,
   dinero,
   editar,
   type Fila,
+  type GastoAGuardar,
   mesDeImpactoDe,
   miParteDe,
+  nuevaId,
 } from "../../data";
 import { DECIMALS, type Money, mesDe, neg, sum } from "../../domain";
 import { enVista } from "../cambio";
@@ -24,15 +25,22 @@ import {
   Skeleton,
   Table,
   type TableColumn,
+  useToast,
 } from "../ds";
 import { textoPago } from "../filas";
 import { cuandoLlego, fechaCorta, hoy, nombreMes } from "../formato";
+import { type GastoAbierto, gastoEnCache, leerGasto } from "../gastoAbierto";
+import { type GrupoCon, textoDeFalla } from "../grupo";
 import { marcaDeMedio } from "../panel/catalogo";
+import { aMediasEnGrupo, parecidoA } from "../panel/enGrupo";
 import { type Calculo, vaAlDaily } from "../panel/formulario";
-import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { type AlConfirmar, type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
+import { Repetido } from "../panel/Repetido";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
+import { useCambiosDeGrupo } from "../useCambiosDeGrupo";
+import { useDatosDelGrupo, useGrupos } from "../useGrupo";
 import { Encabezado } from "./Encabezado";
 import "./confirmaciones.css";
 
@@ -174,6 +182,15 @@ function tuParte(m: Mov): Money {
   return m.tipo === "ingreso" ? total : neg(miParteDe(m, total));
 }
 
+/** Un pago que llegó y que ya estaría en el grupo. */
+interface Duda {
+  m: Mov;
+  el: HTMLElement | null;
+  g: GrupoCon;
+  x: GastoAGuardar;
+  otro: GastoAbierto;
+}
+
 interface Saliendo {
   fila: Mov;
   pos: number;
@@ -192,6 +209,10 @@ export function Confirmaciones() {
   const autos = useQuery(consultas.ultimosAutomaticos());
   const delWorker = useEsDelWorker();
   const guardar = useCambios();
+  const qc = useQueryClient();
+  const { show } = useToast();
+  const enGrupo = useCambiosDeGrupo();
+  const { grupos, fichas, listo: gruposListos } = useGrupos();
 
   const cat: Catalogo = useMemo(
     () => ({
@@ -202,6 +223,8 @@ export function Confirmaciones() {
     [personas.data, medios.data, cierres.data],
   );
   const rapida = cat.personas.find((p) => p.boton_rapido);
+  const delGrupo = grupos.find((g) => g.persona === rapida?.id);
+  const { datos: datosDelGrupo } = useDatosDelGrupo(delGrupo);
   const { cambio } = useCambio(mesDe(hoy()), "ARS");
 
   // Filas en pleno gesto: siguen en su lugar hasta terminar de plegarse aunque la lista ya cambió.
@@ -241,6 +264,7 @@ export function Confirmaciones() {
     });
   }
   function personalizar(m: Mov) {
+    setAbierto(m);
     vez += 1;
     setApertura({
       base: { kind: "mov", fila: m },
@@ -251,6 +275,8 @@ export function Confirmaciones() {
     });
   }
   const [personalizando, setPersonalizando] = useState<HTMLElement | null>(null);
+  /** El que se personaliza: sigue puesto con el panel cerrado, por si pregunta si es repetido. */
+  const [abierto, setAbierto] = useState<Mov | null>(null);
 
   function empezar(m: Mov, kind: Saliendo["kind"], el: HTMLElement | null, label?: string) {
     const pos = filas.findIndex((x) => x.id === m.id);
@@ -276,10 +302,76 @@ export function Confirmaciones() {
     );
   }
 
-  // Confirmar desde el panel: el mismo gesto, con lo que se eligió ahí (puede volverse cuotas o un fijo)
-  function confirmarDelPanel(m: Mov, cambios: Cambio[], c: Calculo, nombre: string) {
+  // «Mitad con Agos» con alguien del grupo: va al grupo. Si ya hay uno igual, se pregunta antes
+  const [duda, setDuda] = useState<Duda | null>(null);
+  const [ultimaDuda, setUltimaDuda] = useState<Duda | null>(null);
+  if (duda && duda !== ultimaDuda) setUltimaDuda(duda);
+
+  async function preguntar(d: Omit<Duda, "otro">, id: string) {
+    const otro = gastoEnCache(qc, id, d.g.yo) ?? (await leerGasto(qc, id, true).catch(() => null));
+    if (otro) setDuda({ ...d, otro });
+    return !!otro;
+  }
+
+  function confirmarMitad(m: Mov, el: HTMLElement | null) {
+    if (!rapida) return;
+    if (!gruposListos)
+      return void show({ icon: "close-circle", message: textoDeFalla("no_se_pudo", "") });
+    const d = aMediasEnGrupo(m, rapida.id, cat, grupos, nuevaId());
+    if (!d) return confirmar(m, { reparto: "mitad", reparto_con: [rapida.id] }, el);
+    const igual = parecidoA(d.x, datosDelGrupo?.gastos ?? []);
+    if (!igual) return alGrupo({ m, el, ...d }, false);
+    void preguntar({ m, el, ...d }, igual.id).then((ok) => {
+      if (!ok) alGrupo({ m, el, ...d }, false);
+    });
+  }
+
+  function alGrupo(d: Omit<Duda, "otro">, seguro: boolean) {
+    const { m, g, x } = d;
+    empezar(m, "ok", d.el, `Mitad con ${g.nombre}`);
+    const mes = nombreMes(x.mes);
+    const va = x.esDaily ? `al daily de ${mes}` : `a los únicos de ${mes}`;
+    despues(
+      700,
+      () =>
+        void enGrupo.guardar(
+          g,
+          x,
+          { yo: g.yo, fichas, desde: g.desde, mia: m },
+          {
+            aviso: `${m.descripcion}, ${va}, para vos y para ${g.nombre}`,
+            repetido: seguro,
+            alFallar: (f) => {
+              if (f.codigo !== "repetido" || !f.detalle) return false;
+              void preguntar(d, f.detalle);
+              return true;
+            },
+          },
+        ),
+    );
+  }
+
+  /** El que cargó la otra persona se queda con este pago. */
+  function esElMismo(d: Duda) {
+    setDuda(null);
+    const { mia } = d.otro;
+    if (!mia || mia.pagado_por !== null)
+      return void show({
+        icon: "close-circle",
+        message: textoDeFalla("no_pagaste", d.g.nombre),
+        duration: 6000,
+      });
+    empezar(d.m, "ok", d.el, `Mitad con ${d.g.nombre}`);
+    despues(700, () => void enGrupo.ligar(d.g, mia, d.m));
+  }
+
+  // Confirmar desde el panel: el mismo gesto, con lo que se eligió ahí (puede volverse cuotas o un fijo, o ir al grupo)
+  function confirmarDelPanel(m: Mov, que: AlConfirmar, c: Calculo, nombre: string) {
     empezar(m, "ok", personalizando, etiquetaDelPanel(c, cat));
-    despues(700, () => guardar(cambios, { aviso: `${nombre}, ${adonde(c.va)}` }));
+    despues(700, () => {
+      if ("enGrupo" in que) void que.enGrupo();
+      else void guardar(que.cambios, { aviso: `${nombre}, ${adonde(c.va)}` });
+    });
   }
 
   function descartar(m: Mov, el: HTMLElement | null) {
@@ -399,9 +491,7 @@ export function Confirmaciones() {
                     rapida={rapida}
                     saliendo={saliendo[m.id]}
                     onMio={(el) => confirmar(m, { reparto: "mio", reparto_con: [] }, el)}
-                    onMitad={(el) =>
-                      rapida && confirmar(m, { reparto: "mitad", reparto_con: [rapida.id] }, el)
-                    }
+                    onMitad={(el) => confirmarMitad(m, el)}
                     onDescartar={(el) => descartar(m, el)}
                     onPersonalizar={(el) => {
                       setPersonalizando(el);
@@ -450,11 +540,23 @@ export function Confirmaciones() {
       <PanelMovimiento
         apertura={apertura}
         onCerrar={() => setApertura(null)}
-        onConfirmar={(cambios, c, f) => {
-          const base = apertura?.base;
-          if (base?.kind === "mov") confirmarDelPanel(base.fila, cambios, c, f.nombre.trim());
+        onConfirmar={(que, c, f) => {
+          if (abierto) confirmarDelPanel(abierto, que, c, f.nombre.trim());
         }}
       />
+      {ultimaDuda && (
+        <Repetido
+          abierto={!!duda}
+          g={ultimaDuda.g}
+          otro={ultimaDuda.otro}
+          onCerrar={() => setDuda(null)}
+          onMismo={() => esElMismo(ultimaDuda)}
+          onDistintos={() => {
+            setDuda(null);
+            alGrupo(ultimaDuda, true);
+          }}
+        />
+      )}
     </>
   );
 }

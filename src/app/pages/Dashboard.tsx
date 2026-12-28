@@ -23,6 +23,7 @@ import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
+import { usePagosDeGrupos } from "../useGrupo";
 import { usePatrimonio } from "../usePatrimonio";
 import { Encabezado } from "./Encabezado";
 import { MonedaTabs } from "./MesNav";
@@ -55,6 +56,7 @@ export function Dashboard() {
   const hace30: Fecha = sumarDias(hoyF, -30);
   const recientes = useQuery(consultas.movimientosEntre(hace30, hoyF));
   const pagos = useQuery(consultas.pagosEntre(hace30, hoyF));
+  const pagosDeGrupo = usePagosDeGrupos();
   const pendientes = useQuery(consultas.aConfirmar());
   const cat = useCatalogo();
   const patrimonio = usePatrimonio(moneda);
@@ -82,6 +84,7 @@ export function Dashboard() {
         montos: datos.montos,
         planes: datos.planes,
         pagos: pagos.data ?? [],
+        pagosDeGrupo,
         cat,
         desde: hace30,
         hasta: hoyF,
@@ -89,7 +92,7 @@ export function Dashboard() {
         moneda,
         cambio,
       }).slice(0, ULTIMOS),
-    [recientes.data, pagos.data, datos, cat, cambio, hace30, hoyF, moneda],
+    [recientes.data, pagos.data, pagosDeGrupo, datos, cat, cambio, hace30, hoyF, moneda],
   );
 
   function cargar() {

@@ -4,7 +4,9 @@
  * precios se leen de financitapp.com, sin sesión.
  * Con `RUTAS=inversiones,daily` adelante, abre solo esas.
  * Con `invitacion` en vez de una cuenta, hace el circuito de invitar a alguien y crear la suya (`circuito.ts`).
- * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion] [carpeta de capturas] [ancho]
+ * Con `grupo`, dos cuentas de muestra cargan, cambian y borran lo del grupo, y se mira que las dos vean el mismo saldo
+ * (`circuitoDeGrupo.ts`). No usa el respaldo.
+ * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion | grupo] [carpeta de capturas] [ancho]
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import {
@@ -23,6 +25,7 @@ import { atender } from "./api";
 import { abrir, elUltimo } from "./archivos";
 import { tokenDe } from "./auth";
 import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
+import { circuitoDeGrupo, sembrarElGrupo } from "./circuitoDeGrupo";
 import { baseLocal, migraciones, migrar } from "./local";
 import { restaurar } from "./restaurar";
 import { UNA } from "./sembrar";
@@ -65,18 +68,24 @@ const RUTAS = [
 ];
 
 // ---- la base: el último respaldo, con las migraciones que falten y una cuenta recién creada ----
-const { migraciones: aplicadas, volcado } = abrir(elUltimo());
-const db = await baseLocal(aplicadas);
-await restaurar(db, volcado);
-await migrar(
-  db,
-  migraciones().filter((m) => !aplicadas.includes(m)),
-);
+const db = await (quien === "grupo" ? baseLocal() : delRespaldo());
+async function delRespaldo() {
+  const { migraciones: aplicadas, volcado } = abrir(elUltimo());
+  const copia = await baseLocal(aplicadas);
+  await restaurar(copia, volcado);
+  await migrar(
+    copia,
+    migraciones().filter((m) => !aplicadas.includes(m)),
+  );
+  return copia;
+}
+if (quien === "grupo") await sembrarElGrupo(db);
 const dueno = (
   await db.query<{ id: string }>("select id from perfiles order by created_at limit 1")
 ).rows[0]?.id;
 if (!dueno) throw new Error("El respaldo no tiene ningún perfil");
-await db.query("insert into auth.users (id, email) values ($1, 'nueva@ejemplo.test')", [UNA]);
+if (quien !== "grupo")
+  await db.query("insert into auth.users (id, email) values ($1, 'nueva@ejemplo.test')", [UNA]);
 const usuario = quien === "nuevo" ? UNA : dueno;
 
 /** Los nombres que cargó la otra cuenta: ninguno puede aparecer en la pantalla de esta. */
@@ -245,9 +254,8 @@ async function sesionDelInvitado() {
   ]);
   return sesionDe(rows[0]?.id ?? "");
 }
-const sesionFalsa = JSON.stringify(sesionDe(usuario));
-const ENTRAR = `if (location.protocol !== "about:")
-  localStorage.setItem("sb-omddarsajjgyhezclhvn-auth-token", ${JSON.stringify(sesionFalsa)})`;
+const entrarComo = (de: string) => `if (location.protocol !== "about:")
+  localStorage.setItem("sb-omddarsajjgyhezclhvn-auth-token", ${JSON.stringify(JSON.stringify(sesionDe(de)))})`;
 // Lo que se lee, sin los dibujos de los estados vacíos (traen datos de muestra).
 const LEER = `(() => {
   const sobra = [...document.querySelectorAll("[aria-hidden=true]")];
@@ -346,7 +354,7 @@ async function primeraCompra(
 }
 
 /** Una pestaña con la base local detrás. Sin sesión, en un navegador aparte: no ve la de las demás. */
-async function pestana(conSesion: boolean, browserContextId?: string) {
+async function pestana(conSesion: boolean, browserContextId?: string, de = usuario) {
   const { targetId } = await cdp("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId: s } = await cdp("Target.attachToTarget", { targetId, flatten: true });
   const p = { fallas: [] as string[], ultimo: Date.now() };
@@ -362,7 +370,7 @@ async function pestana(conSesion: boolean, browserContextId?: string) {
     deviceScaleFactor: 1,
     mobile: ancho < 768,
   });
-  if (conSesion) await en("Page.addScriptToEvaluateOnNewDocument", { source: ENTRAR });
+  if (conSesion) await en("Page.addScriptToEvaluateOnNewDocument", { source: entrarComo(de) });
   const foto = async (nombre: string) => {
     const { data } = await en("Page.captureScreenshot", { format: "png" });
     if (data) writeFileSync(join(carpeta, `${nombre}.png`), Buffer.from(data, "base64"));
@@ -418,15 +426,38 @@ async function tanda() {
     );
   }
 }
-if (quien === "invitacion") {
+const otroNavegador = async () =>
+  (await cdp("Target.createBrowserContext")).browserContextId as string;
+if (quien === "grupo") {
+  const problemas = await circuitoDeGrupo({
+    db,
+    dormir,
+    enTelefono: ancho < 768,
+    // cada persona en su navegador
+    abrirComo: async (de) => {
+      const t = await pestana(true, await otroNavegador(), de);
+      return {
+        ...manos(t.en),
+        foto: t.foto,
+        fallas: t.p.fallas,
+        ir: async (ruta) => {
+          await t.en("Page.navigate", { url: base + ruta });
+          await dormir(500);
+          for (let i = 0; i < 50 && Date.now() - t.p.ultimo < 350; i++) await dormir(70);
+        },
+        tecla: (k, code, n) => tecla(t.en, k, code, n),
+      };
+    },
+  }).catch((e: Error) => [e.message]);
+  mal = problemas.length;
+  for (const x of problemas) console.log(`✗ ${x}`);
+} else if (quien === "invitacion") {
   const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string) => {
     const t = await pestana(conSesion, contexto);
     await t.en("Page.navigate", { url: base + ruta });
     await dormir(2500);
     return { ...t, ...manos(t.en), fallas: t.p.fallas };
   };
-  const otroNavegador = async () =>
-    (await cdp("Target.createBrowserContext")).browserContextId as string;
   const problemas = await circuito({
     db,
     dueno,

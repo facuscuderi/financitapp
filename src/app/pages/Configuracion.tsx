@@ -837,7 +837,10 @@ function Papelera() {
   const borrados = useQuery(papelera());
   const hay = (...tablas: string[]) => (borrados.data ?? []).some((b) => tablas.includes(b.tabla));
   // los nombres que en la fila son un id: se piden solo si hacen falta
-  const personas = useQuery({ ...consultas.personas(), enabled: hay("pagos_entre_personas") });
+  const personas = useQuery({
+    ...consultas.personas(),
+    enabled: hay("pagos_entre_personas", "pagos_de_grupo"),
+  });
   const clientes = useQuery({ ...consultas.clientes(), enabled: hay("facturas") });
   const activos = useQuery({
     ...consultas.activos(),

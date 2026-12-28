@@ -458,6 +458,51 @@ const ILL = {
     ];
   },
   // no cargó: la lista sin datos y el enchufe suelto, que se acerca sin llegar a conectar
+  // el grupo con alguien, en cero: un ticket que se parte entre los dos (`initials`, la tuya y la suya)
+  grupo: ([yo, otro]) => [
+    <path key="d" className="fa-ill__dash" d="M66.5 80.5h20M153.5 80.5h20" />,
+    <circle key="c" className="fa-ill__panel" cx={42.5} cy={80.5} r={18} />,
+    <text key="y" className="fa-ill__strong" x={42.5} y={85} textAnchor="middle">
+      {yo}
+    </text>,
+    <circle key="c2" className="fa-ill__panel" cx={197.5} cy={80.5} r={18} />,
+    <text key="o" className="fa-ill__strong" x={197.5} y={85} textAnchor="middle">
+      {otro}
+    </text>,
+    <path
+      key="t"
+      className="fa-ill__panel"
+      d="M92.5 34.5h55v92l-6.9-5-6.9 5-6.8-5-6.9 5-6.9-5-6.9 5-6.8-5-6.9 5z"
+    />,
+    <path key="b" className="fa-ill__bar" d="M103 52.5h9M128 52.5h9M103 68.5h7M128 68.5h7" />,
+    <path
+      key="a"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(500)}
+      pathLength={100}
+      d="M120 42.5v66"
+    />,
+    <text
+      key="m"
+      className="fa-ill__t fa-ill__in"
+      style={dl(1000)}
+      x={106}
+      y={100}
+      textAnchor="middle"
+    >
+      ½
+    </text>,
+    <text
+      key="m2"
+      className="fa-ill__t fa-ill__in"
+      style={dl(1000)}
+      x={134}
+      y={100}
+      textAnchor="middle"
+    >
+      ½
+    </text>,
+  ],
   error: () => [
     <text key="h" className="fa-ill__tm" x={28} y={26}>
       Diciembre
@@ -735,7 +780,7 @@ const ILL = {
       d="M352.5 194l2.5 2.5 4.5-5"
     />,
   ],
-} satisfies Record<string, () => ReactNode>;
+} satisfies Record<string, (letras: readonly [string, string]) => ReactNode>;
 
 export type IllustrationName = keyof typeof ILL;
 export const illustrationNames = Object.keys(ILL) as IllustrationName[];
@@ -749,11 +794,14 @@ export interface IllustrationProps {
   label?: string;
   width?: number;
   height?: number;
+  /** Las iniciales de dos personas, en los dibujos que las llevan («grupo»). */
+  initials?: readonly [string, string];
   className?: string;
 }
 
 export function Illustration({
   name,
+  initials = ["F", "A"],
   animate,
   label,
   width,
@@ -785,7 +833,7 @@ export function Illustration({
       aria-hidden={label ? undefined : true}
       fill="none"
     >
-      {ILL[name]()}
+      {ILL[name](initials)}
     </svg>
   );
 }

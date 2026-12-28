@@ -215,9 +215,12 @@ export const consultas = {
   grupos: () => lista("grupos", { orden: [["created_at", "asc"]] }),
   miembros: () => lista("miembros", { orden: [["created_at", "asc"]] }),
   fichasDeMiembros: () => lista("fichas_de_miembros"),
-  /** Los gastos de un grupo, sin los borrados. Con sus `partes` y sus pagos se arma la cuenta (`cuentaDelGrupo`). */
-  gastosDeGrupo: (grupo: string) =>
-    lista("gastos_de_grupo", {
+  /**
+   * Los gastos de un grupo, sin los borrados. Con sus `partes` y sus pagos se arma la cuenta (`cuentaDelGrupo`). Los carga también
+   * la otra persona: se vuelven a pedir cada vez que se abre algo del grupo.
+   */
+  gastosDeGrupo: (grupo: string) => ({
+    ...lista("gastos_de_grupo", {
       eq: { grupo_id: grupo, borrado_at: null },
       orden: [
         ["fecha", "desc"],
@@ -225,16 +228,23 @@ export const consultas = {
         ["created_at", "desc"],
       ],
     }),
+    staleTime: 0,
+  }),
   /** Las partes de todos los gastos de un grupo, también las de los borrados. */
-  partesDeGrupo: (grupo: string) => lista("partes", { eq: { grupo_id: grupo } }),
-  pagosDeGrupo: (grupo: string) =>
-    lista("pagos_de_grupo", {
+  partesDeGrupo: (grupo: string) => ({
+    ...lista("partes", { eq: { grupo_id: grupo } }),
+    staleTime: 0,
+  }),
+  pagosDeGrupo: (grupo: string) => ({
+    ...lista("pagos_de_grupo", {
       eq: { grupo_id: grupo, borrado_at: null },
       orden: [
         ["fecha", "desc"],
         ["created_at", "desc"],
       ],
     }),
+    staleTime: 0,
+  }),
   /** Lo que solo ves vos de esos pagos: en qué cuenta entró o de cuál salió, y tu nota. Sin nada anotado, no hay fila. */
   misPagosDeGrupo: () => lista("mis_pagos_de_grupo"),
   /** Lo que se habían dividido antes del grupo, en otra app. Es solo para leer y no cambia: se pide una vez. */
@@ -249,12 +259,14 @@ export const consultas = {
     staleTime: Number.POSITIVE_INFINITY,
   }),
   /** Quién cargó, cambió o borró qué, lo último primero. */
-  actividadDeGrupo: (grupo: string, cantidad = 50) =>
-    lista("actividad_de_grupo", {
+  actividadDeGrupo: (grupo: string, cantidad = 50) => ({
+    ...lista("actividad_de_grupo", {
       eq: { grupo_id: grupo },
       orden: [["created_at", "desc"]],
       limite: cantidad,
     }),
+    staleTime: 0,
+  }),
   /** Las reglas de los pagos que llegan solos: qué se hace con lo que le pagás a cada uno. */
   reglas: () => lista("mp_reglas", { orden: [["created_at", "asc"]] }),
   /** Los pagos que llegaron solos, con a quién fueron y qué se hizo con cada uno. Los escribe el Worker. */

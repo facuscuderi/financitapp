@@ -1,0 +1,212 @@
+/* El grupo con alguien que tiene su cuenta (canvas: Grupo.dc.html) */
+.grupo {
+  padding-bottom: 96px;
+}
+.grupo-vistas {
+  margin-bottom: 24px;
+}
+.grupo-saldo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 32px;
+}
+/* de un lado el daily, que se va tapando día a día; del otro lo del mes. Los dos suman el número grande */
+.lados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.lado {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lado__cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lado__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lado .fa-tag.fa-cell-lead__pre {
+  width: 56px;
+}
+.pagaron .fa-amount {
+  color: inherit;
+}
+.grupo-viejo {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.prosa {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+.lado > .prosa {
+  padding-top: 8px;
+}
+/* la actividad: quién, qué y a qué hora */
+.grupo-actos__nota {
+  margin: 0 0 8px;
+}
+.grupo-actos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grupo-acto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.grupo-acto + .grupo-acto {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.grupo-acto__frase {
+  flex: 1;
+  min-width: 0;
+}
+.grupo-acto__frase .fa-amount {
+  font-weight: 500;
+}
+.grupo-acto__hora {
+  flex: none;
+  width: 48px;
+  text-align: right;
+}
+/* las listas del teléfono: la etiqueta, el concepto y lo que mueve el saldo */
+.grupo-partes .fa-tab {
+  height: 48px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.grupo-swipe {
+  margin: 0 calc(-1 * var(--hoja-pad));
+}
+.grupo-swipe > * {
+  padding: 0 var(--hoja-pad);
+}
+.grupo-suma {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+.grupo-suma .fa-amount--md {
+  flex: none;
+  font-size: 18px;
+  line-height: 24px;
+}
+.grupo-items {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  list-style: none;
+}
+.grupo-items li + li {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.grupo-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+}
+.grupo-item .fa-tag {
+  flex: 0 0 56px;
+  width: 56px;
+  padding: 0;
+}
+.grupo-item__desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grupo-vacio {
+  margin: 0;
+  padding: 20px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+.grupo-anio {
+  margin: 24px 0 8px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+/* a media pantalla las dos partes quedan apretadas: una abajo de la otra */
+@media (max-width: 1199px) {
+  .lados {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .grupo {
+    padding-bottom: 24px;
+  }
+  .grupo-saldo {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    margin: 0 0 20px;
+  }
+  .grupo-saldo > .fa-btn {
+    height: 44px;
+    flex: none;
+  }
+  .grupo-saldo__cuanto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .grupo-saldo .k {
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  .grupo-saldo .grupo-saldo__pie {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .grupo-acto {
+    box-sizing: border-box;
+    min-height: 56px;
+    padding: 10px 0;
+    font-size: 15px;
+  }
+  .grupo-actos__titulo {
+    margin-bottom: 4px;
+  }
+}

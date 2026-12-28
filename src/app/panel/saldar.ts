@@ -2,21 +2,28 @@
  * Panel para saldar una cuenta compartida: lo que te pasó alguien o lo que le pasaste. Un pago no es gasto (tu parte
  * ya se contó): solo baja lo que se deben. El mismo panel carga, edita y borra.
  */
-import { type Cambio, crear, editar, type Fila, nuevaId } from "../../data";
+import { type Cambio, crear, editar, type Fila, nuevaId, type PagoAGuardar } from "../../data";
 import {
   abs,
   add,
   type Currency,
   DECIMALS,
+  type Mes,
   type Money,
+  mesDe,
   money,
   neg,
   toDecimalString,
 } from "../../domain";
+import { nombreMes } from "../formato";
+import type { GrupoCon } from "../grupo";
 import { aFecha, deFecha } from "./formulario";
 
 export type Sentido = "me_paso" | "le_pase";
 type Pago = Fila<"pagos_entre_personas">;
+
+/** Lo que el formulario lee de un pago guardado, tuyo o del grupo. */
+export type PagoGuardado = Pick<Pago, "sentido" | "monto" | "fecha" | "medio_id" | "nota">;
 
 export interface FormSaldar {
   sentido: Sentido;
@@ -39,7 +46,7 @@ export function aMoney(n: number | null, moneda: Currency): Money | null {
  */
 export function formDeSaldar(
   saldo: Money,
-  pago: Pago | undefined,
+  pago: PagoGuardado | undefined,
   medio: string | null,
   ahora = new Date(),
 ): FormSaldar {
@@ -67,8 +74,14 @@ export function saldoCon(antes: Money, f: Pick<FormSaldar, "sentido" | "monto">)
   return add(antes, f.sentido === "me_paso" ? neg(m) : m);
 }
 
-export function erroresDe(f: FormSaldar): { monto?: string } {
-  return f.monto !== null && f.monto > 0 ? {} : { monto: "Falta el monto" };
+/** `desde`: el mes en que arrancó el grupo, si el pago es de uno. */
+export function erroresDe(f: FormSaldar, desde?: Mes): { monto?: string; fecha?: string } {
+  return {
+    ...(f.monto !== null && f.monto > 0 ? null : { monto: "Falta el monto" }),
+    ...(desde && mesDe(aFecha(f.fecha)) < desde
+      ? { fecha: `El grupo arranca en ${nombreMes(desde)}` }
+      : null),
+  };
 }
 
 /** El pago nuevo o los cambios al guardado. */
@@ -98,4 +111,39 @@ export function cambiosDeSaldar(
       ...datos,
     }),
   ];
+}
+
+/** Un pago del grupo visto desde tu lado, con lo que es solo tuyo (`mio`). */
+export const pagoDelGrupo = (
+  p: Fila<"pagos_de_grupo">,
+  mio: Fila<"mis_pagos_de_grupo"> | undefined,
+  yo: string,
+): PagoGuardado => ({
+  sentido: p.a === yo ? "me_paso" : "le_pase",
+  monto: p.monto,
+  fecha: p.fecha,
+  medio_id: mio?.medio_id ?? null,
+  nota: mio?.nota ?? null,
+});
+
+/** Lo que se guarda en el grupo; null si falta el monto. */
+export function pagoAGuardar(
+  f: FormSaldar,
+  g: Pick<GrupoCon, "id" | "yo" | "otro">,
+  moneda: Currency,
+  id: string,
+): PagoAGuardar | null {
+  const monto = aMoney(f.monto, moneda);
+  if (!monto) return null;
+  const [de, a] = f.sentido === "me_paso" ? [g.otro, g.yo] : [g.yo, g.otro];
+  return {
+    id,
+    grupo: g.id,
+    de,
+    a,
+    monto,
+    fecha: aFecha(f.fecha),
+    medio: f.medio,
+    nota: f.nota.trim() || null,
+  };
 }

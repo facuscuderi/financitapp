@@ -173,15 +173,15 @@ Falta:
 **Decisión de Facu (27/12/2026):** lo del mes, que era la etapa 7, se programa con el daily y sale todo junto, porque el saldo suma los dos. En este orden:
 1. **Base y motor de lo del mes** (lo que falta de la base): compras con crédito y cuotas, y lo que ya está cargado con Agos desde diciembre.
    Lo que decidió Facu y cómo se carga está en `docs/plan-grupo-del-mes.md`. Los fijos divididos quedan para después.
-2. **Pantallas**, las del canvas (página «Grupo»). En el celu, Daily y Del mes son dos tabs que se deslizan, validadas el 27/12/2026, y el mes va en su
-   propio renglón con flechas mientras Facu no diga otra cosa.
+2. **Pantallas** ✅ 27/12/2026, las del canvas (página «Grupo»). En el celu, Daily y Del mes son dos tabs que se deslizan, el mes va en la barra de arriba y
+   Actividad e Historial se abren con la tuerca. Probadas con dos cuentas de muestra (`npm run recorrer -- grupo`); falta el iPhone.
 
 - Tablas, funciones y motor del saldo, con tests. «Dividir con» en Confirmaciones y en la carga.
 - Pantalla del grupo: saldo, gastos, actividad, pasarse plata. **Canvas antes de codear.** Va en la pestaña de Agos.
 - **Hecho:** el ejemplo de arriba da igual en las dos cuentas, y también editando, borrando y deshaciendo desde las dos. El saldo del 1 de cada mes suma
   lo que vence ese mes, igual para los dos.
 
-**La base del daily, para quien codee las pantallas.** Aplicada en producción el 27/12/2026 (migración `grupos`), con tests; faltan las pantallas. Se usa por
+**La base del daily y sus funciones.** Aplicada en producción el 27/12/2026 (migración `grupos`), con tests. Se usa por
 `src/data/grupo.ts` (cambia la cache en el acto y vuelve atrás si la base rechaza), nunca con `useCambios` ni llamando a la función suelta.
 
 | En el front | En la base | Recibe | Devuelve | Errores propios |
@@ -205,7 +205,7 @@ Falta:
 - **Lo tuyo** (medio, MODO, nota) va siempre completo en `guardarGasto`; si solo cambia eso, no sube la versión ni deja actividad.
 - **Lo tuyo de un pago** (`mis_pagos_de_grupo`, `consultas.misPagosDeGrupo`): en qué cuenta entró o de cuál salió, y tu nota. La otra persona no lo ve, ni
   en la actividad. Va siempre completo en `guardarPago`; si solo cambia eso, no sube la versión ni deja actividad.
-- **Crear el grupo desde la app:** solo con alguien que tiene cuenta y con quien no haya nada compartido cargado sin `gasto_id`, porque quedaría en dos
+- **Crear el grupo desde la app** (`OfrecerGrupo`, en la pestaña de esa persona): solo con alguien que tiene cuenta y con quien no haya nada compartido cargado sin `gasto_id`, porque quedaría en dos
   lugares. El de Agos lo crea `arrancar-grupo`.
 - **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo`, `historialDeGrupo` y `actividadDeGrupo`. Tu miembro sale
   de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos, historial y líneas de un mes), una por moneda.

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Fila } from "../../data";
 import { money, toDecimalString } from "../../domain";
-import { cambiosDeSaldar, erroresDe, formDeSaldar, saldoCon } from "./saldar";
+import {
+  cambiosDeSaldar,
+  erroresDe,
+  formDeSaldar,
+  pagoAGuardar,
+  pagoDelGrupo,
+  saldoCon,
+} from "./saldar";
 
 const ahora = new Date(2026, 11, 14, 10, 0);
 const pago: Fila<"pagos_entre_personas"> = {
@@ -44,6 +51,32 @@ describe("saldar", () => {
     expect(
       erroresDe({ sentido: "me_paso", monto: null, fecha: ahora, medio: null, nota: "" }),
     ).toEqual({ monto: "Falta el monto" });
+  });
+
+  it("en el grupo va de un miembro al otro, y no puede ser de antes del arranque", () => {
+    const g = { id: "g", yo: "yo", otro: "el" };
+    const f = { sentido: "me_paso" as const, monto: 7000, fecha: ahora, medio: "mp", nota: " " };
+    const x = pagoAGuardar(f, g, "ARS", "p");
+    expect(x).toMatchObject({ de: "el", a: "yo", fecha: "2026-12-14", medio: "mp", nota: null });
+    expect(pagoAGuardar({ ...f, sentido: "le_pase" }, g, "ARS", "p")).toMatchObject({
+      de: "yo",
+      a: "el",
+    });
+    expect(pagoAGuardar({ ...f, monto: null }, g, "ARS", "p")).toBeNull();
+    expect(erroresDe(f, "2026-12")).toEqual({});
+    expect(erroresDe(f, "2027-01")).toEqual({ fecha: "El grupo arranca en enero" });
+    // y al abrirlo se lee desde tu lado, con lo que solo ves vos
+    const fila = { a: "yo", monto: "7000", fecha: "2026-12-14" } as Fila<"pagos_de_grupo">;
+    expect(
+      pagoDelGrupo(fila, { pago_id: "p", medio_id: "mp", nota: null, created_at: "" }, "yo"),
+    ).toMatchObject({
+      sentido: "me_paso",
+      medio_id: "mp",
+    });
+    expect(pagoDelGrupo(fila, undefined, "el")).toMatchObject({
+      sentido: "le_pase",
+      medio_id: null,
+    });
   });
 
   it("crea el pago o edita el guardado", () => {

@@ -13,14 +13,16 @@ interface Props {
   label?: string;
   /** En un fijo siempre va tu parte: no puede ser todo de otra persona. */
   siempreYo?: boolean;
+  /** En un gasto que ya es de un grupo: solo entre sus miembros. */
+  solo?: readonly string[];
 }
 
 /** Quién pagó y cómo se divide: un solo campo partido en dos. En «Cómo se divide» se marcan una o más personas. */
-export function QuienPago({ valor, cat, onChange, label = "Quién pagó", siempreYo }: Props) {
+export function QuienPago({ valor, cat, onChange, label = "Quién pagó", siempreYo, solo }: Props) {
   const [agregar, setAgregar] = useState<null | "pago" | "es">(null);
   const de = esDe(valor, cat);
   // alguien que ya no está en la lista sigue en lo que tenía guardado
-  const ids = [...new Set([VOS, ...cat.personas.map((p) => p.id), valor.quien, ...de])];
+  const ids = [...new Set([VOS, ...(solo ?? cat.personas.map((p) => p.id)), valor.quien, ...de])];
 
   function pago(id: string) {
     if (id !== valor.quien) onChange(pagadoPor(valor, id, cat));
@@ -29,10 +31,8 @@ export function QuienPago({ valor, cat, onChange, label = "Quién pagó", siempr
     const q = alternar(valor, id, cat, siempreYo);
     if (q !== valor) onChange({ rep: q.rep, con: q.con });
   }
-  const accion = (donde: "pago" | "es") => ({
-    label: "Agregar persona",
-    onClick: () => setAgregar(donde),
-  });
+  const accion = (donde: "pago" | "es") =>
+    solo ? undefined : { label: "Agregar persona", onClick: () => setAgregar(donde) };
 
   return (
     <>

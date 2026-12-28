@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { consultas } from "../../data";
 import { marca, type SelectOption } from "../ds";
-import { CON_MODO } from "../filas";
+import { CON_MODO, pagoOtro } from "../filas";
 import type { Catalogo, Medio } from "./formulario";
 
 /** En qué moneda se carga un gasto o un ingreso. */
@@ -32,7 +32,7 @@ export function useCatalogo(): Catalogo {
 
 /** El logo de la columna Medio: el del medio, aunque hayas pagado desde MODO; ninguno si pagó otra persona. */
 export const marcaDeMedio = (texto: string) =>
-  texto.startsWith("Paga ") ? null : marca(texto.replace(CON_MODO, ""));
+  pagoOtro(texto) ? null : marca(texto.replace(CON_MODO, ""));
 
 const TIPO_MEDIO: Record<string, string> = {
   // en la base, el saldo de un banco es `debito`; se lee «Saldo», igual que el de una billetera

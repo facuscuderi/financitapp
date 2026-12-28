@@ -35,6 +35,17 @@ describe("papelera", () => {
     expect(f?.monto?.currency).toBe("USD");
   });
 
+  it("un pago entre los dos va con quién se lo pasó a quién, sea de tu cuenta o del grupo", () => {
+    for (const tabla of ["pagos_entre_personas", "pagos_de_grupo"] as const) {
+      const x = { tabla, persona_id: "n", monto: "7000", fecha: "2026-12-01" };
+      const nombres = { personas: [{ id: "n", nombre: "Nico" }] };
+      expect(una({ ...x, sentido: "me_paso" }, nombres)?.nombre).toBe("Te pasó Nico");
+      const f = una({ ...x, sentido: "le_pase" }, nombres);
+      expect(f?.nombre).toBe("Le pasaste a Nico");
+      expect(f?.monto && toDecimalString(f.monto)).toBe("-7000.00");
+    }
+  });
+
   it("un fijo toma su último monto (no el de solo un mes) y sus montos no van en filas aparte", () => {
     const filas = filasDePapelera(
       [
