@@ -1,6 +1,8 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; las demás, sin codear.
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; las demás, sin codear, salvo el modal que las ofrece.
+>
+> En la app se llaman **Notificaciones** (pedido de Facu, 27/12/2026). «Aviso» queda en este plan, en el código y en «Avisos del banco».
 
 ## Qué queremos
 
@@ -131,10 +133,13 @@ Se queda `generateSW` y se le suma `workbox.importScripts` con un archivo propio
 
 ## Dónde se ofrecen
 
-1. **La primera vez que abrís el grupo** en cada dispositivo: una hoja con un ejemplo, «Activar avisos» y «Ahora no». Si decís que no, no vuelve.
+1. **Al abrir la app** en cada dispositivo que puede recibirlos y no los tiene (pedido de Facu, 27/12/2026; antes, al abrir el grupo): un modal, o una hoja en
+   el teléfono, con un ejemplo, «Activar notificaciones» y «Ahora no». Si decís que no, vuelve a la semana, y a la tercera no vuelve más. No sale en
+   Configuración ni encima de otro panel. Codeado (`OfrecerNotificaciones`, `oferta.ts`). Mientras no existan los del grupo, dice que empiezan pronto:
+   **al publicar la etapa 2, sacar esa línea y la de la pestaña.**
 2. **Antes del grupo**, a quien fue invitado: una franja en su Dashboard. Es lo que hace posible que le llegue «armó un grupo con vos».
 3. **Al terminar la cuenta en Safari del iPhone:** los pasos para poner Financitapp en el inicio, y se puede seguir sin hacerlo.
-4. **Configuración, Avisos** (`#avisos`), siempre: este dispositivo, qué te avisa, mostrar los montos, dónde te llegan y «Mandar uno de prueba».
+4. **Configuración, Notificaciones** (`#notificaciones`; `#avisos` sigue andando), siempre: este dispositivo, qué te avisa, mostrar los montos, dónde te llegan y «Mandar uno de prueba».
 
 Sin grupo, los textos dicen «Enterate de lo que comparten», sin nombre. Tocar un aviso abre `/compartido/<persona>#gasto=<id>`; si no hay sesión, se
 entra y sigue ahí.
@@ -160,11 +165,13 @@ Cada una se publica sola y deja la app andando.
    - Lo que toca la suscripción va de a uno (`deAUno`, con `navigator.locks`): el cartel del permiso hace como que se sale y se vuelve a la app, y la
      revisión de ese momento cortaba lo que se estaba activando.
    - La primera vez, Chrome puede tardar unos 20 segundos en registrarse con Google: el botón dice «Activando…».
+   - Google puede contestar 410 («no existe») a una dirección recién dada y aceptarla segundos después. Con menos de 10 minutos de alta, el Worker no la
+     borra (425, `todavia_no`) y la app insiste hasta 45 segundos. La etapa 2 tiene que reintentar igual.
    - Mientras no existan los del grupo, la pestaña lo dice y no muestra «Qué te avisa» ni «En la pantalla bloqueada», que son de la etapa 3.
    - Los dibujos `avisos` y `sin-avisos` están en el DS del código, no en el artifact publicado.
    - `npm run recorrer-avisos` hace todo el recorrido en Chrome con un push de verdad, también sobre el build anterior ya instalado (`ANTES=`).
 2. **Los del grupo.** Cola, `pg_net`, firma, `tomar_avisos`, textos y abrir el gasto. **Hecho:** cada caso de las tablas de arriba, con test, y uno real entre dos cuentas.
-3. **Ofrecerlos.** Las tres ofertas y las preferencias. **Hecho:** Agos los activa sin ayuda.
+3. **Ofrecerlos.** Las dos ofertas que faltan (la franja y los pasos al terminar la cuenta) y las preferencias. **Hecho:** Agos los activa sin ayuda.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
 
 La cola se crea **antes** de publicar el `wrangler.jsonc` que la nombra: al revés, el deploy falla. Puede pedir sumarle permiso de Queues al token.

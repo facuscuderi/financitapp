@@ -162,4 +162,30 @@ describe("los avisos de este navegador", () => {
     expect(await m.revisar()).toBe(`id-de-${nav.hay()}`);
     expect([...base.filas]).toEqual([`id-de-${nav.hay()}`]);
   });
+
+  it("recién activado insiste hasta que el servicio lo reconoce; otra falla no espera", async () => {
+    vi.useFakeTimers();
+    try {
+      const respuestas = ["todavia_no", "todavia_no", null];
+      const fetch = vi.fn(async () => {
+        const error = respuestas.shift();
+        return Response.json(error ? { error } : { ok: true }, { status: error ? 425 : 200 });
+      });
+      vi.stubGlobal("fetch", fetch);
+      const listo = m.probar("x");
+      await vi.advanceTimersByTimeAsync(6000);
+      await listo;
+      expect(fetch).toHaveBeenCalledTimes(3);
+
+      respuestas.push("no_salio");
+      await expect(m.probar("x")).rejects.toThrow("no_salio");
+
+      respuestas.push(...Array(40).fill("todavia_no"));
+      const nunca = expect(m.probar("x")).rejects.toThrow("todavia_no");
+      await vi.advanceTimersByTimeAsync(60_000);
+      await nunca;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

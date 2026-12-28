@@ -66,9 +66,16 @@ const RUTAS = [
   "/cuentas",
   "/freelance",
   "/mas",
-  ...["", "#cierres", "#personas", "#avisos", "#integ", "#reglas", "#acceso", "#papelera"].map(
-    (s) => `/configuracion${s}`,
-  ),
+  ...[
+    "",
+    "#cierres",
+    "#personas",
+    "#notificaciones",
+    "#integ",
+    "#reglas",
+    "#acceso",
+    "#papelera",
+  ].map((s) => `/configuracion${s}`),
 ];
 
 // ---- la base: el último respaldo, con las migraciones que falten y una cuenta recién creada ----
@@ -374,6 +381,10 @@ async function pestana(conSesion: boolean, browserContextId?: string, de = usuar
     height: 900,
     deviceScaleFactor: 1,
     mobile: ancho < 768,
+  });
+  // la oferta de las notificaciones taparía cada pantalla: tiene su recorrido (avisosEnChrome.ts)
+  await en("Page.addScriptToEvaluateOnNewDocument", {
+    source: `if (location.protocol !== "about:") localStorage.setItem("fa-notificaciones", '{"veces":3,"ultima":0}')`,
   });
   if (conSesion) await en("Page.addScriptToEvaluateOnNewDocument", { source: entrarComo(de) });
   const foto = async (nombre: string) => {

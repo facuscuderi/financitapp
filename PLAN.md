@@ -357,7 +357,8 @@ los retoques finos, si hacen falta, después.
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026.
   - [ ] Etapa 1: un aviso de prueba, la pestaña Avisos de Configuración, las bajas y la privacidad. Codeada y probada en Chrome (27/12/2026);
     base y clave en producción. Falta que llegue al iPhone y a la compu de Facu.
-  - [ ] Etapa 2: los avisos del grupo. Etapa 3: ofrecerlos y las preferencias. Etapa 4: verlos en `/admin`.
+  - [x] En la app se llaman Notificaciones y un modal las ofrece al abrirla (pedido de Facu, 27/12/2026).
+  - [ ] Etapa 2: los avisos del grupo. Etapa 3: las otras ofertas y las preferencias. Etapa 4: verlos en `/admin`.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados
   a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
   (`swipe`) están en `/ds` y en la pantalla del grupo. Se trababan a la mitad en su iPhone: corregido el 27/12/2026, falta que lo confirme ahí._

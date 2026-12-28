@@ -1,13 +1,18 @@
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FloatingButton, ScrollArea, Sidebar, TabBar } from "../ds";
 import { FacturaProvider } from "../factura/Lector";
+import { OFERTA, tocaOfrecer } from "../oferta";
 import { PieDelMenu } from "./Cuenta";
 import { pestanaDe, useAnotarCamino, useCamino } from "./camino";
 import { achicar, alCambiarLaCarga, cargaActual, SIN_BAJAR } from "./cargar";
 import { BARRA, guardarOrden } from "./nav";
 import { useMenu } from "./useMenu";
 import "./shell.css";
+
+const OfrecerNotificaciones = lazy(() =>
+  import("../panel/OfrecerNotificaciones").then((m) => ({ default: m.OfrecerNotificaciones })),
+);
 
 const hoja = () => document.querySelector(".hoja > .fa-scroll__vp");
 
@@ -81,6 +86,29 @@ function BotonParaCargar() {
 }
 
 /**
+ * Ofrece las notificaciones al abrir la app. Espera a que la pantalla esté, y en Configuración no sale: ahí ya se ven. Lo demás
+ * (si este dispositivo puede y todavía no las tiene) lo mira la oferta, que baja recién si toca.
+ */
+function OfertaAlAbrir() {
+  const [toca, setToca] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const puede = "PushManager" in window && "Notification" in window;
+      if (!puede || Notification.permission === "denied") return;
+      if (window.location.pathname === "/configuracion") return;
+      setToca(tocaOfrecer(localStorage.getItem(OFERTA), Date.now()));
+    }, 1200);
+    return () => clearTimeout(t);
+  }, []);
+  if (!toca) return null;
+  return (
+    <Suspense>
+      <OfrecerNotificaciones />
+    </Suspense>
+  );
+}
+
+/**
  * Shell: menú fijo al alto de la ventana y una hoja de contenido que scrollea sola con ScrollArea.
  * En el teléfono no hay menú: la hoja ocupa toda la pantalla y la barra de abajo flota encima.
  */
@@ -106,6 +134,7 @@ export function Shell() {
           </ScrollArea>
         </main>
         <Barra />
+        <OfertaAlAbrir />
       </div>
     </FacturaProvider>
   );

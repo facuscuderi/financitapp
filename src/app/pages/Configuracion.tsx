@@ -63,13 +63,13 @@ import "./config.css";
 const Avisos = lazy(() => import("./Avisos").then((m) => ({ default: m.Avisos })));
 
 type Seccion =
-  "medios" | "cierres" | "personas" | "avisos" | "integ" | "reglas" | "acceso" | "papelera";
+  "medios" | "cierres" | "personas" | "notificaciones" | "integ" | "reglas" | "acceso" | "papelera";
 
 const SECCIONES: TabItem[] = [
   { value: "medios", label: "Medios de pago", icon: "card" },
   { value: "cierres", label: "Cierres de tarjetas", icon: "calendar" },
   { value: "personas", label: "Personas", icon: "users-group-rounded" },
-  { value: "avisos", label: "Avisos", icon: "bell" },
+  { value: "notificaciones", label: "Notificaciones", icon: "bell" },
   { value: "integ", label: "Integraciones", icon: "plug-circle" },
   { value: "reglas", label: "Reglas de pagos", icon: "filter" },
   { value: "acceso", label: "Acceso", icon: "passkey" },
@@ -78,13 +78,14 @@ const SECCIONES: TabItem[] = [
 
 /** La sección del hash (`/configuracion#acceso`), así se puede linkear una. */
 function seccionDelHash(): Seccion {
-  const h = window.location.hash.slice(1);
+  // «#avisos» era el nombre de antes: lo llevan las que ya se mandaron
+  const h = window.location.hash.slice(1).replace(/^avisos$/, "notificaciones");
   return SECCIONES.some((s) => s.value === h) ? (h as Seccion) : "medios";
 }
 
 let vez = 0;
 
-/** Configuración: una sección por tab (medios, cierres, personas, avisos, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
+/** Configuración: una sección por tab (medios, cierres, personas, notificaciones, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
 export function Configuracion() {
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
@@ -140,7 +141,7 @@ export function Configuracion() {
       </Button>
     ),
     // el botón lo pone la sección, que sabe si acá te llegan
-    avisos: <div ref={setLugarDeAvisos} />,
+    notificaciones: <div ref={setLugarDeAvisos} />,
     integ: (
       <Link to="/confirmaciones" className="lnk">
         Ver Confirmaciones
@@ -177,10 +178,10 @@ export function Configuracion() {
               onFallo={setPkFallo}
               abrir={(passkey) => abrir({ kind: "passkey", passkey })}
             />
-          ) : seccion === "avisos" ? (
+          ) : seccion === "notificaciones" ? (
             <Suspense
               fallback={
-                <Loading label="Cargando los avisos">
+                <Loading label="Cargando las notificaciones">
                   <Skeleton kind="table" rows={3} head={false} columns={["1fr", 120]} />
                 </Loading>
               }

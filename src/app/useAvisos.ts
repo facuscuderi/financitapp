@@ -25,6 +25,8 @@ export interface AvisosAca {
   /** El id de este dispositivo, si acá te llegan. */
   id: string | null;
   ocupado: boolean;
+  /** Mandando la de prueba: recién activado puede tardar. */
+  mandando: boolean;
   falla: FallaAca;
   activar: () => void;
   apagar: () => void;
@@ -42,6 +44,7 @@ export function useAvisos(): AvisosAca {
   const { show } = useToast();
   const [aca, setAca] = useState<{ id: string | null; caidos: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [mandando, setMandando] = useState(false);
   const [falla, setFalla] = useState<FallaAca>(null);
 
   const vuelta = useRef({ pedida: 0, mostrada: 0 });
@@ -92,6 +95,7 @@ export function useAvisos(): AvisosAca {
       }),
     id: aca?.id ?? null,
     ocupado,
+    mandando,
     falla,
     activar: () =>
       void hacer(async () => {
@@ -112,22 +116,25 @@ export function useAvisos(): AvisosAca {
     probar: () =>
       void hacer(async () => {
         if (!aca?.id) return;
+        setMandando(true);
         try {
           await probar(aca.id);
-          show({ icon: "check-circle", message: "Te mandamos uno a este dispositivo" });
+          show({ icon: "check-circle", message: "Te mandamos una a este dispositivo" });
           void qc.invalidateQueries({ queryKey: CLAVE_DISPOSITIVOS });
         } catch (e) {
           const codigo = e instanceof FallaDeAvisos ? e.codigo : "";
           if (codigo === "vencido" || codigo === "no_esta") {
             await cortar();
             await mirar();
-            noSePudo("Este dispositivo había dejado de recibirlos. Activalos de nuevo.");
+            noSePudo("Este dispositivo había dejado de recibirlas. Activalas de nuevo.");
           } else
             noSePudo(
               codigo === "sin_red"
                 ? "No se pudo mandar. Revisá la conexión y probá de nuevo."
                 : "No se pudo mandar. Probá de nuevo en un rato.",
             );
+        } finally {
+          setMandando(false);
         }
       }),
     sacar: (d) =>

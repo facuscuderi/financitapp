@@ -113,6 +113,14 @@ describe("mandar uno de prueba", () => {
     expect((await probar()).status).toBe(502);
   });
 
+  it("recién dado de alta, un 410 puede ser pasajero: no se borra", async () => {
+    servicio.mockResolvedValue(new Response(null, { status: 410 }));
+    await db.query("update public.dispositivos set created_at = now() - interval '9 minutes'");
+    expect(await probar()).toEqual({ status: 425, cuerpo: { error: "todavia_no" } });
+    expect(await ultimo()).not.toBeUndefined();
+    await db.query("update public.dispositivos set created_at = now() - interval '1 day'");
+  });
+
   it.each([404, 410])("con %i, ese dispositivo ya no existe y se borra", async (status) => {
     // se guarda la fila para devolverla al final
     const { rows } = await db.query<Record<string, unknown>>(

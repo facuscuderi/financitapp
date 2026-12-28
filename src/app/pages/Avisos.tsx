@@ -19,14 +19,14 @@ function ProbarAviso({ avisos }: { avisos: AvisosAca }) {
       onClick={avisos.probar}
       disabled={avisos.ocupado}
     >
-      Mandar uno de prueba
+      {avisos.mandando ? "Mandando…" : "Mandar una de prueba"}
     </Button>
   );
 }
 
 /**
- * La sección Avisos de Configuración (canvas: Avisos.dc.html): lo de este dispositivo y dónde más te llegan. Baja aparte, al
- * abrirla. «Mandar uno de prueba» va, en la compu, en `lugar` (a la derecha de las secciones); en el teléfono, debajo de la perilla.
+ * La sección Notificaciones de Configuración (canvas: Avisos.dc.html): lo de este dispositivo y dónde más te llegan. Baja aparte, al
+ * abrirla. «Mandar una de prueba» va, en la compu, en `lugar` (a la derecha de las secciones); en el teléfono, debajo de la perilla.
  */
 export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
   const avisos = useAvisos();
@@ -35,7 +35,7 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
   const este = apple ? `Este ${apple}` : "Este navegador";
   if (!avisos.estado)
     return (
-      <Loading label="Mirando los avisos de este dispositivo">
+      <Loading label="Mirando las notificaciones de este dispositivo">
         <Skeleton kind="table" rows={3} head={false} columns={["1fr", 120]} />
       </Loading>
     );
@@ -53,19 +53,24 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
       return (
         <Afuera
           titulo="Primero, poné Financitapp en tu inicio"
-          texto={`El ${apple} solo deja avisar a las apps que están en la pantalla de inicio.`}
+          texto={`El ${apple} solo deja mandar notificaciones a las apps que están en la pantalla de inicio.`}
         >
           <PasosDeInicio>
-            Abrí Financitapp desde el ícono nuevo, entrá a tu cuenta y activá los avisos acá mismo.
+            Abrí Financitapp desde el ícono nuevo, entrá a tu cuenta y activá las notificaciones acá
+            mismo.
           </PasosDeInicio>
         </Afuera>
       );
     case "no-disponible":
       return (
-        <EmptyState size="page" illustration="sin-avisos" title={`${este} no puede recibir avisos`}>
+        <EmptyState
+          size="page"
+          illustration="sin-avisos"
+          title={`${este} no puede recibir notificaciones`}
+        >
           {apple
-            ? `Hace falta iOS 16.4 o más nuevo. Actualizalo desde la Configuración del ${apple}, en General, o activalos en otro dispositivo.`
-            : "Puede ser una ventana de incógnito o un navegador viejo. Activalos desde otro navegador o desde tu teléfono."}
+            ? `Hace falta iOS 16.4 o más nuevo. Actualizalo desde la Configuración del ${apple}, en General, o activalas en otro dispositivo.`
+            : "Puede ser una ventana de incógnito o un navegador viejo. Activalas desde otro navegador o desde tu teléfono."}
         </EmptyState>
       );
     case "caidos":
@@ -73,7 +78,7 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
         <EmptyState
           size="page"
           illustration="sin-avisos"
-          title="Los avisos no están disponibles por ahora"
+          title="Las notificaciones no están disponibles por ahora"
         >
           No es tu dispositivo. Probá de nuevo más tarde.
         </EmptyState>
@@ -83,7 +88,7 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
         <EmptyState
           size="page"
           illustration="avisos"
-          title="Activá los avisos en este dispositivo"
+          title="Activá las notificaciones en este dispositivo"
           actions={[
             <Button
               key="activar"
@@ -92,7 +97,7 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
               onClick={avisos.activar}
               disabled={avisos.ocupado}
             >
-              {avisos.ocupado ? "Activando…" : "Activar avisos"}
+              {avisos.ocupado ? "Activando…" : "Activar notificaciones"}
             </Button>,
             avisos.falla === "activar" && (
               <div key="falla" className="cfg-aviso-vacio">
@@ -103,8 +108,8 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
             ),
           ]}
         >
-          Por ahora podés mandarte uno de prueba para ver que te llegue. Los de los gastos que
-          compartís vienen después.
+          Por ahora podés mandarte una de prueba para ver que te llegue. Las de los gastos que
+          compartís empiezan pronto.
         </EmptyState>
       );
   }
@@ -120,7 +125,7 @@ function Activos({ avisos, donde }: { avisos: AvisosAca; donde: string }) {
     <div className="avs">
       <section className="avs__parte">
         <Switch
-          label={`Avisos en ${donde}`}
+          label={`Notificaciones en ${donde}`}
           hint="Se activan en cada dispositivo por separado."
           checked
           onChange={avisos.apagar}
@@ -199,7 +204,7 @@ function Bloqueados({ avisos, apple }: { avisos: AvisosAca; apple: string | null
   const telefono = useTelefono();
   return (
     <Afuera
-      titulo="Los avisos están bloqueados"
+      titulo="Las notificaciones están bloqueadas"
       texto={
         apple
           ? `En algún momento elegiste No permitir, y el ${apple} no deja volver a preguntarte desde acá.`
@@ -236,13 +241,13 @@ function Bloqueados({ avisos, apple }: { avisos: AvisosAca; apple: string | null
         onClick={avisos.activar}
         disabled={avisos.ocupado}
       >
-        Ya los permití
+        Ya las permití
       </Button>
       {avisos.falla && (
         <Notice tone="error">
           {avisos.falla === "activar"
             ? "No se pudieron activar. Revisá la conexión y probá de nuevo."
-            : "Siguen bloqueados. Revisá los pasos y probá de nuevo."}
+            : "Siguen bloqueadas. Revisá los pasos y probá de nuevo."}
         </Notice>
       )}
     </Afuera>

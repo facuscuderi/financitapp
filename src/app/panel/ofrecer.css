@@ -1,0 +1,80 @@
+/* La oferta de las notificaciones al abrir la app (canvas: AvisosOfrecer.dc.html) */
+.ofn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ofn__txt {
+  margin: 0;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+.ofn__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+.ofn__muestra {
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--sunken);
+}
+.ofn__una {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 22px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 19px;
+}
+[data-theme="dark"] .ofn__muestra {
+  background: var(--surface);
+}
+[data-theme="dark"] .ofn__una {
+  background: var(--gray-200);
+}
+.ofn__app {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.ofn__datos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ofn__cab {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ofn__tit {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.ofn__hora {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .ofn__muestra {
+    padding: 16px 12px;
+  }
+  /* el principal arriba, cerca del pulgar y a todo el ancho */
+  .fa-sheet__footend:has(> .ofn__pie) {
+    flex: 1;
+  }
+  .ofn__pie {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

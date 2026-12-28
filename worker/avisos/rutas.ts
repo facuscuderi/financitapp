@@ -19,6 +19,12 @@ import { type Destino, mandar } from "./mandar";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+/**
+ * Google puede contestar 410 («no existe») a una dirección que dio hace segundos, y aceptarla un rato después (27/12/2026). Hasta acá
+ * no se borra: se dice que todavía no, y quien manda reintenta.
+ */
+const RECIEN = 10 * 60_000;
+
 const json = (cuerpo: unknown, status = 200) =>
   Response.json(cuerpo, { status, headers: { "cache-control": "no-store" } });
 const falla = (error: string, status: number) => json({ error }, status);
@@ -46,7 +52,10 @@ async function probar(request: Request, cfg: ConfigSupabase, vapid: Vapid) {
   if (suyo === "sin_sesion") return falla("sin_sesion", 401);
   const [destino] =
     suyo === "si"
-      ? await seleccionar<Destino>(cfg, `dispositivos?id=eq.${id}&select=endpoint,p256dh,auth`)
+      ? await seleccionar<Destino & { created_at: string }>(
+          cfg,
+          `dispositivos?id=eq.${id}&select=endpoint,p256dh,auth,created_at`,
+        )
       : [];
   // lo mismo si no existe que si es de otra persona
   if (!destino) return falla("no_esta", 404);
@@ -54,14 +63,15 @@ async function probar(request: Request, cfg: ConfigSupabase, vapid: Vapid) {
   const resultado = await mandar(
     destino,
     {
-      titulo: "Los avisos funcionan",
-      texto: "Este es de prueba. Así te van a llegar los de Financitapp",
-      abre: `${new URL(request.url).origin}/configuracion#avisos`,
+      titulo: "Las notificaciones funcionan",
+      texto: "Esta es de prueba. Así te van a llegar las de Financitapp",
+      abre: `${new URL(request.url).origin}/configuracion#notificaciones`,
       tag: "prueba",
     },
     vapid,
   );
   if (resultado === "vencido") {
+    if (Date.now() - Date.parse(destino.created_at) < RECIEN) return falla("todavia_no", 425);
     await borrarFilas(cfg, `dispositivos?id=eq.${id}`);
     return falla("vencido", 410);
   }

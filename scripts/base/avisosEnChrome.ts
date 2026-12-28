@@ -14,8 +14,9 @@ import { servirApp } from "../../worker/app";
 import { avisos } from "../../worker/avisos/rutas";
 import { atender } from "./api";
 import { supabaseLocal, tokenDe } from "./auth";
+import { sembrarElGrupo } from "./circuitoDeGrupo";
 import { baseLocal } from "./local";
-import { OTRA, UNA } from "./sembrar";
+import { idDe, OTRA, UNA } from "./sembrar";
 
 const carpeta = process.argv[2] ?? mkdtempSync(join(tmpdir(), "avisos-"));
 const ancho = Number(process.argv[3] ?? 1440);
@@ -33,11 +34,7 @@ mkdirSync(carpeta, { recursive: true });
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const db = await baseLocal();
-for (const [id, mail] of [
-  [UNA, "una@ejemplo.test"],
-  [OTRA, "otra@ejemplo.test"],
-])
-  await db.query("insert into auth.users (id, email) values ($1, $2)", [id, mail]);
+await sembrarElGrupo(db);
 const filas = async () =>
   (
     await db.query<{ id: string; owner_id: string; nombre: string; ultimo_at: string | null }>(
@@ -48,8 +45,11 @@ const filas = async () =>
 // ---- la app y el Worker ----
 const deVerdad = globalThis.fetch;
 const local = supabaseLocal(db);
+/** Como si el servicio ya se hubiera enterado de la baja: de verdad tarda de segundos a un minuto. */
+let vencio = false;
 globalThis.fetch = async (a, b) => {
   if (String(a).startsWith(LOCAL)) return local(a as string, b);
+  if (vencio && b?.method === "POST") return new Response(null, { status: 410 });
   const res = await deVerdad(a, b);
   // qué contestó el servicio del navegador
   if (b?.method === "POST") console.log(`  ${new URL(String(a)).host}: ${res.status}`);
@@ -284,7 +284,7 @@ const permiso = (setting: "granted" | "denied" | "prompt") =>
   cdp("Browser.setPermission", { origin: base, permission: { name: "notifications" }, setting });
 const SUSCRIPCION = `navigator.serviceWorker.getRegistration()
   .then((r) => r?.pushManager.getSubscription()).then((s) => s?.endpoint ?? null)`;
-const AVISOS = "/configuracion#avisos";
+const AVISOS = "/configuracion#notificaciones";
 
 try {
   // una página que no es la app, para dejar la sesión puesta antes de abrirla
@@ -297,7 +297,10 @@ try {
   if (ANTES) {
     await t.ir("/configuracion");
     ver("la versión de antes queda instalada", await t.hasta(ACTIVO, 30_000));
-    ver("y no tiene la sección", !(await t.leer(`document.body.innerText.includes("Avisos\\n")`)));
+    ver(
+      "y no tiene la sección",
+      !(await t.leer(`document.body.innerText.includes("Mandar una de prueba")`)),
+    );
     dist = "dist/client";
     await t.recargar();
     ver(
@@ -311,7 +314,7 @@ try {
   }
   await t.ir(AVISOS);
   await t.recargar();
-  ver("la app abre con el service worker nuevo", await t.dice("Activá los avisos en este"));
+  ver("la app abre con el service worker nuevo", await t.dice("Activá las notificaciones en este"));
   ver("y queda andando", await t.hasta(ACTIVO, 30_000));
   // la app instalada tiene que abrir sin red y con su propio index.html
   dist = "no-existe";
@@ -319,14 +322,14 @@ try {
   ver("abre también si el servidor no da nada", await t.dice("Configuración"));
   dist = "dist/client";
   await t.recargar();
-  await t.dice("Activá los avisos en este");
+  await t.dice("Activá las notificaciones en este");
   await t.foto("1_apagados");
 
   await permiso("denied");
   await t.recargar();
-  ver("bloqueados: explica cómo destrabarlos", await t.dice("Los avisos están bloqueados"));
-  await t.tocar("Ya los permití");
-  ver("y si siguen así, lo dice", await t.dice("Siguen bloqueados"));
+  ver("bloqueados: explica cómo destrabarlos", await t.dice("Las notificaciones están bloqueadas"));
+  await t.tocar("Ya las permití");
+  ver("y si siguen así, lo dice", await t.dice("Siguen bloqueadas"));
   await t.foto("2_bloqueados");
 
   await permiso("granted");
@@ -340,12 +343,12 @@ try {
   await t.foto("3_caidos");
   env.VAPID_CLAVE = VAPID_CLAVE as string;
   await t.recargar();
-  await t.dice("Activá los avisos en este");
+  await t.dice("Activá las notificaciones en este");
   // el cartel del permiso hace como que se sale y se vuelve a la app: no puede cortar lo que se está activando
   await t.leer(
     `window.volver = setInterval(() => document.dispatchEvent(new Event("visibilitychange")), 100)`,
   );
-  await t.tocar("Activar avisos");
+  await t.tocar("Activar notificaciones");
   // en un perfil recién creado, el primer registro con Google tarda
   const desde = Date.now();
   const activos = await t.dice("Dónde te llegan", 45_000);
@@ -355,8 +358,8 @@ try {
   const [primera] = await filas();
   ver(`queda guardado como «${primera?.nombre}»`, primera?.owner_id === UNA);
 
-  await t.tocar("Mandar uno de prueba");
-  const salio = await t.dice("Te mandamos uno a este dispositivo", 12_000);
+  await t.tocar("Mandar una de prueba");
+  const salio = await t.dice("Te mandamos una a este dispositivo", 50_000);
   ver("el Worker lo manda", salio);
   if (!salio) await t.foto("no_salio");
   const paso = async (servicio: string, evento: RegExp) => {
@@ -368,7 +371,7 @@ try {
   };
   ver("Chrome lo recibe", (await paso("pushMessaging", /received/i)) !== null);
   const mostrado = await paso("notifications", /displayed/i);
-  ver(`y lo muestra: ${mostrado}`, !!mostrado?.includes("Los avisos funcionan"));
+  ver(`y lo muestra: ${mostrado}`, !!mostrado?.includes("Las notificaciones funcionan"));
   if (process.env.SOLO_MANDAR) throw new Error("hasta acá");
   ver("queda anotado cuándo", !!(await filas())[0]?.ultimo_at);
 
@@ -384,19 +387,19 @@ try {
   await t.tocar("Sacar iPhone");
   ver("se saca otro", (await t.dice("Sacaste el iPhone")) && (await filas()).length === 1);
 
-  await t.tocar("Avisos en este", "[role=switch], label");
-  ver("se apagan", await t.dice("Activá los avisos en este"));
+  await t.tocar("Notificaciones en este", "[role=switch], label");
+  ver("se apagan", await t.dice("Activá las notificaciones en este"));
   ver("sin dejar nada", !(await filas()).length && !(await t.leer(SUSCRIPCION)));
 
   const activar = async () => {
-    await t.dice("Activá los avisos en este");
-    await t.tocar("Activar avisos");
+    await t.dice("Activá las notificaciones en este");
+    await t.tocar("Activar notificaciones");
     return t.dice("Dónde te llegan", 30_000);
   };
   ver("se vuelven a activar", await activar());
   await db.query("delete from dispositivos");
   await t.recargar();
-  ver("sacado desde otro lado, acá se corta", await t.dice("Activá los avisos en este"));
+  ver("sacado desde otro lado, acá se corta", await t.dice("Activá las notificaciones en este"));
   ver("también en el navegador", !(await t.leer(SUSCRIPCION)));
 
   await activar();
@@ -404,19 +407,20 @@ try {
   await t.leer(
     `navigator.serviceWorker.getRegistration().then((r) => r.pushManager.getSubscription()).then((s) => s.unsubscribe())`,
   );
-  // Google tarda unos segundos en enterarse: hasta ahí lo sigue aceptando
-  let vencido = false;
-  for (let i = 0; i < 6 && !vencido; i++) {
-    await t.tocar("Mandar uno de prueba");
-    vencido = await t.dice("había dejado de recibirlos", 2500);
-  }
-  ver("uno vencido lo dice", vencido);
+  await db.query("update dispositivos set created_at = now() - interval '1 day'"); // uno nuevo no se borra
+  vencio = true;
+  await t.tocar("Mandar una de prueba");
+  ver("uno vencido lo dice", await t.dice("había dejado de recibirlas"));
+  vencio = false;
   ver("y se borra", !(await filas()).length);
 
   ver("otra vez activos", await activar());
   await entrar(OTRA);
   await t.recargar();
-  ver("con otra cuenta en este navegador se cortan", await t.dice("Activá los avisos en este"));
+  ver(
+    "con otra cuenta en este navegador se cortan",
+    await t.dice("Activá las notificaciones en este"),
+  );
   ver("y no le llegan a ella", !(await t.leer(SUSCRIPCION)));
 
   await db.query("delete from dispositivos");
@@ -431,6 +435,48 @@ try {
   await t.tocar("Cerrar sesión", "button, [role=menuitem], [role=option], a, li");
   ver("al cerrar sesión se borra", await t.hasta(`!localStorage.getItem("${SESION}")`));
   ver("de la base y del navegador", !(await filas()).length && !(await t.leer(SUSCRIPCION)));
+
+  // la oferta al abrir la app
+  const oferta = "Enterate de lo que comparten";
+  const conGrupo = "Enterate cuando Vera cargue algo";
+  await permiso("prompt");
+  await entrar(UNA);
+  await t.ir("/daily");
+  await t.recargar();
+  ver("al abrir la app se ofrecen", await t.dice(oferta));
+  await t.foto("7_oferta");
+  await t.tocar("Ahora no");
+  await t.recargar();
+  await dormir(3000);
+  ver("con «Ahora no» no vuelve enseguida", !(await t.dice(oferta, 500)));
+  await t.leer(
+    `localStorage.setItem("fa-notificaciones", JSON.stringify({ veces: 1, ultima: Date.now() - 8 * 864e5 }))`,
+  );
+  await t.recargar();
+  const armado = await atender(
+    db,
+    UNA,
+    "POST",
+    new URL(`${LOCAL}/rest/v1/rpc/crear_grupo`),
+    JSON.stringify({ p_nombre: "Los dos", p_persona: idDe(UNA, 1), p_desde: "2026-12" }),
+  );
+  if (armado.status >= 400) throw new Error(JSON.stringify(armado.cuerpo));
+  await t.recargar();
+  ver("a la semana, sí", await t.dice(oferta));
+  // la otra persona del grupo, en el suyo
+  await entrar(OTRA);
+  await t.recargar();
+  ver("con un grupo dice con quién", await t.dice(conGrupo));
+  await t.foto("8_oferta_con_grupo");
+  await permiso("granted");
+  await t.tocar("Activar notificaciones");
+  ver("se activan desde ahí", await t.dice("Listo, te llegan a este dispositivo", 45_000));
+  ver("y queda guardado", (await filas()).length === 1);
+  await t.recargar();
+  await dormir(3000);
+  ver("activas, no se ofrecen más", !(await t.dice(conGrupo, 500)));
+  await t.ir("/configuracion#avisos");
+  ver("el link de antes abre Notificaciones", await t.dice("Dónde te llegan"));
   await t.cerrar();
 
   // lo que se ve en un iPhone, sin serlo
@@ -441,7 +487,7 @@ try {
     Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS ${v} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" });`;
   for (const [v, dice, foto] of [
     ["18_5", "Primero, poné Financitapp en tu inicio", "5_sin_instalar"],
-    ["15_1", "Este iPhone no puede recibir avisos", "6_no_disponible"],
+    ["15_1", "Este iPhone no puede recibir notificaciones", "6_no_disponible"],
   ] as const) {
     const i = await pestana(AVISOS, iphone(v));
     ver(`iPhone con iOS ${v}: ${dice}`, await i.dice(dice));

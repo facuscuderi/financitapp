@@ -209,8 +209,26 @@ export function revisar(): Promise<string | null> {
   return enCurso;
 }
 
-/** Manda uno de prueba a ese dispositivo. Con «vencido», el servicio dijo que ya no los recibe y su fila se borró. */
+/** Cada cuánto se prueba de nuevo con uno recién activado, y hasta cuándo. */
+const OTRA_VEZ = 3000;
+const HASTA = 45_000;
+
+/**
+ * Manda una de prueba a ese dispositivo. Con «vencido», el servicio dijo que ya no las recibe y su fila se borró. Recién activado,
+ * Google puede tardar en reconocerlo («todavia_no»): se insiste un rato antes de darla por perdida.
+ */
 export async function probar(id: string): Promise<void> {
+  for (const fin = Date.now() + HASTA; ; ) {
+    try {
+      return await mandarUna(id);
+    } catch (e) {
+      const falta = e instanceof FallaDeAvisos && e.codigo === "todavia_no" && Date.now() < fin;
+      if (!falta) throw e;
+      await new Promise((r) => setTimeout(r, OTRA_VEZ));
+    }
+  }
+}
+async function mandarUna(id: string): Promise<void> {
   const token = (await sesionActual())?.access_token ?? "";
   await pedir("prueba", {
     method: "POST",
