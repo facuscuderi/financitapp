@@ -356,7 +356,7 @@ los retoques finos, si hacen falta, después.
 - [x] Barra de arriba en el celu (volver, título centrado y una sola cosa a la derecha): láminas en el canvas (página «La barra de arriba, en el celu», 27/12/2026). Validada por Facu: el mes va dentro de la barra y los ajustes abren con la tuerca, nunca con tres puntos. Codeada el 27/12/2026: falta probarla en el iPhone.
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026.
   - [ ] Etapa 1: un aviso de prueba, la pestaña Avisos de Configuración, las bajas y la privacidad. Codeada y probada en Chrome (27/12/2026);
-    base y clave en producción. Falta que llegue al iPhone y a la compu de Facu.
+    base y clave en producción. Llegó al iPhone de Facu (28/12/2026). Falta la compu.
   - [x] En la app se llaman Notificaciones y un modal las ofrece al abrirla (pedido de Facu, 27/12/2026).
   - [ ] Etapa 2: los avisos del grupo. Publicada y encendida el 28/12/2026; probada en local entre dos cuentas. Falta ver una real en los iPhones.
   - [ ] Etapa 3: las otras ofertas y las preferencias. Etapa 4: verlos en `/admin`.

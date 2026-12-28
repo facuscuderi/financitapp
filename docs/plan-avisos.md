@@ -1,6 +1,6 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; la 2, publicada y encendida el 28/12/2026, y falta ver una real en los iPhones; la 3 y la 4, sin codear, salvo el modal que las ofrece.
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y la de prueba llegó al iPhone de Facu (28/12/2026), falta la compu; la 2, publicada y encendida el 28/12/2026, y falta ver una real en los iPhones; la 3 y la 4, sin codear, salvo el modal que las ofrece.
 >
 > En la app se llaman **Notificaciones** (pedido de Facu, 27/12/2026). «Aviso» queda en este plan, en el código y en «Avisos del banco».
 
