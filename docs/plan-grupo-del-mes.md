@@ -1,7 +1,7 @@
 # Plan: lo del mes en el grupo (crédito y cuotas)
 
 > Decidido con Facu el 27/12/2026. Completa la etapa 5 de `docs/plan-multiusuario.md`. La base está en producción
-> desde el 27/12/2026 (migración `grupo_cuotas`). Las pantallas están publicadas. Falta cargar lo que ya estaba.
+> desde el 27/12/2026 (migración `grupo_cuotas`). Las pantallas están publicadas y lo que ya estaba, cargado.
 
 ## Qué decidió Facu
 
@@ -52,7 +52,7 @@ Pedido de Facu (27/12/2026): que el grupo arranque con todo lo que ya se dividí
 | Suma en el Daily o en Gasto del mes | No: esa plata ya está en lo que vino de la planilla | Sí, tu parte |
 | Se edita | No | Sí |
 
-**El historial** va en su propia tabla, `historial_de_grupo` (en producción desde el 27/12/2026, vacía), con sus pagos y sus dólares. Lo leen los dos miembros y no lo escribe
+**El historial** va en su propia tabla, `historial_de_grupo` (en producción y cargada desde el 27/12/2026), con sus pagos y sus dólares. Lo leen los dos miembros y no lo escribe
 nadie, tampoco el Worker: no hay función para cargarlo ni cambiarlo. Cada fila guarda de dónde vino y una referencia que sale de su contenido, así que el mismo
 archivo no entra dos veces. Borrarlo entero no toca ningún gasto. Da el saldo con que empieza el grupo: `cuentaDelGrupo` lo pide siempre.
 
@@ -65,8 +65,7 @@ estaban en Splitwise. Por eso el pase:
 
 **Las cuotas cuentan desde enero de 2027.** Facu ya dio por cubiertas las de noviembre y diciembre. En la app eso estaba anotado como un pago de Agos que
 no existió: el pase lo borra y cada compra pasa a decir hasta qué mes estaba saldada (`gastos_de_grupo.saldado_hasta`, en la misma migración). Así nadie lo lee
-como plata que se pasaron. Esas cuotas se ven con su número (`saldada` en la línea) y siguen en el gasto de cada uno, pero no mueven el saldo. Hasta que se
-corra el pase, esa marca no se borra a mano: en la cuenta de antes aparecería una deuda falsa.
+como plata que se pasaron. Esas cuotas se ven con su número (`saldada` en la línea) y siguen en el gasto de cada uno, pero no mueven el saldo.
 
 **Cómo se corre.** `npm run arrancar-grupo -- <pase.json>` lo ensaya sobre el último respaldo; con `aplicar`, lo hace en producción, todo junto o nada; con
 `deshacer`, vuelve todo a como estaba si nadie cambió nada del grupo. El `pase.json` y el CSV están en `datos/splitwise/` y nunca van al repo. Ahí se dice qué
@@ -95,7 +94,7 @@ MODO y la nota. Probado también con intrusos y desde las dos cuentas. Cambiar e
 1. **Migración `grupo_cuotas`** ✅ 27/12/2026: aplicada con el OK de Facu, sin cambiar ninguna fila.
 2. **Pantallas** ✅ 27/12/2026: la pestaña del grupo, la carga, Confirmaciones, saldar, actividad e historial. Sin grupo creado, la app se ve igual que antes.
 3. **Migración `historial_de_grupo`** ✅ 27/12/2026: aplicada con el OK de Facu. Creó una tabla y una columna vacías.
-4. **`arrancar-grupo … aplicar`**, con otro OK, cuando las pantallas estén publicadas.
+4. **`arrancar-grupo … aplicar`** ✅ 27/12/2026: corrido con el OK de Facu. El respaldo posterior da lo mismo que el ensayo, y los dos ven el mismo saldo.
 
 **Volver atrás:** sin grupo creado, lo nuevo queda vacío y no molesta. Con el grupo recién creado, `deshacer`.
 

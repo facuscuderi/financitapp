@@ -218,6 +218,7 @@ Falta:
   parte de cada cuota sale de `miParteDeCuota`.
 
 ### 6. Arranque real
+- **Cargado el 27/12/2026** con el OK de Facu. Falta que los dos lo usen y dejen Splitwise.
 - Arranca en diciembre de 2026 con lo que ya está cargado con Agos y el historial de Splitwise hasta noviembre (`npm run arrancar-grupo`, ver
   `docs/plan-grupo-del-mes.md`).
 - **Hecho:** los dos saldos coinciden y dejan de usar Splitwise.
