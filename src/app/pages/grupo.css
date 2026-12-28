@@ -173,8 +173,10 @@
   .grupo {
     padding-bottom: 24px;
   }
+  /* con millones en un teléfono angosto, el botón baja */
   .grupo-saldo {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
