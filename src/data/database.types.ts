@@ -231,6 +231,59 @@ export type Database = {
           },
         ];
       };
+      avisos_pendientes: {
+        Row: {
+          actividad_id: string;
+          created_at: string;
+          grupo_id: string;
+          miembro_id: string;
+          orden: number;
+          tomado_at: string | null;
+          tomado_por: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actividad_id: string;
+          created_at?: string;
+          grupo_id: string;
+          miembro_id: string;
+          orden?: number;
+          tomado_at?: string | null;
+          tomado_por?: string | null;
+        };
+        Update: {
+          actividad_id?: string;
+          created_at?: string;
+          grupo_id?: string;
+          miembro_id?: string;
+          orden?: number;
+          tomado_at?: string | null;
+          tomado_por?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "avisos_pendientes_actividad_id_fkey";
+            columns: ["actividad_id"];
+            isOneToOne: true;
+            referencedRelation: "actividad_de_grupo";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "avisos_pendientes_grupo_id_fkey";
+            columns: ["grupo_id"];
+            isOneToOne: false;
+            referencedRelation: "grupos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "avisos_pendientes_miembro_id_fkey";
+            columns: ["miembro_id"];
+            isOneToOne: false;
+            referencedRelation: "miembros";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       buzones: {
         Row: {
           clave: string;
@@ -2058,6 +2111,37 @@ export type Database = {
           },
         ];
       };
+      preferencias_de_avisos: {
+        Row: {
+          cambios: boolean;
+          created_at: string;
+          gastos: boolean;
+          montos: boolean;
+          owner_id: string;
+          pagos: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cambios?: boolean;
+          created_at?: string;
+          gastos?: boolean;
+          montos?: boolean;
+          owner_id?: string;
+          pagos?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          cambios?: boolean;
+          created_at?: string;
+          gastos?: boolean;
+          montos?: boolean;
+          owner_id?: string;
+          pagos?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       procesos: {
         Row: {
           fallas: string[];
@@ -2683,6 +2767,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      tomar_avisos: { Args: { p_actividad: string }; Returns: Json };
       version_de_aceptacion: {
         Args: Record<PropertyKey, never>;
         Returns: number;

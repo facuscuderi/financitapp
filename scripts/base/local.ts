@@ -5,10 +5,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const MIGRACIONES = join(import.meta.dirname, "../../supabase/migrations");
 
-/** Lo que Supabase ya trae y las migraciones dan por hecho: los roles, `auth.users`, `auth.uid()` y sus permisos. */
+/**
+ * Lo que Supabase ya trae y las migraciones dan por hecho: los roles, `auth.users`, `auth.uid()` y sus permisos, y pgcrypto. PGlite no
+ * tiene ni Vault ni `pg_net`: acá Vault es una tabla y `net.http_post` anota el pedido en `net.pedidos` sin mandar nada.
+ */
 const SUPABASE = `
   create role anon nologin;
   create role authenticated nologin;
@@ -21,8 +25,23 @@ const SUPABASE = `
   grant usage on schema auth, public to anon, authenticated, service_role;
   alter default privileges in schema public
     grant truncate, references, trigger, maintain on tables to anon, authenticated, service_role;
+  create schema extensions;
+  create extension pgcrypto with schema extensions;
+  grant usage on schema extensions to anon, authenticated, service_role;
+  create schema vault;
+  create table vault.decrypted_secrets (name text primary key, decrypted_secret text not null);
+  create schema net;
+  create table net.pedidos (id bigint generated always as identity, url text, body jsonb, headers jsonb);
+  create function net.http_post(
+    url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000
+  ) returns bigint language sql as $$
+    insert into net.pedidos (url, body, headers) values (url, body, headers) returning id
+  $$;
   set timezone = 'UTC';
 `;
+
+/** La que PGlite no tiene: su lugar lo ocupa la imitación de arriba. */
+const SIN_PG_NET = /^create extension if not exists pg_net .*;$/m;
 
 /** Las migraciones del repo, en orden: `20261217003317_base`. */
 export const migraciones = () =>
@@ -34,7 +53,7 @@ export const migraciones = () =>
 /** Aplica las migraciones, cada una entera o nada, como en producción. */
 export async function migrar(db: PGlite, nombres: readonly string[]) {
   for (const m of nombres) {
-    const sql = readFileSync(join(MIGRACIONES, `${m}.sql`), "utf8");
+    const sql = readFileSync(join(MIGRACIONES, `${m}.sql`), "utf8").replace(SIN_PG_NET, "");
     try {
       await db.transaction((tx) => tx.exec(sql));
     } catch (error) {
@@ -44,7 +63,7 @@ export async function migrar(db: PGlite, nombres: readonly string[]) {
 }
 
 export async function baseLocal(nombres: readonly string[] = migraciones()): Promise<PGlite> {
-  const db = await PGlite.create();
+  const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(SUPABASE);
   await migrar(db, nombres);
   return db;

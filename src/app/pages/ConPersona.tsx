@@ -21,6 +21,7 @@ import { ConGrupo } from "./ConGrupo";
 import { CargandoCuenta } from "./CuentaCompartida";
 import { CuentaConPersona } from "./CuentaConPersona";
 import { Encabezado } from "./Encabezado";
+import { GastoDelLink } from "./GastoDelLink";
 import { MesNav, MonedaTabs } from "./MesNav";
 
 let vez = 0;
@@ -35,7 +36,13 @@ export function ConPersona() {
   const persona = useMemo(() => personaDe(cat.personas, slug), [cat.personas, slug]);
   const { grupos, listo, error, reintentar } = useGrupos();
   const g = persona && grupos.find((x) => x.persona === persona.id);
-  if (persona && g) return <ConGrupo key={g.id} g={g} persona={persona} />;
+  if (persona && g)
+    return (
+      <>
+        <ConGrupo key={g.id} g={g} persona={persona} />
+        <GastoDelLink />
+      </>
+    );
   // sin saber si hay grupo no se muestra la cuenta: podría ser la de antes
   return (
     <Cuenta

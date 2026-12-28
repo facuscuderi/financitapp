@@ -4,7 +4,7 @@ import { Logo, ThemeToggle } from "../ds";
 // La política de privacidad validada en el canvas (Privacidad.dc.html). Como la landing, corre una sola vez en el build y
 // sale escrita en privacidad.html. Si cambia qué se guarda o a quién se le pide algo, se cambia acá y en `ACTUALIZADA`.
 
-const ACTUALIZADA = { fecha: "2026-12-27", texto: "27 de diciembre de 2026" };
+const ACTUALIZADA = { fecha: "2026-12-28", texto: "28 de diciembre de 2026" };
 const CASILLA = "privacidad@financitapp.com";
 
 const Fila = ({ que, children }: { que: string; children: ReactNode }) => (
@@ -102,7 +102,8 @@ export function Privacidad() {
             </Fila>
             <Fila que="Las notificaciones que recibís">
               Viajan cifradas por el servicio de tu navegador (Apple, Google, Mozilla o Microsoft),
-              que no puede leerlas.
+              que no puede leerlas. Las de un gasto que compartís muestran su nombre y sus montos,
+              también con la pantalla bloqueada.
             </Fila>
             <Fila que="Tu navegador">
               Una copia para que la app abra rápido, que se borra al cerrar sesión, y una cookie

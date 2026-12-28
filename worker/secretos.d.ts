@@ -11,4 +11,6 @@ interface Env {
   MAIL_HOOK_SECRET?: string;
   /** Con qué se firman los avisos push: la clave VAPID privada, como JWK (`worker/avisos/`). Sin ella, no hay avisos. La crea `scripts/clave-de-avisos.mjs`. */
   VAPID_CLAVE?: string;
+  /** Con qué firma la base los avisos del grupo (`worker/avisos/cola.ts`): el mismo que `avisos_firma` en Vault. Lo pone `scripts/firma-de-avisos.mjs`. */
+  AVISOS_SECRET?: string;
 }

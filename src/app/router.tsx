@@ -14,6 +14,7 @@ import { cookieDentro } from "../data/dentro";
 import { sesionActual } from "../data/supabase";
 import "./estilos";
 import { PAGINAS } from "./pages/paginas";
+import { seguirDespues, tomarPendiente } from "./seguir";
 import { PANTALLAS } from "./shell/nav";
 import { Shell } from "./shell/Shell";
 
@@ -68,7 +69,13 @@ const app = createRoute({
     const dentro = !!(await sesionActual());
     // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store no está en todos los navegadores
     document.cookie = cookieDentro(dentro);
-    if (!dentro && location.pathname !== "/") throw redirect({ to: "/" });
+    if (!dentro && location.pathname !== "/") {
+      seguirDespues(location.pathname, location.hash);
+      throw redirect({ to: "/" });
+    }
+    // recién entró, y venía de tocar una notificación
+    const pendiente = dentro && location.pathname === "/" ? tomarPendiente() : null;
+    if (pendiente) throw redirect({ ...pendiente, replace: true });
     return { dentro };
   },
 });

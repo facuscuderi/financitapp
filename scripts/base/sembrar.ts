@@ -130,6 +130,7 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
         nombre: "iPhone",
       },
     ],
+    ["preferencias_de_avisos", { montos: false }],
     ["admin_accesos", { id: id(19), admin_id: dueno }],
     ["papelera", { tabla: "movimientos", fila_id: id(18), fila: "{}" }],
   ];

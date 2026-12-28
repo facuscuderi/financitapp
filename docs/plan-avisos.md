@@ -1,6 +1,6 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; las demás, sin codear, salvo el modal que las ofrece.
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; la 2, codeada y probada en local; la 3 y la 4, sin codear, salvo el modal que las ofrece.
 >
 > En la app se llaman **Notificaciones** (pedido de Facu, 27/12/2026). «Aviso» queda en este plan, en el código y en «Avisos del banco».
 
@@ -78,13 +78,27 @@ En iPhone un aviso nuevo **no reemplaza** al anterior aunque lleve el mismo `tag
 | Cargó uno que pagaste vos | Agos cargó Cena en El Preferido | $ 100.000, los pagaste vos. Tu parte es $ 50.000 | igual que arriba |
 | Cambió | Agos cambió Cena en El Preferido | Tu parte pasó de $ 50.000 a $ 52.000 | igual |
 | Cambió quién pagó | Agos cambió Cena en El Preferido | Ahora figura que pagaste vos | el mismo texto |
-| Borró o lo sacó del grupo | Agos borró Cena en El Preferido | Tu parte era $ 50.000. Lo podés recuperar por 7 días | Lo podés recuperar por 7 días |
+| Borró | Agos borró Cena en El Preferido | Tu parte era $ 50.000. Lo podés recuperar por 7 días | Lo podés recuperar por 7 días |
+| Lo sacó del grupo | Agos sacó Cena en El Preferido del grupo | Tu parte era $ 50.000 | Abrí Financitapp para ver tu parte |
 | Recuperó | Agos recuperó Cena en El Preferido | Tu parte vuelve a ser $ 50.000 | Abrí Financitapp para ver tu parte |
 | Te pasó plata | Agos te pasó $ 59.200 | Ya está anotado en lo que comparten | Agos te pasó plata / Abrí Financitapp para ver cuánto |
 | Anotó que le pasaste | Agos anotó que le pasaste $ 59.200 | Ya está anotado en lo que comparten | sin el monto |
 | Varios | Agos cargó 4 gastos | Suman $ 186.400, tu parte es $ 93.200 | Abrí Financitapp para ver tu parte |
 | Armó el grupo | Facu armó un grupo con vos | Lo que cargue cualquiera de los dos lo ven los dos | el mismo texto |
 
+Agregados al codear la etapa 2 (28/12/2026), con las mismas reglas; Facu todavía no los vio:
+
+| Caso | Título | Texto |
+| --- | --- | --- |
+| Cargó en cuotas | Agos cargó Heladera | $ 20.000 en 6 cuotas, tu parte es $ 10.000 |
+| Cambió el total de uno que pagaste vos, y tu parte es igual | Agos cambió Cena | El total pasó de $ 20.000 a $ 25.000 |
+| Cambió las cuotas | Agos cambió Cena | Ahora va en 3 cuotas / Ahora va en un solo pago |
+| Cambió un pago | Agos cambió un pago | Ahora figura que Agos te pasó $ 60.000 |
+| Borró un pago | Agos borró un pago de $ 60.000 | Lo podés recuperar por 7 días |
+| Recuperó un pago | Agos recuperó un pago de $ 60.000 | Vuelve a contar en lo que comparten |
+| Cosas distintas en el mismo rato | Agos hizo 4 cambios en lo que comparten | Cargó 2 gastos, cambió un gasto y anotó un pago |
+
+- Lo que se saca del grupo no dice que se puede recuperar: no va a la papelera, queda entero en la cuenta de quien lo pagó.
 - Pesos y dólares no se suman: «$ 86.400 y US$ 40». El saldo no va: lo calcula el motor en la app.
 - La nota de un gasto o de un pago es privada: nunca va en un aviso. El medio de pago tampoco.
 - Con montos ocultos, el número no se manda. No alcanza con taparlo en el teléfono.
@@ -135,8 +149,8 @@ Se queda `generateSW` y se le suma `workbox.importScripts` con un archivo propio
 
 1. **Al abrir la app** en cada dispositivo que puede recibirlos y no los tiene (pedido de Facu, 27/12/2026; antes, al abrir el grupo): un modal, o una hoja en
    el teléfono, con un ejemplo, «Activar notificaciones» y «Ahora no». Si decís que no, vuelve a la semana, y a la tercera no vuelve más. No sale en
-   Configuración ni encima de otro panel. Codeado (`OfrecerNotificaciones`, `oferta.ts`). Mientras no existan los del grupo, dice que empiezan pronto:
-   **al publicar la etapa 2, sacar esa línea y la de la pestaña.**
+   Configuración ni encima de otro panel. Codeado (`OfrecerNotificaciones`, `oferta.ts`). Decía que los del grupo empezaban pronto: se
+   sacó con la etapa 2.
 2. **Antes del grupo**, a quien fue invitado: una franja en su Dashboard. Es lo que hace posible que le llegue «armó un grupo con vos».
 3. **Al terminar la cuenta en Safari del iPhone:** los pasos para poner Financitapp en el inicio, y se puede seguir sin hacerlo.
 4. **Configuración, Notificaciones** (`#notificaciones`; `#avisos` sigue andando), siempre: este dispositivo, qué te avisa, mostrar los montos, dónde te llegan y «Mandar uno de prueba».
@@ -150,7 +164,8 @@ En `/privacidad`, con fecha nueva, **antes** de guardar el primer dispositivo:
 
 - Qué se guarda: «Si activás los avisos, la dirección que tu navegador da para mandarlos y el nombre del dispositivo. Se borran cuando los apagás o cerrás sesión.»
 - A quién se le pide algo: «Los avisos viajan cifrados por el servicio de tu navegador (Apple, Google, Mozilla o Microsoft), que no puede leerlos.»
-- Qué se ve: «Pueden mostrar montos en la pantalla bloqueada. Lo cambiás en Configuración.» Falta: va con la etapa 2, que es cuando hay montos.
+- Qué se ve: que las de un gasto compartido muestran su nombre y sus montos, también con la pantalla bloqueada (etapa 2). «Lo cambiás en Configuración» se
+  suma con la etapa 3, que es cuando se puede.
 
 ## Etapas
 
@@ -171,6 +186,14 @@ Cada una se publica sola y deja la app andando.
    - Los dibujos `avisos` y `sin-avisos` están en el DS del código, no en el artifact publicado.
    - `npm run recorrer-avisos` hace todo el recorrido en Chrome con un push de verdad, también sobre el build anterior ya instalado (`ANTES=`).
 2. **Los del grupo.** Cola, `pg_net`, firma, `tomar_avisos`, textos y abrir el gasto. **Hecho:** cada caso de las tablas de arriba, con test, y uno real entre dos cuentas.
+   **Cómo quedó** (28/12/2026, probada en local; en producción, con el OK de Facu):
+   - El texto lo arma el Worker (`worker/avisos/textos.ts`, puro) y no `tomar_avisos`, que devuelve qué pasó y a quién le toca. La cola, en `cola.ts`.
+   - La perilla es `avisos_firma`, el secreto de Vault (`scripts/firma-de-avisos.mjs`, activar o apagar): sin él la base no llama ni anota pendientes.
+   - Si nadie más del grupo tiene un dispositivo, la base tampoco llama.
+   - 429, 5xx o sin red reintenta a los 30, 60, 120, 240 y 480 segundos. Un 410 de un dispositivo con menos de 10 minutos de alta, igual.
+   - Tocarla abre el gasto con `GastoDelLink`, montado al lado de la pantalla del grupo. Sin sesión, `src/app/seguir.ts` recuerda ese link una hora.
+   - En `wrangler dev` la cola espera y reintenta como en Cloudflare: 60 segundos exactos, y 30 después de una falla.
+   - Orden para publicar: crear la cola, permiso de Queues en el token del deploy automático, migración, `main`, y al final `activar`.
 3. **Ofrecerlos.** Las dos ofertas que faltan (la franja y los pasos al terminar la cuenta) y las preferencias. **Hecho:** Agos los activa sin ayuda.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
 
@@ -199,7 +222,7 @@ Chrome recibe push en `localhost`, así que casi todo el recorrido se ve en loca
 | Un aviso le llega a quien no es | La baja al cerrar sesión, el control al abrir la app y las pruebas de permisos |
 | Demasiados avisos y Agos los apaga | Se juntan, y no avisan los cambios que no te tocan |
 
-**Apagarlos todos:** sacar el trigger. Los gastos se siguen guardando igual. Para cortar también la prueba, sacar la clave del Worker: responde 503 y la
+**Apagarlos todos:** `node scripts/firma-de-avisos.mjs apagar`. Los gastos se siguen guardando igual. Para cortar también la prueba, sacar la clave del Worker: responde 503 y la
 app muestra «no disponible». Lo que quede en la cola vence solo en un día.
 
 ## Lo que no se pudo comprobar

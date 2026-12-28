@@ -81,7 +81,6 @@ export function OfrecerNotificaciones() {
           cambia tu parte y cuándo te pasa plata.
         </p>
         <Muestra titulo={`${quien ?? "Sofía"} cargó Helado Cadore`} />
-        <span className="k">Empiezan a llegar pronto. Si las activás ahora, ya queda listo.</span>
         {avisos.falla === "activar" && (
           <Notice tone="error">No se pudieron activar. Revisá la conexión y probá de nuevo.</Notice>
         )}

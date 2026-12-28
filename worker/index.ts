@@ -1,5 +1,6 @@
 import { aHttps, servirApp } from "./app";
 import { recibirAtajo } from "./atajo";
+import { atenderCola, avisoDeLaBase, type Mensaje } from "./avisos/cola";
 import { avisos } from "./avisos/rutas";
 import { sincronizarBinance } from "./binance/tarea";
 import { mailDeEntrada } from "./entrada";
@@ -95,6 +96,7 @@ export default {
       return recibirAtajo(request, env);
     }
     if (/^\/api\/invitaciones(\/|$)/.test(url.pathname)) return invitaciones(request, env);
+    if (url.pathname === "/api/avisos") return avisoDeLaBase(request, env);
     if (url.pathname.startsWith("/api/avisos/")) return avisos(request, env);
     if (url.pathname === "/api/mail-de-entrada") return mailDeEntrada(request, env);
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, { status: 405 });
@@ -132,6 +134,11 @@ export default {
     else console.log("mail", que);
   },
 
+  /** Los avisos del grupo: juntar lo pendiente y mandarlo a cada dispositivo (`worker/avisos/cola.ts`). */
+  async queue(batch, env): Promise<void> {
+    await atenderCola(batch, env);
+  },
+
   async scheduled(controller, env, ctx): Promise<void> {
     const { cron } = controller;
     const tarea =
@@ -151,4 +158,4 @@ export default {
       }),
     );
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env, Mensaje>;

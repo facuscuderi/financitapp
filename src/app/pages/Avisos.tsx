@@ -108,8 +108,7 @@ export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
             ),
           ]}
         >
-          Por ahora podés mandarte una de prueba para ver que te llegue. Las de los gastos que
-          compartís empiezan pronto.
+          Te avisan cuando alguien carga un gasto que comparten, cambia tu parte o te pasa plata.
         </EmptyState>
       );
   }

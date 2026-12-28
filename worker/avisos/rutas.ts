@@ -1,5 +1,5 @@
 /**
- * Los avisos push (docs/plan-avisos.md, etapa 1).
+ * Los avisos push (docs/plan-avisos.md): la clave y el de prueba. Los del grupo, en `cola.ts`.
  *
  *   GET  /api/avisos/clave             sin sesión: la clave pública con que el navegador se suscribe
  *   POST /api/avisos/prueba   { id }   con sesión: manda uno de prueba a un dispositivo de quien llama
@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
  * Google puede contestar 410 («no existe») a una dirección que dio hace segundos, y aceptarla un rato después (27/12/2026). Hasta acá
  * no se borra: se dice que todavía no, y quien manda reintenta.
  */
-const RECIEN = 10 * 60_000;
+export const RECIEN = 10 * 60_000;
 
 const json = (cuerpo: unknown, status = 200) =>
   Response.json(cuerpo, { status, headers: { "cache-control": "no-store" } });

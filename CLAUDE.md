@@ -397,6 +397,12 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Se ofrecen al abrir la app (`OfrecerNotificaciones`, montado por el Shell con `lazy`; cuándo toca, en `oferta.ts`): con «Ahora no» vuelve a la semana y a
   la tercera no más. El permiso se pide solo al tocar el botón. `recorrer` la apaga con `fa-notificaciones` en `localStorage`.
 - Un 404 o 410 borra el dispositivo, salvo con menos de 10 minutos de alta: Google a veces tarda en reconocerlo (425, y la app reintenta).
+- Etapa 2, las del grupo: una fila en `actividad_de_grupo` dispara un trigger que le manda al Worker (`pg_net`, `POST /api/avisos`, firmado) solo el id. La cola
+  `financitapp-avisos` espera un minuto, `tomar_avisos` junta lo pendiente y el Worker arma el texto (`worker/avisos/textos.ts`, puro; la cola, en `cola.ts`,
+  con tests de punta a punta). Nunca llevan la nota. Un error del trigger nunca frena el gasto: todo su cuerpo va en un `exception when others`.
+- Se prenden y se apagan con `node scripts/firma-de-avisos.mjs` (`activar`, `apagar`): sin `avisos_firma` en Vault no sale ninguna. El token del deploy
+  automático necesita el permiso «Queues: Edit».
+- Tocarla abre `/compartido/<persona>#gasto=<id>` (`GastoDelLink`); sin sesión, `src/app/seguir.ts` recuerda ese link una hora.
 - `npm run build && npm run recorrer-avisos -- [carpeta] [ancho]` lo prueba entero en Chrome, con un push de verdad por Google (hace falta internet).
   Con `ANTES=<dist/client de otro build>`, sobre esa versión ya instalada.
 

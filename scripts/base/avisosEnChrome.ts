@@ -1,6 +1,7 @@
 /**
  * Los avisos push de punta a punta en Chrome, sobre la base local y con las rutas de verdad del Worker: activarlos, que llegue uno
- * de prueba y cada baja (apagar, sacar, cerrar sesión, otra cuenta, vencido). El aviso sale por el servicio de Google, así que hace
+ * de prueba, cada baja (apagar, sacar, cerrar sesión, otra cuenta, vencido) y el de un gasto que carga la otra persona del grupo, hasta
+ * abrirlo. La cola es una lista: no espera el minuto. El aviso sale por el servicio de Google, así que hace
  * falta internet; la clave es una inventada para la corrida. No usa el respaldo ni toca producción.
  * Con `ANTES=<carpeta dist/client de otro build>`, instala primero esa versión y mira que la nueva la reemplace sin romperla.
  * Uso: npm run build && npm run recorrer-avisos -- [carpeta de capturas] [ancho]
@@ -11,6 +12,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { servirApp } from "../../worker/app";
+import { atenderCola, avisoDeLaBase, type Mensaje } from "../../worker/avisos/cola";
 import { avisos } from "../../worker/avisos/rutas";
 import { atender } from "./api";
 import { supabaseLocal, tokenDe } from "./auth";
@@ -60,7 +62,15 @@ const { privateKey } = (await crypto.subtle.generateKey(
   true,
   ["sign", "verify"],
 )) as CryptoKeyPair;
-const env: Record<string, string> = {
+const cola: Mensaje[] = [];
+const FIRMA = `v1,whsec_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64")}`;
+await db.query("insert into vault.decrypted_secrets values ('avisos_firma', $1)", [FIRMA]);
+const env: Record<string, unknown> = {
+  AVISOS_SECRET: FIRMA,
+  AVISOS: {
+    send: async (m: Mensaje) => cola.push(m),
+    sendBatch: async (ms: { body: Mensaje }[]) => cola.push(...ms.map((m) => m.body)),
+  },
   SUPABASE_URL: LOCAL,
   SUPABASE_SECRET_KEY: "sb_secret_prueba",
   VAPID_CLAVE: JSON.stringify(await crypto.subtle.exportKey("jwk", privateKey)),
@@ -94,8 +104,8 @@ const servidor = createServer(async (req, res) => {
     ),
     body: partes.length ? Buffer.concat(partes).toString() : undefined,
   });
-  const r = url.pathname.startsWith("/api/avisos/")
-    ? await avisos(pedido, env as unknown as Env)
+  const r = url.pathname.startsWith("/api/avisos")
+    ? await (url.pathname === "/api/avisos" ? avisoDeLaBase : avisos)(pedido, env as unknown as Env)
     : url.pathname.startsWith("/api/")
       ? new Response("{}", { status: 503 })
       : (archivo(url.pathname) ??
@@ -477,6 +487,125 @@ try {
   ver("activas, no se ofrecen más", !(await t.dice(conGrupo, 500)));
   await t.ir("/configuracion#avisos");
   ver("el link de antes abre Notificaciones", await t.dice("Dónde te llegan"));
+
+  // los del grupo: Vera carga y a Nico, que está acá, le llega
+  const comoVera = async (f: string, args: object) => {
+    const r = await atender(
+      db,
+      UNA,
+      "POST",
+      new URL(`${LOCAL}/rest/v1/rpc/${f}`),
+      JSON.stringify(args),
+    );
+    if (r.status >= 400) throw new Error(JSON.stringify(r.cuerpo));
+    return r.cuerpo as string;
+  };
+  /** El pedido que dejó la base, firmado por ella, y lo que hace la cola con él. */
+  const llega = async () => {
+    segundoPlano.length = 0;
+    const { rows } = await db.query<{ cuerpo: string; headers: Record<string, string> }>(
+      "select body::text as cuerpo, headers from net.pedidos order by id desc limit 1",
+    );
+    const r = await deVerdad(`${base}/api/avisos`, {
+      method: "POST",
+      headers: rows[0]?.headers,
+      body: rows[0]?.cuerpo,
+    });
+    let abre = "";
+    for (let m = cola.shift(); m; m = cola.shift()) {
+      if (m.que === "mandar") abre = m.aviso.abre;
+      let volver = false;
+      const uno = { body: m, attempts: 1, ack: () => {}, retry: () => (volver = true) };
+      for (let i = 0; i < 15 && (i === 0 || volver); i++) {
+        if (volver) await dormir(3000); // Google todavía no reconoce la dirección
+        volver = false;
+        await atenderCola({ messages: [uno] } as never, env as unknown as Env);
+      }
+    }
+    return { status: r.status, abre, mostrado: (await paso("notifications", /displayed/i)) ?? "" };
+  };
+  const grupo = armado.cuerpo as string;
+  const quienes = (
+    await db.query<{ id: string; usuario_id: string }>(
+      "select id, usuario_id from public.miembros where grupo_id = $1",
+      [grupo],
+    )
+  ).rows;
+  const vera = quienes.find((m) => m.usuario_id === UNA)?.id;
+  const gasto = "99999999-0000-4000-8000-000000000001";
+  const fecha = new Intl.DateTimeFormat("sv", { dateStyle: "short" }).format(new Date());
+  await db.query("delete from net.pedidos");
+  await comoVera("guardar_gasto", {
+    p_id: gasto,
+    p_grupo: grupo,
+    p_version: null,
+    p_descripcion: "Merienda en Las Violetas",
+    p_fecha: fecha,
+    p_hora: "17:00",
+    p_total: "20000",
+    p_moneda: "ARS",
+    p_pagado_por: vera,
+    p_mes: fecha.slice(0, 7),
+    p_es_daily: true,
+    p_partes: quienes.map((m) => ({ miembro: m.id, monto: "10000", solo: null })),
+    p_nota: "Privada",
+  });
+  await t.ir("/daily");
+  const cargo = await llega();
+  ver("la base avisa y el Worker lo acepta", cargo.status === 202);
+  console.log(`  ${cargo.mostrado}`);
+  ver(
+    "a la otra persona le llega qué cargó y cuánto le toca",
+    cargo.mostrado.includes("Vera cargó Merienda en Las Violetas") &&
+      cargo.mostrado.replaceAll("\u00a0", " ").includes("$ 20.000, tu parte es $ 10.000"),
+  );
+  ver("sin la nota", !cargo.mostrado.includes("Privada"));
+
+  // lo que hace el service worker al tocarla, sin el clic: Chrome sin ventana no deja tocar una notificación
+  const { targetInfos } = await cdp("Target.getTargets");
+  const sw = targetInfos.find((x: Suelto) => x.type === "service_worker" && x.url.startsWith(base));
+  const { sessionId: enSw } = await cdp("Target.attachToTarget", {
+    targetId: sw.targetId,
+    flatten: true,
+  });
+  const tocarla = (abre: string) =>
+    cdp(
+      "Runtime.evaluate",
+      {
+        expression: `clients.matchAll({ type: "window" }).then(([v]) => v.navigate(${JSON.stringify(abre)})).then(() => 1)`,
+        awaitPromise: true,
+      },
+      enSw,
+    );
+  const PANEL = `[...document.querySelectorAll("[role=dialog]")].some((d) => d.checkVisibility() && d.innerText.includes("Merienda en Las Violetas"))`;
+  const LIMPIA = `location.pathname.startsWith("/compartido/") && !location.hash`;
+  await tocarla(cargo.abre);
+  ver("al tocarla se abre ese gasto", await t.hasta(PANEL));
+  ver("y el link se gasta", await t.hasta(LIMPIA));
+  await t.foto("9_gasto_abierto");
+  await t.recargar();
+  await dormir(2500);
+  ver("refrescar no lo abre de nuevo", !(await t.leer(PANEL)));
+  await tocarla(cargo.abre);
+  ver("con el grupo ya abierto también", await t.hasta(PANEL));
+
+  await t.leer(`localStorage.removeItem("${SESION}")`);
+  await t.ir("/api/nada");
+  await t.ir(cargo.abre.slice(base.length));
+  ver("sin sesión, va a la entrada", await t.hasta(`location.pathname === "/"`));
+  await dormir(500);
+  await entrar(OTRA);
+  await t.ir("/");
+  ver("y después de entrar sigue en el gasto", await t.hasta(PANEL));
+
+  await comoVera("borrar_gasto", { p_id: gasto, p_version: 1 });
+  await t.ir("/daily");
+  const borro = await llega();
+  ver("si lo borra, también llega", borro.mostrado.includes("Vera borró Merienda"));
+  await tocarla(cargo.abre);
+  ver("y tocar la vieja abre Actividad", await t.hasta(`location.hash === "#actividad"`));
+  ver("con «Recuperar»", await t.dice("Recuperar"));
+  await t.foto("10_actividad");
   await t.cerrar();
 
   // lo que se ve en un iPhone, sin serlo
