@@ -261,7 +261,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   `App.tsx` con `import()` (no suma al arranque). Lee `--p`, `--o`, `--mx` y `--my` del botón y le pone `transform`: no darles otro.
   Para ver el vidrio en una PC con la transparencia de Windows apagada, emular `prefers-reduced-transparency: no-preference`.
 - `Tabs`: `--a` (0 a 1) es cuánto tiene de activa cada una y abre su ícono al ritmo del dedo (cuentas en `ds/deslizar.ts`, con tests). `full` las
-  reparte en partes iguales y `swipe` es el id de un `.fa-swipe` con un panel por ítem (ejemplo en `/ds`), montado junto con las tabs.
+  reparte en partes iguales y `swipe` es el id de un `SwipePanels` con un panel por ítem (ejemplo en `/ds`), montado junto con las tabs.
+  Con un dedo apoyado en los paneles no se mueve la caja por código, no cambia la tab ni se pone `inert`: en el iPhone eso cortaba el gesto a la mitad. Todo
+  termina en `quieto`, que elige la tab y repone el imán. Tocarlo pide `npm run build && npm run recorrer -- gestos` (toques de verdad en el grupo y en `/ds`).
   No se arrastran las que son links ni una fila que no entra, que ya se desliza sola.
 - Gráfico de línea del DS: `LineChart` (`ds/Chart.tsx`), con el eje en marcas redondas (`formatEje`: compactas si son exactas,
   si no con los decimales que pide el paso). `Select` con `onSearch` busca afuera (el mercado) mientras escribís.

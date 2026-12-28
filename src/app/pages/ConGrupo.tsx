@@ -11,6 +11,7 @@ import {
   type IconName,
   Loading,
   Skeleton,
+  SwipePanels,
   Table,
   type TableColumn,
   Tabs,
@@ -405,7 +406,7 @@ function DelGrupo(p: {
           aria-label="Qué ver"
           className="grupo-partes"
         />
-        <div className="fa-swipe grupo-swipe" id="partes-del-grupo">
+        <SwipePanels className="grupo-swipe" id="partes-del-grupo">
           {partes.map((x) => (
             <section key={x.id} role="tabpanel" aria-label={x.titulo}>
               <div className="grupo-suma">
@@ -419,7 +420,7 @@ function DelGrupo(p: {
               )}
             </section>
           ))}
-        </div>
+        </SwipePanels>
       </>
     );
   }

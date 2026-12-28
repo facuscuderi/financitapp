@@ -6,7 +6,8 @@
  * Con `invitacion` en vez de una cuenta, hace el circuito de invitar a alguien y crear la suya (`circuito.ts`).
  * Con `grupo`, dos cuentas de muestra cargan, cambian y borran lo del grupo, y se mira que las dos vean el mismo saldo
  * (`circuitoDeGrupo.ts`). No usa el respaldo.
- * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion | grupo] [carpeta de capturas] [ancho]
+ * Con `gestos`, desliza las tabs con el dedo, a 390 px si no se dice otra cosa (`gestos.ts`). Tampoco usa el respaldo.
+ * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion | grupo | gestos] [carpeta de capturas] [ancho]
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import {
@@ -26,6 +27,7 @@ import { abrir, elUltimo } from "./archivos";
 import { tokenDe } from "./auth";
 import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
 import { circuitoDeGrupo, sembrarElGrupo } from "./circuitoDeGrupo";
+import { DONDE, probarGestos, sembrarGestos } from "./gestos";
 import { baseLocal, migraciones, migrar } from "./local";
 import { restaurar } from "./restaurar";
 import { UNA } from "./sembrar";
@@ -34,7 +36,9 @@ const quien = process.argv[2] ?? "nuevo";
 const carpeta = process.argv[3] ?? mkdtempSync(join(tmpdir(), "recorrer-"));
 /** Una tabla que llega 1,5 s después que las demás: así se ve si una pantalla la da por cargada antes de tiempo. */
 const LENTA = process.env.LENTA;
-const ancho = Number(process.argv[4] ?? 1440);
+const ancho = Number(process.argv[4] ?? (quien === "gestos" ? 390 : 1440));
+/** Con cuentas de muestra, sin el respaldo. */
+const deMuestra = quien === "grupo" || quien === "gestos";
 mkdirSync(carpeta, { recursive: true });
 /** La primera compra que hace la cuenta nueva: `PRIMERA=Binance,ETH` para probar otra. */
 const PRIMERA = (process.env.PRIMERA ?? "Cocos,MELI").split(",") as [string, string];
@@ -68,7 +72,7 @@ const RUTAS = [
 ];
 
 // ---- la base: el último respaldo, con las migraciones que falten y una cuenta recién creada ----
-const db = await (quien === "grupo" ? baseLocal() : delRespaldo());
+const db = await (deMuestra ? baseLocal() : delRespaldo());
 async function delRespaldo() {
   const { migraciones: aplicadas, volcado } = abrir(elUltimo());
   const copia = await baseLocal(aplicadas);
@@ -79,12 +83,13 @@ async function delRespaldo() {
   );
   return copia;
 }
-if (quien === "grupo") await sembrarElGrupo(db);
+if (deMuestra) await sembrarElGrupo(db);
+if (quien === "gestos") await sembrarGestos(db);
 const dueno = (
   await db.query<{ id: string }>("select id from perfiles order by created_at limit 1")
 ).rows[0]?.id;
 if (!dueno) throw new Error("El respaldo no tiene ningún perfil");
-if (quien !== "grupo")
+if (!deMuestra)
   await db.query("insert into auth.users (id, email) values ($1, 'nueva@ejemplo.test')", [UNA]);
 const usuario = quien === "nuevo" ? UNA : dueno;
 
@@ -451,6 +456,30 @@ if (quien === "grupo") {
   }).catch((e: Error) => [e.message]);
   mal = problemas.length;
   for (const x of problemas) console.log(`✗ ${x}`);
+} else if (quien === "gestos") {
+  // cada pantalla en su pestaña, a la vez
+  const una = async (cual: (typeof DONDE)[number]) => {
+    const t = await pestana(true, await otroNavegador(), UNA);
+    const problemas = await probarGestos(
+      {
+        en: t.en,
+        dormir,
+        foto: t.foto,
+        ir: async (ruta) => {
+          await t.en("Page.navigate", { url: base + ruta });
+          await dormir(700);
+          for (let i = 0; i < 50 && Date.now() - t.p.ultimo < 350; i++) await dormir(70);
+        },
+      },
+      cual,
+    ).catch((e: Error) => {
+      console.log(`✗ ${e.message}`);
+      return [e.message];
+    });
+    for (const x of t.p.fallas) console.log(`✗ ${x}`);
+    return problemas.length + t.p.fallas.length;
+  };
+  mal = (await Promise.all(DONDE.map(una))).reduce((a, b) => a + b, 0);
 } else if (quien === "invitacion") {
   const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string) => {
     const t = await pestana(conSesion, contexto);

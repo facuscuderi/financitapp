@@ -51,6 +51,6 @@ export { SuggestField, type SuggestFieldProps } from "./SuggestField";
 export { Switch, ThemeToggle } from "./Switch";
 export { TabBar, type TabBarItem } from "./TabBar";
 export { Table, type TableColumn, type TableProps } from "./Table";
-export { type TabItem, Tabs } from "./Tabs";
+export { SwipePanels, type TabItem, Tabs } from "./Tabs";
 export { Toast, ToastProvider, useToast } from "./Toast";
 export { cx } from "./util";

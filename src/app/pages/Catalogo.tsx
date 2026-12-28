@@ -19,6 +19,7 @@ import {
   Sheet,
   Skeleton,
   SuggestField,
+  SwipePanels,
   Switch,
   Table,
   type TableColumn,
@@ -275,7 +276,7 @@ export function Catalogo() {
                 { value: "unicos", label: "Únicos", icon: "wallet-2" },
               ]}
             />
-            <div className="fa-swipe" id="ds-paneles">
+            <SwipePanels id="ds-paneles">
               {["Fijos", "Cuotas", "Únicos del mes"].map((g) => (
                 <div key={g} style={{ padding: "0 4px 16px" }}>
                   <Table<Mov>
@@ -285,7 +286,7 @@ export function Catalogo() {
                   <Button size="sm">Ver todo</Button>
                 </div>
               ))}
-            </div>
+            </SwipePanels>
             <Tabs
               full
               variant="segmented"

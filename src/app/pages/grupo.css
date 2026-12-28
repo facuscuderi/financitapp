@@ -97,7 +97,7 @@
 .grupo-swipe {
   margin: 0 calc(-1 * var(--hoja-pad));
 }
-.grupo-swipe > * {
+.grupo-swipe .fa-swipe__via > * {
   padding: 0 var(--hoja-pad);
 }
 .grupo-suma {

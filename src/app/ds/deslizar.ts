@@ -19,3 +19,17 @@ export function destino(base: number, prog: number, vel: number, n: number): num
   if (Math.abs(vel) <= 0.3) return acotar(Math.round(prog), n);
   return acotar(vel > 0 ? Math.floor(base + 1.001) : Math.ceil(base - 1.001), n);
 }
+
+/** En qué tab está una caja de paneles de `ancho` px corrida `x`; `null` si quedó entre dos. */
+export function enTab(x: number, ancho: number, n: number): number | null {
+  const i = acotar(Math.round(x / ancho), n);
+  return Math.abs(x - i * ancho) <= 2 ? i : null;
+}
+
+/** El alto que toca yendo por `prog`, entre lo que miden los dos paneles que se ven. */
+export function altoEn(prog: number, altos: readonly number[]): number {
+  const q = acotar(prog, altos.length);
+  const i = Math.floor(q);
+  const este = altos[i] ?? 0;
+  return este + ((altos[i + 1] ?? este) - este) * (q - i);
+}

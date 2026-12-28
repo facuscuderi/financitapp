@@ -357,7 +357,7 @@ los retoques finos, si hacen falta, después.
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026. Se codea después de las pantallas del grupo.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados
   a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
-  (`swipe`) están en `/ds`: los estrena la pantalla del grupo._
+  (`swipe`) están en `/ds` y en la pantalla del grupo. Se trababan a la mitad en su iPhone: corregido el 27/12/2026, falta que lo confirme ahí._
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).
