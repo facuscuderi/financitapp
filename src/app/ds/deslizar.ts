@@ -20,10 +20,21 @@ export function destino(base: number, prog: number, vel: number, n: number): num
   return acotar(vel > 0 ? Math.floor(base + 1.001) : Math.ceil(base - 1.001), n);
 }
 
-/** En qué tab está una caja de paneles de `ancho` px corrida `x`; `null` si quedó entre dos. */
-export function enTab(x: number, ancho: number, n: number): number | null {
-  const i = acotar(Math.round(x / ancho), n);
-  return Math.abs(x - i * ancho) <= 2 ? i : null;
+/** Dónde estaba el dedo (px) y cuándo (ms). */
+export interface Muestra {
+  x: number;
+  t: number;
+}
+
+/**
+ * El tirón con que se suelta en `t`, en px por ms: a qué velocidad venía en los últimos 100 ms que se movió. Si estuvo quieto
+ * antes de soltar, 0. No se cuenta lo que pasa hasta soltar: en un teléfono lento un tirón parecería una frenada.
+ */
+export function tironDe(muestras: readonly Muestra[], t: number): number {
+  const a = muestras.at(-1);
+  if (!a || t - a.t > 80) return 0;
+  const de = muestras.find((m) => a.t - m.t <= 100);
+  return de && a.t > de.t ? (a.x - de.x) / (a.t - de.t) : 0;
 }
 
 /** El alto que toca yendo por `prog`, entre lo que miden los dos paneles que se ven. */

@@ -421,9 +421,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 :is(.fa-sheet, .fa-modal) .fa-tab, .fa-tabs--full .fa-tab { justify-content: center; padding: 0 var(--space-2); }
 /* los paneles que se deslizan (`SwipePanels`, con `swipe` de Tabs): uno al lado del otro en la vía, cada uno de su ancho; la caja recorta al alto del que se ve */
 .fa-swipe { overflow: hidden; overflow: clip; transition: height var(--dur-base) var(--ease-out); }
-.fa-swipe__via { display: flex; align-items: flex-start; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.fa-swipe__via::-webkit-scrollbar { display: none; }
-.fa-swipe__via > * { box-sizing: border-box; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.fa-swipe__via { display: flex; align-items: flex-start; touch-action: pan-y; will-change: transform; }
+.fa-swipe__via > * { box-sizing: border-box; flex: 0 0 100%; min-width: 0; }
 
 /* casilla del alto de un campo: un sí o no que se toca entero */
 .fa-checktile { display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-md); padding: 0 10px 0 var(--space-3);
@@ -721,8 +720,6 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-scroll__vp::-webkit-scrollbar { display: none; }
 .fa-scroll__vp.is-y { overflow-x: hidden; }
 .fa-scroll__vp.is-x { overflow-y: hidden; overscroll-behavior: auto; overscroll-behavior-x: contain; }
-/* adentro de un panel que se desliza, lo que la tabla no scrollea pasa al panel */
-.fa-swipe .fa-scroll__vp.is-x { overscroll-behavior-x: auto; }
 /* solo de costado: la rueda vertical sigue de largo y scrollea la página */
 .fa-scroll__bar { position: absolute; z-index: 10; opacity: 0; transition: opacity var(--dur-slow) var(--ease-out) 200ms; }
 .fa-scroll__bar--y { top: 4px; bottom: 4px; right: 0; width: 12px; }

@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { acotar, altoEn, destino, enTab, partesDe } from "./deslizar";
+import { acotar, altoEn, destino, type Muestra, partesDe, tironDe } from "./deslizar";
 import { Icon, type IconName } from "./Icon";
 import { cx, reducedMotion } from "./util";
 
@@ -37,10 +37,9 @@ export interface TabsProps {
 }
 
 /**
- * Los paneles que se deslizan con unas `Tabs` (`swipe` con el mismo `id`), uno por ítem. Son dos cajas: la de adentro se
- * desliza y mide siempre lo del panel más alto; la de afuera recorta al alto del que se ve. Así, con el dedo apoyado, nada
- * cambia de tamaño en la que se está deslizando (en el iPhone eso cortaba el gesto). Recorta: cada panel deja aire alrededor
- * de un botón, para su sombra y su anillo de foco.
+ * Los paneles que se deslizan con unas `Tabs` (`swipe` con el mismo `id`), uno por ítem. No es un scroll: la caja de adentro se
+ * corre con `transform` y la de afuera la recorta al alto del panel que se ve. Con el scroll del navegador y su imán, en el
+ * iPhone quedaba a la mitad. Recorta: cada panel deja aire alrededor de un botón, para su sombra y su anillo de foco.
  */
 export function SwipePanels(p: { id: string; className?: string; children: ReactNode }) {
   return (
@@ -50,9 +49,15 @@ export function SwipePanels(p: { id: string; className?: string; children: React
   );
 }
 
-/** Lo que tarda en darse por quieta la caja de paneles, y lo que se le da al imán para que la acomode solo. */
-const QUIETO = 90;
-const AL_IMAN = 160;
+/** Si entre lo que se tocó y `hasta` hay algo que todavía se corre para ese lado (una tabla que no entra). */
+function seCorre(de: EventTarget | null, hasta: HTMLElement, hacia: number): boolean {
+  for (let x = de instanceof Element ? de : null; x && x !== hasta; x = x.parentElement) {
+    const resto = x.scrollWidth - x.clientWidth;
+    if (resto <= 2 || !/auto|scroll/.test(getComputedStyle(x).overflowX)) continue;
+    if (hacia > 0 ? x.scrollLeft < resto - 1 : x.scrollLeft > 1) return true;
+  }
+  return false;
+}
 
 /**
  * La activa lleva su ícono, y el paso de una a otra es continuo: cada tab tiene su parte (`--a`, de 0 a 1), que abre el ícono
@@ -72,17 +77,13 @@ export function Tabs(p: TabsProps) {
   const indRef = useRef<HTMLSpanElement>(null);
   const partes = useRef<number[] | null>(null);
   const raf = useRef(0);
-  const arrastrando = useRef(false);
+  /** El arrastre en curso: si ya mueve algo, cómo terminarlo como si se soltara y cómo cortarlo sin más. */
+  const arrastre = useRef<{ va: boolean; terminar: () => void; cortar: () => void } | null>(null);
   /** Recién se soltó un arrastre: el clic que viene atrás no cuenta. */
-  const tapa = useRef(false);
-  // ---- de la caja de paneles
-  /** Los dedos apoyados: mientras haya uno manda él, y acá no se mueve la caja, no se cambia de tab ni se apaga un panel. */
-  const dedos = useRef(new Set<number>());
-  /** La animación que la lleva (0 si no hay), a qué tab iba y cuántas veces se la esperó o llevó sin que llegara. */
-  const viaje = useRef(0);
+  const tapa = useRef(0);
+  // ---- de la caja de paneles: por qué tab va (1,5 = entre la segunda y la tercera), a cuál la llevan y cuánto mide cada panel
+  const lugar = useRef(0);
   const rumbo = useRef<number | null>(null);
-  const intentos = useRef(0);
-  const reloj = useRef(0);
   const altos = useRef<number[]>([]);
   const vivo = useRef({ items, value, idx, choose });
   vivo.current = { items, value, idx, choose };
@@ -93,10 +94,7 @@ export function Tabs(p: TabsProps) {
   const caja = () =>
     (p.swipe && document.getElementById(p.swipe)?.querySelector<HTMLElement>(".fa-swipe__via")) ||
     null;
-  /** Lo que mide un panel, con sus decimales: `clientWidth` redondea y a la tercera tab ya no da. */
   const anchoDe = (c: HTMLElement) => c.getBoundingClientRect().width || 1;
-  /** Por qué tab va la caja de paneles. */
-  const progreso = (c: HTMLElement) => acotar(c.scrollLeft / anchoDe(c), vivo.current.items.length);
   /** En el teléfono, una fila larga ya se desliza sola. */
   const noEntra = (f: HTMLElement) => f.scrollWidth > f.clientWidth + 1;
 
@@ -127,20 +125,15 @@ export function Tabs(p: TabsProps) {
     if (!f || !el || !noEntra(f)) return;
     f.scrollTo({ left: el.offsetLeft - (f.clientWidth - el.offsetWidth) / 2, behavior });
   }
-  /** `paso` va de 0 a 1, frenando al final. `en` guarda el cuadro que viene, para poder cortarla. */
-  function animar(
-    en: { current: number },
-    ms: number,
-    paso: (e: number) => void,
-    fin?: () => void,
-  ) {
-    cancelAnimationFrame(en.current);
+  /** `paso` va de 0 a 1, frenando al final. Hay una sola: la que empieza corta la anterior. */
+  function animar(ms: number, paso: (e: number) => void, fin?: () => void) {
+    cancelAnimationFrame(raf.current);
     const t0 = performance.now();
     const dura = reducedMotion() ? 0 : ms;
     const cuadro = (ahora: number) => {
       const k = dura ? Math.min(1, Math.max(0, (ahora - t0) / dura)) : 1;
       paso(1 - (1 - k) ** 3);
-      en.current = k < 1 ? requestAnimationFrame(cuadro) : 0;
+      raf.current = k < 1 ? requestAnimationFrame(cuadro) : 0;
       if (k === 1) fin?.();
     };
     cuadro(t0);
@@ -150,13 +143,13 @@ export function Tabs(p: TabsProps) {
     const de = partes.current;
     // la primera vez, o si no había ninguna elegida, no hay de dónde venir
     const viene = de?.length === a.length && de.some(Boolean) && a.some(Boolean);
-    animar(raf, viene ? ms : 0, (e) =>
+    animar(viene ? ms : 0, (e) =>
       pintar(a.map((y, i) => (viene ? (de[i] ?? 0) + (y - (de[i] ?? 0)) * e : y))),
     );
   }
 
   // ---- los paneles
-  const seMueve = () => dedos.current.size > 0 || arrastrando.current || viaje.current > 0;
+  const seMueve = () => !!arrastre.current?.va || rumbo.current !== null;
   function medir(c: HTMLElement) {
     altos.current = [...c.children].map((x) => (x as HTMLElement).offsetHeight);
   }
@@ -165,7 +158,7 @@ export function Tabs(p: TabsProps) {
     const afuera = c.parentElement;
     if (!afuera) return;
     const llego = tab !== undefined;
-    const h = altoEn(tab ?? c.scrollLeft / anchoDe(c), altos.current);
+    const h = altoEn(tab ?? lugar.current, altos.current);
     const ahora = Number.parseFloat(afuera.style.height) || 0;
     if (!llego && h <= ahora) return;
     afuera.style.transition = llego && h < ahora ? "" : "none";
@@ -177,60 +170,27 @@ export function Tabs(p: TabsProps) {
       (x as HTMLElement).inert = i !== tab;
     });
   }
-  /** Ya está en su tab: el imán puesto, el alto de ese panel y los demás apagados. */
+  /** Corre los paneles y, con la misma cuenta, el indicador. */
+  function poner(c: HTMLElement, prog: number) {
+    lugar.current = prog;
+    c.style.transform = `translate3d(${-100 * prog}%, 0, 0)`;
+    pintar(partesDe(prog, vivo.current.items.length));
+    alto(c);
+  }
   function asentar(c: HTMLElement, tab: number) {
     rumbo.current = null;
-    intentos.current = 0;
-    c.style.scrollSnapType = "";
+    poner(c, tab);
     apagar(c, tab);
     alto(c, tab);
   }
-  /** La corta quien agarra la caja. El imán sigue apagado hasta que quede quieta: ponerlo ahora la haría saltar. */
-  function cortar() {
-    cancelAnimationFrame(viaje.current);
-    viaje.current = 0;
-    rumbo.current = null;
-    intentos.current = 0;
-    clearTimeout(reloj.current);
-  }
-  /** Lleva los paneles; las tabs los siguen por el `scroll`. */
-  function deslizar(c: HTMLElement, meta: number, ms: number) {
-    const de = c.scrollLeft;
-    const a = meta * anchoDe(c);
-    c.style.scrollSnapType = "none";
+  function llevar(c: HTMLElement, meta: number, ms: number) {
+    const de = lugar.current;
     rumbo.current = meta;
     animar(
-      viaje,
       ms,
-      (e) => {
-        c.scrollLeft = de + (a - de) * e;
-      },
-      () => esperar(c),
+      (e) => poner(c, de + (meta - de) * e),
+      () => asentar(c, meta),
     );
-  }
-  function esperar(c: HTMLElement, ms = QUIETO) {
-    clearTimeout(reloj.current);
-    reloj.current = window.setTimeout(() => quieto(c), ms);
-  }
-  /**
-   * Todo lo que mueve la caja termina acá, cuando ya nada la mueve: el único lugar donde se elige la tab por dónde quedó y vuelve
-   * el imán. Si no quedó en una, se espera al imán y, si no la acomoda, se la lleva.
-   */
-  function quieto(c: HTMLElement) {
-    if (seMueve() || !c.clientWidth) return;
-    const n = vivo.current.items.length;
-    const w = anchoDe(c);
-    const meta = rumbo.current ?? Math.round(progreso(c));
-    if (enTab(c.scrollLeft, w, n) !== meta && intentos.current < 3) {
-      intentos.current += 1;
-      if (intentos.current === 1 && !c.style.scrollSnapType) esperar(c, AL_IMAN);
-      else deslizar(c, meta, 220);
-      return;
-    }
-    const tab = Math.round(progreso(c));
-    const it = vivo.current.items[tab];
-    asentar(c, tab);
-    if (it && it.value !== vivo.current.value) vivo.current.choose(it.value);
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: sigue a la tab elegida
@@ -241,23 +201,17 @@ export function Tabs(p: TabsProps) {
       ir(idx, 300);
       return;
     }
+    const tab = acotar(idx, n);
     medir(c);
-    if (!partes.current) {
-      c.scrollLeft = idx * anchoDe(c);
-      pintar(partesDe(idx, n));
-      asentar(c, idx);
+    // con un arrastre en curso decide dónde lo suelte; al soltarlo ya está yendo
+    if (arrastre.current?.va || rumbo.current === tab) return;
+    if (!partes.current || lugar.current === tab) {
+      cancelAnimationFrame(raf.current);
+      asentar(c, tab);
       return;
     }
-    // con el dedo en los paneles decide dónde lo suelte
-    if (dedos.current.size) return;
-    if (enTab(c.scrollLeft, anchoDe(c), n) === idx && !viaje.current) {
-      pintar(partesDe(idx, n));
-      asentar(c, idx);
-      return;
-    }
-    apagar(c, idx);
-    // al soltar un arrastre ya está yendo
-    if (!viaje.current || rumbo.current !== idx) deslizar(c, idx, 320);
+    apagar(c, tab);
+    llevar(c, tab, 320);
   }, [value, cuales]);
 
   // el indicador se acomoda si una tab cambia de ancho: el ícono que se abre, la fuente que llega, un contador
@@ -279,176 +233,149 @@ export function Tabs(p: TabsProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: lee todo de `vivo`
   useEffect(() => {
     const c = caja();
-    if (!c) return () => cancelAnimationFrame(raf.current);
-    let ancho = anchoDe(c);
-    function alDeslizar() {
-      if (!c) return;
-      pintar(partesDe(progreso(c), vivo.current.items.length));
-      alto(c);
-      esperar(c);
-    }
-    const adentro = (t: Touch) => t.target instanceof Node && !!c?.contains(t.target);
-    /** Se cuentan de nuevo con cada toque: si uno se perdió (la app quedó atrás), no traba al que sigue. */
-    function apoyar(e: TouchEvent) {
-      if (!c) return;
-      const estaban = dedos.current.size;
-      dedos.current = new Set([...e.touches].filter(adentro).map((t) => t.identifier));
-      if (!dedos.current.size) {
-        if (estaban) esperar(c);
-        return;
-      }
-      cortar();
-      // el fin le llega siempre a lo que se tocó, aunque ya no esté en la página
-      const de = e.target;
-      const levantar = (f: Event) => {
-        for (const t of (f as TouchEvent).changedTouches) dedos.current.delete(t.identifier);
-        if ((f as TouchEvent).targetTouches.length) return;
-        de?.removeEventListener("touchend", levantar);
-        de?.removeEventListener("touchcancel", levantar);
-        if (!dedos.current.size) esperar(c);
-      };
-      de?.addEventListener("touchend", levantar);
-      de?.addEventListener("touchcancel", levantar);
-    }
-    function alIrse() {
-      if (!c || !document.hidden || !dedos.current.size) return;
-      dedos.current.clear();
-      esperar(c);
-    }
-    // con el dedo el contenido ya desliza solo; con el mouse hay que llevarlo
-    function bajar(e: globalThis.PointerEvent) {
-      if (c && e.pointerType === "mouse") empezar(e, -1, anchoDe(c));
-    }
+    const f = fila.current;
+    // una vez que el arrastre es de costado, que el navegador no scrollee nada
+    const frenar = (e: TouchEvent) => {
+      if (arrastre.current?.va && e.cancelable) e.preventDefault();
+    };
+    const bajar = (e: globalThis.PointerEvent) => {
+      if (c) empezar(e, -1, anchoDe(c), c);
+    };
     function alClic(e: MouseEvent) {
       if (!tapa.current) return;
       e.preventDefault();
       e.stopPropagation();
     }
+    // si la app queda atrás con el dedo apoyado, el fin puede no llegar nunca
+    const alIrse = () => {
+      if (document.hidden) arrastre.current?.terminar();
+    };
     const o = new ResizeObserver(() => {
+      if (!c) return;
       medir(c);
-      // al girar el teléfono la caja cambia de ancho y sigue en su tab
-      const w = anchoDe(c);
-      if (w !== ancho) {
-        ancho = w;
-        if (!seMueve()) c.scrollLeft = vivo.current.idx * w;
-      }
-      const en = enTab(c.scrollLeft, w, vivo.current.items.length);
-      alto(c, !seMueve() && en === vivo.current.idx ? en : undefined);
+      alto(c, seMueve() ? undefined : lugar.current);
     });
-    o.observe(c);
-    for (const x of c.children) o.observe(x);
-    window.addEventListener("touchstart", apoyar, { capture: true, passive: true });
+    if (c) {
+      o.observe(c);
+      for (const x of c.children) o.observe(x);
+    }
+    f?.addEventListener("touchmove", frenar, { passive: false });
+    c?.addEventListener("touchmove", frenar, { passive: false });
+    c?.addEventListener("pointerdown", bajar);
+    c?.addEventListener("click", alClic, true);
     document.addEventListener("visibilitychange", alIrse);
-    c.addEventListener("scroll", alDeslizar, { passive: true });
-    c.addEventListener("pointerdown", bajar);
-    c.addEventListener("click", alClic, true);
     return () => {
       cancelAnimationFrame(raf.current);
-      cortar();
-      dedos.current.clear();
+      clearTimeout(tapa.current);
+      tapa.current = 0;
+      rumbo.current = null;
+      arrastre.current?.cortar();
       o.disconnect();
-      window.removeEventListener("touchstart", apoyar, true);
+      f?.removeEventListener("touchmove", frenar);
+      c?.removeEventListener("touchmove", frenar);
+      c?.removeEventListener("pointerdown", bajar);
+      c?.removeEventListener("click", alClic, true);
       document.removeEventListener("visibilitychange", alIrse);
-      c.removeEventListener("scroll", alDeslizar);
-      c.removeEventListener("pointerdown", bajar);
-      c.removeEventListener("click", alClic, true);
     };
   }, [p.swipe]);
 
   /**
-   * Arrastrar: sobre las tabs, con dedo o mouse, y sobre el contenido con el mouse. En la segmentada la pastilla sigue al dedo
-   * (`sentido` 1); en la de línea se desliza como el contenido, al revés (-1). `ancho` son los px de una tab a la otra.
+   * Arrastrar, con dedo o mouse, sobre las tabs y sobre los paneles. En la segmentada la pastilla sigue al dedo (`sentido` 1); en
+   * la de línea y en los paneles se desliza como el contenido, al revés (-1). `ancho` son los px de una tab a la otra.
    */
-  function empezar(e: globalThis.PointerEvent, sentido: 1 | -1, ancho: number) {
-    if (e.button > 0 || arrastrando.current) return;
+  function empezar(e: globalThis.PointerEvent, sentido: 1 | -1, ancho: number, sobre: HTMLElement) {
+    clearTimeout(tapa.current);
+    tapa.current = 0;
+    if (e.button > 0) return;
+    if (arrastre.current) {
+      // un segundo dedo no cuenta; uno nuevo y solo quiere decir que el fin del anterior se perdió
+      if (!e.isPrimary) return;
+      arrastre.current.terminar();
+    }
     const c = caja();
-    let base = c ? progreso(c) : acotar(vivo.current.idx, n);
     const cuantas = vivo.current.items.length;
-    let prog = base;
-    let ultX = e.clientX;
-    let ultT = e.timeStamp;
-    let vel = 0;
-    let va = false;
+    const escuchas = new AbortController();
+    const este = { va: false, terminar: () => soltar(), cortar };
+    arrastre.current = este;
+    let base = 0;
+    let prog = 0;
+    let x0 = e.clientX;
+    let muestras: Muestra[] = [{ x: e.clientX, t: e.timeStamp }];
+    function cortar() {
+      escuchas.abort();
+      arrastre.current = null;
+    }
     function mover(ev: globalThis.PointerEvent) {
       if (ev.pointerId !== e.pointerId) return;
-      const dx = ev.clientX - e.clientX;
-      if (!va) {
-        // para arriba o para abajo es el scroll de la hoja
-        if (Math.abs(ev.clientY - e.clientY) > 8 && Math.abs(dx) < 8) {
-          soltar();
+      if (!este.va) {
+        const dx = ev.clientX - e.clientX;
+        const dy = ev.clientY - e.clientY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        // para arriba o para abajo es el scroll de la hoja, y una tabla que no entra se corre ella primero
+        if (Math.abs(dy) > Math.abs(dx) || seCorre(e.target, sobre, -dx)) {
+          cortar();
           return;
         }
-        if (Math.abs(dx) < 6) return;
-        va = true;
-        arrastrando.current = true;
+        este.va = true;
         cancelAnimationFrame(raf.current);
-        if (c) {
-          cortar();
-          c.style.scrollSnapType = "none";
-          base = progreso(c); // pudo venir moviéndose
+        rumbo.current = null;
+        base = c ? lugar.current : acotar(vivo.current.idx, cuantas); // pudo venir moviéndose
+        prog = base;
+        x0 += Math.sign(dx) * 6; // sin contar lo que hizo falta para saber que es de costado
+        // si lo que se tocó desaparece (llegó un dato nuevo), el fin llega igual
+        try {
+          sobre.setPointerCapture(ev.pointerId);
+        } catch {
+          // el dedo ya no está: el fin llega igual por la ventana
         }
       }
-      if (ev.cancelable) ev.preventDefault();
-      if (ev.timeStamp > ultT) vel = (ev.clientX - ultX) / (ev.timeStamp - ultT);
-      ultX = ev.clientX;
-      ultT = ev.timeStamp;
-      prog = acotar(base + (sentido * dx) / ancho, cuantas);
-      if (c) c.scrollLeft = prog * anchoDe(c);
+      muestras = [...muestras.slice(-9), { x: ev.clientX, t: ev.timeStamp }];
+      prog = acotar(base + (sentido * (ev.clientX - x0)) / ancho, cuantas);
+      if (c) poner(c, prog);
       else pintar(partesDe(prog, cuantas));
     }
     function soltar(ev?: globalThis.PointerEvent) {
       if (ev && ev.pointerId !== e.pointerId) return;
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      window.removeEventListener("pointercancel", soltar);
-      arrastrando.current = false;
-      if (!va) return;
-      tapa.current = true;
-      setTimeout(() => {
-        tapa.current = false;
-      }, 0);
-      // si frenó antes de soltar, el último tirón ya no cuenta
-      const tiron = ev?.type === "pointerup" && ev.timeStamp - ultT < 60 ? sentido * vel : 0;
+      cortar();
+      if (!este.va) return;
+      tapa.current = window.setTimeout(() => {
+        tapa.current = 0;
+      }, 350);
+      const tiron = ev?.type === "pointerup" ? sentido * tironDe(muestras, ev.timeStamp) : 0;
       const meta = destino(base, prog, tiron, cuantas);
-      // con un dedo en los paneles, siguen cuando lo levante
-      if (c && dedos.current.size) return;
-      if (c) deslizar(c, meta, 260);
+      if (c) llevar(c, meta, 260);
       else ir(meta, 220);
       const it = vivo.current.items[meta];
       if (it && it.value !== vivo.current.value) vivo.current.choose(it.value);
+      else if (c) apagar(c, meta);
     }
-    window.addEventListener("pointermove", mover, { passive: false });
-    window.addEventListener("pointerup", soltar);
-    window.addEventListener("pointercancel", soltar);
+    const signal = escuchas.signal;
+    window.addEventListener("pointermove", mover, { signal });
+    window.addEventListener("pointerup", soltar, { signal });
+    window.addEventListener("pointercancel", soltar, { signal });
   }
   function bajarEnLaFila(e: PointerEvent) {
     const f = fila.current;
     if (!seArrastra || !f || noEntra(f)) return;
     if (linea) {
-      empezar(e.nativeEvent, -1, anchoDe(caja() ?? f));
+      empezar(e.nativeEvent, -1, anchoDe(caja() ?? f), f);
       return;
     }
     const els = elementos();
     const medio = (el?: HTMLElement | null) => (el ? el.offsetLeft + el.offsetWidth / 2 : 0);
-    empezar(e.nativeEvent, 1, (medio(els[n - 1]) - medio(els[0])) / (n - 1));
+    empezar(e.nativeEvent, 1, (medio(els[n - 1]) - medio(els[0])) / (n - 1), f);
   }
 
   function choose(v: string) {
     setInner(v);
     p.onChange?.(v);
   }
-  /** Tocarla o ir con las flechas. Si es la elegida y sus paneles se estaban yendo a otra, vuelven. */
-  function pedir(v: string) {
-    const c = caja();
-    if (c && v === value && enTab(c.scrollLeft, anchoDe(c), n) !== idx) deslizar(c, idx, 320);
-    choose(v);
-  }
   function onKey(e: KeyboardEvent, i: number) {
     const j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : -1;
     const next = items[j];
     if (j < 0 || !next) return;
     e.preventDefault();
-    pedir(next.value);
+    choose(next.value);
     refs.current[next.value]?.focus();
   }
 
@@ -477,7 +404,7 @@ export function Tabs(p: TabsProps) {
           tabIndex: on ? 0 : -1,
           className: cx("fa-tab", on && "is-on", it.icon && "has-icon"),
           onClick: () => {
-            if (!tapa.current) pedir(it.value);
+            if (!tapa.current) choose(it.value);
           },
           onKeyDown: (e: KeyboardEvent) => onKey(e, i),
         };

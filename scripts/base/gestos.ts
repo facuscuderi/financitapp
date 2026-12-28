@@ -1,7 +1,7 @@
 /**
  * Las tabs que se deslizan, con el dedo: toques de verdad (los que manda Chrome al hacer de teléfono) sobre lo del grupo, con
- * paneles de alto muy distinto, y sobre las del Catálogo. Cada gesto tiene que terminar en una tab, con el imán puesto y el
- * alto de su panel; mientras el dedo está apoyado no puede cambiar ni la tab ni lo que se alcanza.
+ * paneles de alto muy distinto, y sobre las del Catálogo. Cada gesto tiene que terminar en una tab, con el alto de su
+ * panel y sin nada corrido por el navegador; mientras el dedo está apoyado no puede cambiar ni la tab ni lo que se alcanza.
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { mesDe } from "../../src/domain";
@@ -53,7 +53,8 @@ interface Estado {
   elegida: number;
   /** Los paneles que se alcanzan. */
   alcanza: number[];
-  iman: string;
+  /** Lo que scrolleó el navegador por su cuenta: siempre 0. */
+  scroll: number;
   alto: number;
   altoDelPanel: number;
   /** Lo que cambió con el dedo apoyado. */
@@ -80,6 +81,7 @@ const MIRAR = (id: string) => `(() => {
   const cual = () => [...tabs.children].filter((x) => x.role === "tab" || x.getAttribute("role") === "tab")
     .findIndex((x) => x.getAttribute("aria-selected") === "true");
   const alcanza = () => [...via.children].flatMap((x, i) => (x.inert ? [] : [i]));
+  const donde = () => -new DOMMatrix(getComputedStyle(via).transform).e / via.getBoundingClientRect().width;
   let antes = "";
   const como = () => cual() + " / " + alcanza().join();
   const toque = (e) => {
@@ -90,7 +92,7 @@ const MIRAR = (id: string) => `(() => {
   for (const t of ["touchstart", "touchend", "touchcancel"]) document.addEventListener(t, toque, { capture: true, passive: true });
   const cuadro = () => {
     if (g.dedos) {
-      const va = via.scrollLeft / via.getBoundingClientRect().width;
+      const va = donde();
       const a = Number(tabs.querySelector("[role=tab]").style.getPropertyValue("--a"));
       if (Math.abs(a - Math.min(1, Math.max(0, 1 - va))) > 0.05) g.mal.push("el indicador va por " + a + " y el panel por " + va.toFixed(2));
     }
@@ -99,10 +101,10 @@ const MIRAR = (id: string) => `(() => {
   };
   cuadro();
   g.leer = () => ({
-    va: via.scrollLeft / via.getBoundingClientRect().width,
+    va: donde(),
     elegida: cual(),
     alcanza: alcanza(),
-    iman: via.style.scrollSnapType,
+    scroll: via.scrollLeft + caja.scrollLeft,
     alto: caja.getBoundingClientRect().height,
     altoDelPanel: via.children[cual()].getBoundingClientRect().height,
     mal: g.mal.splice(0),
@@ -190,7 +192,7 @@ export async function probarGestos(
     const fallas = [
       Math.abs(e.va - e.elegida) > 0.01 && `quedó en ${e.va.toFixed(2)} con la tab ${e.elegida}`,
       e.alcanza.join() !== String(e.elegida) && `se alcanza ${e.alcanza.join()}`,
-      e.iman && `el imán quedó en «${e.iman}»`,
+      e.scroll !== 0 && `el navegador lo corrió ${e.scroll} px`,
       Math.abs(e.alto - e.altoDelPanel) > 1 && `mide ${e.alto} y el panel ${e.altoDelPanel}`,
       en !== undefined && e.elegida !== en && `quedó en la tab ${e.elegida} y era la ${en}`,
       ...conDedo,
@@ -208,7 +210,7 @@ export async function probarGestos(
     for (let i = 0; i < 20; i++) {
       await h.dormir(60);
       const e = await leer<Estado>("__g.leer()");
-      if (e.elegida === 0 && e.va < 0.01 && !e.iman) break;
+      if (e.elegida === 0 && e.va < 0.01) break;
     }
     await h.dormir(120);
   }
@@ -278,7 +280,24 @@ export async function probarGestos(
   await termina("el sistema corta el arrastre de las tabs");
   await volver();
 
-  /** Lo mismo con el mouse, que lleva los paneles porque ahí no se deslizan solos. */
+  /** Sin el fin del toque: la página no se entera de que se levantó el dedo, y el que sigue lo resuelve. */
+  await leer(
+    `(() => { const no = (e) => e.stopImmediatePropagation(); for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, no, { capture: true });
+      __g.oir = () => { for (const t of ["pointerup", "pointercancel"]) window.removeEventListener(t, no, { capture: true }); }; })()`,
+  );
+  await dedo(der, y, [[-w * 0.4, 0, 200, 100]]);
+  await leer("__g.oir()");
+  await dedo(p.x + w / 2, y, [[0, 0, 40]]);
+  await termina("se perdió el fin de un toque", 0);
+  await volver();
+  await dedo(der, y, [[-w * 0.5, -w * 0.3, 150]]);
+  await termina("en diagonal, más de costado", 1);
+  await volver();
+  await dedo(der, y + 60, [[-w * 0.2, -w * 0.4, 150]]);
+  await termina("en diagonal, más para arriba", 0);
+  await volver();
+
+  /** Lo mismo con el mouse. */
   async function mouse(x: number, dx: number, ms: number, espera = 0) {
     const en = (type: string, a: number) =>
       h.en("Input.dispatchMouseEvent", {
