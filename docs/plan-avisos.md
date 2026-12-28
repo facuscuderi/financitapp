@@ -1,6 +1,6 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; la 2, codeada y probada en local; la 3 y la 4, sin codear, salvo el modal que las ofrece.
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; la 2, publicada y encendida el 28/12/2026, y falta ver una real en los iPhones; la 3 y la 4, sin codear, salvo el modal que las ofrece.
 >
 > En la app se llaman **Notificaciones** (pedido de Facu, 27/12/2026). «Aviso» queda en este plan, en el código y en «Avisos del banco».
 
@@ -186,14 +186,15 @@ Cada una se publica sola y deja la app andando.
    - Los dibujos `avisos` y `sin-avisos` están en el DS del código, no en el artifact publicado.
    - `npm run recorrer-avisos` hace todo el recorrido en Chrome con un push de verdad, también sobre el build anterior ya instalado (`ANTES=`).
 2. **Los del grupo.** Cola, `pg_net`, firma, `tomar_avisos`, textos y abrir el gasto. **Hecho:** cada caso de las tablas de arriba, con test, y uno real entre dos cuentas.
-   **Cómo quedó** (28/12/2026, probada en local; en producción, con el OK de Facu):
+   **Cómo quedó** (28/12/2026, publicada y encendida con el OK de Facu; en producción se probó el camino de la base a la cola, sin mandar ninguna):
    - El texto lo arma el Worker (`worker/avisos/textos.ts`, puro) y no `tomar_avisos`, que devuelve qué pasó y a quién le toca. La cola, en `cola.ts`.
    - La perilla es `avisos_firma`, el secreto de Vault (`scripts/firma-de-avisos.mjs`, activar o apagar): sin él la base no llama ni anota pendientes.
    - Si nadie más del grupo tiene un dispositivo, la base tampoco llama.
    - 429, 5xx o sin red reintenta a los 30, 60, 120, 240 y 480 segundos. Un 410 de un dispositivo con menos de 10 minutos de alta, igual.
    - Tocarla abre el gasto con `GastoDelLink`, montado al lado de la pantalla del grupo. Sin sesión, `src/app/seguir.ts` recuerda ese link una hora.
    - En `wrangler dev` la cola espera y reintenta como en Cloudflare: 60 segundos exactos, y 30 después de una falla.
-   - Orden para publicar: crear la cola, permiso de Queues en el token del deploy automático, migración, `main`, y al final `activar`.
+   - Se publicó en este orden: la cola, la migración, `main` y al final `activar`. El token del deploy automático pudo con la cola.
+   - Atender la cola costó 1 ms de CPU en Cloudflare, sin nada que mandar.
 3. **Ofrecerlos.** Las dos ofertas que faltan (la franja y los pasos al terminar la cuenta) y las preferencias. **Hecho:** Agos los activa sin ayuda.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
 
