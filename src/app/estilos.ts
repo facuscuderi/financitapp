@@ -13,6 +13,7 @@ import "./panel/imagen.css";
 import "./pages/cuentas.css";
 import "./pages/grupo.css";
 import "./pages/config.css";
+import "./pages/avisos.css";
 import "./panel/conexion.css";
 import "./pages/fijos.css";
 import "./pages/dashboard.css";

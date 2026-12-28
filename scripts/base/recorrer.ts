@@ -66,7 +66,7 @@ const RUTAS = [
   "/cuentas",
   "/freelance",
   "/mas",
-  ...["", "#cierres", "#personas", "#integ", "#reglas", "#acceso", "#papelera"].map(
+  ...["", "#cierres", "#personas", "#avisos", "#integ", "#reglas", "#acceso", "#papelera"].map(
     (s) => `/configuracion${s}`,
   ),
 ];

@@ -483,6 +483,39 @@ export type Database = {
           },
         ];
       };
+      dispositivos: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          nombre: string;
+          owner_id: string;
+          p256dh: string;
+          ultimo_at: string | null;
+        };
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          nombre: string;
+          owner_id: string;
+          p256dh: string;
+          ultimo_at?: string | null;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          nombre?: string;
+          owner_id?: string;
+          p256dh?: string;
+          ultimo_at?: string | null;
+        };
+        Relationships: [];
+      };
       facturas: {
         Row: {
           cliente_id: string;
@@ -2545,6 +2578,16 @@ export type Database = {
       exigir_acceso: { Args: { p_de: string }; Returns: undefined };
       exigir_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       ficha_de: { Args: { p_de: string; p_miembro: string }; Returns: string };
+      guardar_dispositivo: {
+        Args: {
+          p_auth: string;
+          p_endpoint: string;
+          p_nombre: string;
+          p_p256dh: string;
+          p_reemplaza?: string;
+        };
+        Returns: string;
+      };
       guardar_gasto: {
         Args: {
           p_canal?: string;

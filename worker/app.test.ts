@@ -55,7 +55,12 @@ describe("servirApp", () => {
   });
 
   it("un archivo del build que ya no está da 404 y no se cachea, nunca la app", async () => {
-    for (const ruta of ["/assets/index-viejo.js", "/assets/logo-viejo.webp", "/workbox-viejo.js"]) {
+    for (const ruta of [
+      "/assets/index-viejo.js",
+      "/assets/logo-viejo.webp",
+      "/workbox-viejo.js",
+      "/avisos-sw.js?v=1",
+    ]) {
       const r = await pedir(ruta);
       expect(r.status).toBe(404);
       expect(r.headers.get("cache-control")).toBe("no-store");

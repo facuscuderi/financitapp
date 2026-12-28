@@ -354,7 +354,10 @@ los retoques finos, si hacen falta, después.
 - [x] QA visual contra Claude Design: Facu lo ve bien (24/12/2026) y avisa si aparece algo.
 - [x] Botón flotante para cargar desde cualquier pantalla (27/12/2026; láminas en la página «Botón para cargar» del canvas): en el celu va arriba de la barra y en Cuentas dice «Cargar movimiento». La pantalla nueva del grupo tiene que usar este mismo (`useCargar`). En su iPhone el teclado sube solo (27/12/2026).
 - [x] Barra de arriba en el celu (volver, título centrado y una sola cosa a la derecha): láminas en el canvas (página «La barra de arriba, en el celu», 27/12/2026). Validada por Facu: el mes va dentro de la barra y los ajustes abren con la tuerca, nunca con tres puntos. Codeada el 27/12/2026: falta probarla en el iPhone.
-- [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026. Se codea después de las pantallas del grupo.
+- [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026.
+  - [ ] Etapa 1: un aviso de prueba, la pestaña Avisos de Configuración, las bajas y la privacidad. Codeada y probada en Chrome (27/12/2026);
+    falta publicarla y que llegue al iPhone y a la compu de Facu.
+  - [ ] Etapa 2: los avisos del grupo. Etapa 3: ofrecerlos y las preferencias. Etapa 4: verlos en `/admin`.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados
   a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
   (`swipe`) están en `/ds` y en la pantalla del grupo. Se trababan a la mitad en su iPhone: corregido el 27/12/2026, falta que lo confirme ahí._

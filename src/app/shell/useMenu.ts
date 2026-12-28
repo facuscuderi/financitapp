@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { consultas } from "../../data";
+import { apagarAlSalir } from "../../data/avisosAca";
 import { supabase } from "../../data/supabase";
 import type { NavItem, NavSection } from "../ds";
 import { itemsDeCompartido } from "../personas";
@@ -40,6 +41,8 @@ export function useMenu(): { sections: NavSection[]; activo?: string; pendientes
 export function useCerrarSesion() {
   const navigate = useNavigate();
   return async () => {
+    // los avisos de esta cuenta dejan de llegar a este navegador
+    await apagarAlSalir();
     await supabase.auth.signOut({ scope: "local" });
     navigate({ to: "/", replace: true });
   };

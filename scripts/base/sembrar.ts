@@ -120,6 +120,16 @@ function filasDe(dueno: string): [tabla: string, fila: Record<string, unknown>][
       },
     ],
     ["mis_pagos_de_grupo", { pago_id: id(22), medio_id: id(4), nota: "Mía" }],
+    [
+      "dispositivos",
+      {
+        id: id(23),
+        endpoint: `https://web.push.apple.com/${dueno.slice(0, 8)}`,
+        p256dh: "p".repeat(87),
+        auth: "a".repeat(22),
+        nombre: "iPhone",
+      },
+    ],
     ["admin_accesos", { id: id(19), admin_id: dueno }],
     ["papelera", { tabla: "movimientos", fila_id: id(18), fila: "{}" }],
   ];

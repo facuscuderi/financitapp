@@ -755,6 +755,43 @@ const ILL = {
     <path key="b" className="fa-ill__bar" d="M129 59.5h38" />,
     <rect key="f" className="fa-ill__soft" x={126.5} y={73.5} width={76} height={30} rx={6} />,
   ],
+  // avisos apagados: uno que llega al teléfono
+  avisos: () => [
+    <path
+      key="t"
+      className="fa-ill__s"
+      d="M82.5 150.5v-120a16 16 0 0 1 16-16h43a16 16 0 0 1 16 16v120"
+    />,
+    <path key="o" className="fa-ill__s" d="M112.5 24.5h15" />,
+    <path key="l" className="fa-ill__soft" d="M98.5 116.5h43M98.5 130.5h28" />,
+    <rect
+      key="p"
+      className="fa-ill__panel fa-ill__in"
+      style={dl(300)}
+      x={50.5}
+      y={48.5}
+      width={139}
+      height={44}
+      rx={10}
+    />,
+    <circle key="c" className="fa-ill__a fa-ill__pop" style={dl(900)} cx={71.5} cy={70.5} r={8} />,
+    <path key="b" className="fa-ill__bar fa-ill__in" style={dl(650)} d="M93 63.5h66M93 77.5h42" />,
+  ],
+  // no puede recibir avisos: una ventana del navegador con el lugar vacío
+  "sin-avisos": () => [
+    <rect key="p" className="fa-ill__panel" x={34.5} y={22.5} width={171} height={116} rx={10} />,
+    <path key="l" className="fa-ill__soft" d="M34.5 46.5h171" />,
+    <path key="o" className="fa-ill__s" d="M48.5 34.5h.01M58.5 34.5h.01M68.5 34.5h.01" />,
+    <rect key="v" className="fa-ill__dash" x={105.5} y={60.5} width={84} height={34} rx={8} />,
+    <path
+      key="a"
+      className="fa-ill__a fa-ill__draw"
+      style={dl(500)}
+      pathLength={100}
+      d="M118 77.5h20"
+    />,
+    <path key="b" className="fa-ill__bar" d="M52 110.5h64M52 124.5h40" />,
+  ],
   // landing (lienzo propio, 400 × 240): el mes armándose solo; un gasto entra y queda confirmado
   landing: () => [
     <rect key="p" className="fa-ill__panel" x={20.5} y={20.5} width={359} height={199} rx={12} />,

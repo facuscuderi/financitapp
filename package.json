@@ -18,7 +18,8 @@
     "respaldo": "node --import ./scripts/migracion/resolver.mjs scripts/base/respaldo.ts",
     "probar-migracion": "node --import ./scripts/migracion/resolver.mjs scripts/base/probar.ts",
     "arrancar-grupo": "node --import ./scripts/migracion/resolver.mjs scripts/base/arranque.ts",
-    "recorrer": "node --import ./scripts/migracion/resolver.mjs scripts/base/recorrer.ts"
+    "recorrer": "node --import ./scripts/migracion/resolver.mjs scripts/base/recorrer.ts",
+    "recorrer-avisos": "node --import ./scripts/migracion/resolver.mjs scripts/base/avisosEnChrome.ts"
   },
   "dependencies": {
     "@solar-icons/react": "^2.8.0",

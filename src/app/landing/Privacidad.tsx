@@ -4,7 +4,7 @@ import { Logo, ThemeToggle } from "../ds";
 // La política de privacidad validada en el canvas (Privacidad.dc.html). Como la landing, corre una sola vez en el build y
 // sale escrita en privacidad.html. Si cambia qué se guarda o a quién se le pide algo, se cambia acá y en `ACTUALIZADA`.
 
-const ACTUALIZADA = { fecha: "2026-12-26", texto: "26 de diciembre de 2026" };
+const ACTUALIZADA = { fecha: "2026-12-27", texto: "27 de diciembre de 2026" };
 const CASILLA = "privacidad@financitapp.com";
 
 const Fila = ({ que, children }: { que: string; children: ReactNode }) => (
@@ -63,6 +63,10 @@ export function Privacidad() {
                 también el CUIT y el CBU de quien la recibe.
               </p>
             </Fila>
+            <Fila que="Los avisos en tus dispositivos">
+              Si los activás, la dirección que tu navegador da para mandarlos y el nombre del
+              dispositivo. Se borran cuando los apagás o cerrás sesión.
+            </Fila>
             <Fila que="Cómo la usás">
               Qué pantallas abrís, cuántas veces por día y si es desde el teléfono o la compu. Sin
               montos ni nombres.
@@ -95,6 +99,10 @@ export function Privacidad() {
             <Fila que="Parqet y Binance">
               Solo para tus inversiones: tu navegador les pide logos y precios. Ven tu dirección IP
               y qué activos pide, nunca cuánto tenés.
+            </Fila>
+            <Fila que="Los avisos que recibís">
+              Viajan cifrados por el servicio de tu navegador (Apple, Google, Mozilla o Microsoft),
+              que no puede leerlos.
             </Fila>
             <Fila que="Tu navegador">
               Una copia para que la app abra rápido, que se borra al cerrar sesión, y una cookie

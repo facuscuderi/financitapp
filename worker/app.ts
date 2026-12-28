@@ -1,8 +1,11 @@
 import { PRIVACIDAD_PUBLICA } from "../src/app/landing/publica";
 import { estaDentro } from "../src/data/dentro";
 
-/** Archivos del build: llevan un hash en el nombre y cambian en cada deploy. */
-const ARCHIVO = /^\/(assets\/|workbox-)/;
+/**
+ * Archivos del build: llevan un hash en el nombre y cambian en cada deploy. Y el de los avisos, que carga el service worker: si
+ * faltara y llegara HTML en su lugar, tampoco se instalaría, pero con el 404 queda claro qué pasó.
+ */
+const ARCHIVO = /^\/(assets\/|workbox-|avisos-sw\.js$)/;
 
 /**
  * Lo que llega por http se manda a la misma dirección en https; null si ya venía bien. Sin https el navegador dice

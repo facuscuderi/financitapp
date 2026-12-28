@@ -9,4 +9,6 @@ interface Env {
   MP_ACCESS_TOKEN?: string;
   /** Con qué firma Supabase el pedido de mandar el link para entrar (`worker/entrada.ts`). Lo pone `scripts/mail-de-entrada.mjs`. */
   MAIL_HOOK_SECRET?: string;
+  /** Con qué se firman los avisos push: la clave VAPID privada, como JWK (`worker/avisos/`). Sin ella, no hay avisos. La crea `scripts/clave-de-avisos.mjs`. */
+  VAPID_CLAVE?: string;
 }

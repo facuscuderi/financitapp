@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { queryClient } from "../data";
+import { cuidarAvisos } from "../data/avisosAca";
 import { installKeyboardModality, ToastProvider } from "./ds";
 import { router } from "./router";
 import { seguirTeclado } from "./teclado";
@@ -12,6 +13,7 @@ installKeyboardModality();
 import("./ds/vidrio").then((m) => m.installGlass());
 seguirTeclado();
 contarUso(router);
+cuidarAvisos();
 
 export function App() {
   return (

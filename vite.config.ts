@@ -178,11 +178,16 @@ export default defineConfig({
           "assets/main-*",
           "compartir.png",
           "mail-logo.png",
+          // lo baja el service worker al instalarse, no la copia de la app
+          "avisos-sw.js",
         ],
+        // Los avisos push (public/avisos-sw.js). Si cambia ese archivo, subir la versión: sin eso, a los que ya tienen la app
+        // instalada les podría quedar el viejo.
+        importScripts: ["/avisos-sw.js?v=1"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [
           /^\/api\//,
-          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png|mail-logo\.png|mail-[a-z]+\.gif)$/,
+          /^\/(privacidad|robots\.txt|sitemap\.xml|compartir\.png|mail-logo\.png|mail-[a-z]+\.gif|avisos-sw\.js)$/,
         ],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,

@@ -1,0 +1,111 @@
+/* Configuración, Avisos (canvas: Avisos.dc.html). A 560 px, para que la perilla quede cerca de lo que cambia */
+.avs {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+}
+.avs__parte {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 32px 0;
+}
+.avs__parte + .avs__parte {
+  border-top: 1px solid var(--line);
+}
+.avs__parte:first-child {
+  padding-top: 8px;
+}
+.avs__lista {
+  display: flex;
+  flex-direction: column;
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.avs__disp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.avs__disp + .avs__disp {
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.avs__nombre {
+  flex: 1;
+  min-width: 0;
+}
+.avs__sacar {
+  display: flex;
+  margin-right: -12px;
+}
+/* lo que hay que resolver afuera de Financitapp */
+.avs-fuera {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 16px;
+}
+.avs-fuera__t {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.avs-fuera p {
+  margin: 0;
+}
+.avs-fuera__t p {
+  max-width: 460px;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+.avs-fuera > .fa-btn {
+  margin-top: 8px;
+}
+/* los pasos, con el ícono que hay que tocar en la misma oración */
+.pasos-av {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 460px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+.pasos-av li {
+  padding-left: 4px;
+}
+.pasos-av li::marker {
+  color: var(--ink-3);
+}
+.pasos-av b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pasos-av__ico {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  vertical-align: -4px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .avs__parte {
+    gap: 22px;
+    padding: 28px 0;
+  }
+  .avs-fuera > .fa-btn {
+    width: 100%;
+  }
+}

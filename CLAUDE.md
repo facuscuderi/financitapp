@@ -385,6 +385,17 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - `npm run arrancar-grupo` pasa al grupo lo ya cargado con la otra persona: ensaya sobre el último respaldo, y solo con `aplicar` toca producción.
 - `CONTROL_DE_GRUPOS` (`scripts/base/grupo.ts`) da lo que no cierra entre el gasto, las partes y las filas; lo corre también `npm run respaldo`.
 
+## Avisos push (`docs/plan-avisos.md`)
+
+- Etapa 1: activarlos en Configuración (`#avisos`) y mandarse uno de prueba. Web Push sin librería: `worker/avisos/` cifra, firma y manda. Se apagan sacando
+  `VAPID_CLAVE` del Worker (503, «no están disponibles»). La clave no se cambia nunca: habría que activar de nuevo en cada dispositivo. `scripts/clave-de-avisos.mjs`.
+- `public/avisos-sw.js` lo carga el service worker con una versión en el nombre (`vite.config.ts`): si cambia, se sube. No puede tirar un error al cargarse y
+  todo `push` muestra algo, o Safari le saca el permiso.
+- `dispositivos`: la app lee el nombre y las fechas, nunca el endpoint, y se escribe solo con `guardar_dispositivo`. Lo del navegador está en
+  `src/data/avisos.ts` (no se exporta desde `index.ts`) y toda alta o baja pasa por `deAUno`. Las bajas al salir o cambiar de cuenta, en `avisosAca.ts`.
+- `npm run build && npm run recorrer-avisos -- [carpeta] [ancho]` lo prueba entero en Chrome, con un push de verdad por Google (hace falta internet).
+  Con `ANTES=<dist/client de otro build>`, sobre esa versión ya instalada.
+
 ## Performance
 
 - Presupuesto, en JS comprimido (gzip): **arranque ≤ 210 kB** (lo que pide `index.html`) y **cada pantalla ≤ 270 kB**

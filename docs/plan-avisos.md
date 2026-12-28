@@ -1,7 +1,6 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026. Nada de esto está codeado. Están en el canvas de Pantallas, página «Avisos». Se codea después
-> de las pantallas del grupo (`docs/plan-multiusuario.md`, etapa 5).
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está codeada y probada en local; las demás, no.
 
 ## Qué queremos
 
@@ -146,7 +145,7 @@ En `/privacidad`, con fecha nueva, **antes** de guardar el primer dispositivo:
 
 - Qué se guarda: «Si activás los avisos, la dirección que tu navegador da para mandarlos y el nombre del dispositivo. Se borran cuando los apagás o cerrás sesión.»
 - A quién se le pide algo: «Los avisos viajan cifrados por el servicio de tu navegador (Apple, Google, Mozilla o Microsoft), que no puede leerlos.»
-- Qué se ve: «Pueden mostrar montos en la pantalla bloqueada. Lo cambiás en Configuración.»
+- Qué se ve: «Pueden mostrar montos en la pantalla bloqueada. Lo cambiás en Configuración.» Falta: va con la etapa 2, que es cuando hay montos.
 
 ## Etapas
 
@@ -154,6 +153,16 @@ Cada una se publica sola y deja la app andando.
 
 1. **Un aviso de prueba.** Claves VAPID, `/avisos-sw.js`, `dispositivos`, la pestaña de Configuración con sus estados, bajas y privacidad. **Hecho:** a Facu
    le llega «Mandar uno de prueba» al iPhone y a la compu, con la app instalada de antes. Va primero porque es lo que más puede fallar.
+   **Cómo quedó** (27/12/2026):
+   - Una sola clave, `VAPID_CLAVE` (un JWK), en el Worker, con copia en `datos/claves/vapid.json` del checkout principal: `scripts/clave-de-avisos.mjs`.
+     Sin ella el Worker contesta 503 y la app dice que no están disponibles: así se apagan.
+   - Chrome también da direcciones de `jmt17.google.com`, no solo de `fcm.googleapis.com`.
+   - Lo que toca la suscripción va de a uno (`deAUno`, con `navigator.locks`): el cartel del permiso hace como que se sale y se vuelve a la app, y la
+     revisión de ese momento cortaba lo que se estaba activando.
+   - La primera vez, Chrome puede tardar unos 20 segundos en registrarse con Google: el botón dice «Activando…».
+   - Mientras no existan los del grupo, la pestaña lo dice y no muestra «Qué te avisa» ni «En la pantalla bloqueada», que son de la etapa 3.
+   - Los dibujos `avisos` y `sin-avisos` están en el DS del código, no en el artifact publicado.
+   - `npm run recorrer-avisos` hace todo el recorrido en Chrome con un push de verdad, también sobre el build anterior ya instalado (`ANTES=`).
 2. **Los del grupo.** Cola, `pg_net`, firma, `tomar_avisos`, textos y abrir el gasto. **Hecho:** cada caso de las tablas de arriba, con test, y uno real entre dos cuentas.
 3. **Ofrecerlos.** Las tres ofertas y las preferencias. **Hecho:** Agos los activa sin ayuda.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
@@ -189,7 +198,7 @@ app muestra «no disponible». Lo que quede en la cola vence solo en un día.
 ## Lo que no se pudo comprobar
 
 - El tiempo de CPU en Cloudflare: los 1,6 ms son de esta PC.
-- Si el cambio de versión en `importScripts` les llega siempre a los ya instalados. Se ve en la etapa 1.
+- Si un cambio de versión en `importScripts` les llega siempre a los ya instalados. En Chrome, el service worker nuevo reemplazó al publicado; falta el iPhone.
 - El texto exacto del permiso en un iPhone en español: el de la lámina es aproximado.
 - Si iOS 26 y 27 siguen sin reemplazar por `tag`. El plan no depende de eso.
 - Que «from Financitapp» siga saliendo en inglés: la fuente no es Apple.

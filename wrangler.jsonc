@@ -15,7 +15,8 @@
     "DUENO_ID": "3520fc22-63a2-4fdf-9904-2d5d783479fa"
   },
   // Secretos (no van acá): SUPABASE_SECRET_KEY, la clave secreta de Supabase para los crons y el atajo,
-  // ATAJO_TOKEN, el token personal del atajo de iOS (docs/atajo-ios.md), y MP_ACCESS_TOKEN, el de Mercado Pago.
+  // ATAJO_TOKEN, el token personal del atajo de iOS (docs/atajo-ios.md), MP_ACCESS_TOKEN, el de Mercado Pago,
+  // y VAPID_CLAVE, con la que se firman los avisos push (scripts/clave-de-avisos.mjs).
   "kv_namespaces": [
     // Precios en vivo (worker/precios/cache.ts)
     { "binding": "PRECIOS", "id": "7c8fc179caf74f7ebfa5ccb94bfc2e88" }

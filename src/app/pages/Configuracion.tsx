@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import {
   type Borrado,
   consultas,
@@ -60,12 +60,16 @@ import { Encabezado } from "./Encabezado";
 import { TemaTabs } from "./TemaTabs";
 import "./config.css";
 
-type Seccion = "medios" | "cierres" | "personas" | "integ" | "reglas" | "acceso" | "papelera";
+const Avisos = lazy(() => import("./Avisos").then((m) => ({ default: m.Avisos })));
+
+type Seccion =
+  "medios" | "cierres" | "personas" | "avisos" | "integ" | "reglas" | "acceso" | "papelera";
 
 const SECCIONES: TabItem[] = [
   { value: "medios", label: "Medios de pago", icon: "card" },
   { value: "cierres", label: "Cierres de tarjetas", icon: "calendar" },
   { value: "personas", label: "Personas", icon: "users-group-rounded" },
+  { value: "avisos", label: "Avisos", icon: "bell" },
   { value: "integ", label: "Integraciones", icon: "plug-circle" },
   { value: "reglas", label: "Reglas de pagos", icon: "filter" },
   { value: "acceso", label: "Acceso", icon: "passkey" },
@@ -80,7 +84,7 @@ function seccionDelHash(): Seccion {
 
 let vez = 0;
 
-/** Configuración: una sección por tab (medios, cierres, personas, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
+/** Configuración: una sección por tab (medios, cierres, personas, avisos, integraciones, reglas de pagos, acceso y papelera) y el tema arriba. */
 export function Configuracion() {
   const [seccion, setSeccion] = useState<Seccion>(seccionDelHash);
   const [apertura, setApertura] = useState<AperturaConfig | null>(null);
@@ -88,6 +92,7 @@ export function Configuracion() {
   const [mov, setMov] = useState<Apertura | null>(null);
   const [regla, setRegla] = useState<AperturaRegla | null>(null);
   const [pkFallo, setPkFallo] = useState(false);
+  const [lugarDeAvisos, setLugarDeAvisos] = useState<HTMLElement | null>(null);
   const conPasskeys = (usePasskeys().data ?? []).length > 0;
   const personas = useQuery(consultas.personas());
   const medios = useQuery(consultas.medios());
@@ -134,6 +139,8 @@ export function Configuracion() {
         Agregar persona
       </Button>
     ),
+    // el botón lo pone la sección, que sabe si acá te llegan
+    avisos: <div ref={setLugarDeAvisos} />,
     integ: (
       <Link to="/confirmaciones" className="lnk">
         Ver Confirmaciones
@@ -170,6 +177,16 @@ export function Configuracion() {
               onFallo={setPkFallo}
               abrir={(passkey) => abrir({ kind: "passkey", passkey })}
             />
+          ) : seccion === "avisos" ? (
+            <Suspense
+              fallback={
+                <Loading label="Cargando los avisos">
+                  <Skeleton kind="table" rows={3} head={false} columns={["1fr", 120]} />
+                </Loading>
+              }
+            >
+              <Avisos lugar={lugarDeAvisos} />
+            </Suspense>
           ) : seccion === "integ" ? (
             <Integraciones abrir={(integ) => abrir({ kind: "integ", integ })} />
           ) : seccion === "reglas" ? (

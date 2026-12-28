@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CRIPTO_DEL_MERCADO } from "../../src/app/cripto";
-import { baseLocal, comoUsuario } from "./local";
+import { baseLocal, comoUsuario, type Sql } from "./local";
 import { enOrden, restaurar } from "./restaurar";
 import { conDueno, idDe, OTRA, sembrar, UNA } from "./sembrar";
 import { TABLAS, type Volcado, volcar } from "./tablas";
@@ -299,6 +299,109 @@ describe("permisos entre dos personas", () => {
     }
   });
 
+  // lo que da un navegador al activar los avisos; `n` cambia la dirección
+  const activar = (
+    sql: Sql,
+    n: string,
+    reemplaza: string | null = null,
+    host = "fcm.googleapis.com",
+  ) =>
+    sql<{ id: string }>(
+      "select public.guardar_dispositivo($1, $2, $3, 'Chrome en Mac', $4) as id",
+      [`https://${host}/fcm/send/${n}`, "q".repeat(87), "b".repeat(22), reemplaza],
+    ).then((r) => r[0]?.id);
+
+  it("de un dispositivo la app ve el nombre y las fechas, nunca la dirección ni las claves", async () => {
+    expect(
+      await comoUsuario(db, UNA, (sql) =>
+        sql("select id, nombre, ultimo_at from public.dispositivos"),
+      ),
+    ).toEqual([{ id: idDe(UNA, 23), nombre: "iPhone", ultimo_at: null }]);
+    for (const c of ["endpoint", "p256dh", "auth", "owner_id", "*"])
+      await expect(
+        comoUsuario(db, UNA, (sql) => sql(`select ${c} from public.dispositivos`)),
+        c,
+      ).rejects.toThrow("permission denied");
+    for (const p of ["insert", "update"]) expect(await puede("dispositivos", p), p).toBe(false);
+  });
+
+  it("cada una saca solo sus dispositivos", async () => {
+    const sacar = (quien: string) =>
+      comoUsuario(db, quien, (sql) =>
+        sql("delete from public.dispositivos where id = $1 returning id", [idDe(UNA, 23)]),
+      );
+    expect(await sacar(OTRA)).toEqual([]);
+    expect(await sacar(UNA)).toHaveLength(1);
+  });
+
+  it("guardar un dispositivo: el mismo no se repite, y el que cambió reemplaza solo a uno propio", async () => {
+    await comoUsuario(db, UNA, async (sql) => {
+      const id = await activar(sql, "x");
+      expect(await activar(sql, "x")).toBe(id);
+      const otro = await activar(sql, "y", id);
+      expect(otro).not.toBe(id);
+      // el de la otra no se va, aunque se sepa su id
+      await activar(sql, "z", idDe(OTRA, 23));
+      await db.exec("reset role");
+      const quedan = await sql<{ e: string }>(
+        "select owner_id || ' ' || endpoint as e from public.dispositivos order by 1",
+      );
+      expect(quedan.map((q) => q.e)).toEqual([
+        `${UNA} https://fcm.googleapis.com/fcm/send/y`,
+        `${UNA} https://fcm.googleapis.com/fcm/send/z`,
+        `${UNA} https://web.push.apple.com/aaaaaaaa`,
+        `${OTRA} https://web.push.apple.com/bbbbbbbb`,
+      ]);
+    });
+  });
+
+  it("si en el mismo navegador entra la otra, el dispositivo pasa a ser suyo y empieza de cero", async () => {
+    await comoUsuario(db, OTRA, async (sql) => {
+      await db.exec("reset role");
+      await sql(
+        "update public.dispositivos set endpoint = 'https://fcm.googleapis.com/fcm/send/x', ultimo_at = now() where owner_id = $1",
+        [UNA],
+      );
+      await db.exec("set local role authenticated");
+      const id = await activar(sql, "x");
+      expect(id).not.toBe(idDe(UNA, 23));
+      await db.exec("reset role");
+      expect(
+        await sql("select owner_id, ultimo_at, nombre from public.dispositivos where id = $1", [
+          id,
+        ]),
+      ).toEqual([{ owner_id: OTRA, ultimo_at: null, nombre: "Chrome en Mac" }]);
+      expect(await sql("select 1 from public.dispositivos where owner_id = $1", [UNA])).toEqual([]);
+    });
+  });
+
+  it("la dirección de un dispositivo es solo de Apple, Google, Mozilla o Microsoft", async () => {
+    const con = (host: string) => comoUsuario(db, UNA, (sql) => activar(sql, "x", null, host));
+    for (const host of [
+      "web.push.apple.com",
+      "fcm.googleapis.com",
+      "updates.push.services.mozilla.com",
+      "wns2-par02p.notify.windows.com",
+    ])
+      expect(await con(host), host).toBeTruthy();
+    for (const host of [
+      "ejemplo.test",
+      "fcm.googleapis.com.ejemplo.test",
+      "ejemplo.test/fcm.googleapis.com",
+      "ejemplo.test#.push.apple.com",
+      "malpush.apple.com",
+      "yo@fcm.googleapis.com",
+      "fcm.googleapis.com:8080",
+      "fcm.googleapis.com@ejemplo.test",
+      "notify.windows.com",
+      "127.0.0.1",
+    ])
+      await expect(con(host), host).rejects.toThrow("check constraint");
+    await expect(comoUsuario(db, null, (sql) => activar(sql, "x"))).rejects.toThrow(
+      "permission denied",
+    );
+  });
+
   it("sumar un pago al fijo: una sola vez cada uno, y un mes sin monto propio arranca de cero", async () => {
     const f = idDe(UNA, 6); // Luz, con 300 desde enero
     const sumar = async (id: string, monto: string, mes: string) =>
@@ -367,6 +470,7 @@ describe("permisos entre dos personas", () => {
       "borrar_gasto",
       "borrar_pago",
       "crear_grupo",
+      "guardar_dispositivo",
       "guardar_gasto",
       "guardar_pago",
       "ligar_pago",
