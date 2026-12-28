@@ -494,6 +494,7 @@ export type Database = {
           p256dh: string;
           ultimo_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           auth: string;
           created_at?: string;

@@ -1,6 +1,6 @@
 # Plan: avisos push
 
-> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está codeada y probada en local; las demás, no.
+> Láminas validadas por Facu el 27/12/2026, en el canvas de Pantallas, página «Avisos». La etapa 1 está publicada (27/12/2026) y falta que Facu la pruebe en su iPhone y su compu; las demás, sin codear.
 
 ## Qué queremos
 
