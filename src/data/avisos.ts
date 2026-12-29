@@ -6,7 +6,7 @@
  * cuenta, la suscripción se corta: nadie recibe acá los avisos de quien entró antes.
  */
 import { queryOptions } from "@tanstack/react-query";
-import { nombreDelDispositivo } from "../app/avisos";
+import { nombreDelDispositivo, puedeRecibir } from "../app/avisos";
 import { MARCA_DE_AVISOS } from "./avisosAca";
 import { sesionActual, supabase, usuarioGuardado } from "./supabase";
 
@@ -34,6 +34,40 @@ export const dispositivos = () =>
       return data;
     },
   });
+
+/** Qué te avisa y si dice los montos: vale para todos tus dispositivos. Lo respeta el envío (`tomar_avisos` y `worker/avisos/textos.ts`). */
+export interface Preferencias {
+  gastos: boolean;
+  cambios: boolean;
+  pagos: boolean;
+  montos: boolean;
+}
+export const TODO: Preferencias = { gastos: true, cambios: true, pagos: true, montos: true };
+
+export const CLAVE_PREFERENCIAS = ["preferencias-de-avisos"] as const;
+
+/** Sin fila, todo prendido. */
+export const preferencias = () =>
+  queryOptions({
+    queryKey: CLAVE_PREFERENCIAS,
+    staleTime: 0,
+    queryFn: async ({ signal }): Promise<Preferencias> => {
+      const { data, error } = await supabase
+        .from("preferencias_de_avisos")
+        .select("gastos,cambios,pagos,montos")
+        .abortSignal(signal);
+      if (error) throw new Error(error.message);
+      return data[0] ?? TODO;
+    },
+  });
+
+/** Guarda solo esa: otra que hayas cambiado desde otro dispositivo queda como estaba. */
+export async function guardarPreferencia(cual: keyof Preferencias, valor: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("preferencias_de_avisos")
+    .upsert({ [cual]: valor }, { onConflict: "owner_id" });
+  if (error) throw new Error(error.message);
+}
 
 /** Lo que contestó el Worker («vencido», «no_salio», «sin_configurar»…) o lo que falló acá. Sin red, «sin_red». */
 export class FallaDeAvisos extends Error {
@@ -74,10 +108,6 @@ function leerMarca(): Marca | null {
     return null;
   }
 }
-
-/** Si este navegador trae lo que hace falta. En una pestaña de Safari del iPhone, no. */
-export const puedeRecibir = () =>
-  "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 const suscripcion = async () =>
   (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null;

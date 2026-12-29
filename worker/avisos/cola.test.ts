@@ -1,6 +1,7 @@
 import { createECDH, createHmac, randomBytes } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { atender as apiDeTablas } from "../../scripts/base/api";
 import { supabaseLocal } from "../../scripts/base/auth";
 import { CONTROL_DE_GRUPOS } from "../../scripts/base/grupo";
 import { baseLocal, comoUsuario } from "../../scripts/base/local";
@@ -568,33 +569,76 @@ describe("a quién le llega", () => {
     await sql("delete from public.dispositivos where nombre = 'Chrome'");
   });
 
-  it("cada preferencia apaga lo suyo", async () => {
-    const con = async (que: string) => {
-      await sql("delete from public.preferencias_de_avisos");
-      await sql(`insert into public.preferencias_de_avisos (owner_id, ${que}) values ($1, false)`, [
-        UNA,
+  describe("cada preferencia apaga solo lo suyo", () => {
+    /** El mismo pedido que hace la app (`guardarPreferencia`), con su sesión: solo esa, y lo demás queda como estaba. */
+    const apagar = async (que: string) => {
+      const url = new URL("https://base.test/rest/v1/preferencias_de_avisos?on_conflict=owner_id");
+      const r = await apiDeTablas(db, UNA, "POST", url, JSON.stringify({ [que]: false }));
+      expect(r.status).toBe(201);
+    };
+    let mandado = "";
+    /** Todo lo que puede pasar, cada cosa en su rato: qué títulos llegaron. */
+    const todo = async () => {
+      const pasos = [
+        () => gasto(OTRA, 1, { que: "Cena" }),
+        () => gasto(OTRA, 1, { que: "Cena", version: 1, facu: "5000", agos: "15000" }),
+        () => como(OTRA, "borrar_gasto", [id(1), 2]),
+        () => como(OTRA, "restaurar_gasto", [id(1)]),
+        () => pago(OTRA, 50, "10"),
+        () =>
+          sql(
+            "insert into public.actividad_de_grupo (grupo_id, miembro_id, que) values ($1, $2, 'creo')",
+            [GRUPO, AGOS],
+          ),
+      ];
+      const llegaron: string[] = [];
+      mandado = "";
+      for (const hacer of pasos) {
+        nuevoRato();
+        await hacer();
+        llegaron.push(...(await leidos()).map(([titulo]) => titulo as string));
+        mandado += JSON.stringify(cola);
+      }
+      return llegaron;
+    };
+    const GASTOS = ["Agos cargó Cena", "Agos armó un grupo con vos"];
+    const CAMBIOS = ["Agos cambió Cena", "Agos borró Cena", "Agos recuperó Cena"];
+    const PAGOS = ["Agos te pasó $ 10"];
+    const ordenados = (xs: string[]) => [...xs].sort();
+
+    it("sin elegir nada, llega todo", async () => {
+      expect(ordenados(await todo())).toEqual(ordenados([...GASTOS, ...CAMBIOS, ...PAGOS]));
+    });
+    it("«Un gasto nuevo»", async () => {
+      await apagar("gastos");
+      expect(ordenados(await todo())).toEqual(ordenados([...CAMBIOS, ...PAGOS]));
+    });
+    it("«Un cambio en tu parte»", async () => {
+      await apagar("cambios");
+      expect(ordenados(await todo())).toEqual(ordenados([...GASTOS, ...PAGOS]));
+    });
+    it("«Plata que se pasan»", async () => {
+      await apagar("pagos");
+      expect(ordenados(await todo())).toEqual(ordenados([...GASTOS, ...CAMBIOS]));
+    });
+    it("«Mostrar los montos»: llega todo, sin ningún número", async () => {
+      await apagar("montos");
+      expect(ordenados(await todo())).toEqual(
+        ordenados([...GASTOS, ...CAMBIOS, "Agos te pasó plata"]),
+      );
+      expect(mandado).not.toContain("$");
+    });
+    it("dos apagadas, una después de la otra", async () => {
+      await apagar("gastos");
+      await apagar("pagos");
+      expect(ordenados(await todo())).toEqual(ordenados(CAMBIOS));
+    });
+    it("lo que apaga una persona no le apaga nada a la otra", async () => {
+      await sql("insert into public.preferencias_de_avisos (owner_id, gastos) values ($1, false)", [
+        OTRA,
       ]);
-    };
-    const hacer = async (n: number) => {
-      nuevoRato();
-      await gasto(OTRA, n, { que: `Gasto ${n}` });
-      await pasaUnMinuto();
-      const cargo = cola.length;
-      nuevoRato();
-      await como(OTRA, "borrar_gasto", [id(n), 1]);
-      await pasaUnMinuto();
-      const borro = cola.length;
-      nuevoRato();
-      await pago(OTRA, n + 50, "10");
-      await pasaUnMinuto();
-      return [cargo, borro, cola.length];
-    };
-    await con("gastos");
-    expect(await hacer(1)).toEqual([0, 1, 1]);
-    await con("cambios");
-    expect(await hacer(2)).toEqual([1, 0, 1]);
-    await con("pagos");
-    expect(await hacer(3)).toEqual([1, 1, 0]);
+      expect(await todo()).toHaveLength(6);
+    });
   });
 
   it("si nadie más tiene un dispositivo, la base ni llama", async () => {
@@ -832,5 +876,12 @@ describe("permisos", () => {
         await s("update public.preferencias_de_avisos set montos = false returning owner_id"),
       ).toEqual([{ owner_id: UNA }]);
     });
+    await expect(
+      comoUsuario(db, UNA, (s) =>
+        s("insert into public.preferencias_de_avisos (owner_id, gastos) values ($1, false)", [
+          OTRA,
+        ]),
+      ),
+    ).rejects.toThrow("row-level security");
   });
 });

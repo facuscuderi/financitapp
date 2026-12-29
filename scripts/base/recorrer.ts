@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { atender } from "./api";
 import { abrir, elUltimo } from "./archivos";
-import { tokenDe } from "./auth";
+import { datosDeLaCuenta, tokenDe } from "./auth";
 import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
 import { circuitoDeGrupo, sembrarElGrupo } from "./circuitoDeGrupo";
 import { DONDE, probarGestos, sembrarGestos } from "./gestos";
@@ -233,9 +233,11 @@ canal.addEventListener("message", async (m) => {
       ? await atender(db, deQuien, request.method, url, request.postData)
       : url.pathname === "/auth/v1/verify"
         ? { status: 200, cuerpo: await sesionDelInvitado() }
-        : request.method === "POST"
-          ? { status: 400, cuerpo: { error_code: "validation_failed" } } // crear una passkey, sin quién la firme
-          : { status: 200, cuerpo: [] }; // Auth: sin passkeys
+        : conPasskeys.has(d.sessionId) && url.pathname.includes("/passkeys/registration/")
+          ? { status: 200, cuerpo: url.pathname.endsWith("/options") ? OPCIONES : { id: "una" } }
+          : request.method === "POST"
+            ? { status: 400, cuerpo: { error_code: "validation_failed" } } // crear una passkey, sin quién la firme
+            : { status: 200, cuerpo: [] }; // Auth: sin passkeys
     if (r.status >= 400 && url.pathname.startsWith("/rest/"))
       p.fallas.push(`${request.method} ${url.pathname}: ${JSON.stringify(r.cuerpo)}`);
     const respuesta = {
@@ -257,8 +259,29 @@ const sesionDe = (de: string) => ({
   token_type: "bearer",
   expires_in: 86400,
   expires_at: Math.floor(Date.now() / 1000) + 86400,
-  user: { id: de, aud: "authenticated", app_metadata: {}, user_metadata: {} },
+  user: {
+    id: de,
+    aud: "authenticated",
+    app_metadata: datosDeLaCuenta.get(de) ?? {},
+    user_metadata: {},
+  },
 });
+/** Lo que manda Auth para crear una passkey, y las pestañas que tienen con qué crearla. */
+const OPCIONES = {
+  challenge_id: "una",
+  expires_at: 0,
+  options: {
+    challenge: "cHJ1ZWJhLWRlLXBhc3NrZXk",
+    rp: { id: "localhost", name: "Financitapp" },
+    user: { id: "dW5v", name: "una", displayName: "Una" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+    authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+  },
+};
+const conPasskeys = new Set<string>();
+/** Una pestaña de Safari en un iPhone, sin serlo: su nombre, sin avisos y con Face ID para las passkeys. */
+const IPHONE = `delete window.PushManager;
+  Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" });`;
 /** Lo que contesta Auth al canjear el link de la invitación. */
 async function sesionDelInvitado() {
   const { rows } = await db.query<{ id: string }>("select id from auth.users where email = $1", [
@@ -391,7 +414,7 @@ async function pestana(conSesion: boolean, browserContextId?: string, de = usuar
     const { data } = await en("Page.captureScreenshot", { format: "png" });
     if (data) writeFileSync(join(carpeta, `${nombre}.png`), Buffer.from(data, "base64"));
   };
-  return { targetId, p, en, foto };
+  return { targetId, sesion: s as string, p, en, foto };
 }
 
 async function mirar(ruta: string): Promise<string[]> {
@@ -492,8 +515,23 @@ if (quien === "grupo") {
   };
   mal = (await Promise.all(DONDE.map(una))).reduce((a, b) => a + b, 0);
 } else if (quien === "invitacion") {
-  const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string) => {
+  const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string, iphone = false) => {
     const t = await pestana(conSesion, contexto);
+    if (iphone) {
+      conPasskeys.add(t.sesion);
+      await t.en("Page.addScriptToEvaluateOnNewDocument", { source: IPHONE });
+      await t.en("WebAuthn.enable");
+      await t.en("WebAuthn.addVirtualAuthenticator", {
+        options: {
+          protocol: "ctap2",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      });
+    }
     await t.en("Page.navigate", { url: base + ruta });
     await dormir(2500);
     return { ...t, ...manos(t.en), fallas: t.p.fallas };

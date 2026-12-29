@@ -5,8 +5,11 @@ import { dispositivos } from "../../data/avisos";
 import { deApple } from "../avisos";
 import { Button, EmptyState, Loading, Notice, Skeleton, Switch } from "../ds";
 import { cuandoLlego } from "../formato";
+import { MuestraDeAviso } from "../panel/MuestraDeAviso";
 import { PasosDeInicio } from "../panel/PasosDeInicio";
 import { type AvisosAca, useAvisos } from "../useAvisos";
+import { useGrupos } from "../useGrupo";
+import { usePreferencias } from "../usePreferencias";
 import { useTelefono } from "../useTelefono";
 import "./avisos.css";
 
@@ -25,8 +28,8 @@ function ProbarAviso({ avisos }: { avisos: AvisosAca }) {
 }
 
 /**
- * La sección Notificaciones de Configuración (canvas: Avisos.dc.html): lo de este dispositivo y dónde más te llegan. Baja aparte, al
- * abrirla. «Mandar una de prueba» va, en la compu, en `lugar` (a la derecha de las secciones); en el teléfono, debajo de la perilla.
+ * La sección Notificaciones de Configuración (canvas: Avisos.dc.html): lo de este dispositivo, qué te avisa y dónde más te llegan. Baja
+ * aparte, al abrirla. «Mandar una de prueba» va, en la compu, en `lugar` (a la derecha de las secciones); en el teléfono, debajo de la perilla.
  */
 export function Avisos({ lugar }: { lugar: HTMLElement | null }) {
   const avisos = useAvisos();
@@ -134,6 +137,7 @@ function Activos({ avisos, donde }: { avisos: AvisosAca; donde: string }) {
           <ProbarAviso avisos={avisos} />
         </div>
       </section>
+      <QueTeAvisa />
       <section className="avs__parte">
         <h2 className="h2">Dónde te llegan</h2>
         {!lista.data ? (
@@ -183,6 +187,66 @@ function Activos({ avisos, donde }: { avisos: AvisosAca; donde: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+/** Qué te avisa y si los montos se leen con el teléfono bloqueado. Vale para todos tus dispositivos. */
+function QueTeAvisa() {
+  const { datos, error, reintentar, cambiar } = usePreferencias();
+  const otro = useGrupos().grupos[0]?.nombre;
+  if (!datos)
+    return (
+      <section className="avs__parte">
+        <h2 className="h2">Qué te avisa</h2>
+        {error ? (
+          <Notice tone="error" action={{ label: "Probar de nuevo", onClick: reintentar }}>
+            No se pudo traer lo que elegiste.
+          </Notice>
+        ) : (
+          <Loading label="Cargando lo que elegiste">
+            <Skeleton kind="table" rows={3} head={false} columns={["1fr", 52]} />
+          </Loading>
+        )}
+      </section>
+    );
+  return (
+    <>
+      <section className="avs__parte">
+        <h2 className="h2">Qué te avisa</h2>
+        <Switch
+          label="Un gasto nuevo"
+          checked={datos.gastos}
+          onChange={(si) => cambiar("gastos", si)}
+        />
+        <Switch
+          label="Un cambio en tu parte"
+          hint={`También si ${otro ?? "alguien"} borra o recupera un gasto.`}
+          checked={datos.cambios}
+          onChange={(si) => cambiar("cambios", si)}
+        />
+        <Switch
+          label="Plata que se pasan"
+          checked={datos.pagos}
+          onChange={(si) => cambiar("pagos", si)}
+        />
+        <span className="k">Lo que hacés vos nunca te llega.</span>
+      </section>
+      <section className="avs__parte">
+        <h2 className="h2">En la pantalla bloqueada</h2>
+        <Switch
+          label="Mostrar los montos"
+          hint="Se leen sin desbloquear el teléfono."
+          checked={datos.montos}
+          onChange={(si) => cambiar("montos", si)}
+        />
+        <MuestraDeAviso
+          titulo={`${otro ?? "Sofía"} cargó Merienda en Las Violetas`}
+          texto={
+            datos.montos ? "$ 20.000, tu parte es $ 10.000" : "Abrí Financitapp para ver tu parte"
+          }
+        />
+      </section>
+    </>
   );
 }
 

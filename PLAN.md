@@ -359,7 +359,9 @@ los retoques finos, si hacen falta, después.
     base y clave en producción. Llegó al iPhone de Facu (28/12/2026). Falta la compu.
   - [x] En la app se llaman Notificaciones y un modal las ofrece al abrirla (pedido de Facu, 27/12/2026).
   - [ ] Etapa 2: los avisos del grupo. Publicada y encendida el 28/12/2026; probada en local entre dos cuentas. Falta ver una real en los iPhones.
-  - [ ] Etapa 3: las otras ofertas y las preferencias. Etapa 4: verlos en `/admin`.
+  - [x] Etapa 3: elegir qué te avisa y si muestra los montos, la franja para quien fue invitado y los pasos al terminar la cuenta en el iPhone
+    (28/12/2026). _Probada en Chrome; falta verla en un iPhone._
+  - [ ] Etapa 4: verlos en `/admin`.
 - [x] Botones secundarios de vidrio y tabs que se deslizan, con el ícono que se abre al ritmo del dedo: validados por Facu en el canvas y pasados
   a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
   (`swipe`) están en `/ds` y en la pantalla del grupo. Se trababan a la mitad en su iPhone: desde el 28/12/2026 el

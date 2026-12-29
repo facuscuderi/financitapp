@@ -4,6 +4,9 @@ import { atender, type Respuesta, SERVICIO } from "./api";
 
 export const TOKEN_DE_ENTRADA = "entrada-de-prueba";
 
+/** Lo que la cuenta lleva en su sesión (`app_metadata`). La tabla local no tiene esa columna. */
+export const datosDeLaCuenta = new Map<string, object>();
+
 export async function atenderAuth(
   db: PGlite,
   metodo: string,
@@ -27,6 +30,7 @@ export async function atenderAuth(
       : { status: 404, cuerpo: { error_code: "user_not_found" } };
   if (rows[0]) return { status: 422, cuerpo: { error_code: "email_exists" } };
   await db.query("insert into auth.users (id, email) values ($1, $2)", [datos.id, datos.email]);
+  datosDeLaCuenta.set(datos.id, datos.app_metadata ?? {});
   return { status: 200, cuerpo: { id: datos.id, email: datos.email } };
 }
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { conArticulo, estadoDeAvisos, nombreDelDispositivo, type Situacion } from "./avisos";
+import {
+  comoQuedaron,
+  conArticulo,
+  estadoDeAvisos,
+  nombreDelDispositivo,
+  type Situacion,
+} from "./avisos";
 
 const IPHONE = (version: string) =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS ${version} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1`;
@@ -75,5 +81,18 @@ describe("qué se muestra", () => {
   it("si los apagamos nosotros se dice, pero quien ya los tenía los puede sacar", () => {
     expect(estadoDeAvisos({ ...compu, caidos: true })).toBe("caidos");
     expect(estadoDeAvisos({ ...compu, caidos: true, activo: true })).toBe("activos");
+  });
+});
+
+describe("al activarlas desde una oferta", () => {
+  it("dice dónde te llegan, o que quedaron bloqueadas", () => {
+    expect(comoQuedaron("activos", nav(IPHONE("18_5"), 5))?.message).toBe(
+      "Listo, te llegan a este iPhone",
+    );
+    expect(comoQuedaron("activos", nav(CHROME))?.message).toBe(
+      "Listo, te llegan a este dispositivo",
+    );
+    expect(comoQuedaron("bloqueados", nav(CHROME))?.message).toMatch("Quedaron bloqueadas");
+    expect(comoQuedaron("caidos", nav(CHROME))).toBeNull();
   });
 });

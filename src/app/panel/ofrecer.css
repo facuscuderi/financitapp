@@ -65,9 +65,47 @@
   font-size: 13px;
   color: var(--ink-3);
 }
+/* Arriba del Dashboard de quien fue invitado, antes del grupo (canvas: AvisosInicioCelu.dc.html) */
+.ofn-franja {
+  display: flex;
+  gap: 10px;
+  margin: 0 var(--hoja-pad) 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+.ofn-franja > .fa-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.ofn-franja__c {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ofn-franja b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.ofn-franja__b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* en Configuración va sobre la hoja y no sobre un panel */
+[data-theme="dark"] .avs .ofn__muestra {
+  background: var(--sunken);
+}
 @media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
   .ofn__muestra {
     padding: 16px 12px;
+  }
+  .avs .ofn__muestra {
+    margin: 0 -8px;
   }
   /* el principal arriba, cerca del pulgar y a todo el ancho */
   .fa-sheet__footend:has(> .ofn__pie) {

@@ -9,11 +9,16 @@ import {
   estanCaidos,
   FallaDeAvisos,
   probar,
-  puedeRecibir,
   revisar,
   sacar,
 } from "../data/avisos";
-import { conArticulo, type EstadoDeAvisos, estadoDeAvisos } from "./avisos";
+import {
+  conArticulo,
+  type EstadoDeAvisos,
+  estadoDeAvisos,
+  instalada,
+  puedeRecibir,
+} from "./avisos";
 import { useToast } from "./ds";
 
 /** Lo que salió mal con el último toque. */
@@ -33,10 +38,6 @@ export interface AvisosAca {
   probar: () => void;
   sacar: (d: Dispositivo) => void;
 }
-
-const instalada = () =>
-  window.matchMedia("(display-mode: standalone)").matches ||
-  (navigator as { standalone?: boolean }).standalone === true;
 
 /** Los avisos en este navegador: cómo están y qué se puede hacer. */
 export function useAvisos(): AvisosAca {

@@ -10,6 +10,8 @@ import {
   sesionActual,
   supabase,
 } from "../../data";
+import { quienTeInvito } from "../../data/supabase";
+import { deApple, faltaInstalar } from "../avisos";
 import {
   Brand,
   Button,
@@ -35,6 +37,7 @@ import {
   type TarjetaNueva,
   tarjetaNueva,
 } from "../medios";
+import { PasosDeInicio } from "../panel/PasosDeInicio";
 import { useTheme } from "../theme";
 import { useCambios } from "../useCambios";
 import "./login.css";
@@ -235,13 +238,52 @@ export function CrearCuenta() {
   );
 }
 
-/** Pasos 2 y 3, `/empezar`: la passkey y con qué pagás. */
+/**
+ * Pasos 2 y 3, `/empezar`: la passkey y con qué pagás. En Safari del iPhone sigue cómo poner la app en el inicio, solo a quien recién
+ * creó la passkey: la app del inicio no comparte la sesión con Safari, y ahí el link del mail no entra porque se abre en Safari.
+ */
 export function Empezar() {
   const { hash } = useLocation();
-  return hash === "medios" || !hayPasskey ? <PasoMedios /> : <PasoPasskey />;
+  const [conPasskey, setConPasskey] = useState(false);
+  if (hash === "inicio") return <PasoInicio />;
+  if (hash === "medios" || !hayPasskey) return <PasoMedios sigue={conPasskey && faltaInstalar()} />;
+  return <PasoPasskey onCreada={() => setConPasskey(true)} />;
 }
 
-function PasoPasskey() {
+/** El final en una pestaña del iPhone (canvas: AvisosCuentaCelu.dc.html). */
+function PasoInicio() {
+  const navigate = useNavigate();
+  const aparato = deApple(navigator) ?? "iPhone";
+  // Chrome, Firefox y Edge también existen ahí
+  const enSafari = !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  return (
+    <Hoja dibujo="avisos" dice="Una notificación que llega a un teléfono">
+      <div className="lg__cuerpo lg__cuerpo--ancho">
+        <h1 className="lg__h1">Tu cuenta está lista. Poné Financitapp en tu inicio</h1>
+        <p className="lg__p">
+          Se abre como una app, a pantalla completa, y te puede avisar cuando{" "}
+          {quienTeInvito() ?? "alguien"} cargue un gasto.
+        </p>
+        <div className="lg__campos">
+          <PasosDeInicio>
+            Abrí Financitapp desde el ícono nuevo y entrá con{" "}
+            {aparato === "iPhone" ? "Face ID" : "tu passkey"}.
+          </PasosDeInicio>
+          <Button
+            variant="secondary"
+            size="lg"
+            className="lg__final"
+            onClick={() => navigate({ to: "/", replace: true })}
+          >
+            {enSafari ? "Seguir en Safari" : "Seguir acá"}
+          </Button>
+        </div>
+      </div>
+    </Hoja>
+  );
+}
+
+function PasoPasskey({ onCreada }: { onCreada: () => void }) {
   const navigate = useNavigate();
   const [fallo, setFallo] = useState(false);
   const [enCurso, setEnCurso] = useState(false);
@@ -254,8 +296,10 @@ function PasoPasskey() {
       () => false,
     );
     setEnCurso(false);
-    if (lista) seguir();
-    else setFallo(true);
+    if (lista) {
+      onCreada();
+      seguir();
+    } else setFallo(true);
   }
   return (
     <Hoja
@@ -302,7 +346,8 @@ const EMISORES = [...BANCOS_Y_BILLETERAS]
   .sort((a, b) => Number(a.tipo === "saldo") - Number(b.tipo === "saldo"))
   .map(opcionDe);
 
-function PasoMedios() {
+/** `sigue`: falta poner la app en el inicio. */
+function PasoMedios({ sigue }: { sigue: boolean }) {
   const navigate = useNavigate();
   const guardar = useCambios();
   const [sumados, setSumados] = useState<Opcion[]>([]);
@@ -321,8 +366,9 @@ function PasoMedios() {
     );
     setEnCurso(true);
     const ok = !filas.length || (await guardar(filas.map((f) => crear("medios_de_pago", f))));
-    if (ok) navigate({ to: "/", replace: true });
-    else setEnCurso(false);
+    if (!ok) setEnCurso(false);
+    else if (sigue) navigate({ to: "/empezar", hash: "inicio", replace: true });
+    else navigate({ to: "/", replace: true });
   }
 
   return (

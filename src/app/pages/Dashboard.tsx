@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { consultas } from "../../data";
+import { quienTeInvito } from "../../data/supabase";
 import {
   type Currency,
   diasDelMes,
@@ -17,13 +18,14 @@ import { Amount, ButtonLink, EmptyState, Loading, Skeleton, Table, type TableCol
 import { type FilaMov, filasDeMovimientos } from "../filas";
 import { fechaCorta, hoy, nombreDelDia, nombreMes } from "../formato";
 import { gastoDelMes, porcentaje } from "../gasto";
+import { OFERTA, tocaOfrecer, vaLaFranja } from "../oferta";
 import { marcaDeMedio, useCatalogo } from "../panel/catalogo";
 import { diaDePago } from "../panel/formulario";
 import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
-import { usePagosDeGrupos } from "../useGrupo";
+import { useGrupos, usePagosDeGrupos } from "../useGrupo";
 import { usePatrimonio } from "../usePatrimonio";
 import { Encabezado } from "./Encabezado";
 import { MonedaTabs } from "./MesNav";
@@ -34,7 +36,25 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Cuántos movimientos muestra la última sección. */
 const ULTIMOS = 6;
 
+const FranjaNotificaciones = lazy(() =>
+  import("../panel/FranjaNotificaciones").then((m) => ({ default: m.FranjaNotificaciones })),
+);
+
 let vez = 0;
+
+/** A quien invitaron y todavía no tiene un grupo, las notificaciones. Con «Ahora no» descansa igual que el modal del Shell. */
+function OfertaEnElInicio() {
+  const { grupos, listo } = useGrupos();
+  const [invito] = useState(() =>
+    tocaOfrecer(localStorage.getItem(OFERTA), Date.now()) ? quienTeInvito() : null,
+  );
+  if (!invito || !listo || !vaLaFranja({ invito, grupos: grupos.length, ruta: "/" })) return null;
+  return (
+    <Suspense>
+      <FranjaNotificaciones quien={invito} />
+    </Suspense>
+  );
+}
 
 /** Dashboard: patrimonio y el mes arriba, la evolución con dónde está la plata, lo que se viene y lo último. */
 export function Dashboard() {
@@ -214,6 +234,7 @@ export function Dashboard() {
               )
         }
       />
+      <OfertaEnElInicio />
       {vacio ? (
         <div className="pagina">
           <EmptyState

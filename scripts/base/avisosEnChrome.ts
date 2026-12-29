@@ -202,14 +202,14 @@ ws.addEventListener("message", async (m) => {
   }
 });
 
-const sesionDe = (id: string) =>
+const sesionDe = (id: string, invito?: string) =>
   JSON.stringify({
     access_token: tokenDe(id),
     refresh_token: "local",
     token_type: "bearer",
     expires_in: 86400,
     expires_at: Math.floor(Date.now() / 1000) + 86400,
-    user: { id, aud: "authenticated", app_metadata: {}, user_metadata: {} },
+    user: { id, aud: "authenticated", app_metadata: invito ? { invito } : {}, user_metadata: {} },
   });
 const SESION = "sb-omddarsajjgyhezclhvn-auth-token";
 
@@ -299,8 +299,8 @@ const AVISOS = "/configuracion#notificaciones";
 try {
   // una página que no es la app, para dejar la sesión puesta antes de abrirla
   const t = await pestana("/api/nada");
-  const entrar = (id: string) =>
-    t.leer(`localStorage.setItem("${SESION}", ${JSON.stringify(sesionDe(id))})`);
+  const entrar = (id: string, invito?: string) =>
+    t.leer(`localStorage.setItem("${SESION}", ${JSON.stringify(sesionDe(id, invito))})`);
   await entrar(UNA);
   const ACTIVO = `navigator.serviceWorker.getRegistration().then((r) => r?.active?.state === "activated" && !!navigator.serviceWorker.controller)`;
 
@@ -394,6 +394,44 @@ try {
   ver("se ven los otros dispositivos", await t.dice("iPhone"));
   await dormir(500);
   await t.foto("4_activos");
+
+  // qué te avisa
+  const guardadas = async () =>
+    (
+      await db.query<Record<string, boolean>>(
+        "select gastos, cambios, pagos, montos from preferencias_de_avisos where owner_id = $1",
+        [UNA],
+      )
+    ).rows[0];
+  const prendida = (texto: string) =>
+    `[...document.querySelectorAll(".fa-switchrow")].find((x) => x.innerText.startsWith(${JSON.stringify(texto)}))?.querySelector("[role=switch]").getAttribute("aria-checked") === "true"`;
+  ver(
+    "sin elegir nada, todo prendido",
+    !(await guardadas()) && (await t.leer(prendida("Un gasto"))),
+  );
+  await t.tocar("Plata que se pasan");
+  await t.tocar("Mostrar los montos");
+  ver("la muestra cambia con la perilla", await t.dice("Abrí Financitapp para ver tu parte"));
+  await dormir(800);
+  ver(
+    "cada una se guarda sola",
+    JSON.stringify(await guardadas()) ===
+      JSON.stringify({ gastos: true, cambios: true, pagos: false, montos: false }),
+  );
+  await t.foto("4b_montos_ocultos");
+  await t.recargar();
+  await t.dice("Qué te avisa");
+  await dormir(800);
+  ver("y sigue así al volver", !(await t.leer(prendida("Mostrar los montos"))));
+  await db.exec("alter table preferencias_de_avisos rename to otra");
+  await t.tocar("Un gasto nuevo");
+  ver("si no se puede guardar, lo dice", await t.dice("No se pudo guardar"));
+  ver("y vuelve a como estaba", await t.hasta(prendida("Un gasto nuevo")));
+  await db.exec("alter table otra rename to preferencias_de_avisos");
+  fallas.length = 0;
+  await db.exec("delete from preferencias_de_avisos");
+  await t.recargar();
+  await t.dice("Sacar");
   await t.tocar("Sacar iPhone");
   ver("se saca otro", (await t.dice("Sacaste el iPhone")) && (await filas()).length === 1);
 
@@ -459,10 +497,48 @@ try {
   await t.recargar();
   await dormir(3000);
   ver("con «Ahora no» no vuelve enseguida", !(await t.dice(oferta, 500)));
+  // a quien invitaron, antes del grupo: una franja en su Dashboard, y nunca las dos cosas
+  const franja = "Enterate cuando Vera arme el grupo.";
+  await entrar(OTRA, "Vera");
+  await t.leer(`localStorage.removeItem("fa-notificaciones")`);
+  await t.ir("/");
+  await t.recargar();
+  ver("a quien invitaron, una franja en su Dashboard", await t.dice(franja));
+  await dormir(3000);
+  ver("sin el modal encima", !(await t.dice(oferta, 300)));
+  await t.foto("7b_franja");
+  await t.tocar("Ahora no");
+  ver("«Ahora no» la saca", !(await t.dice(franja, 500)));
+  await t.recargar();
+  await dormir(3000);
+  ver("y no vuelve ninguna de las dos", !(await t.dice("Enterate", 300)));
+  await t.leer(`localStorage.removeItem("fa-notificaciones")`);
+  await t.ir("/daily");
+  await t.recargar();
+  ver("si abre en otra pantalla, el modal", await t.dice(oferta));
+  await t.tocar("Ahora no");
+  await t.ir("/");
+  await dormir(2500);
+  ver("y después no está la franja", !(await t.dice(franja, 300)));
+  await t.leer(`localStorage.removeItem("fa-notificaciones")`);
+  await permiso("granted");
+  await t.recargar();
+  await t.dice(franja);
+  await t.tocar("Activar notificaciones");
+  ver("se activan desde la franja", await t.dice("Listo, te llegan a este dispositivo", 45_000));
+  ver("y se va", !(await t.dice(franja, 500)));
+  await t.recargar();
+  await dormir(3000);
+  ver("con todo activo no se ofrece nada", !(await t.dice("Enterate", 300)));
+  await db.query("delete from dispositivos");
+  await permiso("prompt");
+  await entrar(UNA);
   await t.leer(
     `localStorage.setItem("fa-notificaciones", JSON.stringify({ veces: 1, ultima: Date.now() - 8 * 864e5 }))`,
   );
+  await t.ir("/daily");
   await t.recargar();
+  ver("a la semana, sí", await t.dice(oferta));
   const armado = await atender(
     db,
     UNA,
@@ -471,8 +547,6 @@ try {
     JSON.stringify({ p_nombre: "Los dos", p_persona: idDe(UNA, 1), p_desde: "2026-12" }),
   );
   if (armado.status >= 400) throw new Error(JSON.stringify(armado.cuerpo));
-  await t.recargar();
-  ver("a la semana, sí", await t.dice(oferta));
   // la otra persona del grupo, en el suyo
   await entrar(OTRA);
   await t.recargar();
@@ -501,7 +575,7 @@ try {
     return r.cuerpo as string;
   };
   /** El pedido que dejó la base, firmado por ella, y lo que hace la cola con él. */
-  const llega = async () => {
+  const llega = async (espera = true) => {
     segundoPlano.length = 0;
     const { rows } = await db.query<{ cuerpo: string; headers: Record<string, string> }>(
       "select body::text as cuerpo, headers from net.pedidos order by id desc limit 1",
@@ -522,7 +596,8 @@ try {
         await atenderCola({ messages: [uno] } as never, env as unknown as Env);
       }
     }
-    return { status: r.status, abre, mostrado: (await paso("notifications", /displayed/i)) ?? "" };
+    const mostrado = espera ? await paso("notifications", /displayed/i) : null;
+    return { status: r.status, abre, mostrado: mostrado ?? "" };
   };
   const grupo = armado.cuerpo as string;
   const quienes = (
@@ -598,10 +673,34 @@ try {
   await t.ir("/");
   ver("y después de entrar sigue en el gasto", await t.hasta(PANEL));
 
+  // apagar un tipo en Configuración: ese no llega y los demás sí
+  await t.ir(AVISOS);
+  await t.dice("Qué te avisa");
+  ver("con un grupo dice con quién", await t.dice("También si Vera borra"));
+  await dormir(500);
+  await t.foto("9b_preferencias");
+  await t.tocar("Un gasto nuevo");
+  await dormir(800);
+  await comoVera("guardar_gasto", {
+    p_id: gasto.replace(/1$/, "2"),
+    p_grupo: grupo,
+    p_version: null,
+    p_descripcion: "Taxi",
+    p_fecha: fecha,
+    p_hora: "18:00",
+    p_total: "4000",
+    p_moneda: "ARS",
+    p_pagado_por: vera,
+    p_mes: fecha.slice(0, 7),
+    p_es_daily: true,
+    p_partes: quienes.map((m) => ({ miembro: m.id, monto: "2000", solo: null })),
+  });
+  const callado = await llega(false);
+  ver("sin «Un gasto nuevo», el que carga no llega", callado.status === 202 && !callado.abre);
   await comoVera("borrar_gasto", { p_id: gasto, p_version: 1 });
   await t.ir("/daily");
   const borro = await llega();
-  ver("si lo borra, también llega", borro.mostrado.includes("Vera borró Merienda"));
+  ver("y si borra uno, sí", borro.mostrado.includes("Vera borró Merienda"));
   await tocarla(cargo.abre);
   ver("y tocar la vieja abre Actividad", await t.hasta(`location.hash === "#actividad"`));
   ver("con «Recuperar»", await t.dice("Recuperar"));

@@ -196,6 +196,15 @@ Cada una se publica sola y deja la app andando.
    - Se publicó en este orden: la cola, la migración, `main` y al final `activar`. El token del deploy automático pudo con la cola.
    - Atender la cola costó 1 ms de CPU en Cloudflare, sin nada que mandar.
 3. **Ofrecerlos.** Las dos ofertas que faltan (la franja y los pasos al terminar la cuenta) y las preferencias. **Hecho:** Agos los activa sin ayuda.
+   **Cómo quedó** (28/12/2026, sin tocar la base ni las claves):
+   - Las preferencias se leen y guardan en `src/data/avisos.ts` (`usePreferencias`), una columna por vez: lo que cambies en otro dispositivo no se pisa. El
+     envío ya las respetaba (`avisoPara`); hay un test por cada una que pasa por el mismo pedido que hace la app. «Armó un grupo con vos» va con «Un gasto nuevo».
+   - La franja y el modal nunca salen juntos (`vaLaFranja`, `oferta.ts`): la franja, solo en el Dashboard de quien fue invitado y no tiene grupo. «Ahora no»
+     en cualquiera de los dos cuenta para ambos.
+   - Quién invitó sale de `app_metadata.invito`, que el Worker guarda al crear la cuenta: la persona invitada no puede leer la invitación. Las cuentas de
+     antes no lo tienen y ven el modal.
+   - Los pasos del final salen en una pestaña de iPhone o iPad, solo a quien recién creó la passkey: la app del inicio no comparte la sesión con Safari y el
+     link del mail se abre en Safari, así que sin passkey ahí no podría entrar. **Falta decidir con Facu** qué ve quien no la creó.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
 
 La cola se crea **antes** de publicar el `wrangler.jsonc` que la nombra: al revés, el deploy falla. Puede pedir sumarle permiso de Queues al token.

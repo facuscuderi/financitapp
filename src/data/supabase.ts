@@ -72,3 +72,9 @@ function sesionGuardada(): Session | null {
 
 /** De quién es la sesión guardada en este navegador, sin esperar al cliente ni a la red. */
 export const usuarioGuardado = (): string | null => sesionGuardada()?.user?.id ?? null;
+
+/** Quién te invitó a crear la cuenta, si fue con una invitación (lo pone el Worker, `worker/invitaciones/rutas.ts`). */
+export function quienTeInvito(): string | null {
+  const invito: unknown = sesionGuardada()?.user?.app_metadata?.invito;
+  return typeof invito === "string" && invito ? invito : null;
+}

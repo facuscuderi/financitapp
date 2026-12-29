@@ -179,7 +179,14 @@ async function crearCuenta(request: Request, cfg: ConfigSupabase, token: string)
       return falla("no_sirve", 404);
     }
     // La cuenta lleva el id de la invitación: si algo se corta a mitad de camino, el próximo intento la reconoce y sigue.
-    const alta = await auth(cfg, "POST", "users", { id: i.id, email: i.mail, email_confirm: true });
+    // `invito` viaja en su sesión: hasta que haya un grupo, es lo único que dice quién invitó (`quienTeInvito`).
+    const invito = await nombreDe(cfg, i.owner_id);
+    const alta = await auth(cfg, "POST", "users", {
+      id: i.id,
+      email: i.mail,
+      email_confirm: true,
+      ...(invito && { app_metadata: { invito } }),
+    });
     if (!alta.ok) {
       const propia = await auth(cfg, "GET", `users/${i.id}`);
       if (!propia.ok || propia.datos.email !== i.mail) {

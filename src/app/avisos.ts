@@ -49,6 +49,15 @@ export function nombreDelDispositivo(n: Navegador): string {
 export const conArticulo = (nombre: string) =>
   /^iP(hone|ad)$/.test(nombre) ? `el ${nombre}` : nombre;
 
+/** Si este navegador trae lo que hace falta. En una pestaña de Safari del iPhone, no. */
+export const puedeRecibir = () =>
+  "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/** Abierta desde el inicio del teléfono, no en una pestaña. */
+export const instalada = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as { standalone?: boolean }).standalone === true;
+
 export type EstadoDeAvisos =
   | "activos"
   | "apagados"
@@ -82,4 +91,30 @@ export function estadoDeAvisos(s: Situacion): EstadoDeAvisos {
   if (s.permiso === "denied") return "bloqueados";
   if (s.activo) return "activos";
   return s.caidos ? "caidos" : "apagados";
+}
+
+/** iPhone o iPad en una pestaña: para que le lleguen, primero hay que poner Financitapp en el inicio. */
+export const faltaInstalar = () =>
+  estadoDeAvisos({
+    navegador: navigator,
+    puede: puedeRecibir(),
+    instalada: instalada(),
+    permiso: "default",
+    activo: false,
+    caidos: false,
+  }) === "sin-instalar";
+
+/** Lo que se dice al terminar de activarlas desde una oferta; null si no hay nada para decir. */
+export function comoQuedaron(estado: EstadoDeAvisos, navegador: Navegador) {
+  if (estado === "activos")
+    return {
+      icon: "check-circle" as const,
+      message: `Listo, te llegan a este ${deApple(navegador) ?? "dispositivo"}`,
+    };
+  if (estado === "bloqueados")
+    return {
+      icon: "close-circle" as const,
+      message: "Quedaron bloqueadas. En Configuración está cómo permitirlas.",
+    };
+  return null;
 }

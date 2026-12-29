@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { supabaseLocal, TOKEN_DE_ENTRADA, tokenDe } from "../../scripts/base/auth";
+import { datosDeLaCuenta, supabaseLocal, TOKEN_DE_ENTRADA, tokenDe } from "../../scripts/base/auth";
 import { baseLocal } from "../../scripts/base/local";
 import { idDe, OTRA, sembrar, UNA } from "../../scripts/base/sembrar";
 import { invitaciones } from "./rutas";
@@ -112,6 +112,8 @@ describe("crear la cuenta", () => {
       [i?.usuario_id],
     );
     expect(rows).toEqual([{ email: MAIL, nombre: "Sofía" }]);
+    // para decirle «Enterate cuando Ana arme el grupo» antes de que haya uno
+    expect(datosDeLaCuenta.get(i?.usuario_id ?? "")).toEqual({ invito: "Ana" });
 
     expect((await pedir("POST", l, { nombre: "Otra" })).status).toBe(404);
     expect((await invitar()).cuerpo).toEqual({ error: "ya_tiene_cuenta" });

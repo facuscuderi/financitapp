@@ -1,4 +1,4 @@
-/** Cuándo se ofrecen las notificaciones al abrir la app. Aparte de `avisos.ts` porque va en el arranque. */
+/** Cuándo y dónde se ofrecen las notificaciones. Aparte de `avisos.ts` porque va en el arranque. */
 
 /** Cuántas veces dijiste «Ahora no» en este navegador y cuándo fue la última. */
 interface AhoraNo {
@@ -25,6 +25,13 @@ export function tocaOfrecer(guardado: string | null, ahora: number): boolean {
   const { veces, ultima } = leerAhoraNo(guardado);
   return veces === 0 || (veces < TOPE && ahora - ultima >= SEMANA);
 }
+
+/**
+ * Dónde: a quien invitaron y todavía no tiene un grupo, con una franja en su Dashboard; a los demás y en las demás pantallas, con el
+ * modal al abrir la app. Nunca las dos a la vez, y «Ahora no» en una cuenta también para la otra.
+ */
+export const vaLaFranja = (s: { invito: string | null; grupos: number; ruta: string }) =>
+  !!s.invito && s.grupos === 0 && s.ruta === "/";
 
 /** Lo que se guarda al decir «Ahora no» o cerrar la oferta. */
 export const ahoraNo = (guardado: string | null, ahora: number) =>

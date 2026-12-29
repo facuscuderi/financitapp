@@ -103,7 +103,7 @@ export function Privacidad() {
             <Fila que="Las notificaciones que recibís">
               Viajan cifradas por el servicio de tu navegador (Apple, Google, Mozilla o Microsoft),
               que no puede leerlas. Las de un gasto que compartís muestran su nombre y sus montos,
-              también con la pantalla bloqueada.
+              también con la pantalla bloqueada. Lo cambiás en Configuración.
             </Fila>
             <Fila que="Tu navegador">
               Una copia para que la app abra rápido, que se borra al cerrar sesión, y una cookie

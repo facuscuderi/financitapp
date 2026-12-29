@@ -53,7 +53,13 @@ export interface Herramientas {
   db: PGlite;
   dueno: string;
   ajenos: Set<string>;
-  abrirEn: (ruta: string, conSesion: boolean, contexto?: string) => Promise<Abierta>;
+  /** `iphone`: como en Safari de un iPhone, que puede crear una passkey y no recibe avisos hasta estar en el inicio. */
+  abrirEn: (
+    ruta: string,
+    conSesion: boolean,
+    contexto?: string,
+    iphone?: boolean,
+  ) => Promise<Abierta>;
   otroNavegador: () => Promise<string>;
   dormir: (ms: number) => Promise<unknown>;
   /** Lo que se lee en la pantalla, sin los dibujos (traen datos de muestra). */
@@ -178,8 +184,47 @@ export async function circuito(h: Herramientas): Promise<string[]> {
   await h.dormir(500);
   await ver(despues, "los ve solo");
   await despues.foto("15_ficha_con_cuenta");
+
+  // otra invitación, que se abre en Safari de un iPhone: al terminar, cómo poner la app en el inicio
+  await h.db.query("delete from auth.users where email = $1", [MAIL_INVITADO]);
+  await h.db.query(
+    `update invitaciones set token = $2, usada_at = null, usuario_id = null, vence_at = now() + interval '1 day'
+     where persona_id = $1`,
+    [persona.id, "a".repeat(48)],
+  );
+  const { rows: quienes } = await h.db.query<{ nombre: string | null }>(
+    "select nombre from perfiles where id = $1",
+    [h.dueno],
+  );
+  const enIphone = await h.abrirEn(
+    `/invitacion/${"a".repeat(48)}`,
+    false,
+    await h.otroNavegador(),
+    true,
+  );
+  await enIphone.tocar("button", "Crear mi cuenta");
+  await h.dormir(1500);
+  await enIphone.tocar("button", "Crear passkey");
+  await h.dormir(1500);
+  await ver(enIphone, "¿Con qué pagás?");
+  await enIphone.tocar("button", "Entrar a Financitapp");
+  await h.dormir(1000);
+  await ver(enIphone, "Poné Financitapp en tu inicio");
+  await ver(enIphone, `te puede avisar cuando ${quienes[0]?.nombre ?? "alguien"} cargue un gasto`);
+  await ver(enIphone, "entrá con Face ID");
+  await enIphone.foto("16_iphone_inicio");
+  await enIphone.leer("location.reload()");
+  await h.dormir(2000);
+  await ver(enIphone, "Poné Financitapp en tu inicio");
+  await enIphone.tocar("button", "Seguir en Safari");
+  await h.dormir(2500);
+  await ver(enIphone, "Acá vas a ver tu patrimonio y el mes");
+  if (await enIphone.leer(`document.body.innerText.includes("Activar notificaciones")`))
+    mal.push("en Safari del iPhone ofrece notificaciones que no pueden llegar");
+  await enIphone.foto("17_iphone_adentro");
+
   // «Ya no sirve» es un 404 a propósito
-  for (const t of [suya, nueva, conCuenta, vieja, despues])
+  for (const t of [suya, nueva, conCuenta, vieja, despues, enIphone])
     mal.push(...t.fallas.map((f) => `error: ${f.split("\n")[0]}`));
   return mal;
 }
