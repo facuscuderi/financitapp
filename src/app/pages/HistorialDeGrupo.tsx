@@ -243,7 +243,7 @@ function GastoViejo(p: { linea: LineaDeGrupo | null; g: GrupoCon; onCerrar: () =
       open={!!p.linea}
       onClose={p.onCerrar}
       width={480}
-      title={h.es_pago ? (mio ? `Le pasaste a ${g.nombre}` : `${g.nombre} te pasó`) : h.descripcion}
+      title={h.es_pago ? (mio ? `Le pagaste a ${g.nombre}` : `${g.nombre} te pagó`) : h.descripcion}
       description={SOLO_MIRAR}
       footer={
         <Button variant="secondary" onClick={p.onCerrar}>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { Cambio } from "../../data";
 import type { Base, Calculo, Form } from "./formulario";
+import type { DeQuienEsElPago } from "./pago";
 
 /** Qué abre el panel y cómo se presenta. `vez` cambia en cada apertura: el formulario arranca de cero. */
 export interface Apertura {
@@ -14,6 +15,8 @@ export interface Apertura {
    * arranca con el saldo del banco y MODO.
    */
   daily?: boolean;
+  /** Desde lo compartido con una persona: arriba se elige si es un gasto o un pago entre los dos. */
+  pago?: DeQuienEsElPago;
 }
 
 /** Lo que se guarda al confirmar: cambios de tu cuenta o, si es del grupo, la función que lo guarda (da si se pudo). */

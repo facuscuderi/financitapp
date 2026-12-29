@@ -22,7 +22,8 @@ import { CargandoCuenta } from "./CuentaCompartida";
 import { CuentaConPersona } from "./CuentaConPersona";
 import { Encabezado } from "./Encabezado";
 import { GastoDelLink } from "./GastoDelLink";
-import { MesNav, MonedaTabs } from "./MesNav";
+import { MesNav } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 
 let vez = 0;
 
@@ -68,7 +69,7 @@ function Cuenta({
   const mesHoy = mesDe(hoyF);
   const [mes, setMes] = useState<Mes>(mesHoy);
   const [moneda, setMoneda] = useState<Currency>("ARS");
-  const [saldar, setSaldar] = useState<AperturaSaldar | null>(null);
+  const [pago, setPago] = useState<AperturaSaldar | null>(null);
   const [imagen, setImagen] = useState<AperturaImagen | null>(null);
   const [mov, setMov] = useState<Apertura | null>(null);
   const cat = useCatalogo();
@@ -89,6 +90,8 @@ function Cuenta({
       modo: "nuevo",
       titulo: "Nuevo movimiento",
       vez,
+      // sin la cuenta a la vista no se sabe cuánto se deben: queda la carga de siempre
+      pago: listo && persona ? { persona, moneda } : undefined,
     });
   }
 
@@ -101,10 +104,10 @@ function Cuenta({
   );
   const hastaMes = useMemo(() => lineas.filter((l) => l.mes <= mes), [lineas, mes]);
 
-  function abrirSaldar(l?: Linea) {
+  function abrirPago(l: Linea) {
     if (!persona) return;
     vez += 1;
-    setSaldar({ persona, pago: l?.pagoFila, moneda, vez });
+    setPago({ persona, pago: l.pagoFila, moneda, vez });
   }
   function compartir() {
     if (!persona) return;
@@ -139,19 +142,9 @@ function Cuenta({
         mes={<MesNav mes={mes} onChange={setMes} />}
         moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
         acciones={
-          <>
-            <Button
-              variant="secondary"
-              icon="hand-money"
-              onClick={() => abrirSaldar()}
-              disabled={!listo}
-            >
-              Saldar
-            </Button>
-            <Button variant="secondary" icon="share" onClick={compartir} disabled={!listo}>
-              Compartir imagen
-            </Button>
-          </>
+          <Button variant="secondary" icon="share" onClick={compartir} disabled={!listo}>
+            Compartir imagen
+          </Button>
         }
         ajustes={[
           { label: "Compartir imagen", icon: "share", onClick: compartir, disabled: !listo },
@@ -212,12 +205,11 @@ function Cuenta({
             mes={mes}
             hoyF={hoyF}
             moneda={moneda}
-            onPago={abrirSaldar}
-            onSaldar={() => abrirSaldar()}
+            onPago={abrirPago}
           />
         </>
       )}
-      <PanelSaldar apertura={saldar} onCerrar={() => setSaldar(null)} datos={datos} />
+      <PanelSaldar apertura={pago} onCerrar={() => setPago(null)} datos={datos} />
       <PanelImagen apertura={imagen} onCerrar={() => setImagen(null)} />
       <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
     </>

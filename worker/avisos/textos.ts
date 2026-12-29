@@ -234,13 +234,13 @@ function deUnPago(h: Hecho, c: Contexto): Pick<Aviso, "titulo" | "texto"> {
       // casi siempre lo carga quien pasó la plata
       const titulo = mePaso
         ? suya === c.otro
-          ? con(`${c.otro} te pasó`, `${c.otro} te pasó plata`)
-          : con(`${c.otro} anotó que ${suya} te pasó`, `${c.otro} anotó que ${suya} te pasó plata`)
+          ? con(`${c.otro} te pagó`, `${c.otro} te pagó plata`)
+          : con(`${c.otro} anotó que ${suya} te pagó`, `${c.otro} anotó que ${suya} te pagó plata`)
         : suya === c.otro
-          ? con(`${c.otro} anotó que le pasaste`, `${c.otro} anotó que le pasaste plata`)
+          ? con(`${c.otro} anotó que le pagaste`, `${c.otro} anotó que le pagaste plata`)
           : con(
-              `${c.otro} anotó que le pasaste a ${suya}`,
-              `${c.otro} anotó que le pasaste plata a ${suya}`,
+              `${c.otro} anotó que le pagaste a ${suya}`,
+              `${c.otro} anotó que le pagaste plata a ${suya}`,
             );
       return { titulo, texto: c.montos ? "Ya está anotado en lo que comparten" : VER_CUANTO };
     }
@@ -248,7 +248,7 @@ function deUnPago(h: Hecho, c: Contexto): Pick<Aviso, "titulo" | "texto"> {
       return {
         titulo: `${c.otro} cambió un pago`,
         texto: con(
-          `Ahora figura que ${mePaso ? `${suya} te pasó` : `le pasaste a ${suya}`}`,
+          `Ahora figura que ${mePaso ? `${suya} te pagó` : `le pagaste a ${suya}`}`,
           VER_CUANTO,
         ),
       };

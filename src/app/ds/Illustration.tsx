@@ -355,11 +355,11 @@ const ILL = {
       d="M110.5 141.5h60"
     />,
   ],
-  // a mano: lo que te pasó cubre lo compartido y el saldo queda en cero
+  // a mano: lo que te pagó cubre lo compartido y el saldo queda en cero
   "a-mano": () => [
     <g key="r1" className="fa-ill__in">
       <text className="fa-ill__t" x={28} y={42}>
-        Agos te pasó
+        Agos te pagó
       </text>
       <text className="fa-ill__t" x={212} y={42} textAnchor="end">
         {plata(59200, "always")}

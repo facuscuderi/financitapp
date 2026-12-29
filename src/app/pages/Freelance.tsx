@@ -29,7 +29,8 @@ import { diaEn } from "../fijos";
 import { fechaCorta, hoy, MESES } from "../formato";
 import { useCargar } from "../shell/cargar";
 import { Encabezado } from "./Encabezado";
-import { AnioNav, MonedaTabs } from "./MesNav";
+import { AnioNav } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import "./daily.css";
 import "./freelance.css";
 
@@ -122,7 +123,7 @@ export function Freelance() {
     <>
       <Encabezado
         titulo="Freelance"
-        mes={<AnioNav anio={anio} anios={anios} onChange={setAnio} />}
+        anio={<AnioNav anio={anio} anios={anios} onChange={setAnio} />}
         moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
       {error ? (

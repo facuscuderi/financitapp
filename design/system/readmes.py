@@ -75,9 +75,9 @@ Botón de acción; `primary` en cobalto se usa una sola vez por pantalla, para l
 - «Borrar» abajo a la izquierda de un panel es `ghost` con `destructive`: al pasar, un velo rojo tenue (`--destructive-hover`, transparente: 5 % de `down` en claro, 10 % en oscuro). En un menú, «Cerrar sesión» lleva `fa-option--destructive`.
 - `ghost` para acciones de bajo peso dentro de paneles y para cerrar.
 - No pongas dos `primary` juntos ni un `primary` dentro de un `Toast`.
-- `secondary` y `danger` son de vidrio, como la barra del teléfono (`--vidrio`, `--vidrio-canto`, `--vidrio-sombra`). Al apoyar el dedo crecen (16 px los redondos, 12 los que llevan texto, 6 con el mouse) y se encienden en 0,14 s, se estiran hacia donde va el dedo y la luz lo sigue; al soltar bajan hasta un 90 % y vuelven. También los que son links con la misma clase.
-- `primary` sigue lleno y `ghost`, sin fondo: al apretarlos se hunden a 97 % (92 % si es solo ícono) en 60 ms y vuelven sin rebote.
-- Todos en cápsula, así el de vidrio y el lleno hacen juego cuando van juntos.
+- `secondary` y `danger` llevan un gris apenas distinto del fondo (`--boton`: tinta al 4,5 % en claro y 6,5 % en oscuro), sin borde, sombra ni brillo. Al pasar y al apretar, el gris sube un paso (`--boton-hover`, `--boton-press`).
+- Todos se hunden al apretarlos, a 97 % (92 % si es solo ícono) en 60 ms y vuelven sin rebote.
+- Todos en cápsula, así el gris y el lleno hacen juego cuando van juntos.
 - Con mouse no queda anillo de foco; el anillo aparece solo si llegaste con Tab.
 """,
 "TextField": """
@@ -159,6 +159,20 @@ El mes de una pantalla, en el encabezado: una sola pieza con las flechas a los c
 - Con `span` dice el rango con su año («Dic 2026 a abr 2027») y los meses que abarca van con fondo suave.
 - Teclado: flechas por mes (y pasan de año), Re Pág y Av Pág por año, Enter elige, Esc cierra.
 - Para una fecha de un formulario va `DatePicker`.
+""",
+
+"MonthStrip": """
+# MonthStrip
+
+Los meses de una pantalla en el teléfono: una tira que se desliza, con el elegido en el medio. En la compu va `MonthPicker`.
+
+**Qué le pasás:** `value` o `defaultValue` (`Date` o `'2026-12'`), `onChange(date)` (el primer día del mes), `span` (cuántos meses muestra la pantalla), `aria-label`.
+
+- Un toque por mes, sin abrir nada. Va en la barra de arriba, debajo del título, a todo el ancho: así está a mano aunque hayas bajado.
+- El elegido lleva un fondo suave y queda en el medio. Con `span`, los meses que abarca van en tinta.
+- El año se lee en enero («Ene 27») y en el elegido, si no es el actual.
+- Llega de 36 meses atrás a 24 adelante, y siempre a un año más para cada lado del elegido.
+- Teclado: se entra una vez con Tab y las flechas pasan de mes.
 """,
 
 "Toggle": """

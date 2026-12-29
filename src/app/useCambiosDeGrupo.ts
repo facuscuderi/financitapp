@@ -174,8 +174,8 @@ export function useCambiosDeGrupo() {
           aviso: antes
             ? "Guardaste el pago"
             : x.a === g.yo
-              ? `Anotaste lo que te pasó ${g.nombre}`
-              : `Anotaste lo que le pasaste a ${g.nombre}`,
+              ? `Anotaste lo que te pagó ${g.nombre}`
+              : `Anotaste lo que le pagaste a ${g.nombre}`,
           deshacer: async (version) => {
             const [pago] = await qc.fetchQuery({
               ...lista("pagos_de_grupo", { eq: { id: x.id } }),

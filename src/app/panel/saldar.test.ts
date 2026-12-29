@@ -39,7 +39,7 @@ describe("saldar", () => {
     expect([f.sentido, f.monto, f.medio, f.fecha.getDate()]).toEqual(["me_paso", 59200, "mp", 12]);
   });
 
-  it("así queda: si te pasó te debe menos, si le pasaste le debés menos", () => {
+  it("así queda: si te pagó te debe menos, si le pagaste le debés menos", () => {
     const hoy = money("100000", "ARS");
     expect(toDecimalString(saldoCon(hoy, { sentido: "me_paso", monto: 100000 }))).toBe("0.00");
     expect(

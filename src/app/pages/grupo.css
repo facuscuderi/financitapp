@@ -173,25 +173,10 @@
   .grupo {
     padding-bottom: 24px;
   }
-  /* con millones en un teléfono angosto, el botón baja */
   .grupo-saldo {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0;
-    margin: 0 0 20px;
-  }
-  .grupo-saldo > .fa-btn {
-    height: 44px;
-    flex: none;
-  }
-  .grupo-saldo__cuanto {
-    display: flex;
-    flex-direction: column;
     gap: 2px;
-    min-width: 0;
+    padding: 12px 0 0;
+    margin: 0 0 16px;
   }
   .grupo-saldo .k {
     font-size: 15px;

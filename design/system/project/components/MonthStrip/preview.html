@@ -1,0 +1,28 @@
+<!-- @dsCard group="Formularios" height=160 subtitle="Los meses en el teléfono: deslizá o tocá" -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MonthStrip</title>
+<style>
+.row { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.tel { width: 390px; max-width: 100%; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="root" class="fa-demo-themes"></div>
+<script>
+var F = window.Financitapp, h = React.createElement, useState = React.useState;
+function Demo() {
+  return h('div', { className: 'row' },
+    h('div', { className: 'tel' }, h(F.MonthStrip, { defaultValue: '2026-12' })),
+    h('div', { className: 'tel' }, h(F.MonthStrip, { defaultValue: '2026-12', span: 5 })));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, ['light', 'dark'].map(function (t) {
+  return h('div', { key: t, 'data-theme': t, className: 'fa-demo-theme' },
+    h('span', { className: 'fa-demo-theme__name' }, t === 'dark' ? 'Oscuro' : 'Claro'),
+    h('div', { className: 'fa-demo fa-demo--col' }, h(Demo, { theme: t })));
+})));
+</script>
+</body>
+</html>

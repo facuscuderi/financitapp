@@ -44,7 +44,8 @@ import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
-import { MesNav, MonedaTabs } from "./MesNav";
+import { MesNav } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import "./gasto.css";
 
 type Vista = "mes" | "cinco";

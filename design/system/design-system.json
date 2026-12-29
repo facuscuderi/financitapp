@@ -411,8 +411,8 @@
  },
  "lastChange": {
   "by": "Facu",
-  "at": "2026-12-22T22:21:45.000Z",
+  "at": "2026-12-29T03:05:00Z",
   "via": "Claude Code",
-  "note": "Steps, Connection y CopyField: los pasos, la escena de conexión y el campo para copiar del modal que conecta el banco."
+  "note": "Botones secundarios en gris suave, sin vidrio, y la tira de meses del teléfono (MonthStrip)"
  }
 }

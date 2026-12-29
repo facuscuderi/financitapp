@@ -165,7 +165,7 @@ export function lineasDe(
       mes: mesDe(p.fecha),
       fecha: p.fecha,
       creado: fila.created_at,
-      desc: meDio ? `${persona} te pasó` : `Le pasaste a ${persona}`,
+      desc: meDio ? `${persona} te pagó` : `Le pagaste a ${persona}`,
       pre: null,
       pago: meDio ? persona : "Vos",
       reparto: "",
@@ -353,7 +353,7 @@ export function imagenDe(
     arrastre = suma(suyas.filter((l) => l.mes < mes));
   }
 
-  // un pago va con lo que salda: lo que te pasó baja lo que te debe; lo que le pasaste, lo que le debés. Si ahí no
+  // un pago va con lo que salda: lo que te pagó baja lo que te debe; lo que le pagaste, lo que le debés. Si ahí no
   // hay tanto para bajar (pagó de más), pasa a la otra sección, en positivo
   const gastos = tramo.filter((l) => !l.pagoFila);
   const pagos = tramo.filter((l) => l.pagoFila);

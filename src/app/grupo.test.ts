@@ -142,7 +142,7 @@ describe("un mes del grupo", () => {
     ]);
     expect(lados.delMes.map((f) => [f.tag, f.desc, f.pago, n(f.parte)])).toEqual([
       ["1 dic", "Venía de noviembre", "", "500.00"],
-      ["Pago", "Nico te pasó", "Nico", "-7000.00"],
+      ["Pago", "Nico te pagó", "Nico", "-7000.00"],
       ["1/6", "heladera", "Vos", "50000.00"],
       ["1/3", "sillón", "Vos", "0.00"],
       ["Único", "cena", "Nico", "-40000.00"],
@@ -206,7 +206,7 @@ describe("lo de antes del grupo", () => {
   it("un mes trae las dos monedas, lo último primero, y el saldo de cada una", () => {
     const m = mesViejo(d, g, "2026-11", "ARS");
     expect(m.filas.map((f) => [f.desc, n(f.parte), f.parte.currency])).toEqual([
-      ["Nico te pasó", "-30000.00", "ARS"],
+      ["Nico te pagó", "-30000.00", "ARS"],
       ["hotel", "50.00", "USD"],
       ["super", "-45000.00", "ARS"],
       ["Venía de octubre", "100000.00", "ARS"],
@@ -254,10 +254,10 @@ describe("la actividad", () => {
     const pago = { gasto_id: null, pago_id: "x" };
     const plata = { monto: "50", moneda: "ARS", de: "ella" };
     expect(frase(acto("1", "cargo", { ...pago, despues: plata }))).toBe(
-      "Nico anotó que te pasó 50.00",
+      "Nico anotó que te pagó 50.00",
     );
     expect(frase(acto("1", "cargo", { ...pago, miembro_id: "yo", despues: plata }))).toBe(
-      "Anotaste que Nico te pasó 50.00",
+      "Anotaste que Nico te pagó 50.00",
     );
   });
   it("se recupera solo lo borrado hace menos de 7 días que sigue borrado", () => {

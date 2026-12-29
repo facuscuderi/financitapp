@@ -63,8 +63,8 @@ import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
 import { LineaDePrecios } from "./LineaDePrecios";
-import { MonedaTabs } from "./MesNav";
 import { Molde } from "./Molde";
+import { MonedaTabs } from "./MonedaTabs";
 import "./daily.css";
 import "./inversiones.css";
 

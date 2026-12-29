@@ -1,44 +1,25 @@
 import type { ReactNode } from "react";
 import { abs, type Money } from "../../domain";
-import { Amount, Button } from "../ds";
+import { Amount } from "../ds";
 import { type FilaDeGrupo, simboloDe, tonoDeSaldo } from "../grupo";
 
-/** El saldo grande: en verde si te deben y en rojo si debés. En el teléfono lleva «Saldar» al lado. */
+/** El saldo grande: en verde si te deben y en rojo si debés. */
 export function SaldoDelGrupo(p: {
   label: string;
   saldo: Money;
   pie?: ReactNode;
   telefono: boolean;
-  onSaldar?: () => void;
 }) {
-  const monto = (
-    <Amount
-      money={abs(p.saldo)}
-      currency={simboloDe(p.saldo.currency)}
-      size={p.telefono ? "lg" : "xl"}
-      tone={tonoDeSaldo(p.saldo)}
-    />
-  );
-  if (!p.telefono)
-    return (
-      <section className="grupo-saldo">
-        <span className="k">{p.label}</span>
-        {monto}
-        {p.pie && <span className="k pagaron">{p.pie}</span>}
-      </section>
-    );
   return (
     <section className="grupo-saldo">
-      <div className="grupo-saldo__cuanto">
-        <span className="k">{p.label}</span>
-        {monto}
-        {p.pie && <span className="k pagaron grupo-saldo__pie">{p.pie}</span>}
-      </div>
-      {p.onSaldar && (
-        <Button variant="secondary" icon="hand-money" onClick={p.onSaldar}>
-          Saldar
-        </Button>
-      )}
+      <span className="k">{p.label}</span>
+      <Amount
+        money={abs(p.saldo)}
+        currency={simboloDe(p.saldo.currency)}
+        size={p.telefono ? "lg" : "xl"}
+        tone={tonoDeSaldo(p.saldo)}
+      />
+      {p.pie && <span className="k pagaron grupo-saldo__pie">{p.pie}</span>}
     </section>
   );
 }

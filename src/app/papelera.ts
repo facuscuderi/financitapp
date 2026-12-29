@@ -106,7 +106,7 @@ function que(b: Borrado, todos: readonly Borrado[], n: Nombres): Que {
       const quien = n.personas?.find((p) => p.id === b.persona_id)?.nombre ?? "otra persona";
       const entra = b.sentido === "me_paso";
       return {
-        nombre: entra ? `Te pasó ${quien}` : `Le pasaste a ${quien}`,
+        nombre: entra ? `Te pagó ${quien}` : `Le pagaste a ${quien}`,
         tipo: "Pago",
         icon: "users-group-rounded",
         fecha: dia(b.fecha),

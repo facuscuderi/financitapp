@@ -1,5 +1,5 @@
 /**
- * Panel para saldar una cuenta compartida: lo que te pasó alguien o lo que le pasaste. Un pago no es gasto (tu parte
+ * Panel para saldar una cuenta compartida: lo que te pagó alguien o lo que le pagaste. Un pago no es gasto (tu parte
  * ya se contó): solo baja lo que se deben. El mismo panel carga, edita y borra.
  */
 import { type Cambio, crear, editar, type Fila, nuevaId, type PagoAGuardar } from "../../data";
@@ -67,7 +67,7 @@ export function formDeSaldar(
   };
 }
 
-/** Cómo queda el saldo con el pago: si te pasó, te debe menos; si le pasaste, le debés menos. */
+/** Cómo queda el saldo con el pago: si te pagó, te debe menos; si le pagaste, le debés menos. */
 export function saldoCon(antes: Money, f: Pick<FormSaldar, "sentido" | "monto">): Money {
   const m = aMoney(f.monto, antes.currency);
   if (!m) return antes;

@@ -1,7 +1,7 @@
 /**
  * El grupo en el navegador, sobre la base local y con dos cuentas de muestra: una lo arma, las dos cargan, cambian, borran y
  * deshacen, y después de cada paso se mira que las dos vean el mismo saldo, dado vuelta. También Confirmaciones con un gasto
- * repetido, saldar, la papelera, el historial y las pantallas que muestran una fila del grupo.
+ * repetido, un pago, la papelera, el historial y las pantallas que muestran una fila del grupo.
  */
 import type { PGlite } from "@electric-sql/pglite";
 import { type Currency, mesDe, sumarMeses } from "../../src/domain";
@@ -198,6 +198,15 @@ export async function circuitoDeGrupo(h: Herramientas): Promise<string[]> {
   await vera.ir("/compartido/nico");
   await ver(vera, "Nico ya tiene su cuenta");
   await vera.foto("01_ofrecer");
+  // sin grupo todavía, la cuenta la lleva sola: también ahí se carga un pago
+  await vera.tocar(".fa-fab", "Cargar movimiento");
+  await quieto(vera);
+  await vera.tocar(".fa-sheet [role=tab]", "Pago");
+  await quieto(vera);
+  await vera.foto("01b_pago_sin_grupo");
+  await ver(vera, "Nico te pagó");
+  await vera.tocar(".fa-sheet button", "Cancelar");
+  await quieto(vera);
   await vera.tocar("button", "Armar el grupo");
   await vera.foto("02_armar");
   await vera.tocar(".fa-modal button", "Armar el grupo");
@@ -338,23 +347,26 @@ export async function circuitoDeGrupo(h: Herramientas): Promise<string[]> {
   decir(quedan.rows[0]?.n === 0, "es el mismo: el que llegó no queda suelto");
   await cuadra("Lo que llegó solo era el mismo", "7.000", "Nico");
 
-  // ---- saldar ----
-  await nico.tocar("button", "Saldar");
+  // ---- un pago entre los dos: desde Cargar movimiento ----
+  await nico.tocar(".fa-fab", "Cargar movimiento");
   await quieto(nico);
-  await nico.foto("23_saldar");
+  await nico.foto("23_gasto_o_pago");
+  await nico.tocar(".fa-sheet [role=tab]", "Pago");
+  await quieto(nico);
+  await nico.foto("23b_pago");
   await guardar(nico);
-  await cuadra("Nico salda", "0", null);
+  await cuadra("Nico paga lo que debe", "0", null);
   await vera.foto("24_a_mano");
   await vera.ir("/movimientos");
   await vera.foto("25_movimientos");
-  await ver(vera, "Nico te pasó");
-  await abrir(nico, h.enTelefono ? "Le pasaste" : "Le pasaste");
+  await ver(vera, "Nico te pagó");
+  await abrir(nico, h.enTelefono ? "Le pagaste" : "Le pagaste");
   await nico.foto("26_pago_abierto");
   await nico.tocar(".fa-sheet button", "Borrar");
   await dormir(600);
   await cuadra("Nico borra el pago", "7.000", "Nico");
   await nico.ir("/configuracion#papelera");
-  await ver(nico, "Le pasaste");
+  await ver(nico, "Le pagaste");
   await nico.foto("27_papelera");
 
   // ---- sacar del grupo ----
@@ -436,7 +448,7 @@ export async function circuitoDeGrupo(h: Herramientas): Promise<string[]> {
   await cuadra("Con lo que venían de antes", "45.000", "Nico");
   await vera.ir(`${CON.Vera}#historial`);
   await vera.leer(
-    `[...document.querySelectorAll(${JSON.stringify(h.enTelefono ? ".grupo-item" : "tbody tr")})].find((x) => /${nombreDe(antes)}/i.test(x.innerText))?.click()`,
+    `[...document.querySelectorAll(${JSON.stringify(h.enTelefono ? ".grupo-item" : "tbody tr")})].find((x) => /${nombreDe(antes).split(" ")[0]}/i.test(x.innerText))?.click()`,
   );
   await dormir(600);
   await vera.foto("41_mes_viejo");
@@ -449,11 +461,11 @@ export async function circuitoDeGrupo(h: Herramientas): Promise<string[]> {
   return mal;
 }
 
-/** Pasa del mes `n - 1` al `n` contando desde hoy, con la flecha. */
+/** Pasa del mes `n - 1` al `n` contando desde hoy, con la flecha o con la tira de meses. */
 const siguiente = (n: number) =>
   `[...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("${nombreDe(sumarMeses(MES, n))}"))?.click()`;
 const MESES =
   "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split(
     " ",
   );
-const nombreDe = (mes: string) => MESES[Number(mes.slice(5)) - 1] ?? "";
+const nombreDe = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`;

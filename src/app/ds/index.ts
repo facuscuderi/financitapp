@@ -40,6 +40,7 @@ export { Illustration, type IllustrationName, illustrationNames } from "./Illust
 export { installKeyboardModality } from "./kbd";
 export { Logo, Mark } from "./Logo";
 export { MonthPicker, type MonthPickerProps } from "./MonthPicker";
+export { MonthStrip, type MonthStripProps } from "./MonthStrip";
 export { Details, Modal, Section, Sheet, type SheetProps } from "./Overlay";
 export { Panel } from "./Panel";
 export { ScrollArea, type ScrollAreaProps } from "./ScrollArea";
@@ -51,6 +52,6 @@ export { SuggestField, type SuggestFieldProps } from "./SuggestField";
 export { Switch, ThemeToggle } from "./Switch";
 export { TabBar, type TabBarItem } from "./TabBar";
 export { Table, type TableColumn, type TableProps } from "./Table";
-export { SwipePanels, type TabItem, Tabs } from "./Tabs";
+export { SwipePanels, type TabItem, Tabs, type TabsProps } from "./Tabs";
 export { Toast, ToastProvider, useToast } from "./Toast";
 export { cx } from "./util";

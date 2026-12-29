@@ -214,7 +214,7 @@ for fn in sorted(os.listdir(ICON_DIR)):
     inner = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1).strip()
     icons[fn[:-4]] = inner
 
-COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "FieldPair", "DatePicker", "MonthPicker", "Toggle", "CheckTile", "CopyField", "ThemeToggle",
+COMPONENTS = ["Logo", "Icon", "Brand", "Amount", "Stat", "Button", "TextField", "AmountInput", "Select", "FieldPair", "DatePicker", "MonthPicker", "MonthStrip", "Toggle", "CheckTile", "CopyField", "ThemeToggle",
               "Chip", "Steps", "Connection", "Tabs", "Sidebar", "CommandMenu", "Table", "LineChart", "BarChart", "RingChart",
               "Modal", "Sheet", "Toast", "Skeleton", "EmptyState", "Notice", "Illustration", "Panel", "ScrollArea", "AppShell"]
 src = open(os.path.join(HERE, "src", "bundle.src.js"), encoding="utf-8").read()

@@ -119,7 +119,7 @@ export interface FilaDeGrupo extends Record<string, unknown> {
 }
 
 const textoDelPago = (dio: boolean, nombre: string) =>
-  dio ? `Le pasaste a ${nombre}` : `${nombre} te pasó`;
+  dio ? `Le pagaste a ${nombre}` : `${nombre} te pagó`;
 
 function filaDe(l: LineaDeGrupo, g: GrupoCon): FilaDeGrupo {
   if (l.pago) {
@@ -369,10 +369,10 @@ export function actosDe(
       if (a.que === "cargo")
         frase = mio
           ? [
-              `Anotaste que ${dioElOtro ? `${g.nombre} te pasó` : `le pasaste a ${g.nombre}`} `,
+              `Anotaste que ${dioElOtro ? `${g.nombre} te pagó` : `le pagaste a ${g.nombre}`} `,
               monto,
             ]
-          : [`${g.nombre} anotó que ${dioElOtro ? "te pasó" : "le pasaste"} `, monto];
+          : [`${g.nombre} anotó que ${dioElOtro ? "te pagó" : "le pagaste"} `, monto];
       else if (a.que === "cambio" && antes && viejo.amount !== monto.amount)
         frase = [`${verbo} un pago de `, viejo, " a ", monto];
       else frase = [`${verbo} un pago de `, monto];

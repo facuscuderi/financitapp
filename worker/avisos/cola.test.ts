@@ -311,10 +311,10 @@ describe("qué dice cada aviso", () => {
     ]);
   });
 
-  it("un pago: te pasó, le pasaste, lo cambió, lo borró y lo recuperó", async () => {
+  it("un pago: te pagó, le pagaste, lo cambió, lo borró y lo recuperó", async () => {
     await pago(OTRA, 1, "59200");
     expect(await uno()).toEqual({
-      titulo: "Agos te pasó $ 59.200",
+      titulo: "Agos te pagó $ 59.200",
       texto: "Ya está anotado en lo que comparten",
       abre: "https://financitapp.com/compartido/agos",
       tag: id(1),
@@ -322,7 +322,7 @@ describe("qué dice cada aviso", () => {
     nuevoRato();
     await pago(OTRA, 1, "60000", 1);
     expect(await leidos()).toEqual([
-      ["Agos cambió un pago", "Ahora figura que Agos te pasó $ 60.000"],
+      ["Agos cambió un pago", "Ahora figura que Agos te pagó $ 60.000"],
     ]);
     nuevoRato();
     await como(OTRA, "borrar_pago", [id(1), 2]);
@@ -339,7 +339,7 @@ describe("qué dice cada aviso", () => {
     nuevoRato();
     await pago(OTRA, 2, "59200", null, FACU);
     expect(await leidos()).toEqual([
-      ["Agos anotó que le pasaste $ 59.200", "Ya está anotado en lo que comparten"],
+      ["Agos anotó que le pagaste $ 59.200", "Ya está anotado en lo que comparten"],
     ]);
   });
 
@@ -417,7 +417,7 @@ describe("qué dice cada aviso", () => {
       ],
       [() => como(OTRA, "restaurar_gasto", [id(1)]), "Agos recuperó Cena", ver],
       [() => como(OTRA, "sacar_del_grupo", [id(1), 5]), "Agos sacó Cena del grupo", ver],
-      [() => pago(OTRA, 2, "59200"), "Agos te pasó plata", "Abrí Financitapp para ver cuánto"],
+      [() => pago(OTRA, 2, "59200"), "Agos te pagó plata", "Abrí Financitapp para ver cuánto"],
       [() => pago(OTRA, 2, "100", 1), "Agos cambió un pago", "Abrí Financitapp para ver cuánto"],
       [
         () => como(OTRA, "borrar_pago", [id(2), 2]),
@@ -426,7 +426,7 @@ describe("qué dice cada aviso", () => {
       ],
       [
         () => pago(OTRA, 3, "59200", null, FACU),
-        "Agos anotó que le pasaste plata",
+        "Agos anotó que le pagaste plata",
         "Abrí Financitapp para ver cuánto",
       ],
       [() => Promise.all([gasto(OTRA, 4), gasto(OTRA, 5)]), "Agos cargó 2 gastos", ver],
@@ -604,7 +604,7 @@ describe("a quién le llega", () => {
     };
     const GASTOS = ["Agos cargó Cena", "Agos armó un grupo con vos"];
     const CAMBIOS = ["Agos cambió Cena", "Agos borró Cena", "Agos recuperó Cena"];
-    const PAGOS = ["Agos te pasó $ 10"];
+    const PAGOS = ["Agos te pagó $ 10"];
     const ordenados = (xs: string[]) => [...xs].sort();
 
     it("sin elegir nada, llega todo", async () => {
@@ -625,7 +625,7 @@ describe("a quién le llega", () => {
     it("«Mostrar los montos»: llega todo, sin ningún número", async () => {
       await apagar("montos");
       expect(ordenados(await todo())).toEqual(
-        ordenados([...GASTOS, ...CAMBIOS, "Agos te pasó plata"]),
+        ordenados([...GASTOS, ...CAMBIOS, "Agos te pagó plata"]),
       );
       expect(mandado).not.toContain("$");
     });

@@ -1,12 +1,12 @@
-import type { Currency, Mes } from "../../domain";
+import type { Mes } from "../../domain";
 import { mes as armarMes, partesDeMes } from "../../domain";
-import { Button, Icon, MonthPicker, Tabs } from "../ds";
+import { Button, Icon, MonthPicker, MonthStrip } from "../ds";
 import { MenuDeOpciones } from "../shell/MenuDeOpciones";
 import { useTelefono } from "../useTelefono";
 
 /**
- * Mes del encabezado: las flechas corren uno y el nombre abre los años y los meses. `meses` es cuántos muestra
- * la pantalla desde `mes` (la vista de 5 meses).
+ * Mes del encabezado: en la compu, las flechas corren uno y el nombre abre los años y los meses; en el teléfono, una tira
+ * de meses que se tocan. `meses` es cuántos muestra la pantalla desde `mes` (la vista de 5 meses).
  */
 export function MesNav({
   mes,
@@ -18,8 +18,9 @@ export function MesNav({
   meses?: number;
 }) {
   const { anio, mes: n } = partesDeMes(mes);
+  const Meses = useTelefono() ? MonthStrip : MonthPicker;
   return (
-    <MonthPicker
+    <Meses
       value={new Date(anio, n - 1, 1)}
       onChange={(d) => onChange(armarMes(d.getFullYear(), d.getMonth() + 1))}
       span={meses}
@@ -72,27 +73,5 @@ export function AnioNav({
       </span>
       {flecha(anio + 1, "alt-arrow-right")}
     </div>
-  );
-}
-
-/** ARS o USD. */
-export function MonedaTabs({
-  value,
-  onChange,
-}: {
-  value: Currency;
-  onChange: (m: Currency) => void;
-}) {
-  return (
-    <Tabs
-      items={[
-        { value: "ARS", icon: "banknote-2", label: "ARS" },
-        { value: "USD", icon: "dollar-minimalistic", label: "USD" },
-      ]}
-      value={value}
-      onChange={(v) => onChange(v as Currency)}
-      variant="segmented"
-      aria-label="Moneda"
-    />
   );
 }

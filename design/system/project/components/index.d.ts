@@ -138,6 +138,18 @@ export interface MonthPickerProps {
 }
 export declare function MonthPicker(props: MonthPickerProps): React.ReactElement;
 
+export interface MonthStripProps {
+  /** El mes: un `Date` (cualquier día) o `'2026-12'`. */
+  value?: Date | string; defaultValue?: Date | string;
+  /** Recibe el primer día del mes tocado. */
+  onChange?: (date: Date) => void;
+  /** Cuántos meses muestra la pantalla desde el elegido. */
+  span?: number;
+  'aria-label'?: string; className?: string; style?: React.CSSProperties;
+}
+/** Los meses de una pantalla en el teléfono: una tira que se desliza y se toca. */
+export declare function MonthStrip(props: MonthStripProps): React.ReactElement;
+
 export interface ThemeToggleProps { theme?: 'light' | 'dark'; defaultTheme?: 'light' | 'dark'; onChange?: (theme: 'light' | 'dark') => void; applyToDocument?: boolean }
 export declare function ThemeToggle(props: ThemeToggleProps): React.ReactElement;
 
@@ -299,7 +311,7 @@ declare global {
   interface Window {
     Financitapp: {
       Logo: typeof Logo; Icon: typeof Icon; Amount: typeof Amount; Stat: typeof Stat; Button: typeof Button;
-      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; MonthPicker: typeof MonthPicker; Toggle: typeof Toggle; CheckTile: typeof CheckTile; CopyField: typeof CopyField; useCopy: typeof useCopy; Steps: typeof Steps; Connection: typeof Connection; ThemeToggle: typeof ThemeToggle;
+      TextField: typeof TextField; AmountInput: typeof AmountInput; Select: typeof Select; FieldPair: typeof FieldPair; DatePicker: typeof DatePicker; MonthPicker: typeof MonthPicker; MonthStrip: typeof MonthStrip; Toggle: typeof Toggle; CheckTile: typeof CheckTile; CopyField: typeof CopyField; useCopy: typeof useCopy; Steps: typeof Steps; Connection: typeof Connection; ThemeToggle: typeof ThemeToggle;
       Chip: typeof Chip; Tabs: typeof Tabs; Sidebar: typeof Sidebar; CommandMenu: typeof CommandMenu; Table: typeof Table;
       LineChart: typeof LineChart; BarChart: typeof BarChart; RingChart: typeof RingChart; Modal: typeof Modal; Sheet: typeof Sheet; Section: typeof Section; Details: typeof Details;
       Toast: typeof Toast; Toaster: typeof Toaster; Skeleton: typeof Skeleton; Loading: typeof Loading; Illustration: typeof Illustration;

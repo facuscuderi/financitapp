@@ -350,7 +350,14 @@ export async function probarPanel(h: Herramientas): Promise<string[]> {
       await h.dormir(i ? 100 : 700);
       const c = await leer<Caja>(CAJA);
       if (c) {
-        await h.dormir(600);
+        // hasta que termina de subir: con la compu ocupada tarda más
+        let era = c.y;
+        for (let quieto = 0, n = 0; quieto < 3 && n < 30; n++) {
+          await h.dormir(200);
+          const y = (await leer<Caja>(CAJA))?.y ?? era;
+          quieto = y === era ? quieto + 1 : 0;
+          era = y;
+        }
         // sin el foco en un campo: el dedo que arranca donde se escribe no arrastra
         await leer("document.activeElement?.blur()");
         return (await leer<Caja>(CAJA)) ?? c;
@@ -379,7 +386,8 @@ export async function probarPanel(h: Herramientas): Promise<string[]> {
     }
   }
   const barra = (c: NonNullable<Caja>) => [c.w / 2, c.y + 20] as const;
-  const cuerpo = (c: NonNullable<Caja>) => [c.w / 2, c.y + 75] as const;
+  // debajo de las tabs (Gasto / Pago): esas sí se deslizan de costado
+  const cuerpo = (c: NonNullable<Caja>) => [c.w / 2, c.y + 115] as const;
 
   await prueba("poco y despacio vuelve", false, (c) => dedo(...barra(c), [[0, 90, 300, 200]]));
   await prueba("va y se arrepiente", false, (c) =>

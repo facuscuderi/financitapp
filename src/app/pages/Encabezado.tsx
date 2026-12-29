@@ -30,8 +30,10 @@ export function fechaLarga(d = new Date()): string {
 
 interface EncabezadoProps {
   titulo: string;
-  /** Lo que se elige en la pantalla: el mes (o el año), la moneda y la vista (Mes / 5 meses). */
+  /** Lo que se elige en la pantalla: el mes, la moneda y la vista (Mes / 5 meses). */
   mes?: ReactNode;
+  /** En lugar del mes (Freelance). En el teléfono va debajo del título. */
+  anio?: ReactNode;
   moneda?: ReactNode;
   vista?: ReactNode;
   /** Solo en la compu. En el teléfono, lo que haga falta va en la página o en `ajustes`. */
@@ -46,10 +48,11 @@ interface EncabezadoProps {
 
 /**
  * Encabezado de una pantalla. En la compu, la fecha, el título y a la derecha lo que se elige y las acciones. En el
- * teléfono es la barra de arriba: volver, el título con el mes debajo y una sola cosa a la derecha (la moneda o la tuerca).
+ * teléfono es la barra de arriba: volver, el título, una sola cosa a la derecha (la moneda o la tuerca) y debajo los meses.
  */
 export function Encabezado(p: EncabezadoProps) {
-  const { titulo, mes, moneda, vista, acciones } = p;
+  const { titulo, moneda, vista, acciones } = p;
+  const mes = p.mes ?? p.anio;
   const telefono = useTelefono();
   useEffect(() => {
     document.title = titulo === "Dashboard" ? "Financitapp" : `${titulo} | Financitapp`;
@@ -73,7 +76,8 @@ export function Encabezado(p: EncabezadoProps) {
   );
 }
 
-function BarraDeArriba({ titulo, mes, moneda, vista, ajustes, volver }: EncabezadoProps) {
+function BarraDeArriba(p: EncabezadoProps) {
+  const { titulo, mes, moneda, vista, ajustes, volver } = p;
   return (
     <div className="cabeza">
       <header className="tope">
@@ -83,7 +87,7 @@ function BarraDeArriba({ titulo, mes, moneda, vista, ajustes, volver }: Encabeza
           </div>
           <div className="tope__medio">
             <h1 className="tope__titulo">{titulo}</h1>
-            {mes && <div className="tope__mes">{mes}</div>}
+            {p.anio}
           </div>
           <div className="tope__der">
             {ajustes ? (
@@ -106,6 +110,7 @@ function BarraDeArriba({ titulo, mes, moneda, vista, ajustes, volver }: Encabeza
             )}
           </div>
         </div>
+        {mes && <div className="tope__meses">{mes}</div>}
       </header>
       {vista && <div className="renglon">{vista}</div>}
     </div>

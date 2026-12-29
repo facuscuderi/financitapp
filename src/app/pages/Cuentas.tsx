@@ -24,7 +24,7 @@ import { BANCOS, patrimonio } from "../patrimonio";
 import { useCargar } from "../shell/cargar";
 import { useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
-import { MonedaTabs } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import "./bancos.css";
 
 const SECCIONES: { moneda: Currency; nombre: string; titulo: string }[] = [

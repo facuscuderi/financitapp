@@ -69,6 +69,7 @@ import {
 } from "./formulario";
 import { NuevoEnCatalogo } from "./NuevoEnCatalogo";
 import type { Apertura, PropsDelPanel } from "./PanelMovimiento";
+import { ConSuCuenta, type DatosDelPago, usePago } from "./pago";
 import { QuienPago } from "./QuienPago";
 import { Repetido } from "./Repetido";
 import { nombresUsados, sugerir } from "./sugerencias";
@@ -86,7 +87,38 @@ interface DelGrupo {
 
 export function FormularioMovimiento(p: Props) {
   const gasto = gastoDeLaBase(p.a.base);
-  return gasto ? <ConSuGasto {...p} gasto={gasto} /> : <Formulario {...p} />;
+  if (gasto) return <ConSuGasto {...p} gasto={gasto} />;
+  if (p.a.pago) return <ConSuCuenta a={p.a.pago}>{(x) => <GastoOPago {...p} x={x} />}</ConSuCuenta>;
+  return <Formulario {...p} />;
+}
+
+/** Un pago entre los dos, en lugar del gasto: sus campos y cómo se guarda (da si se pudo). */
+interface EnPago {
+  cuerpo: ReactNode;
+  guardar: () => boolean;
+}
+
+/** Con una persona, el mismo panel carga un gasto o un pago. Lo que escribiste en uno sigue ahí al volver del otro. */
+function GastoOPago(p: Props & { x: DatosDelPago }) {
+  const [que, setQue] = useState("gasto");
+  const pago = usePago(p.x, "segmented");
+  return (
+    <Formulario
+      {...p}
+      pago={que === "pago" ? pago : undefined}
+      tabs={
+        <Tabs
+          items={[
+            { value: "gasto", icon: "arrow-right-up", label: "Gasto" },
+            { value: "pago", icon: "hand-money", label: "Pago" },
+          ]}
+          value={que}
+          onChange={setQue}
+          aria-label="Qué cargás"
+        />
+      }
+    />
+  );
 }
 
 /** Trae el gasto del grupo antes de abrir: casi siempre ya está en la cache, y atrás se mira si cambió. */
@@ -145,8 +177,8 @@ const SE_CORRIGEN = new Set([
   "vino_del_banco",
 ]);
 
-function Formulario(p: Props & { grupo?: DelGrupo }) {
-  const { a } = p;
+function Formulario(p: Props & { grupo?: DelGrupo; tabs?: ReactNode; pago?: EnPago }) {
+  const { a, pago } = p;
   const qc = useQueryClient();
   const cat = useCatalogo();
   const { cambio } = useCambio(mesDe(hoy()), "ARS");
@@ -712,7 +744,10 @@ function Formulario(p: Props & { grupo?: DelGrupo }) {
             <Button variant="ghost" onClick={cerrar}>
               Cancelar
             </Button>
-            <Button variant="primary" onClick={guardarTodo}>
+            <Button
+              variant="primary"
+              onClick={pago ? () => pago.guardar() && cerrar() : guardarTodo}
+            >
               {a.modo === "confirmar" ? "Confirmar" : "Guardar"}
             </Button>
           </>
@@ -725,12 +760,15 @@ function Formulario(p: Props & { grupo?: DelGrupo }) {
           ) : undefined
         }
       >
-        {aviso && (
+        {p.tabs}
+        {aviso && !pago && (
           <Notice icon="refresh" action={aviso.accion}>
             {aviso.texto}
           </Notice>
         )}
-        {ga && g ? (
+        {pago ? (
+          pago.cuerpo
+        ) : ga && g ? (
           <>
             {/* partido en lo que ven los dos y lo que es solo tuyo */}
             <Section
@@ -772,7 +810,7 @@ function Formulario(p: Props & { grupo?: DelGrupo }) {
           </>
         ) : (
           <>
-            {a.modo === "nuevo" && !desdeElGrupo && (
+            {a.modo === "nuevo" && !p.tabs && (
               <Tabs
                 items={[
                   { value: "gasto", icon: "arrow-right-up", label: "Gasto" },

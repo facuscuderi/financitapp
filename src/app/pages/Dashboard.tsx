@@ -28,7 +28,7 @@ import { useCambio } from "../useCambio";
 import { useGrupos, usePagosDeGrupos } from "../useGrupo";
 import { usePatrimonio } from "../usePatrimonio";
 import { Encabezado } from "./Encabezado";
-import { MonedaTabs } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import { EvolucionPatrimonio, Patrimonio, PatrimonioCargando } from "./Patrimonio";
 import "./dashboard.css";
 

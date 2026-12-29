@@ -6,7 +6,6 @@ import { type Currency, isZero, type Mes, type Money, mesDe, sumarMeses } from "
 import { alDia, type Linea, lineasDe, type Persona, saldoDe } from "../compartido";
 import {
   Amount,
-  Button,
   EmptyState,
   type IconName,
   Loading,
@@ -39,7 +38,8 @@ import { CargandoCuenta } from "./CuentaCompartida";
 import { CuentaConPersona } from "./CuentaConPersona";
 import { Encabezado } from "./Encabezado";
 import { Historial, MesViejo } from "./HistorialDeGrupo";
-import { MesNav, MonedaTabs } from "./MesNav";
+import { MesNav } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import { ListaDeFilas, Pagaron, ParteDeFila, SaldoDelGrupo } from "./PiezasDeGrupo";
 import "./grupo.css";
 
@@ -58,8 +58,8 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
   const [moneda, setMoneda] = useState<Currency>("ARS");
   const [parte, setParte] = useState<Parte | null>(null);
   const [mov, setMov] = useState<Apertura | null>(null);
-  const [saldar, setSaldar] = useState<AperturaSaldar | null>(null);
-  const [saldarAntes, setSaldarAntes] = useState<AperturaSaldar | null>(null);
+  const [pago, setPago] = useState<AperturaSaldar | null>(null);
+  const [pagoDeAntes, setPagoDeAntes] = useState<AperturaSaldar | null>(null);
   const telefono = useTelefono();
   const navigate = useNavigate();
   const { datos, error, reintentar } = useDatosDelGrupo(g);
@@ -102,19 +102,20 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
       modo: "nuevo",
       titulo: "Nuevo movimiento",
       vez,
+      pago: { persona, moneda, grupo: { g } },
     });
   }
-  function abrirSaldar(pago?: DatosDelGrupo["pagos"][number]) {
+  function abrirPago(pago: DatosDelGrupo["pagos"][number]) {
     vez += 1;
-    setSaldar({ persona, moneda, vez, grupo: { g, pago } });
+    setPago({ persona, moneda, vez, grupo: { g, pago } });
   }
-  function abrirSaldarAntes(l?: Linea) {
+  function abrirPagoDeAntes(l?: Linea) {
     vez += 1;
-    setSaldarAntes({ persona, pago: l?.pagoFila, moneda, vez });
+    setPagoDeAntes({ persona, pago: l?.pagoFila, moneda, vez });
   }
   function abrir(r: FilaDeGrupo) {
     if (!r.linea) return setMes(sumarMeses(mes, -1));
-    if (r.linea.pago) return abrirSaldar(r.linea.pago);
+    if (r.linea.pago) return abrirPago(r.linea.pago);
     if (!r.linea.gasto) return;
     vez += 1;
     setMov({
@@ -125,7 +126,13 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
     });
   }
 
-  useCargar("Cargar movimiento", cargar, conSaldo && !nuevo);
+  // la cuenta de antes ya no lleva gastos: ahí solo se anota lo que se pagan
+  const enAntes = vista === "antes";
+  useCargar(
+    enAntes ? "Cargar pago" : "Cargar movimiento",
+    enAntes ? () => abrirPagoDeAntes() : cargar,
+    enAntes ? !!antes.datos : conSaldo && !nuevo,
+  );
 
   const enDolares = moneda === "USD";
   return (
@@ -140,19 +147,6 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
         moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
         volver={
           vista === "grupo" ? undefined : { a: `el grupo con ${g.nombre}`, ir: () => ver("grupo") }
-        }
-        acciones={
-          vista === "antes" ? (
-            <Button variant="secondary" icon="hand-money" onClick={() => abrirSaldarAntes()}>
-              Saldar
-            </Button>
-          ) : (
-            conSaldo && (
-              <Button variant="secondary" icon="hand-money" onClick={() => abrirSaldar()}>
-                Saldar
-              </Button>
-            )
-          )
         }
         ajustes={[
           ...vistas
@@ -206,7 +200,6 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
             telefono={telefono}
             parte={parte}
             onParte={setParte}
-            onSaldar={() => abrirSaldar()}
             onFila={abrir}
           />
         )}
@@ -220,17 +213,16 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
             mes={mes}
             hoyF={hoyF}
             moneda={moneda}
-            onPago={abrirSaldarAntes}
-            onSaldar={() => abrirSaldarAntes()}
+            onPago={abrirPagoDeAntes}
           />
         ) : (
           <CargandoCuenta />
         ))}
       <PanelMovimiento apertura={mov} onCerrar={() => setMov(null)} />
-      <PanelSaldar apertura={saldar} onCerrar={() => setSaldar(null)} />
+      <PanelSaldar apertura={pago} onCerrar={() => setPago(null)} />
       <PanelSaldar
-        apertura={saldarAntes}
-        onCerrar={() => setSaldarAntes(null)}
+        apertura={pagoDeAntes}
+        onCerrar={() => setPagoDeAntes(null)}
         datos={antes.datos}
       />
     </>
@@ -325,7 +317,6 @@ function DelGrupo(p: {
   telefono: boolean;
   parte: Parte | null;
   onParte: (x: Parte) => void;
-  onSaldar: () => void;
   onFila: (r: FilaDeGrupo) => void;
 }) {
   const { datos, g, mes, moneda, telefono } = p;
@@ -386,7 +377,6 @@ function DelGrupo(p: {
       saldo={c.saldo}
       pie={telefono ? undefined : alDia(mes, p.hoyF)}
       telefono={telefono}
-      onSaldar={p.onSaldar}
     />
   );
 

@@ -50,7 +50,8 @@ import { type AperturaFijo, PanelFijo } from "../panel/PanelFijo";
 import { useCargar } from "../shell/cargar";
 import { useCambio } from "../useCambio";
 import { Encabezado } from "./Encabezado";
-import { MesNav, MonedaTabs } from "./MesNav";
+import { MesNav } from "./MesNav";
+import { MonedaTabs } from "./MonedaTabs";
 import "./daily.css";
 import "./fijos.css";
 

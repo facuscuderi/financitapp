@@ -367,6 +367,8 @@ los retoques finos, si hacen falta, después.
   a la app (27/12/2026). _Probado por Facu en su iPhone (27/12/2026). Los paneles que se deslizan
   (`swipe`) están en `/ds` y en la pantalla del grupo. Se trababan a la mitad en su iPhone: desde el 28/12/2026 el
   gesto lo maneja la app y no el scroll del navegador, y Facu confirmó ahí que anda bien._
+- [x] Botones secundarios en gris suave, sin vidrio; los meses del teléfono en una tira; y los pagos entre dos desde «Cargar movimiento» (Gasto / Pago), sin
+  «Saldar» (28/12/2026). Elegido por Facu entre propuestas. _Probado en Chrome; falta verlo en un iPhone._
 - [ ] Base para multiusuario: cuenta de Agos y un grupo con un solo saldo, como Splitwise. Plan en `docs/plan-multiusuario.md`.
   - [x] Etapa 1: respaldo que se comprueba solo y pruebas de permisos con dos usuarios (25/12/2026).
   - [x] Etapa 2: ninguna cuenta puede apuntar a datos de otra (25/12/2026).

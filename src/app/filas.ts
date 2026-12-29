@@ -257,7 +257,7 @@ export function filasDeMovimientos(x: Fuentes): FilaMov[] {
       id: p.id,
       fecha: p.fecha,
       hora: "12:00",
-      descripcion: entra ? `${quien} te pasó` : `Le pasaste a ${quien}`,
+      descripcion: entra ? `${quien} te pagó` : `Le pagaste a ${quien}`,
       tipo: "Compartido",
       grupo: "Compartido",
       medio: cat.medios.find((m) => m.id === p.medio_id)?.nombre ?? "",

@@ -267,8 +267,8 @@ body {
   }
 }
 
-/* La barra de arriba del teléfono (canvas: BarraArriba.dc.html): volver, el título al medio y una sola cosa a la derecha, en
-   vidrio. Es lisa, del color de la hoja y sin degradé (pedido de Facu, 28/12/2026): el contenido pasa por debajo y no se ve. */
+/* La barra de arriba del teléfono (canvas: BarraArriba.dc.html): volver, el título al medio y una sola cosa a la derecha.
+   Es lisa, del color de la hoja y sin degradé (pedido de Facu, 28/12/2026): el contenido pasa por debajo y no se ve. */
 .cabeza {
   padding: calc(var(--tope-alto) + 4px) var(--hoja-pad) 0;
 }
@@ -314,6 +314,9 @@ body {
   align-items: center;
   min-width: 0;
 }
+.tope__medio > span {
+  display: flex;
+}
 .tope__titulo {
   box-sizing: border-box;
   max-width: 100%;
@@ -332,14 +335,11 @@ body {
   align-items: center;
   justify-content: flex-end;
 }
-/* ARS / USD en vidrio y sin ícono, para que entre al lado del título */
+/* ARS / USD sin ícono, para que entre al lado del título */
 .tope__der .fa-tabs {
   padding: 4px;
   gap: 0;
-  background: var(--vidrio);
-  box-shadow: var(--vidrio-canto), var(--vidrio-sombra);
-  -webkit-backdrop-filter: blur(10px) saturate(1.8);
-  backdrop-filter: blur(10px) saturate(1.8);
+  background: var(--boton);
 }
 .tope__der .fa-tab {
   height: 36px;
@@ -357,30 +357,18 @@ body {
 [data-theme="dark"] .tope__der .fa-tabs__ind {
   background: rgba(255, 255, 255, 0.16);
 }
-@media (prefers-reduced-transparency: reduce) {
-  .tope__der .fa-tabs {
-    background: var(--surface-raised);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+/* la tira de meses va adentro de la barra: está siempre a mano, aunque hayas bajado */
+.app:has(.tope__meses) {
+  --tope-alto: calc(env(safe-area-inset-top) + 104px);
 }
-/* el mes, debajo del título: sin flechas, y la zona de toque toma también el título */
-.tope__mes,
-.tope__mes > span {
-  display: flex;
+.tope:has(.tope__meses) {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
-.tope__mes .fa-monthpick {
-  height: 18px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+.tope:has(.tope__meses) > .tope__fila {
+  height: 60px;
+  padding-inline: 16px;
 }
-.tope__mes .fa-monthpick > .fa-monthpick__step {
-  display: none;
-}
-.tope__mes .fa-monthpick > .fa-monthpick__btn,
+/* el año, debajo del título: la zona de toque toma también el título */
 .tope__anio {
   position: relative;
   display: inline-flex;
@@ -398,16 +386,10 @@ body {
   color: var(--ink-2);
   cursor: pointer;
 }
-.tope__mes .fa-monthpick__btn::before,
 .tope__anio::before {
   content: "";
   position: absolute;
   inset: -26px -30px -6px;
-}
-.tope__mes .fa-monthpick .fa-monthpick__label {
-  min-width: 0;
-  font-size: 13px;
-  line-height: 18px;
 }
 .tope__anio > .fa-icon {
   color: var(--ink-3);

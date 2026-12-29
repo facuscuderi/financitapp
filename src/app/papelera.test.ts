@@ -39,9 +39,9 @@ describe("papelera", () => {
     for (const tabla of ["pagos_entre_personas", "pagos_de_grupo"] as const) {
       const x = { tabla, persona_id: "n", monto: "7000", fecha: "2026-12-01" };
       const nombres = { personas: [{ id: "n", nombre: "Nico" }] };
-      expect(una({ ...x, sentido: "me_paso" }, nombres)?.nombre).toBe("Te pasó Nico");
+      expect(una({ ...x, sentido: "me_paso" }, nombres)?.nombre).toBe("Te pagó Nico");
       const f = una({ ...x, sentido: "le_pase" }, nombres);
-      expect(f?.nombre).toBe("Le pasaste a Nico");
+      expect(f?.nombre).toBe("Le pagaste a Nico");
       expect(f?.monto && toDecimalString(f.monto)).toBe("-7000.00");
     }
   });
@@ -127,7 +127,7 @@ describe("papelera", () => {
         { tabla: "pagos_entre_personas", persona_id: "a", sentido: "me_paso" },
         { personas: [{ id: "a", nombre: "Agos" }] },
       )?.nombre,
-    ).toBe("Te pasó Agos");
+    ).toBe("Te pagó Agos");
   });
 
   it("cuánto le queda antes de irse", () => {

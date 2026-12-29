@@ -120,7 +120,7 @@ const nombre = (id: string) => todas.find((p) => p.id === id)?.nombre ?? id;
 const s = (m: { amount: bigint; currency: string } | null | undefined) =>
   m ? toDecimalString(m as never) : null;
 
-// Familia: Netflix lo paga Agustina y se divide en 3; la cena del cumple la pagaste vos; Yami te pasó 20.000
+// Familia: Netflix lo paga Agustina y se divide en 3; la cena del cumple la pagaste vos; Yami te pagó 20.000
 const familia: DatosCompartidos = {
   ...vacio,
   fijos: [
@@ -160,7 +160,7 @@ describe("cuenta con la familia", () => {
       lineas.map((l) => [l.fecha, l.desc, l.pago, l.reparto, s(l.parte), s(l.efectos.agustina)]),
     ).toEqual([
       ["2026-12-07", "Netflix", "Agustina", "En 3", "-7800.00", "-7800.00"],
-      ["2026-11-28", "Yami te pasó", "Yami", "", null, null],
+      ["2026-11-28", "Yami te pagó", "Yami", "", null, null],
       ["2026-11-15", "Cena por el cumple de papá", "Vos", "En 3", "-62000.00", "62000.00"],
       ["2026-11-07", "Netflix", "Agustina", "En 3", "-7800.00", "-7800.00"],
     ]);
@@ -172,7 +172,7 @@ describe("cuenta con la familia", () => {
         s(cuentaAl(p, familia, "2026-12", "ARS").saldo),
       );
     }
-    // Agustina: te debe 62.000 de la cena y le debés dos Netflix; Yami: 62.000 menos los 20.000 que te pasó
+    // Agustina: te debe 62.000 de la cena y le debés dos Netflix; Yami: 62.000 menos los 20.000 que te pagó
     expect(s(saldoDe(lineas, ["agustina"], "ARS"))).toBe("46400.00");
     expect(s(saldoDe(lineas, ["yami"], "ARS"))).toBe("42000.00");
     expect(s(saldoDe(lineas, ["agustina", "yami"], "ARS"))).toBe("88400.00");
@@ -251,7 +251,7 @@ describe("cuenta con Agos", () => {
     expect(s(img.saldo)).toBe("82310.00");
   });
 
-  it("en noviembre, antes del pago, cuenta todo lo del mes y lo que te pasó en negativo", () => {
+  it("en noviembre, antes del pago, cuenta todo lo del mes y lo que te pagó en negativo", () => {
     const img = imagenDe(
       lineasDe(
         { ...conAgos, pagos: [pago("agos", "me_paso", "60000", "2026-11-30")] },
@@ -310,7 +310,7 @@ describe("cuenta con Agos", () => {
     expect(s(img.saldo)).toBe("16000.00");
   });
 
-  it("si te pasó de más, ese pago va en «Te debo»", () => {
+  it("si te pagó de más, ese pago va en «Te debo»", () => {
     const x = { ...cruzado, pagos: [pago("agos", "me_paso", "30000", "2026-12-10")] };
     const img = imagenDe(lineasDe(x, [agos], nombre, "2026-12", "ARS"), "agos", "2026-12", "ARS");
     expect(enTexto(img)).toEqual([

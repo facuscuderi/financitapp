@@ -73,8 +73,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
     transform var(--dur-base) var(--ease-press); }
 /* press: se hunde rápido (60 ms) y vuelve suave al soltar; el fondo se oscurece un paso */
-.fa-btn:active:not(:disabled):not(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger) { transform: scale(0.97); transition-duration: 60ms; }
-.fa-btn--icon:active:not(:disabled):not(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger) { transform: scale(0.92); }
+.fa-btn:active:not(:disabled) { transform: scale(0.97); transition-duration: 60ms; }
+.fa-btn--icon:active:not(:disabled) { transform: scale(0.92); }
 .fa-btn:disabled { opacity: .45; cursor: not-allowed; }
 .fa-btn--sm { height: var(--control-sm); padding: 0 var(--space-3); gap: 6px; }
 .fa-btn--lg { height: var(--control-lg); padding: 0 var(--space-5); font-size: 15px; line-height: 23px; }
@@ -85,35 +85,18 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-btn--primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
 .fa-btn--primary:active:not(:disabled) { background: var(--accent-fill-press); }
 .fa-btn--ghost:active:not(:disabled) { background: var(--press); }
-/* vidrio: el de la barra del teléfono, en los botones secundarios y en lo que flota arriba. Deja ver lo que pasa por debajo y,
-   al apoyar el dedo, crece y se enciende (apoyar, en el bundle). En blanco y negro: sobre el vidrio un color no llega al contraste */
-:root, [data-theme="light"] { --vidrio: rgba(250, 250, 250, 0.72); --vidrio-hover: rgba(255, 255, 255, 0.92); --vidrio-luz: rgba(255, 255, 255, 0.95); --vidrio-halo: rgba(255, 255, 255, 0.6); --vidrio-brillo: 0.12;
-  --vidrio-canto: inset 0 0 0 0.5px rgba(0, 0, 0, 0.13), inset 0 1px 0.5px rgba(255, 255, 255, 0.9), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.7);
-  --vidrio-sombra: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.05), 0 3px 12px rgba(0, 0, 0, 0.09); --vidrio-alza: 0 10px 28px rgba(0, 0, 0, 0.2); }
-[data-theme="dark"] { --vidrio: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 60%) rgba(62, 62, 61, 0.62); --vidrio-hover: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)) rgba(76, 76, 75, 0.7);
-  --vidrio-luz: rgba(255, 255, 255, 0.42); --vidrio-halo: rgba(255, 255, 255, 0.16); --vidrio-brillo: 0.9;
-  --vidrio-canto: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.28), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.24);
-  --vidrio-sombra: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 3px 12px rgba(0, 0, 0, 0.28); --vidrio-alza: 0 10px 28px rgba(0, 0, 0, 0.5); }
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger) { --p: 0; --o: 1; --mx: 50%; --my: 50%; position: relative; isolation: isolate; background: var(--vidrio); border-color: transparent; background-clip: border-box; background-origin: border-box;
-  -webkit-backdrop-filter: blur(10px) saturate(1.8) brightness(calc(1 + var(--vidrio-brillo) * var(--p))); backdrop-filter: blur(10px) saturate(1.8) brightness(calc(1 + var(--vidrio-brillo) * var(--p)));
-  box-shadow: var(--vidrio-sombra); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger)::before, :is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger)::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
-/* la luz, abajo del dedo */
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger)::before { z-index: -1; opacity: var(--p); background: radial-gradient(circle farthest-side at var(--mx) var(--my), var(--vidrio-luz), var(--vidrio-halo) 100%); box-shadow: var(--vidrio-alza); }
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger)::after { box-shadow: var(--vidrio-canto); }
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger) > * { position: relative; }
-:is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger).is-apretado { z-index: 3; will-change: transform; }
-.fa-btn:is(.fa-btn--secondary, .fa-btn--danger) { transition: background-color var(--dur-fast) var(--ease-out); }
-/* los redondos siguen al dedo para cualquier lado: el gesto es del botón, no del scroll */
-.fa-btn--icon:is(.fa-btn--secondary, .fa-btn--danger) { touch-action: none; }
-.fa-btn--secondary { color: color-mix(in srgb, var(--ink) calc(100% * var(--o, 1)), transparent); }
-.fa-btn:is(.fa-btn--secondary, .fa-btn--danger):hover:not(:disabled):not(.is-apretado) { background: var(--vidrio-hover); }
-@media (hover: none) { .fa-btn:is(.fa-btn--secondary, .fa-btn--danger):hover:not(:disabled):not(.is-apretado) { background: var(--vidrio); } }
-/* el mismo vidrio, quieto: un control que flota y tiene su propio gesto (ARS / USD arriba en el teléfono) */
-.fa-tabs--segmented.es-vidrio { background: var(--vidrio); box-shadow: var(--vidrio-canto), var(--vidrio-sombra); -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8); }
-.fa-tabs--segmented.es-vidrio .fa-tabs__ind { background: rgba(0, 0, 0, 0.09); box-shadow: none; }
-[data-theme="dark"] .fa-tabs--segmented.es-vidrio .fa-tabs__ind { background: rgba(255, 255, 255, 0.16); }
-@media (prefers-reduced-transparency: reduce) { :is(.fa-vidrio, .fa-btn--secondary, .fa-btn--danger), .fa-tabs--segmented.es-vidrio, .fa-monthpick { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* secundarios: un gris apenas distinto de la hoja, sin borde, sombra ni brillo (pedido de Facu, 28/12/2026). Es tinta
+   transparente: se lee igual sobre la hoja, un panel o el fondo de la app */
+:root, [data-theme="light"] { --boton: color-mix(in srgb, var(--ink) 4.5%, transparent); --boton-hover: color-mix(in srgb, var(--ink) 7.5%, transparent); --boton-press: color-mix(in srgb, var(--ink) 11%, transparent); }
+[data-theme="dark"] { --boton: color-mix(in srgb, var(--ink) 6.5%, transparent); --boton-hover: color-mix(in srgb, var(--ink) 10%, transparent); --boton-press: color-mix(in srgb, var(--ink) 14%, transparent); }
+:is(.fa-btn--secondary, .fa-btn--danger) { background: var(--boton) border-box; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { :is(.fa-btn--secondary, .fa-btn--danger):hover:not(:disabled) { background-color: var(--boton-hover); } }
+:is(.fa-btn--secondary, .fa-btn--danger):active:not(:disabled) { background-color: var(--boton-press); }
+.fa-btn--secondary { color: var(--ink); }
+/* ARS / USD en la barra de arriba del teléfono: el mismo gris, sin ícono */
+.fa-tabs--segmented.es-suave { background: var(--boton); }
+.fa-tabs--segmented.es-suave .fa-tabs__ind { background: rgba(0, 0, 0, 0.09); box-shadow: none; }
+[data-theme="dark"] .fa-tabs--segmented.es-suave .fa-tabs__ind { background: rgba(255, 255, 255, 0.16); }
 .fa-btn--ghost { background: transparent; color: var(--ink-2); }
 .fa-btn--ghost:hover:not(:disabled) { background: var(--sunken); color: var(--ink); }
 /* lo que borra (Borrar, Cerrar sesión): al pasar, un velo rojo tenue sobre la superficie; el texto no cambia.
@@ -128,7 +111,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 /* terciario en un encabezado: se corre para que su texto o chevron quede a ras del contenido */
 .fa-panel__head > .fa-btn--ghost:last-child { margin: -6px calc(-1 * var(--space-3)) -6px 0; }
 .fa-panel__head > .fa-btn--ghost.has-icon-r:last-child { margin-right: calc(-1 * var(--space-2) - 5px); }
-.fa-btn--danger { color: color-mix(in srgb, var(--down) calc(100% * var(--o, 1)), transparent); }
+.fa-btn--danger { color: var(--down); }
 .fa-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
   border-radius: var(--radius-xs); border: 1px solid var(--line); background: var(--sunken); color: var(--ink-3);
   font: inherit; font-size: 12px; line-height: 16px; font-weight: 500; margin-left: 2px; }
@@ -321,17 +304,16 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 
 /* ---------- mes de una pantalla ---------- */
 /* una sola pieza, como un botón secundario partido en tres: las flechas no se mueven al cambiar el mes */
-.fa-monthpick { display: inline-flex; height: var(--control-md); border: 1px solid transparent; border-radius: var(--radius-full); background: var(--vidrio) border-box; box-shadow: var(--vidrio-canto), var(--vidrio-sombra);
-  -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8); }
+.fa-monthpick { display: inline-flex; height: var(--control-md); border: 1px solid transparent; border-radius: var(--radius-full); background: var(--boton) border-box; }
 .fa-monthpick > button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink);
   font: inherit; cursor: pointer; user-select: none; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.fa-monthpick > button:hover, .fa-monthpick.is-open > .fa-monthpick__btn { background: var(--sunken); }
-.fa-monthpick > button:active { background: var(--press); }
+.fa-monthpick > button:hover, .fa-monthpick.is-open > .fa-monthpick__btn { background: var(--boton); }
+.fa-monthpick > button:active { background: var(--boton-hover); }
 .fa-monthpick > .fa-monthpick__step { width: 34px; padding: 0; color: var(--ink-2); }
 .fa-monthpick > .fa-monthpick__step:hover { color: var(--ink); }
 .fa-monthpick > .fa-monthpick__step:first-child { border-radius: 99px 0 0 99px; }
 .fa-monthpick > .fa-monthpick__step:last-child { border-radius: 0 99px 99px 0; }
-.fa-monthpick > .fa-monthpick__btn { gap: var(--space-2); padding: 0 10px 0 var(--space-3); border-inline: 1px solid var(--line); }
+.fa-monthpick > .fa-monthpick__btn { gap: var(--space-2); padding: 0 10px 0 var(--space-3); }
 .fa-monthpick__btn .fa-icon { color: var(--ink-2); flex-shrink: 0; }
 .fa-monthpick__label { min-width: 112px; text-align: left; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
 .fa-monthpick.is-wide .fa-monthpick__label { min-width: 142px; }
@@ -341,6 +323,20 @@ body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 2
 .fa-cal__year-now { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; font-feature-settings: "tnum" 1; }
 /* los meses que siguen al elegido, cuando la pantalla muestra varios */
 .fa-cal__mon.is-in { background: var(--sunken); }
+
+/* ---------- tira de meses (el teléfono) ---------- */
+/* un toque por mes; se desliza sola y el elegido queda en el medio */
+.fa-monthstrip { position: relative; display: flex; height: 44px; padding-inline: calc(50% - 30px); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.fa-monthstrip::-webkit-scrollbar { display: none; }
+.fa-monthstrip > button { flex: none; min-width: 60px; height: 44px; padding: 4px 3px 8px; border: 0; background: none; font: inherit; color: var(--ink-3); cursor: pointer;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.fa-monthstrip span { display: flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: var(--radius-full); font-size: 15px; font-weight: 500;
+  white-space: nowrap; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.fa-monthstrip > .is-in { color: var(--ink); }
+.fa-monthstrip > button:active > span { background: var(--boton); }
+.fa-monthstrip > [aria-current] > span { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-weight: 600; }
+[data-fa-kbd] .fa-monthstrip > button:focus-visible { outline: none; }
+[data-fa-kbd] .fa-monthstrip > button:focus-visible > span { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* switch: perilla de vidrio. Al apretar crece como una lente y se puede arrastrar; el cobalto la sigue. */
 .fa-switch { --x: 0; --kw: 26px; --ks: 1; position: relative; flex-shrink: 0; width: 52px; height: 32px; padding: 0; border: 0;

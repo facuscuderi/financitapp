@@ -227,6 +227,17 @@ function Demo() {
 }
 """, "fa-demo fa-demo--col")},
 
+    "MonthStrip": {"group": "Formularios", "height": 160, "subtitle": "Los meses en el teléfono: deslizá o tocá", "style": """
+.row { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.tel { width: 390px; max-width: 100%; overflow: hidden; }
+""", "body": body("""
+function Demo() {
+  return h('div', { className: 'row' },
+    h('div', { className: 'tel' }, h(F.MonthStrip, { defaultValue: '2026-12' })),
+    h('div', { className: 'tel' }, h(F.MonthStrip, { defaultValue: '2026-12', span: 5 })));
+}
+""", "fa-demo fa-demo--col")},
+
     "Toggle": {"group": "Formularios", "height": 220, "subtitle": "Apretalo: la perilla se estira y el color la sigue", "style": """
 .list { display: flex; flex-direction: column; gap: 20px; width: 440px; }
 """, "body": body("""

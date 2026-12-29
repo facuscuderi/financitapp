@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "FieldPair"}, {"name": "DatePicker"}, {"name": "MonthPicker"}, {"name": "Toggle"}, {"name": "CheckTile"}, {"name": "CopyField"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Steps"}, {"name": "Connection"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
+/* @ds-bundle: {"format": 4, "namespace": "Financitapp", "components": [{"name": "Logo"}, {"name": "Icon"}, {"name": "Brand"}, {"name": "Amount"}, {"name": "Stat"}, {"name": "Button"}, {"name": "TextField"}, {"name": "AmountInput"}, {"name": "Select"}, {"name": "FieldPair"}, {"name": "DatePicker"}, {"name": "MonthPicker"}, {"name": "MonthStrip"}, {"name": "Toggle"}, {"name": "CheckTile"}, {"name": "CopyField"}, {"name": "ThemeToggle"}, {"name": "Chip"}, {"name": "Steps"}, {"name": "Connection"}, {"name": "Tabs"}, {"name": "Sidebar"}, {"name": "CommandMenu"}, {"name": "Table"}, {"name": "LineChart"}, {"name": "BarChart"}, {"name": "RingChart"}, {"name": "Modal"}, {"name": "Sheet"}, {"name": "Toast"}, {"name": "Skeleton"}, {"name": "EmptyState"}, {"name": "Notice"}, {"name": "Illustration"}, {"name": "Panel"}, {"name": "ScrollArea"}, {"name": "AppShell"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -34,67 +34,6 @@
       document.documentElement.setAttribute('data-fa-kbd', '');
     }, true);
     document.addEventListener('pointerdown', function () { document.documentElement.removeAttribute('data-fa-kbd'); }, true);
-  }
-
-  // ---------- vidrio que responde al dedo ----------
-  // Como los botones de iOS 26, con las medidas del video de Facu: al apoyar crece unos 16 px y se enciende en 0,14 s, se estira
-  // hacia donde va el dedo y la luz lo sigue; al soltar baja hasta un 90 % y vuelve. Vale para los botones `secondary` y `danger`, también los que son links, y para todo `.fa-vidrio`.
-  // El CSS lee --p (0 quieto, 1 encendido), --o (el ícono se atenúa al primer toque) y --mx/--my (dónde está el dedo).
-  if (typeof document !== 'undefined' && !window.__faVidrio) {
-    window.__faVidrio = true;
-    document.addEventListener('pointerdown', function (e) {
-      var n = e.target && e.target.closest && e.target.closest('.fa-vidrio, .fa-btn--secondary, .fa-btn--danger');
-      if (!n || e.button > 0 || n.disabled || n.getAttribute('aria-disabled') === 'true') return;
-      apoyar(n, e);
-    });
-  }
-  function apoyar(n, e) {
-    var v = n.__vidrio || (n.__vidrio = { s: 1, vs: 0, x: 0, y: 0, vx: 0, vy: 0, p: 0, raf: 0 });
-    var w = n.offsetWidth, a = n.offsetHeight, caja = n.getBoundingClientRect(), quieto = reduced(), id = e.pointerId;
-    var cx0 = caja.left + caja.width / 2, cy0 = caja.top + caja.height / 2;
-    // con el mouse crece poco: los vecinos están cerca y no hay un dedo que lo tape
-    var crece = e.pointerType === 'mouse' ? 6 : w < a * 1.5 ? 16 : 12;
-    v.on = true; v.t0 = performance.now(); v.ult = v.t0; v.S = 1 + crece / Math.max(w, a); v.tx = 0; v.ty = 0;
-    function luz(ev) {
-      n.style.setProperty('--mx', (50 + (ev.clientX - cx0) / w * 100).toFixed(1) + '%');
-      n.style.setProperty('--my', (50 + (ev.clientY - cy0) / a * 100).toFixed(1) + '%');
-    }
-    // el dedo tira con resistencia: 60 px de dedo mueven unos 6
-    function tira(d) { return (d < 0 ? -1 : 1) * 9 * (1 - 1 / (1 + Math.abs(d) / 60)); }
-    function mueve(ev) { if (ev.pointerId !== id) return; luz(ev); v.tx = tira(ev.clientX - e.clientX); v.ty = tira(ev.clientY - e.clientY); }
-    function suelta(ev) {
-      if (ev.pointerId !== id) return;
-      v.on = false; v.tx = v.ty = 0;
-      window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', suelta); window.removeEventListener('pointercancel', suelta);
-    }
-    luz(e);
-    window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', suelta); window.addEventListener('pointercancel', suelta);
-    n.classList.add('is-apretado');
-    cancelAnimationFrame(v.raf); v.raf = requestAnimationFrame(cuadro);
-    function resorte(x, vel, meta, om, z, dt) { var ac = om * om * (meta - x) - 2 * z * om * vel; vel += ac * dt; return [x + vel * dt, vel]; }
-    function cuadro(ahora) {
-      var dt = Math.min(0.032, Math.max(0.001, (ahora - v.ult) / 1000)), meta = v.on ? v.S : 1, i, r;
-      v.ult = ahora;
-      // un toque corto igual llega a encenderse: lo suelta recién a los 90 ms
-      var on = v.on || ahora - v.t0 < 90;
-      if (on) meta = v.S;
-      for (i = 0; i < 4; i++) {
-        r = resorte(v.s, v.vs, meta, on ? 26 : 17, on ? 0.75 : 0.37, dt / 4); v.s = r[0]; v.vs = r[1];
-        r = resorte(v.x, v.vx, v.tx, 24, 0.7, dt / 4); v.x = r[0]; v.vx = r[1];
-        r = resorte(v.y, v.vy, v.ty, 24, 0.7, dt / 4); v.y = r[0]; v.vy = r[1];
-      }
-      v.p += ((on ? 1 : 0) - v.p) * (1 - Math.exp(-dt / (on ? 0.035 : 0.09)));
-      var pasa = ahora - v.t0, o = pasa < 40 ? 0.5 : Math.min(1, 0.5 + (pasa - 40) / 200);
-      n.style.setProperty('--p', v.p.toFixed(3)); n.style.setProperty('--o', o.toFixed(3));
-      if (!quieto) {
-        var ex = Math.abs(v.x) / 9 * 0.09, ey = Math.abs(v.y) / 9 * 0.09;
-        n.style.transform = 'translate(' + v.x.toFixed(2) + 'px,' + v.y.toFixed(2) + 'px) scale(' + (v.s * (1 + ex - ey * 0.8)).toFixed(4) + ',' + (v.s * (1 + ey - ex * 0.8)).toFixed(4) + ')';
-      }
-      if (on || v.p > 0.004 || Math.abs(v.s - 1) > 0.001 || Math.abs(v.vs) > 0.01 || Math.abs(v.x) + Math.abs(v.y) > 0.05) { v.raf = requestAnimationFrame(cuadro); return; }
-      v.s = 1; v.vs = v.x = v.y = v.vx = v.vy = v.p = 0;
-      ['--p', '--o', '--mx', '--my', 'transform'].forEach(function (k) { n.style.removeProperty(k); });
-      n.classList.remove('is-apretado');
-    }
   }
 
   // ---------- numbers (formato argentino) ----------
@@ -823,6 +762,35 @@
               year: year, onYear: setYear, yearMin: yMin, yearMax: yMax, value: value, span: span, autoFocus: true,
               onPick: function (y, mo) { pick(new Date(y, mo, 1)); }
             })))));
+  }
+
+  // La tira de meses del teléfono: se desliza, se toca y el elegido queda en el medio.
+  function MonthStrip(p) {
+    var hoy = nroDeMes(new Date()), span = p.span || 1, tira = useRef(null), era = useRef(null);
+    var sv = useState(function () { return monthOf(p.defaultValue) || firstOf(new Date()); }), inner = sv[0], setInner = sv[1];
+    var value = p.value !== undefined ? monthOf(p.value) || firstOf(new Date()) : inner, elegido = nroDeMes(value);
+    // 36 meses para atrás y 24 para adelante; desde el elegido hay siempre un año más para cada lado
+    var desde = Math.min(hoy - 36, elegido - 12), hasta = Math.max(hoy + 24, elegido + 12), meses = [];
+    for (var n = desde; n <= hasta; n++) meses.push(n);
+    function centrar(suave) {
+      var t = tira.current, b = t && t.children[elegido - desde];
+      if (b) t.scrollTo({ left: b.offsetLeft - (t.clientWidth - b.offsetWidth) / 2, behavior: suave && !reduced() ? 'smooth' : 'instant' });
+    }
+    useEffect(function () { centrar(era.current === desde); era.current = desde; }, [elegido, desde]);
+    useEffect(function () { if (document.fonts) document.fonts.ready.then(function () { centrar(false); }); }, []);
+    function elegir(n) { var d = new Date(Math.floor(n / 12), n % 12, 1); setInner(d); if (p.onChange) p.onChange(d); }
+    function tecla(e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); elegir(elegido + d);
+      var b = tira.current.children[elegido + d - desde]; if (b) b.focus({ preventScroll: true });
+    }
+    return h('div', { ref: tira, className: cx('fa-monthstrip', p.className), style: p.style, role: 'group', 'aria-label': p['aria-label'] || 'Mes', onKeyDown: tecla },
+      meses.map(function (n) {
+        var y = Math.floor(n / 12), m = n % 12, es = n === elegido;
+        return h('button', { key: n, type: 'button', className: n > elegido && n < elegido + span ? 'is-in' : undefined, 'aria-label': cap(MES[m]) + ' ' + y, 'aria-current': es || undefined, tabIndex: es ? 0 : -1, onClick: function () { elegir(n); } },
+          h('span', null, cap(MES_C[m]) + (m === 0 || (es && y !== Math.floor(hoy / 12)) ? ' ' + String(y).slice(-2) : '')));
+      }));
   }
 
   // Como el de iOS: al apretar la perilla crece como una lente; se puede arrastrar y al soltar va al lado más cercano.
@@ -2323,7 +2291,7 @@
 
   var api = {
     Logo: Logo, Mark: Mark, Icon: Icon, Brand: Brand, Amount: Amount, Stat: Stat, Button: Button,
-    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, MonthPicker: MonthPicker, Toggle: Toggle, CheckTile: CheckTile, CopyField: CopyField, useCopy: useCopy, ThemeToggle: ThemeToggle,
+    TextField: TextField, AmountInput: AmountInput, Select: Select, FieldPair: FieldPair, DatePicker: DatePicker, MonthPicker: MonthPicker, MonthStrip: MonthStrip, Toggle: Toggle, CheckTile: CheckTile, CopyField: CopyField, useCopy: useCopy, ThemeToggle: ThemeToggle,
     Steps: Steps, Connection: Connection,
     Chip: Chip, Tabs: Tabs, Sidebar: Sidebar, CommandMenu: CommandMenu,
     Table: Table, LineChart: LineChart, BarChart: BarChart, RingChart: RingChart,

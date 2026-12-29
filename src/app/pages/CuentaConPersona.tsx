@@ -9,7 +9,7 @@ import {
   saldoDe,
   seriesDesde,
 } from "../compartido";
-import { Button, Table, type TableColumn } from "../ds";
+import { Table, type TableColumn } from "../ds";
 import { nombreMes } from "../formato";
 import { simbolo } from "../panel/catalogo";
 import { FilaQueViene, SaldoGrande, TablaCuenta } from "./CuentaCompartida";
@@ -36,7 +36,6 @@ export function CuentaConPersona(p: {
   hoyF: string;
   moneda: Currency;
   onPago: (l: Linea) => void;
-  onSaldar: () => void;
 }) {
   const { persona, lineas, hastaMes, mes, moneda } = p;
   const sim = simbolo(moneda).trim();
@@ -101,11 +100,6 @@ export function CuentaConPersona(p: {
             persona.daily_suma_a_cuenta
               ? alDia(mes, p.hoyF)
               : `${alDia(mes, p.hoyF)}. El daily compartido no suma acá.`
-          }
-          accion={
-            <Button variant="secondary" size="lg" icon="hand-money" onClick={p.onSaldar}>
-              Saldar
-            </Button>
           }
         />
         <div className="daily-medios">

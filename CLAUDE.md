@@ -96,11 +96,13 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   «+» solo. Con el botón puesto, `<html data-cargar>` sube los avisos y deja lugar al final de la hoja. En Cuentas y Más carga un movimiento; en
   Configuración y Admin no va.
 - Encabezado de una pantalla (`pages/Encabezado.tsx`): `titulo`, `mes`, `moneda`, `vista`, `acciones` y `ajustes`. En la compu, vista, mes, moneda y
-  acciones a la derecha. En el teléfono es la barra de arriba (validada por Facu, 27/12/2026): volver, el título con el mes debajo y una sola cosa a la
+  acciones a la derecha. En el teléfono es la barra de arriba (validada por Facu, 27/12/2026): volver, el título, una sola cosa a la
   derecha (ARS / USD, o la tuerca si hay `ajustes`, nunca tres puntos); `vista` baja a un renglón que sube con la pantalla. `acciones` es solo de la compu:
   lo que haga falta en el teléfono va en `ajustes` o en la página, con `className="solo-celu"` (y `solo-compu` al revés). `useTelefono()` da el corte de mobile en JS.
 - La barra de arriba del teléfono es lisa, del color de la hoja, sin degradé ni difuminado (pedido de Facu, 28/12/2026): la línea de abajo sale
   recién al scrollear (`is-scrolled`, lo pone `ScrollArea`).
+- Los meses en el teléfono son una tira (`MonthStrip` del DS, pedido de Facu, 28/12/2026) adentro de la barra de arriba, debajo del título: un toque por mes y el
+  elegido queda en el medio. Con la tira, `--tope-alto` mide 104 px en vez de 60: lo que va pegado arriba usa esa variable. Freelance pasa `anio` en vez de `mes`.
 - Todo `Sheet` se cierra en el teléfono arrastrándolo para abajo (`ds/bajar.ts`, con tests; el gesto lo prueba `npm run recorrer -- gestos`). Con el
   contenido scrolleado, primero scrollea; el dedo que arranca en el campo donde estás escribiendo no arrastra. Los `Modal` no.
 - Volver y la pestaña marcada salen del camino que hiciste (`shell/camino.ts`, con tests), que sigue al historial del navegador y aguanta refrescar: el botón
@@ -137,7 +139,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   al más chico (sueldo, saldo app, SAC), después los sueltos con su nombre (un bono, un reintegro; los del mismo nombre,
   juntos) y al final Freelance. Movimientos por `mes_impacto`
   (`consultas.movimientosDeMeses(desde, hasta)`), facturas por fecha de cobro (`consultas.facturasCobradas`). Lo compartido
-  entero de otra persona no entra. Con tests. Mes y ARS/USD del encabezado: `MesNav` (el `MonthPicker` del DS: flechas y, al tocar el nombre, años y meses; `meses={5}` para la vista de 5) y `MonedaTabs` (`pages/MesNav.tsx`).
+  entero de otra persona no entra. Con tests. Mes y ARS/USD del encabezado: `MesNav` (en la compu, el `MonthPicker` del DS: flechas y, al tocar el nombre, años y meses; en el teléfono, `MonthStrip`; `meses={5}` para la vista de 5) y `MonedaTabs` (`pages/MonedaTabs.tsx`, aparte: con los meses, el Dashboard se pasa del presupuesto).
   Gráfico de barras del DS: `BarChart` (`ds/Chart.tsx`). Grupos por día de una tabla: `nombreDelDia(fecha, hoy)` («Hoy»,
   «Domingo 13»), y en una columna `diaCorto` («Dom 13», Daily); hora de la base para mostrar: `horaCorta` (`formato.ts`).
 - Fijos (`src/app/fijos.ts`): `fijosDelMes(fijos, montos, mes, moneda, hoy)` da las filas de Recurrentes y fijos (tu parte, «Pagado el 1»,
@@ -180,10 +182,14 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Cuentas compartidas (`src/app/compartido.ts`, datos con `useCompartido()`): `lineasDe` da cada gasto, cuota, fijo y pago
   con su efecto en el saldo de cada persona (positivo = te debe), `saldoDe`, `seriesDesde` y `equiparacion` (cuotas de cada
   uno por mes) e `imagenDe` (la imagen, partida en «Te debo» y «Me debés» con su subtotal: desde la última vez que quedaron a mano, con lo de antes en una
-  fila, como mucho 7). Paneles: `PanelSaldar` (pagos entre personas, lógica en `saldar.ts`) y `PanelImagen`, que dibuja con
+  fila, como mucho 7). Paneles: `PanelSaldar` (editar o borrar un pago entre personas) y `PanelImagen`, que dibuja con
   `dibujarImagen` (`src/app/imagen.ts`, canvas 2D a escala 2 con los tokens del tema). La tabla (`TablaCuenta`)
   muestra solo el mes elegido; lo que venía sin saldar va en una fila y el pie da el saldo. Movimientos abre `PanelSaldar` al tocar
   un pago (sin `datos`: el panel pide lo compartido recién al abrirse).
+- No hay botón «Saldar» (pedido de Facu, 28/12/2026): un pago se carga desde «Cargar movimiento», con las tabs Gasto / Pago arriba, en el grupo y en la cuenta con
+  una persona. Las da `pago` en la `Apertura` (`GastoOPago`, `FormularioMovimiento.tsx`); los campos y el guardado son `usePago` y `ConSuCuenta`
+  (`panel/pago.tsx`), los mismos de `PanelSaldar`; la lógica, en `saldar.ts`. Solo la «Cuenta de antes» de un grupo, que ya no lleva gastos, abre el pago derecho.
+  En los textos un pago es siempre «Agos te pagó» o «Le pagaste a Agos», nunca «te pasó» (en la base siguen `me_paso` y `le_pase`).
 - Fijos: un monto «de acá en adelante» también pisa los aumentos ya cargados para meses que vienen (los «solo ese mes»
   quedan) y lo avisa en «Así queda». Los meses que ya pasaron no se tocan.
 - Cierres de tarjeta (`src/domain/impacto.ts`): día fijo (`cierre`) o el último día de la semana del mes
@@ -261,9 +267,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - MODO es el canal del pago (`canal` en movimientos, planes de cuotas y fijos), no un medio: `conModo` en el `Form` y `puedeConModo`
   (no en efectivo, saldo de Mercado Pago, ingresos ni si pagó otra persona). Para mostrar, `textoPago` («Santander con MODO») y su logo con
   `marcaDeMedio`; para agrupar por medio, `textoMedio`.
-- Vidrio de los botones `secondary` y `danger` (también un link con la clase): el gesto está en `ds/vidrio.ts`, una sola escucha que engancha
-  `App.tsx` con `import()` (no suma al arranque). Lee `--p`, `--o`, `--mx` y `--my` del botón y le pone `transform`: no darles otro.
-  Para ver el vidrio en una PC con la transparencia de Windows apagada, emular `prefers-reduced-transparency: no-preference`.
+- Botones `secondary` y `danger`, el mes y ARS / USD de la barra: un gris apenas distinto de la hoja (`--boton`, `--boton-hover`, `--boton-press`; tinta al 4,5 % en
+  claro y 6,5 % en oscuro), sin borde, sombra ni vidrio (pedido de Facu, 28/12/2026: los de vidrio «quedan raros»). No volver a sumarles nada de eso.
 - `Tabs`: `--a` (0 a 1) es cuánto tiene de activa cada una y abre su ícono al ritmo del dedo (cuentas en `ds/deslizar.ts`, con tests). `full` las
   reparte en partes iguales y `swipe` es el id de un `SwipePanels` con un panel por ítem (ejemplo en `/ds`), montado junto con las tabs.
   Los paneles no son un scroll: se corren con `transform` y el gesto es de la app (`empezar`), con una sola posición (`lugar`) para paneles e indicador.
@@ -554,8 +559,8 @@ Antes de publicar, `get_artifact` da la versión viva (`base_version`). Publicá
 - Push directo a `main`, sin ramas ni PRs. Deploy automático en Cloudflare.
 - No se codea UI sin pantalla validada en el canvas. Excepción: mobile no pasa por el canvas; se adapta al codear
   cada pantalla, a partir de la de escritorio validada (que se vea y funcione bien, retoques después).
-- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch), en la barra de navegación
-  del teléfono y, desde el 27/12/2026, en los botones secundarios, el selector de mes y la barra de arriba.
+- Íconos Solar lineal siempre (nunca rellenos). Vidrio solo en perillas (toggle de tema y switch) y en la barra de navegación
+  del teléfono: en los botones, el mes y la barra de arriba salió el 28/12/2026.
 - Botones, tabs segmentadas y selector de mes van en cápsula; campos y chips, nunca. El primario es cobalto lleno, sin vidrio.
 - Campos sin hover. Foco visible solo con teclado. Sin rebotes.
 - El foco de un campo (texto, monto, `Select`, fecha) es su mismo borde en cobalto, 2 px hacia adentro: nunca un anillo por afuera.
