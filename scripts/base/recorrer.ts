@@ -6,7 +6,7 @@
  * Con `invitacion` en vez de una cuenta, hace el circuito de invitar a alguien y crear la suya (`circuito.ts`).
  * Con `grupo`, dos cuentas de muestra cargan, cambian y borran lo del grupo, y se mira que las dos vean el mismo saldo
  * (`circuitoDeGrupo.ts`). No usa el respaldo.
- * Con `gestos`, desliza las tabs con el dedo, a 390 px si no se dice otra cosa (`gestos.ts`). Tampoco usa el respaldo.
+ * Con `gestos`, desliza las tabs y arrastra un panel con el dedo, a 390 px si no se dice otra cosa (`gestos.ts`). Tampoco usa el respaldo.
  * Uso: npm run build && npm run recorrer -- [nuevo | la de siempre: dueno | invitacion | grupo | gestos] [carpeta de capturas] [ancho]
  */
 import { type ChildProcess, spawn } from "node:child_process";
@@ -27,7 +27,7 @@ import { abrir, elUltimo } from "./archivos";
 import { datosDeLaCuenta, tokenDe } from "./auth";
 import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
 import { circuitoDeGrupo, sembrarElGrupo } from "./circuitoDeGrupo";
-import { DONDE, probarGestos, sembrarGestos } from "./gestos";
+import { DONDE, probarGestos, probarPanel, sembrarGestos } from "./gestos";
 import { baseLocal, migraciones, migrar } from "./local";
 import { restaurar } from "./restaurar";
 import { UNA } from "./sembrar";
@@ -492,28 +492,30 @@ if (quien === "grupo") {
   for (const x of problemas) console.log(`✗ ${x}`);
 } else if (quien === "gestos") {
   // cada pantalla en su pestaña, a la vez
-  const una = async (cual: (typeof DONDE)[number]) => {
+  const una = async (prueba: typeof probarPanel) => {
     const t = await pestana(true, await otroNavegador(), UNA);
-    const problemas = await probarGestos(
-      {
-        en: t.en,
-        dormir,
-        foto: t.foto,
-        ir: async (ruta) => {
-          await t.en("Page.navigate", { url: base + ruta });
-          await dormir(700);
-          for (let i = 0; i < 50 && Date.now() - t.p.ultimo < 350; i++) await dormir(70);
-        },
+    const problemas = await prueba({
+      en: t.en,
+      dormir,
+      foto: t.foto,
+      ir: async (ruta) => {
+        await t.en("Page.navigate", { url: base + ruta });
+        await dormir(700);
+        for (let i = 0; i < 50 && Date.now() - t.p.ultimo < 350; i++) await dormir(70);
       },
-      cual,
-    ).catch((e: Error) => {
+    }).catch((e: Error) => {
       console.log(`✗ ${e.message}`);
       return [e.message];
     });
     for (const x of t.p.fallas) console.log(`✗ ${x}`);
     return problemas.length + t.p.fallas.length;
   };
-  mal = (await Promise.all(DONDE.map(una))).reduce((a, b) => a + b, 0);
+  const tabs = DONDE.map(
+    (cual): typeof probarPanel =>
+      (h) =>
+        probarGestos(h, cual),
+  );
+  mal = (await Promise.all([...tabs, probarPanel].map(una))).reduce((a, b) => a + b, 0);
 } else if (quien === "invitacion") {
   const abrirEn = async (ruta: string, conSesion: boolean, contexto?: string, iphone = false) => {
     const t = await pestana(conSesion, contexto);

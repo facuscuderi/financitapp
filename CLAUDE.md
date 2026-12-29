@@ -99,6 +99,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   acciones a la derecha. En el teléfono es la barra de arriba (validada por Facu, 27/12/2026): volver, el título con el mes debajo y una sola cosa a la
   derecha (ARS / USD, o la tuerca si hay `ajustes`, nunca tres puntos); `vista` baja a un renglón que sube con la pantalla. `acciones` es solo de la compu:
   lo que haga falta en el teléfono va en `ajustes` o en la página, con `className="solo-celu"` (y `solo-compu` al revés). `useTelefono()` da el corte de mobile en JS.
+- La barra de arriba del teléfono es lisa, del color de la hoja, sin degradé ni difuminado (pedido de Facu, 28/12/2026): la línea de abajo sale
+  recién al scrollear (`is-scrolled`, lo pone `ScrollArea`).
+- Todo `Sheet` se cierra en el teléfono arrastrándolo para abajo (`ds/bajar.ts`, con tests; el gesto lo prueba `npm run recorrer -- gestos`). Con el
+  contenido scrolleado, primero scrollea; el dedo que arranca en el campo donde estás escribiendo no arrastra. Los `Modal` no.
 - Volver y la pestaña marcada salen del camino que hiciste (`shell/camino.ts`, con tests), que sigue al historial del navegador y aguanta refrescar: el botón
   lleva a la pantalla anterior y, si entraste derecho, a Más (un activo, a Inversiones). Las cinco de la barra no tienen volver.
 - La pantalla se llama «Confirmaciones» en toda la app (24/12/2026; antes «A confirmar», cuya dirección redirige). En la base el estado sigue

@@ -59,7 +59,25 @@ interface LayerProps {
  */
 function Layer({ open, onClose, ms, place, className, style, children }: LayerProps) {
   const pr = usePresence(open, ms);
-  const content = useRef<HTMLDivElement>(null);
+  // en el teléfono el panel también se cierra arrastrándolo para abajo. Va por estado: el portal lo monta un paso después
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const cerrar = useRef(onClose);
+  cerrar.current = onClose;
+  useEffect(() => {
+    if (!panel || !place) return;
+    let soltar: (() => void) | undefined;
+    let sigue = true;
+    // baja aparte: no hace falta hasta abrir el primer panel
+    void import("./bajar")
+      .then((m) => {
+        if (sigue) soltar = m.arrastrarParaCerrar(panel, () => cerrar.current());
+      })
+      .catch(() => {});
+    return () => {
+      sigue = false;
+      soltar?.();
+    };
+  }, [panel, place]);
   if (!pr.show) return null;
   return (
     <Dialog.Root
@@ -74,13 +92,13 @@ function Layer({ open, onClose, ms, place, className, style, children }: LayerPr
         >
           <Dialog.Overlay className="fa-scrim" />
           <Dialog.Content
-            ref={content}
+            ref={setPanel}
             className={className}
             style={style}
             aria-describedby={undefined}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
-              if (content.current) enfocarPrimero(content.current);
+              enfocarPrimero(e.currentTarget as HTMLElement);
             }}
             onEscapeKeyDown={(e) => {
               // con una lista abierta, Esc cierra la lista primero
@@ -154,7 +172,7 @@ export interface SheetProps {
   children?: ReactNode;
 }
 
-/** Panel lateral: entra desde la derecha en escritorio y desde abajo en el teléfono. */
+/** Panel lateral: entra desde la derecha en escritorio y desde abajo en el teléfono, donde se cierra arrastrándolo. */
 export function Sheet(p: SheetProps) {
   return (
     <Layer

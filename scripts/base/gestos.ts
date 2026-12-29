@@ -124,15 +124,11 @@ export const DONDE = [
   ["/ds", "ds-paneles", "Catálogo", 3],
 ] as const;
 
-export async function probarGestos(
-  h: Herramientas,
-  [ruta, id, donde, nTabs]: (typeof DONDE)[number],
-): Promise<string[]> {
-  const mal: string[] = [];
+/** Leer la página y tocarla con un dedo. */
+async function conElDedo(h: Herramientas) {
   const leer = async <T>(js: string) =>
     (await h.en("Runtime.evaluate", { expression: js, returnByValue: true })).result?.value as T;
   await h.en("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-
   const tocar = (type: string, x?: number, y?: number) =>
     h.en("Input.dispatchTouchEvent", {
       type,
@@ -162,6 +158,15 @@ export async function probarGestos(
     }
     await tocar(fin);
   }
+  return { leer, dedo };
+}
+
+export async function probarGestos(
+  h: Herramientas,
+  [ruta, id, donde, nTabs]: (typeof DONDE)[number],
+): Promise<string[]> {
+  const mal: string[] = [];
+  const { leer, dedo } = await conElDedo(h);
 
   await h.ir(ruta);
   for (let i = 0; i < 60; i++) {
@@ -324,5 +329,90 @@ export async function probarGestos(
   await mouse(der, -w * 0.3, 200, 200);
   await termina("con el mouse, sin llegar a la mitad", 0);
 
+  return mal;
+}
+
+/**
+ * Un panel se cierra arrastrándolo para abajo: abre el de cargar en el grupo y prueba qué lo cierra y qué no. Al cerrarse
+ * tiene que irse del todo, y al volver no puede quedar corrido.
+ */
+export async function probarPanel(h: Herramientas): Promise<string[]> {
+  const mal: string[] = [];
+  const { leer, dedo } = await conElDedo(h);
+  await h.ir("/compartido/nico");
+  const CAJA = `(() => { const p = document.querySelector(".fa-sheet"); if (!p) return null; const r = p.getBoundingClientRect();
+    return { y: r.y, w: r.width, alto: r.height, velo: getComputedStyle(p.parentElement.querySelector(".fa-scrim")).opacity,
+      scroll: p.querySelector(".fa-sheet__body").scrollTop }; })()`;
+  type Caja = { y: number; w: number; alto: number; velo: string; scroll: number } | null;
+  async function abrir(): Promise<NonNullable<Caja>> {
+    for (let i = 0; i < 40; i++) {
+      if (!(await leer<Caja>(CAJA))) await leer('document.querySelector(".fa-fab")?.click()');
+      await h.dormir(i ? 100 : 700);
+      const c = await leer<Caja>(CAJA);
+      if (c) {
+        await h.dormir(600);
+        // sin el foco en un campo: el dedo que arranca donde se escribe no arrastra
+        await leer("document.activeElement?.blur()");
+        return (await leer<Caja>(CAJA)) ?? c;
+      }
+    }
+    throw new Error("no abrió el panel");
+  }
+  async function prueba(
+    que: string,
+    seVa: boolean,
+    gesto: (c: NonNullable<Caja>) => Promise<unknown>,
+  ) {
+    const antes = await abrir();
+    await gesto(antes);
+    await h.dormir(700);
+    const c = await leer<Caja>(CAJA);
+    const falla = seVa
+      ? c && "quedó abierto"
+      : !c
+        ? "se cerró"
+        : (Math.abs(c.y - antes.y) > 0.5 || c.velo !== "1") && `quedó en ${c.y}, velo ${c.velo}`;
+    console.log(`${falla ? "✗" : "✓"} Panel: ${que}${falla ? `: ${falla}` : ""}`);
+    if (falla) {
+      mal.push(`Panel, ${que}: ${falla}`);
+      await h.foto(`Panel_${que}`.replace(/[^a-zA-Zá-ú]+/g, "_"));
+    }
+  }
+  const barra = (c: NonNullable<Caja>) => [c.w / 2, c.y + 20] as const;
+  const cuerpo = (c: NonNullable<Caja>) => [c.w / 2, c.y + 75] as const;
+
+  await prueba("poco y despacio vuelve", false, (c) => dedo(...barra(c), [[0, 90, 300, 200]]));
+  await prueba("va y se arrepiente", false, (c) =>
+    dedo(...barra(c), [
+      [0, c.alto * 0.6, 300, 100],
+      [0, 20, 200],
+    ]),
+  );
+  await prueba("de costado no lo mueve", false, (c) => dedo(...cuerpo(c), [[-120, 30, 150]]));
+  await prueba("el sistema corta el toque", false, (c) =>
+    dedo(...barra(c), [[0, c.alto * 0.6, 300]], "touchCancel"),
+  );
+  await prueba("con el contenido scrolleado, scrollea", false, async (c) => {
+    await leer('document.querySelector(".fa-sheet__body").scrollTop = 150');
+    await dedo(...cuerpo(c), [[0, 120, 150]]);
+  });
+  await leer('document.querySelector(".fa-sheet__body").scrollTop = 0');
+  const c = await abrir();
+  const medio = dedo(...barra(c), [[0, 180, 200, 500]]);
+  await h.dormir(450);
+  await h.foto("Panel_a_mitad_de_camino");
+  await medio;
+  await prueba("pasado un tercio se cierra", true, (x) =>
+    dedo(...barra(x), [[0, x.alto * 0.5, 400, 200]]),
+  );
+  await prueba("con un tirón se cierra", true, (x) => dedo(...barra(x), [[0, 200, 90]]));
+  await prueba("desde el contenido, también", true, (x) => dedo(...cuerpo(x), [[0, 220, 90]]));
+  await prueba("después de cerrarlo abre bien y la cruz lo cierra", true, () =>
+    leer('document.querySelector(".fa-sheet__bar button").click()'),
+  );
+  // la barra de arriba con la lista por debajo, para mirarla
+  await leer('document.querySelector(".hoja > .fa-scroll__vp").scrollTop = 190');
+  await h.dormir(300);
+  await h.foto("Barra_de_arriba_scrolleada");
   return mal;
 }

@@ -969,7 +969,9 @@ a.fa-btn { text-decoration: none; }
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);
     animation-name: fa-sheet-up; }
   .fa-overlay.is-closing .fa-sheet { animation-name: fa-sheet-down; }
-  .fa-sheet__bar { padding-left: var(--space-5); }
+  .fa-sheet__bar { position: relative; height: 60px; padding: 4px var(--space-3) 0 var(--space-5); }
+  /* la manija: el panel se cierra arrastrándolo para abajo (bajar.ts) */
+  .fa-sheet__bar::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--radius-full); background: var(--line-strong); }
   .fa-sheet__desc { padding: 0 var(--space-5) var(--space-3); }
   .fa-sheet__body { padding: var(--space-1) var(--space-5) var(--space-5); }
   .fa-sheet__body > .fa-tabs--line { margin-inline: calc(-1 * var(--space-5)); }

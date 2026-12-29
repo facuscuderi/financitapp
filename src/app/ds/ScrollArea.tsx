@@ -72,6 +72,7 @@ export function ScrollArea(p: ScrollAreaProps) {
     if (!el) return;
     if (axis !== "x") bar(el.clientHeight, el.scrollHeight, el.scrollTop, ty.current, "Y");
     if (axis !== "y") bar(el.clientWidth, el.scrollWidth, el.scrollLeft, tx.current, "X");
+    if (axis !== "x") edge("is-scrolled", el.scrollTop > 1);
     if (!fade) return;
     if (axis === "x") {
       edge("has-left", el.scrollLeft > 1);

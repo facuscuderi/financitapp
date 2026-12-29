@@ -268,7 +268,7 @@ body {
 }
 
 /* La barra de arriba del teléfono (canvas: BarraArriba.dc.html): volver, el título al medio y una sola cosa a la derecha, en
-   vidrio. No es una franja: el contenido pasa por debajo y se esfuma, así el título, el mes y la hora se leen siempre. */
+   vidrio. Es lisa, del color de la hoja y sin degradé (pedido de Facu, 28/12/2026): el contenido pasa por debajo y no se ve. */
 .cabeza {
   padding: calc(var(--tope-alto) + 4px) var(--hoja-pad) 0;
 }
@@ -284,22 +284,13 @@ body {
   height: var(--tope-alto);
   padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0
     max(16px, env(safe-area-inset-left));
-  pointer-events: none;
+  background: var(--surface);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-.tope > * {
-  pointer-events: auto;
-}
-.tope::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -20px;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(var(--surface) 74%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  -webkit-mask: linear-gradient(#000 72%, transparent);
-  mask: linear-gradient(#000 72%, transparent);
+/* la línea, solo cuando ya pasa algo por debajo */
+.hoja.is-scrolled .tope {
+  border-bottom-color: var(--line);
 }
 /* las dos puntas miden lo mismo: el título queda en el medio de la pantalla. Si no entra (ARS / USD y un nombre largo en un
    teléfono angosto), toma lugar de la izquierda antes que cortarse */
