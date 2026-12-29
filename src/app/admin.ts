@@ -105,8 +105,8 @@ interface Tarea {
   nombre: string;
   icono: IconName;
   cada: string;
-  /** Pasado este rato sin una pasada, algo la frenó: una tarea que no corre no llega a anotar que falló. */
-  tope: number;
+  /** Pasado este rato sin una pasada, algo la frenó: una tarea que no corre no llega a anotar que falló. Null: no corre por hora. */
+  tope: number | null;
   para: "Todos" | "Tu cuenta";
 }
 const TAREAS: Record<string, Tarea> = {
@@ -145,6 +145,14 @@ const TAREAS: Record<string, Tarea> = {
     tope: DIA + 60 * MINUTO,
     para: "Tu cuenta",
   },
+  notificaciones: {
+    nombre: "Notificaciones",
+    icono: "bell",
+    cada: "Cuando cargan algo",
+    // si nadie carga nada, que no haya salido ninguna está bien
+    tope: null,
+    para: "Todos",
+  },
 };
 
 export type EstadoDeTarea = "Al día" | "Con fallas" | "Atrasada" | "Sin datos";
@@ -169,7 +177,7 @@ export function filasDeTareas(datos: readonly TareaAdmin[], ahora = new Date()):
     const pasada = d?.ultima_at ?? d?.ultima_ok_at;
     const estado: EstadoDeTarea = !pasada
       ? "Sin datos"
-      : ahora.getTime() - Date.parse(pasada) > t.tope
+      : t.tope !== null && ahora.getTime() - Date.parse(pasada) > t.tope
         ? "Atrasada"
         : d?.fallas.length
           ? "Con fallas"
@@ -192,7 +200,10 @@ const enProblemas = (t: FilaTarea) => t.estado === "Con fallas" || t.estado === 
 export function notaDeTareas(filas: readonly FilaTarea[]): string {
   const n = filas.filter(enProblemas).length;
   if (n) return n === 1 ? "Una para revisar" : `${n} para revisar`;
-  return filas.some((t) => t.estado === "Sin datos") ? "" : "Todas al día";
+  // la que no corre por hora puede no haber corrido nunca
+  return filas.some((t) => t.estado === "Sin datos" && TAREAS[t.id]?.tope !== null)
+    ? ""
+    : "Todas al día";
 }
 
 // ---- Para atender ----

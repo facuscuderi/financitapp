@@ -51,12 +51,29 @@ export async function avisoDeLaBase(request: Request, env: Env): Promise<Respons
   return responder({ ok: true }, 202);
 }
 
+/** Los reintentos de `wrangler.jsonc` (`max_retries`) más la primera vez: después de este, el mensaje se pierde. */
+export const INTENTOS = 6;
+
+/** Qué falló, para el panel de administración: nunca de quién, qué decía ni a dónde iba. */
+export const FALLAS = {
+  juntar: "Un grupo de cambios no se pudo preparar",
+  mandar: "Una no salió después de seis intentos",
+  no: "El servicio del teléfono o el navegador rechazó una",
+} as const;
+
+/** Deja cómo salió, para el panel de administración. No poder anotarlo nunca hace mandar algo de nuevo. */
+async function anotar(cfg: ConfigSupabase, p_falla: string | null) {
+  await llamar(cfg, "anotar_notificacion", { p_falla }).catch(() =>
+    console.warn("aviso: no se pudo anotar la pasada"),
+  );
+}
+
 /** Toma lo pendiente y encola un mensaje por dispositivo. Si la cola no los recibe, lo suelta: lo toma el reintento. */
 async function juntar(
   m: Extract<Mensaje, { que: "juntar" }>,
   cfg: ConfigSupabase,
   cola: Queue<Mensaje>,
-): Promise<"listo"> {
+): Promise<"listo" | "encolado"> {
   const t = await llamar<Tomado>(cfg, "tomar_avisos", { p_actividad: m.actividad });
   try {
     const mensajes = t.para.flatMap((d) => {
@@ -67,7 +84,10 @@ async function juntar(
           }))
         : [];
     });
-    if (mensajes.length) await cola.sendBatch(mensajes);
+    if (mensajes.length) {
+      await cola.sendBatch(mensajes);
+      return "encolado";
+    }
   } catch (e) {
     await actualizar(cfg, `avisos_pendientes?tomado_por=eq.${m.actividad}`, {
       tomado_at: null,
@@ -83,7 +103,7 @@ async function entregar(
   m: Extract<Mensaje, { que: "mandar" }>,
   cfg: ConfigSupabase,
   clave: string,
-): Promise<"listo" | "despues"> {
+): Promise<"listo" | "despues" | "no"> {
   const fila = `dispositivos?id=eq.${m.dispositivo}`;
   const [destino] = await seleccionar<Destino & { created_at: string }>(
     cfg,
@@ -101,7 +121,8 @@ async function entregar(
       console.warn("aviso: salió y no se pudo anotar"),
     );
   }
-  return r === "despues" ? "despues" : "listo";
+  // un dispositivo que ya no está se borra y listo: no es una falla
+  return r === "despues" || r === "no" ? r : "listo";
 }
 
 /** Lo que atiende la cola: de a un mensaje. Lo que falla vuelve a los 30 segundos, al minuto, a los 2, a los 4 y a los 8. */
@@ -113,7 +134,7 @@ export async function atenderCola(batch: MessageBatch<Mensaje>, env: Env): Promi
       m.ack();
       continue;
     }
-    let r: "listo" | "despues";
+    let r: "listo" | "encolado" | "despues" | "no";
     try {
       r =
         m.body.que === "juntar"
@@ -123,7 +144,11 @@ export async function atenderCola(batch: MessageBatch<Mensaje>, env: Env): Promi
       console.error("aviso", m.body.que, (e as Error).message);
       r = "despues";
     }
-    if (r === "listo") m.ack();
-    else m.retry({ delaySeconds: 30 * 2 ** (Math.max(m.attempts, 1) - 1) });
+    if (r === "despues") m.retry({ delaySeconds: 30 * 2 ** (Math.max(m.attempts, 1) - 1) });
+    else m.ack();
+    // lo encolado lo anota cada entrega, y lo que vuelve todavía puede salir
+    if (r === "listo") await anotar(cfg, null);
+    else if (r === "no") await anotar(cfg, FALLAS.no);
+    else if (r === "despues" && m.attempts >= INTENTOS) await anotar(cfg, FALLAS[m.body.que]);
   }
 }

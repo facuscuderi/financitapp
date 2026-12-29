@@ -1,4 +1,5 @@
 import { createECDH, createHmac, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { atender as apiDeTablas } from "../../scripts/base/api";
@@ -6,7 +7,7 @@ import { supabaseLocal } from "../../scripts/base/auth";
 import { CONTROL_DE_GRUPOS } from "../../scripts/base/grupo";
 import { baseLocal, comoUsuario } from "../../scripts/base/local";
 import { GRUPO, idDe, miembroDe, OTRA, sembrar, UNA } from "../../scripts/base/sembrar";
-import { atenderCola, avisoDeLaBase, ESPERA, type Mensaje } from "./cola";
+import { atenderCola, avisoDeLaBase, ESPERA, FALLAS, INTENTOS, type Mensaje } from "./cola";
 import type { Aviso } from "./mandar";
 
 /**
@@ -77,7 +78,7 @@ beforeEach(async () => {
     delete from public.planes_de_cuotas where gasto_id is not null;
     delete from public.actividad_de_grupo; delete from public.gastos_de_grupo;
     delete from public.pagos_de_grupo where borrado_at is null or id::text like '9999%';
-    delete from net.pedidos; delete from public.preferencias_de_avisos; delete from vault.decrypted_secrets;
+    delete from public.procesos; delete from net.pedidos; delete from public.preferencias_de_avisos; delete from vault.decrypted_secrets;
     update public.dispositivos set created_at = now() - interval '1 day', ultimo_at = null;`);
   await sql("insert into vault.decrypted_secrets values ('avisos_firma', $1)", [SECRETO]);
 });
@@ -845,6 +846,106 @@ describe("la entrega", () => {
     expect(JSON.stringify(alLog.mock.calls)).not.toMatch(
       /Merienda|Agos|20\.000|aaaaaaaa"|sb_secret/,
     );
+  });
+});
+
+describe("lo que ve el panel de administración", () => {
+  const listo = async () => {
+    await gasto(OTRA, 1, { que: "Farmacia" });
+    const [m] = await pasaUnMinuto();
+    return m as Mensaje;
+  };
+  const anotado = async () =>
+    (
+      await sql<{ fallas: string[]; ok: boolean; nueva: boolean }>(
+        "select fallas, ultima_ok_at is not null as ok, ultima_at > now() - interval '1 minute' as nueva from public.procesos where nombre = 'notificaciones'",
+      )
+    )[0];
+  const contesta = (status: number, m: Mensaje, intento = 1) => {
+    servicio.mockResolvedValue(new Response(null, { status }));
+    return atender(m, intento);
+  };
+
+  it("los intentos son los de la cola", () => {
+    const { max_retries } = JSON.parse(
+      `{${/"max_retries": \d+/.exec(readFileSync("wrangler.jsonc", "utf8"))?.[0]}}`,
+    );
+    expect(INTENTOS).toBe(max_retries + 1);
+  });
+  it("encolar no es una pasada: cuenta cuando sale", async () => {
+    const m = await listo();
+    expect(await anotado()).toBeUndefined();
+    await contesta(201, m);
+    expect(await anotado()).toEqual({ fallas: [], ok: true, nueva: true });
+  });
+  it("lo que no había que mandar también es una pasada buena", async () => {
+    await sql("insert into public.preferencias_de_avisos (owner_id, gastos) values ($1, false)", [
+      UNA,
+    ]);
+    expect(await listo()).toBeUndefined();
+    expect(await anotado()).toMatchObject({ fallas: [], ok: true });
+  });
+  it("lo que vuelve no es una falla hasta el último intento", async () => {
+    const m = await listo();
+    for (let i = 1; i < INTENTOS; i++) await contesta(500, m, i);
+    expect(await anotado()).toBeUndefined();
+    await contesta(500, m, INTENTOS);
+    expect(await anotado()).toEqual({ fallas: [FALLAS.mandar], ok: false, nueva: true });
+  });
+  it("un rechazo es una falla; un dispositivo que ya no está, no", async () => {
+    const m = await listo();
+    await contesta(403, m);
+    expect((await anotado())?.fallas).toEqual([FALLAS.no]);
+    await sql("delete from public.procesos");
+    const otro = { ...m, dispositivo: id(404) } as Mensaje;
+    await contesta(201, otro);
+    expect((await anotado())?.fallas).toEqual([]);
+  });
+  it("si no se pudo preparar, también", async () => {
+    await gasto(OTRA, 1);
+    await llegan();
+    const [m] = cola.splice(0);
+    colaRota = true;
+    await atender(m?.body as Mensaje, INTENTOS);
+    expect((await anotado())?.fallas).toEqual([FALLAS.juntar]);
+  });
+  it("la que anda no tapa a la que falló, hasta el día siguiente", async () => {
+    const m = await listo();
+    await contesta(403, m);
+    await contesta(201, m);
+    expect(await anotado()).toEqual({ fallas: [FALLAS.no], ok: true, nueva: true });
+    await sql("update public.procesos set ultima_at = now() - interval '25 hours'");
+    await contesta(201, m);
+    expect(await anotado()).toEqual({ fallas: [], ok: true, nueva: true });
+  });
+  it("no dice de quién, qué era ni cuánto", async () => {
+    const m = await listo();
+    await contesta(403, m);
+    const [fila] = await sql("select * from public.procesos");
+    expect(Object.keys(fila ?? {}).sort()).toEqual([
+      "fallas",
+      "nombre",
+      "ultima_at",
+      "ultima_ok_at",
+    ]);
+    expect(JSON.stringify(fila)).not.toMatch(/Agos|Facu|Farmacia|\$|push\.apple|[0-9a-f]{8}-/);
+  });
+  it("si no se puede anotar, sale igual y una sola vez", async () => {
+    const m = await listo();
+    const local = globalThis.fetch;
+    vi.stubGlobal("fetch", (a: string, b: RequestInit) =>
+      a.includes("anotar_notificacion")
+        ? Promise.resolve(new Response("caída", { status: 503 }))
+        : local(a, b),
+    );
+    expect(await contesta(201, m)).toBe("listo");
+    expect(servicio).toHaveBeenCalledTimes(1);
+  });
+  it("anotar es solo del Worker", async () => {
+    for (const quien of [UNA, null])
+      await expect(
+        comoUsuario(db, quien, (s) => s("select public.anotar_notificacion('x')")),
+      ).rejects.toThrow("permission denied");
   });
 });
 

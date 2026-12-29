@@ -1,7 +1,10 @@
 import type { Resultado } from "./precios/tareas";
 import { configSupabase, upsert } from "./supabase";
 
-/** Las tareas que dejan su última pasada en `procesos`. Binance no: ya la deja en `sincronizaciones`. */
+/**
+ * Las tareas que dejan su última pasada en `procesos`. Binance no: ya la deja en `sincronizaciones`. Las notificaciones, con
+ * `anotar_notificacion` (`worker/avisos/cola.ts`): no corren por hora sino cuando alguien carga algo.
+ */
 export type Proceso = "precios" | "cierre" | "nexo" | "mercado_pago";
 
 /** Lo que se guarda de una pasada. Con fallas no se manda `ultima_ok_at`: en la base queda la de la última buena. */

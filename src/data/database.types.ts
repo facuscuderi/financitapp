@@ -2647,6 +2647,7 @@ export type Database = {
           ultimo_dispositivo: string;
         }[];
       };
+      anotar_notificacion: { Args: { p_falla?: string }; Returns: boolean };
       borrar_gasto: {
         Args: { p_id: string; p_version: number };
         Returns: number;

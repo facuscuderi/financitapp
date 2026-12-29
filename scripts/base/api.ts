@@ -106,6 +106,17 @@ export async function atender(
           ([k, v]) =>
             `${nombre(k)} => ${v === null ? "null" : literal(typeof v === "object" ? JSON.stringify(v) : String(v))}`,
         );
+        // la que da una tabla llega como una lista de filas
+        const tabla = await tx.query(
+          "select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = $1 and proretset",
+          [ruta.slice(4)],
+        );
+        if (tabla.rows.length) {
+          const { rows } = await tx.query<{ fila: unknown }>(
+            `select to_jsonb(f) as fila from public.${nombre(ruta.slice(4))}(${lista.join(", ")}) f`,
+          );
+          return { status: 200, cuerpo: rows.map((r) => r.fila) };
+        }
         const { rows } = await tx.query<{ v: unknown }>(
           `select public.${nombre(ruta.slice(4))}(${lista.join(", ")}) as v`,
         );

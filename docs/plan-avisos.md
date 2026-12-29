@@ -206,6 +206,12 @@ Cada una se publica sola y deja la app andando.
    - Los pasos del final salen en una pestaña de iPhone o iPad, solo a quien recién creó la passkey: la app del inicio no comparte la sesión con Safari y el
      link del mail se abre en Safari, así que sin passkey ahí no podría entrar. **Falta decidir con Facu** qué ve quien no la creó.
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
+   **Cómo quedó** (28/12/2026, con el OK de Facu para la migración `notificaciones_en_procesos`):
+   - Una fila más en Tareas, «Notificaciones», que sale de `procesos`. La cola la escribe con `anotar_notificacion`, que solo puede usar el Worker.
+   - No tiene tope: corre cuando alguien carga algo, así que nunca figura «Atrasada», y antes de la primera dice «Sin datos».
+   - Es falla lo que no salió después de los seis intentos, lo que el servicio rechazó y lo que no se pudo preparar. No lo son lo que vuelve a la cola, lo
+     apagado en las preferencias ni un dispositivo que ya no está.
+   - Sale un mensaje por dispositivo: para que el que anda no tape al que no, una falla queda al menos un día y después la borra la próxima que ande.
 
 La cola se crea **antes** de publicar el `wrangler.jsonc` que la nombra: al revés, el deploy falla. Puede pedir sumarle permiso de Queues al token.
 

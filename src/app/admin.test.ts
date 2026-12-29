@@ -60,6 +60,7 @@ const TODAS = [
   tarea("mercado_pago"),
   tarea("binance", { ultima_at: null }),
   tarea("nexo"),
+  tarea("notificaciones"),
 ];
 
 describe("resumen", () => {
@@ -120,8 +121,23 @@ describe("tareas", () => {
       mercado_pago: "Atrasada",
       binance: "Atrasada",
       nexo: "Sin datos",
+      notificaciones: "Sin datos",
     });
     expect(notaDeTareas(filasDeTareas(mal, AHORA))).toBe("3 para revisar");
+  });
+
+  it("las notificaciones no se atrasan: si nadie carga nada, no sale ninguna", () => {
+    const viejas = { ultima_at: hace(60 * DIA), ultima_ok_at: hace(60 * DIA) };
+    const otras = TODAS.slice(0, -1);
+    const quieta = [...otras, tarea("notificaciones", viejas)];
+    expect(estados(quieta).notificaciones).toBe("Al día");
+    expect(paraAtender([], filasDeTareas(quieta, AHORA), YO, AHORA)).toEqual([]);
+    // tampoco si nunca salió una
+    expect(estados(otras).notificaciones).toBe("Sin datos");
+    expect(notaDeTareas(filasDeTareas(otras, AHORA))).toBe("Todas al día");
+    const mal = filasDeTareas([...otras, tarea("notificaciones", { fallas: ["x"] })], AHORA);
+    expect(notaDeTareas(mal)).toBe("Una para revisar");
+    expect(paraAtender([], mal, YO, AHORA)[0]?.texto).toBe("La tarea «Notificaciones» tuvo fallas");
   });
 
   it("sin ninguna buena todavía", () => {

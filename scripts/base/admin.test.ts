@@ -336,12 +336,13 @@ describe("lo general", () => {
 
   it("las tareas, sin los avisos de Binance", async () => {
     const filas = await conDatos<Record<string, unknown>>(
-      `insert into public.procesos (nombre, ultima_at, fallas) values ('precios', now(), '{mep}');
+      `insert into public.procesos (nombre, ultima_at, fallas) values ('precios', now(), '{mep}'), ('notificaciones', now(), '{}');
        update public.sincronizaciones set al_dia_at = now(), avisos = '{Faltan US$ 100}'`,
       "admin_tareas()",
     );
     expect(filas).toMatchObject([
       { nombre: "binance", ultima_at: null, fallas: [] },
+      { nombre: "notificaciones", fallas: [] },
       { nombre: "precios", ultima_ok_at: null, fallas: ["mep"] },
     ]);
     expect(JSON.stringify(filas)).not.toContain("US$");
