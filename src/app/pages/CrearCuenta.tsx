@@ -239,20 +239,50 @@ export function CrearCuenta() {
 }
 
 /**
- * Pasos 2 y 3, `/empezar`: la passkey y con qué pagás. En Safari del iPhone sigue cómo poner la app en el inicio, solo a quien recién
- * creó la passkey: la app del inicio no comparte la sesión con Safari, y ahí el link del mail no entra porque se abre en Safari.
+ * Pasos 2 y 3, `/empezar`: la passkey y con qué pagás. En una pestaña del iPhone sigue cómo poner la app en el inicio. A quien no creó
+ * la passkey, ahí se le ofrece de nuevo (`#sin-passkey`): la app del inicio no comparte la sesión con Safari, y el link del mail no
+ * sirve para entrar porque se abre en Safari.
  */
 export function Empezar() {
   const { hash } = useLocation();
   const [conPasskey, setConPasskey] = useState(false);
-  if (hash === "inicio") return <PasoInicio />;
-  if (hash === "medios" || !hayPasskey) return <PasoMedios sigue={conPasskey && faltaInstalar()} />;
+  if (hash === "inicio" || hash === "sin-passkey")
+    return <PasoInicio sinPasskey={hash === "sin-passkey"} />;
+  if (hash === "medios" || !hayPasskey) return <PasoMedios conPasskey={conPasskey} />;
   return <PasoPasskey onCreada={() => setConPasskey(true)} />;
 }
 
-/** El final en una pestaña del iPhone (canvas: AvisosCuentaCelu.dc.html). */
-function PasoInicio() {
+/** Crear la passkey desde un botón. `alCrear` corre si quedó lista. */
+function useCrearPasskey(alCrear: () => void) {
+  const [fallo, setFallo] = useState(false);
+  const [enCurso, setEnCurso] = useState(false);
+  async function crearla() {
+    setEnCurso(true);
+    setFallo(false);
+    const lista = await supabase.auth.registerPasskey().then(
+      (r) => !r.error,
+      () => false,
+    );
+    setEnCurso(false);
+    if (lista) alCrear();
+    else setFallo(true);
+  }
+  return { fallo, enCurso, crearla };
+}
+
+/** Si la cuenta ya tiene una passkey. Si no se pudo saber, no. */
+const tienePasskey = () =>
+  supabase.auth.passkey.list().then(
+    (r) => !!r.data?.length,
+    () => false,
+  );
+
+/** El final en una pestaña del iPhone (canvas: AvisosCuentaCelu.dc.html). Sin passkey, primero el botón para crearla. */
+function PasoInicio({ sinPasskey }: { sinPasskey: boolean }) {
   const navigate = useNavigate();
+  const { fallo, enCurso, crearla } = useCrearPasskey(() =>
+    navigate({ to: "/empezar", hash: "inicio", replace: true }),
+  );
   const aparato = deApple(navigator) ?? "iPhone";
   // Chrome, Firefox y Edge también existen ahí
   const enSafari = !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
@@ -265,6 +295,25 @@ function PasoInicio() {
           {quienTeInvito() ?? "alguien"} cargue un gasto.
         </p>
         <div className="lg__campos">
+          {sinPasskey && (
+            <>
+              <p className="lg__k">
+                Primero creá tu passkey: es como vas a entrar desde el ícono. El link del mail se
+                abre en el navegador, no en la app.
+              </p>
+              {fallo && <Notice tone="error">No se completó la passkey. Probá de nuevo.</Notice>}
+              <Button
+                variant="primary"
+                size="lg"
+                icon="passkey"
+                className="lg__passkey"
+                disabled={enCurso}
+                onClick={crearla}
+              >
+                Crear passkey
+              </Button>
+            </>
+          )}
           <PasosDeInicio>
             Abrí Financitapp desde el ícono nuevo y entrá con{" "}
             {aparato === "iPhone" ? "Face ID" : "tu passkey"}.
@@ -285,22 +334,11 @@ function PasoInicio() {
 
 function PasoPasskey({ onCreada }: { onCreada: () => void }) {
   const navigate = useNavigate();
-  const [fallo, setFallo] = useState(false);
-  const [enCurso, setEnCurso] = useState(false);
   const seguir = () => navigate({ to: "/empezar", hash: "medios" });
-  async function crearla() {
-    setEnCurso(true);
-    setFallo(false);
-    const lista = await supabase.auth.registerPasskey().then(
-      (r) => !r.error,
-      () => false,
-    );
-    setEnCurso(false);
-    if (lista) {
-      onCreada();
-      seguir();
-    } else setFallo(true);
-  }
+  const { fallo, enCurso, crearla } = useCrearPasskey(() => {
+    onCreada();
+    seguir();
+  });
   return (
     <Hoja
       dibujo="passkey"
@@ -346,8 +384,8 @@ const EMISORES = [...BANCOS_Y_BILLETERAS]
   .sort((a, b) => Number(a.tipo === "saldo") - Number(b.tipo === "saldo"))
   .map(opcionDe);
 
-/** `sigue`: falta poner la app en el inicio. */
-function PasoMedios({ sigue }: { sigue: boolean }) {
+/** `conPasskey`: la creó recién, en el paso 2. */
+function PasoMedios({ conPasskey }: { conPasskey: boolean }) {
   const navigate = useNavigate();
   const guardar = useCambios();
   const [sumados, setSumados] = useState<Opcion[]>([]);
@@ -367,8 +405,10 @@ function PasoMedios({ sigue }: { sigue: boolean }) {
     setEnCurso(true);
     const ok = !filas.length || (await guardar(filas.map((f) => crear("medios_de_pago", f))));
     if (!ok) setEnCurso(false);
-    else if (sigue) navigate({ to: "/empezar", hash: "inicio", replace: true });
-    else navigate({ to: "/", replace: true });
+    else if (hayPasskey && faltaInstalar()) {
+      const hash = conPasskey || (await tienePasskey()) ? "inicio" : "sin-passkey";
+      navigate({ to: "/empezar", hash, replace: true });
+    } else navigate({ to: "/", replace: true });
   }
 
   return (

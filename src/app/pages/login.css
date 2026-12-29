@@ -208,6 +208,10 @@
   margin: 0;
   padding: 0;
 }
+/* después vienen los pasos, que son otra cosa */
+.lg__campos .lg__passkey {
+  margin-bottom: 16px;
+}
 .lg__campos .lg__final {
   margin-top: 12px;
 }

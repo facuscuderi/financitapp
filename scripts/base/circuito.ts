@@ -186,12 +186,15 @@ export async function circuito(h: Herramientas): Promise<string[]> {
   await despues.foto("15_ficha_con_cuenta");
 
   // otra invitación, que se abre en Safari de un iPhone: al terminar, cómo poner la app en el inicio
-  await h.db.query("delete from auth.users where email = $1", [MAIL_INVITADO]);
-  await h.db.query(
-    `update invitaciones set token = $2, usada_at = null, usuario_id = null, vence_at = now() + interval '1 day'
-     where persona_id = $1`,
-    [persona.id, "a".repeat(48)],
-  );
+  const deNuevo = async () => {
+    await h.db.query("delete from auth.users where email = $1", [MAIL_INVITADO]);
+    await h.db.query(
+      `update invitaciones set token = $2, usada_at = null, usuario_id = null, vence_at = now() + interval '1 day'
+       where persona_id = $1`,
+      [persona.id, "a".repeat(48)],
+    );
+  };
+  await deNuevo();
   const { rows: quienes } = await h.db.query<{ nombre: string | null }>(
     "select nombre from perfiles where id = $1",
     [h.dueno],
@@ -212,6 +215,8 @@ export async function circuito(h: Herramientas): Promise<string[]> {
   await ver(enIphone, "Poné Financitapp en tu inicio");
   await ver(enIphone, `te puede avisar cuando ${quienes[0]?.nombre ?? "alguien"} cargue un gasto`);
   await ver(enIphone, "entrá con Face ID");
+  const pideCrearla = (t: Abierta) => t.leer(`document.body.innerText.includes("Crear passkey")`);
+  if (await pideCrearla(enIphone)) mal.push("pide crear la passkey a quien ya la creó");
   await enIphone.foto("16_iphone_inicio");
   await enIphone.leer("location.reload()");
   await h.dormir(2000);
@@ -223,8 +228,32 @@ export async function circuito(h: Herramientas): Promise<string[]> {
     mal.push("en Safari del iPhone ofrece notificaciones que no pueden llegar");
   await enIphone.foto("17_iphone_adentro");
 
+  // y sin crear la passkey: la misma pantalla se la pide antes de los pasos
+  await deNuevo();
+  const sinPasskey = await h.abrirEn(
+    `/invitacion/${"a".repeat(48)}`,
+    false,
+    await h.otroNavegador(),
+    true,
+  );
+  await sinPasskey.tocar("button", "Crear mi cuenta");
+  await h.dormir(1500);
+  await sinPasskey.tocar("button", "Ahora no");
+  await sinPasskey.tocar("button", "Entrar a Financitapp");
+  await h.dormir(1000);
+  await ver(sinPasskey, "Poné Financitapp en tu inicio");
+  await ver(sinPasskey, "Primero creá tu passkey");
+  await sinPasskey.foto("18_iphone_sin_passkey");
+  await sinPasskey.leer("location.reload()");
+  await h.dormir(2000);
+  await ver(sinPasskey, "Primero creá tu passkey");
+  await sinPasskey.tocar("button", "Crear passkey");
+  await h.dormir(1500);
+  await ver(sinPasskey, "entrá con Face ID");
+  if (await pideCrearla(sinPasskey)) mal.push("después de crear la passkey la sigue pidiendo");
+
   // «Ya no sirve» es un 404 a propósito
-  for (const t of [suya, nueva, conCuenta, vieja, despues, enIphone])
+  for (const t of [suya, nueva, conCuenta, vieja, despues, enIphone, sinPasskey])
     mal.push(...t.fallas.map((f) => `error: ${f.split("\n")[0]}`));
   return mal;
 }

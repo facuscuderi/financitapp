@@ -203,8 +203,8 @@ Cada una se publica sola y deja la app andando.
      en cualquiera de los dos cuenta para ambos.
    - Quién invitó sale de `app_metadata.invito`, que el Worker guarda al crear la cuenta: la persona invitada no puede leer la invitación. Las cuentas de
      antes no lo tienen y ven el modal.
-   - Los pasos del final salen en una pestaña de iPhone o iPad, solo a quien recién creó la passkey: la app del inicio no comparte la sesión con Safari y el
-     link del mail se abre en Safari, así que sin passkey ahí no podría entrar. **Falta decidir con Facu** qué ve quien no la creó.
+   - Los pasos del final salen en una pestaña de iPhone o iPad. La app del inicio no comparte la sesión con Safari y el link del mail se abre en Safari, así
+     que sin passkey ahí no se puede entrar: a quien no la creó, la misma pantalla le da primero «Crear passkey» (decisión de Facu, 28/12/2026).
 4. **Mirarlos.** «Avisos» en `/admin`, Sistema: última pasada y fallas, sin contenido ni destinatarios.
    **Cómo quedó** (28/12/2026, con el OK de Facu para la migración `notificaciones_en_procesos`):
    - Una fila más en Tareas, «Notificaciones», que sale de `procesos`. La cola la escribe con `anotar_notificacion`, que solo puede usar el Worker.
