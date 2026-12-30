@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { memo, useMemo } from "react";
 import { type Currency, cantidad, type Fecha, type Money } from "../../domain";
 import { Amount, Brand, marca, Table, type TableColumn } from "../ds";
 import {
@@ -18,6 +19,7 @@ import {
   sim,
   unitario,
 } from "../inversionesUi";
+import { useEstable } from "../useEstable";
 import { Molde } from "./Molde";
 
 interface Fila {
@@ -195,78 +197,96 @@ function columnas(unidades: string, moneda: Currency): TableColumn<Fila>[] {
 
 /** Tenencias: una tabla por tipo de activo, con las columnas de Balanz y sus totales. */
 export function Tenencias(p: { filas: readonly FilaTenencia[]; moneda: Currency; hoyF: Fecha }) {
-  const { moneda } = p;
+  const porTabla = useMemo(
+    () =>
+      TABLAS.map((t) => p.filas.filter((f) => (t.clases as readonly string[]).includes(f.clase))),
+    [p.filas],
+  );
+  // con un precio en vivo de cripto, los CEDEARs y los fondos quedan iguales: su tabla no se vuelve a dibujar
+  const estables = useEstable(porTabla);
+  return TABLAS.map((t, i) => (
+    <TablaDeTipo key={t.id} t={t} deTabla={estables[i] ?? []} moneda={p.moneda} hoyF={p.hoyF} />
+  ));
+}
+
+const TablaDeTipo = memo(function TablaDeTipo({
+  t,
+  deTabla,
+  moneda,
+  hoyF,
+}: {
+  t: (typeof TABLAS)[number];
+  deTabla: readonly FilaTenencia[];
+  moneda: Currency;
+  hoyF: Fecha;
+}) {
   const navigate = useNavigate();
-  return TABLAS.map((t) => {
-    const deTabla = p.filas.filter((f) => (t.clases as readonly string[]).includes(f.clase));
-    // las criptos, una fila cada una: cuánto hay en cada plataforma ya está en «Dónde está»
-    const cripto = t.id === "cripto";
-    const filas = (cripto ? juntasPorActivo(deTabla) : deTabla).map(filaDe);
-    if (!filas.length) return null;
-    // en Balanz van por ticker; el efectivo, de mayor a menor (como viene)
-    if (t.id !== "efectivo") filas.sort((a, b) => a.ticker.localeCompare(b.ticker, "es"));
-    const plataformas = [...new Set(filas.map((f) => f.plataforma))];
-    const unica = !cripto && plataformas.length === 1 ? plataformas[0] : null;
-    const cols = columnas(t.unidades, moneda);
-    const viejo = filas.find((f) => f.f.clase === "fci" && (f.f.tabla?.fecha ?? p.hoyF) < p.hoyF);
-    return (
-      <div key={t.id} className="inv-tabla">
-        <div className="sec__head inv-tabla__head">
-          <h3 className="inv-tabla__titulo">
-            {t.titulo}
-            {t.id !== "efectivo" && <span className="fa-tag">{filas.length}</span>}
-          </h3>
-          {unica && (
-            <span className="k inv-tabla__plat">
-              <Brand id={marca(unica) ?? undefined} name={unica} size={18} decorative />
-              {unica}
-            </span>
-          )}
-        </div>
-        <Table
-          caption={`${t.titulo}: cantidad, precio, valor y rendimiento`}
-          columns={
-            t.id === "efectivo"
-              ? [
-                  {
-                    key: "ticker",
-                    label: "Moneda",
-                    lead: {
-                      icon: (r) =>
-                        r.f.ticker === "ARS" ? "banknote-2" : ("dollar-minimalistic" as const),
-                    },
-                  },
-                  ...cols.filter((c) => c.key === "valor").map((c) => ({ ...c, sortable: false })),
-                ]
-              : cols
-          }
-          rows={filas}
-          holdOrder
-          groupBy={unica || cripto ? undefined : (r) => r.plataforma}
-          groupBrand={(k) => marca(k)}
-          groupTotal="valor"
-          footer={
-            filas.length > 1 && t.id !== "efectivo"
-              ? {
-                  ticker: "Total",
-                  valor: suma(filas, (f) => f.valor, moneda),
-                  inicial: suma(filas, (f) => f.inicial, moneda),
-                  rendimiento: suma(filas, (f) => f.rendimiento, moneda),
-                }
-              : undefined
-          }
-          onRowClick={(r) =>
-            void navigate({ to: "/inversiones/$ticker", params: { ticker: r.f.ticker } })
-          }
-          rowClickable={(r) => !!r.f.activoId}
-        />
-        {viejo?.f.tabla?.fecha && (
-          <span className="k">
-            Valor de la cuotaparte del {diaDe(viejo.f.tabla.fecha)}: el de cada día se publica
-            después
+  // las criptos, una fila cada una: cuánto hay en cada plataforma ya está en «Dónde está»
+  const cripto = t.id === "cripto";
+  const filas = (cripto ? juntasPorActivo(deTabla) : deTabla).map(filaDe);
+  if (!filas.length) return null;
+  // en Balanz van por ticker; el efectivo, de mayor a menor (como viene)
+  if (t.id !== "efectivo") filas.sort((a, b) => a.ticker.localeCompare(b.ticker, "es"));
+  const plataformas = [...new Set(filas.map((f) => f.plataforma))];
+  const unica = !cripto && plataformas.length === 1 ? plataformas[0] : null;
+  const cols = columnas(t.unidades, moneda);
+  const viejo = filas.find((f) => f.f.clase === "fci" && (f.f.tabla?.fecha ?? hoyF) < hoyF);
+  return (
+    <div className="inv-tabla">
+      <div className="sec__head inv-tabla__head">
+        <h3 className="inv-tabla__titulo">
+          {t.titulo}
+          {t.id !== "efectivo" && <span className="fa-tag">{filas.length}</span>}
+        </h3>
+        {unica && (
+          <span className="k inv-tabla__plat">
+            <Brand id={marca(unica) ?? undefined} name={unica} size={18} decorative />
+            {unica}
           </span>
         )}
       </div>
-    );
-  });
-}
+      <Table
+        caption={`${t.titulo}: cantidad, precio, valor y rendimiento`}
+        columns={
+          t.id === "efectivo"
+            ? [
+                {
+                  key: "ticker",
+                  label: "Moneda",
+                  lead: {
+                    icon: (r) =>
+                      r.f.ticker === "ARS" ? "banknote-2" : ("dollar-minimalistic" as const),
+                  },
+                },
+                ...cols.filter((c) => c.key === "valor").map((c) => ({ ...c, sortable: false })),
+              ]
+            : cols
+        }
+        rows={filas}
+        holdOrder
+        groupBy={unica || cripto ? undefined : (r) => r.plataforma}
+        groupBrand={(k) => marca(k)}
+        groupTotal="valor"
+        footer={
+          filas.length > 1 && t.id !== "efectivo"
+            ? {
+                ticker: "Total",
+                valor: suma(filas, (f) => f.valor, moneda),
+                inicial: suma(filas, (f) => f.inicial, moneda),
+                rendimiento: suma(filas, (f) => f.rendimiento, moneda),
+              }
+            : undefined
+        }
+        onRowClick={(r) =>
+          void navigate({ to: "/inversiones/$ticker", params: { ticker: r.f.ticker } })
+        }
+        rowClickable={(r) => !!r.f.activoId}
+      />
+      {viejo?.f.tabla?.fecha && (
+        <span className="k">
+          Valor de la cuotaparte del {diaDe(viejo.f.tabla.fecha)}: el de cada día se publica después
+        </span>
+      )}
+    </div>
+  );
+});

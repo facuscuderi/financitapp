@@ -316,19 +316,31 @@ export interface PrecioEn {
   fecha: Fecha | null;
 }
 
-/**
- * Busca el precio de cada activo en una fecha: el de ahora para hoy, si no el último cierre de ese día o antes.
- * Con un instante (`ms`), el último de las últimas horas hasta ahí, si el activo tiene.
- */
-export function precios(mercado: Mercado, hoyF: Fecha) {
-  const series = new Map<string, { fecha: Fecha; precio: string; moneda: Currency }[]>();
-  for (const c of mercado.cierres) {
+type SerieDeCierres = { fecha: Fecha; precio: string; moneda: Currency }[];
+/** Los cierres por activo, ya ordenados. Son miles y no cambian con un precio en vivo: se arman una vez por lista. */
+const INDICES = new WeakMap<Mercado["cierres"], ReadonlyMap<string, SerieDeCierres>>();
+
+function indiceDe(cierres: Mercado["cierres"]): ReadonlyMap<string, SerieDeCierres> {
+  const hecho = INDICES.get(cierres);
+  if (hecho) return hecho;
+  const series = new Map<string, SerieDeCierres>();
+  for (const c of cierres) {
     const s = series.get(c.activo_id) ?? [];
     s.push({ fecha: c.fecha, precio: limpio(c.precio), moneda: c.moneda as Currency });
     series.set(c.activo_id, s);
   }
   for (const s of series.values())
     s.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  INDICES.set(cierres, series);
+  return series;
+}
+
+/**
+ * Busca el precio de cada activo en una fecha: el de ahora para hoy, si no el último cierre de ese día o antes.
+ * Con un instante (`ms`), el último de las últimas horas hasta ahí, si el activo tiene.
+ */
+export function precios(mercado: Mercado, hoyF: Fecha) {
+  const series = indiceDe(mercado.cierres);
   return (activo: string, f: Fecha, ms?: number): PrecioEn | null => {
     const horas = ms === undefined ? undefined : mercado.intradia?.get(activo);
     const deEsaHora = horas?.puntos.findLast(([t]) => t <= (ms as number));

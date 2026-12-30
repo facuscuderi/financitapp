@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { type Currency, type Fecha, type Money, partesDeFecha } from "../../domain";
 import {
   Amount,
@@ -66,18 +66,24 @@ export function Inversiones() {
   const [moneda, setMoneda] = useState<Currency>("USD");
   const [apertura, setApertura] = useState<AperturaOperacion | null>(null);
 
-  function abrir(base: AperturaOperacion["base"]) {
+  // estables, como el encabezado de abajo: la pantalla se rehace cada 3 segundos con los precios en vivo
+  const abrir = useCallback((base: AperturaOperacion["base"]) => {
     vez += 1;
     setApertura({ base, vez });
-  }
+  }, []);
+  const cerrar = useCallback(() => setApertura(null), []);
+  const editar = useCallback(
+    (op: NonNullable<FilaLista["op"]>) => abrir({ kind: "op", op }),
+    [abrir],
+  );
   const cargar = () => abrir({ kind: "nuevo" });
 
   const vacio = !!inv.datos && inv.datos.operaciones.length === 0;
 
   useCargar("Cargar operación", cargar, !vacio);
 
-  return (
-    <>
+  const encabezado = useMemo(
+    () => (
       <Encabezado
         titulo="Inversiones"
         vista={
@@ -93,6 +99,13 @@ export function Inversiones() {
         }
         moneda={vacio ? null : <MonedaTabs value={moneda} onChange={setMoneda} />}
       />
+    ),
+    [vacio, vista, moneda],
+  );
+
+  return (
+    <>
+      {encabezado}
       {inv.error ? (
         <div className="pagina">
           <EmptyState
@@ -133,10 +146,10 @@ export function Inversiones() {
           hoyF={inv.hoyF}
           vista={vista}
           moneda={moneda}
-          editar={(op) => abrir({ kind: "op", op })}
+          editar={editar}
         />
       )}
-      <PanelOperacion apertura={apertura} onCerrar={() => setApertura(null)} />
+      <PanelOperacion apertura={apertura} onCerrar={cerrar} />
     </>
   );
 }
@@ -202,7 +215,6 @@ function Contenido(p: {
 }) {
   const { datos, mercado, hoyF, vista, moneda } = p;
   const [periodo, setPeriodo] = useState<Periodo>("1a");
-  const [cuantas, setCuantas] = useState(MAS);
   const s = sim(moneda);
 
   const { dolar, tabla, base } = useBaseDeCartera(datos, mercado, vista, moneda, hoyF);
@@ -277,48 +289,6 @@ function Contenido(p: {
       hint: c.desde ? `Desde ${desdeMes(c.desde)}` : "Todavía no vendiste",
     },
     { nombre: "Dividendos e intereses", valor: premios, hint: dePremios },
-  ];
-
-  const filasOps: FilaO[] = ops.slice(0, cuantas).map((o) => ({
-    ...o,
-    // los intereses juntos son de todo el mes, no del día del último
-    dia:
-      o.pagos > 1
-        ? `Todo ${MESES[partesDeFecha(o.fecha).mes - 1]}${o.fecha.slice(0, 7) === hoyF.slice(0, 7) ? ", hasta hoy" : ""}`
-        : nombreDelDia(o.fecha, hoyF, o.fecha.slice(0, 7) !== hoyF.slice(0, 7)),
-  }));
-  const colsOps: TableColumn<FilaO>[] = [
-    {
-      key: "desc",
-      label: "Activo",
-      lead: {
-        brand: (r) => {
-          const a = r.activo;
-          return a && marcaDeActivo({ ticker: a.ticker, nombre: a.nombre, logo: logoDe(a) });
-        },
-        // sin logo (un fondo), el mismo ícono que en Tenencias; sin activo (un depósito), el de plata
-        icon: (r) => (r.activo ? "graph-up" : "banknote-2"),
-      },
-    },
-    { key: "tipo", label: "Operación", tag: true, width: 130, mobile: false },
-    {
-      key: "plataforma",
-      label: "Plataforma",
-      muted: true,
-      brand: (r) => marca(r.plataforma),
-      width: 160,
-      mobile: false,
-    },
-    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 140, mobile: false },
-    {
-      key: "monto",
-      label: "Monto",
-      amount: true,
-      tone: "auto",
-      sign: "always",
-      width: 160,
-      currency: s,
-    },
   ];
 
   return (
@@ -422,43 +392,98 @@ function Contenido(p: {
       </section>
 
       {/* 4. Operaciones */}
-      <section className="sec inv-ultima">
-        <div className="sec__head">
-          <h2 className="h2">Últimas operaciones</h2>
-          <span className="k daily-nota">
-            Vender para comprar otra cosa no es ganancia ni gasto: la plata queda en la plataforma
-          </span>
-        </div>
-        {filasOps.length ? (
-          <>
-            <Table
-              caption="Últimas operaciones por día"
-              columns={colsOps}
-              rows={filasOps}
-              groupBy={(r) => r.dia}
-              onRowClick={(r) => r.op && p.editar(r.op)}
-              rowClickable={(r) =>
-                !!r.op && r.op.tipo !== "comision" && r.op.tipo !== "cambio_ratio"
-              }
-              animateRows
-            />
-            <div className="inv-pie">
-              <span className="k">Tocá una operación para editarla o borrarla.</span>
-              {ops.length > cuantas && (
-                <button
-                  type="button"
-                  className="lnk inv-mas"
-                  onClick={() => setCuantas((n) => n + MAS)}
-                >
-                  Ver más
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <span className="k">Todavía no hay operaciones.</span>
-        )}
-      </section>
+      <UltimasOperaciones ops={ops} moneda={moneda} hoyF={hoyF} editar={p.editar} />
     </div>
   );
 }
+
+/** Las últimas operaciones por día. Con `memo`: no cambian con cada precio en vivo, y son la tabla más larga. */
+const UltimasOperaciones = memo(function UltimasOperaciones(p: {
+  ops: readonly FilaLista[];
+  moneda: Currency;
+  hoyF: Fecha;
+  editar: (op: NonNullable<FilaLista["op"]>) => void;
+}) {
+  const { ops, hoyF } = p;
+  const [cuantas, setCuantas] = useState(MAS);
+  const s = sim(p.moneda);
+  const filasOps: FilaO[] = ops.slice(0, cuantas).map((o) => ({
+    ...o,
+    // los intereses juntos son de todo el mes, no del día del último
+    dia:
+      o.pagos > 1
+        ? `Todo ${MESES[partesDeFecha(o.fecha).mes - 1]}${o.fecha.slice(0, 7) === hoyF.slice(0, 7) ? ", hasta hoy" : ""}`
+        : nombreDelDia(o.fecha, hoyF, o.fecha.slice(0, 7) !== hoyF.slice(0, 7)),
+  }));
+  const colsOps: TableColumn<FilaO>[] = [
+    {
+      key: "desc",
+      label: "Activo",
+      lead: {
+        brand: (r) => {
+          const a = r.activo;
+          return a && marcaDeActivo({ ticker: a.ticker, nombre: a.nombre, logo: logoDe(a) });
+        },
+        // sin logo (un fondo), el mismo ícono que en Tenencias; sin activo (un depósito), el de plata
+        icon: (r) => (r.activo ? "graph-up" : "banknote-2"),
+      },
+    },
+    { key: "tipo", label: "Operación", tag: true, width: 130, mobile: false },
+    {
+      key: "plataforma",
+      label: "Plataforma",
+      muted: true,
+      brand: (r) => marca(r.plataforma),
+      width: 160,
+      mobile: false,
+    },
+    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 140, mobile: false },
+    {
+      key: "monto",
+      label: "Monto",
+      amount: true,
+      tone: "auto",
+      sign: "always",
+      width: 160,
+      currency: s,
+    },
+  ];
+
+  return (
+    <section className="sec inv-ultima">
+      <div className="sec__head">
+        <h2 className="h2">Últimas operaciones</h2>
+        <span className="k daily-nota">
+          Vender para comprar otra cosa no es ganancia ni gasto: la plata queda en la plataforma
+        </span>
+      </div>
+      {filasOps.length ? (
+        <>
+          <Table
+            caption="Últimas operaciones por día"
+            columns={colsOps}
+            rows={filasOps}
+            groupBy={(r) => r.dia}
+            onRowClick={(r) => r.op && p.editar(r.op)}
+            rowClickable={(r) => !!r.op && r.op.tipo !== "comision" && r.op.tipo !== "cambio_ratio"}
+            animateRows
+          />
+          <div className="inv-pie">
+            <span className="k">Tocá una operación para editarla o borrarla.</span>
+            {ops.length > cuantas && (
+              <button
+                type="button"
+                className="lnk inv-mas"
+                onClick={() => setCuantas((n) => n + MAS)}
+              >
+                Ver más
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <span className="k">Todavía no hay operaciones.</span>
+      )}
+    </section>
+  );
+});

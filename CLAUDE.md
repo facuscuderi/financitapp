@@ -222,7 +222,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   porque Binance cotiza en USDT: su precio en dólares sale del Worker y multiplica a las demás.
 - Cada precio en vivo rehace la cartera: lo que sale solo de las operaciones y del dólar (libros, tenencias, costos, lista de operaciones) va aparte y
   se guarda (`useBaseDeCartera`, `fotosDe`, `costosDe`), y `cartera`, `evolucion` y `serieDeActivo` lo reciben hecho. Un `useMemo` nuevo de esas
-  pantallas no depende de `mercado` entero si solo usa el dólar (`DolarDelMercado`).
+  pantallas no depende de `mercado` entero si solo usa el dólar (`DolarDelMercado`). Lo que no cambia con el precio va en un componente con `memo`
+  (`UltimasOperaciones`, `TablaDeTipo`, `PanelOperacion`) y recibe props estables: funciones con `useCallback` y, si las filas se rehacen, `useEstable`.
 - Con precios en vivo nada se mueve de lugar (pedido de Facu, 24/12/2026): el orden de tenencias y plataformas sale del cierre de ayer, no del
   precio de ahora; una columna que cambia sola guarda el lugar del valor más largo con `Molde` (`pages/Molde.tsx`); `Table` con `holdOrder` no
   reordena sola, y `LineChart` mantiene la escala mientras el último punto entre. Lo nuevo que muestre un precio en vivo sigue lo mismo.
@@ -429,7 +430,7 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con
   `sesion-dev.mjs`, necesita Chrome; opcional `[carpeta] [corridas] [rutas]`).
 - Inversiones (29/12/2026, CPU 4× más lenta, precios simulados cada segundo, dos corridas): trabajo por cada aviso de precio 602 y 1023 → 256 y 431 ms;
-  detalle de NEXO, 1185 y 940 → 234 y 340. Primera carga sin nada guardado, con 210 ms de ida y vuelta: 1541 y 1409 → 1158 y 1104 ms.
+  detalle de NEXO, 1185 y 940 → 234 y 340. Sin redibujar lo que no cambia, en otra tanda: 295 y 393 → 156 y 92; NEXO, 278 y 378 → 127 y 108. Primera carga sin nada guardado, con 210 ms de ida y vuelta: 1541 y 1409 → 1158 y 1104 ms.
 - Pantalla nueva: `lazyRouteComponent(() => import("./X"), "X")` en `pages/paginas.ts` (o en `router.tsx`). El router
   la precarga al pasar el mouse por el link y `precargarPantallaActual()` (`main.tsx`) baja la de entrada mientras se
   restaura la cache. Lo pesado que no es una pantalla (unpdf, jsQR, el panel de facturas) va con `import()` o `lazy`.

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { buscarEnMercado, consultas, crear, nuevaId } from "../../data";
 import { type Currency, DECIMALS, type Fecha, type Money, partesDeFecha } from "../../domain";
 import { CRIPTO_DEL_MERCADO } from "../cripto";
@@ -106,7 +106,10 @@ function Valor({ l, sim }: { l: Linea; sim: string }) {
 }
 
 /** Panel de operaciones de inversión: el mismo para cargar y editar compras, ventas, cobros y movimientos de plata. */
-export function PanelOperacion(p: { apertura: AperturaOperacion | null; onCerrar: () => void }) {
+export const PanelOperacion = memo(function PanelOperacion(p: {
+  apertura: AperturaOperacion | null;
+  onCerrar: () => void;
+}) {
   // mientras se cierra sigue mostrando lo último que abrió
   const [ultima, setUltima] = useState(p.apertura);
   if (p.apertura && p.apertura !== ultima) setUltima(p.apertura);
@@ -121,7 +124,7 @@ export function PanelOperacion(p: { apertura: AperturaOperacion | null; onCerrar
       inv={{ ...inv, datos: inv.datos }}
     />
   );
-}
+});
 
 type Inv = ReturnType<typeof useInversiones> & {
   datos: NonNullable<ReturnType<typeof useInversiones>["datos"]>;

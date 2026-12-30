@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
 import { consultas } from "../../data";
 import {
   type Cantidad,
@@ -89,6 +89,8 @@ const y = (xs: string[]) =>
   xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : (xs[0] ?? "");
 
 let vez = 0;
+/** Una unidad, en la escala de las cantidades. */
+const UNO = 10n ** 12n;
 
 /** El detalle de un activo: lo que tenés, cómo te va, su precio contra tu costo, las compras y las operaciones. */
 export function Activo() {
@@ -103,10 +105,16 @@ export function Activo() {
     [plazosQ.data, activo?.id],
   );
 
-  function abrir(base: AperturaOperacion["base"]) {
+  // estables, como el encabezado de abajo: la pantalla se rehace cada 3 segundos con los precios en vivo
+  const abrir = useCallback((base: AperturaOperacion["base"]) => {
     vez += 1;
     setApertura({ base, vez });
-  }
+  }, []);
+  const cerrar = useCallback(() => setApertura(null), []);
+  const editar = useCallback(
+    (op: NonNullable<FilaLista["op"]>) => abrir({ kind: "op", op }),
+    [abrir],
+  );
   // cargar desde el detalle: una compra de este activo, en la plataforma donde lo tenés
   const plataforma = activo
     ? inv.datos?.operaciones.find((o) => o.activo_id === activo.id)?.plataforma_id
@@ -115,10 +123,11 @@ export function Activo() {
 
   useCargar("Cargar operación", cargar);
 
-  return (
-    <>
+  const titulo = activo?.nombre ?? ticker ?? "Activo";
+  const encabezado = useMemo(
+    () => (
       <Encabezado
-        titulo={activo?.nombre ?? ticker ?? "Activo"}
+        titulo={titulo}
         arriba={
           <Link to="/inversiones" className="lnk">
             Inversiones
@@ -126,6 +135,13 @@ export function Activo() {
         }
         moneda={<MonedaTabs value={moneda} onChange={setMoneda} />}
       />
+    ),
+    [titulo, moneda],
+  );
+
+  return (
+    <>
+      {encabezado}
       {inv.error ? (
         <div className="pagina">
           <EmptyState
@@ -182,10 +198,10 @@ export function Activo() {
           hoyF={inv.hoyF}
           moneda={moneda}
           plazos={plazos}
-          editar={(op) => abrir({ kind: "op", op })}
+          editar={editar}
         />
       )}
-      <PanelOperacion apertura={apertura} onCerrar={() => setApertura(null)} />
+      <PanelOperacion apertura={apertura} onCerrar={cerrar} />
     </>
   );
 }
@@ -225,11 +241,10 @@ function Detalle(p: {
   const peso = porciento(valor.amount, c.total.amount);
 
   const precioDe = useMemo(() => precios(mercado, hoyF), [mercado, hoyF]);
-  const uno = 10n ** 12n;
   const pHoy = precioDe(activo.id, hoyF);
-  const precioHoy = pHoy ? tabla.convertir(valorar(uno, pHoy), moneda, hoyF) : null;
+  const precioHoy = pHoy ? tabla.convertir(valorar(UNO, pHoy), moneda, hoyF) : null;
   const pAyer = precioDe(activo.id, sumarDias(hoyF, -1));
-  const precioAyer = pAyer ? tabla.convertir(valorar(uno, pAyer), moneda, hoyF) : null;
+  const precioAyer = pAyer ? tabla.convertir(valorar(UNO, pAyer), moneda, hoyF) : null;
   const variacion =
     mercado.vivos.get(activo.id)?.variacion ??
     (precioHoy && precioAyer
@@ -238,7 +253,7 @@ function Detalle(p: {
 
   const costoProm: Money | null =
     libro && libro.cantidad > 0n
-      ? { amount: (libro.costo.amount * uno) / libro.cantidad, currency: moneda }
+      ? { amount: (libro.costo.amount * UNO) / libro.cantidad, currency: moneda }
       : null;
   const sinRealizar: Money = { amount: valor.amount - costo.amount, currency: moneda };
   const ventas = libro?.ventas ?? [];
@@ -379,40 +394,17 @@ function Detalle(p: {
       ),
     [datos, dolar, moneda, hoyF, activo.id],
   );
-  const filasOps: FilaO[] = ops.map((o) => {
-    const q = o.op?.cantidad ? cantidad(o.op.cantidad) : 0n;
-    const precio =
-      o.op && q > 0n && o.monto && (o.op.tipo === "compra" || o.op.tipo === "venta")
-        ? {
-            amount: ((o.monto.amount < 0n ? -o.monto.amount : o.monto.amount) * uno) / q,
-            currency: o.monto.currency,
-          }
-        : null;
-    return { ...o, dia: o.pagos > 1 ? o.desc : fechaCorta(o.fecha), precio };
-  });
-  const colsOps: TableColumn<FilaO>[] = [
-    { key: "dia", label: "Fecha", lead: {} },
-    { key: "tipo", label: "Operación", tag: true, width: 130 },
-    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 120, mobile: false },
-    { key: "precio", label: "Precio", amount: true, width: 160, currency: s, mobile: false },
-    {
-      key: "monto",
-      label: "Monto",
-      amount: true,
-      tone: "auto",
-      sign: "always",
-      width: 180,
-      currency: s,
-    },
-  ];
-
   const plats = [...new Set(filas.map((f) => f.plataforma))];
   const cantTxt = formatoCantidad(cant, dec);
 
   // ---- plazos fijos (el fixed de Nexo): dónde está lo que tenés y los plazos, con su panel ----
   const conPlazos = p.plazos.length > 0;
   const activos = useMemo(() => new Map(datos.activos.map((a) => [a.id, a])), [datos.activos]);
-  const tablaPl = useMemo(() => tablaDePlazos(datos, mercado, hoyF), [datos, mercado, hoyF]);
+  // recorre todos los cierres: solo si hay plazos (sin ellos nadie la usa)
+  const tablaPl = useMemo(
+    () => (conPlazos ? tablaDePlazos(datos, mercado, hoyF) : tabla),
+    [conPlazos, datos, mercado, hoyF, tabla],
+  );
   // la plataforma de los plazos: la del último (si no, donde lo tenés)
   const platPlazo =
     [...p.plazos].sort((a, b) => (a.desde > b.desde ? -1 : 1))[0]?.plataforma_id ??
@@ -519,7 +511,7 @@ function Detalle(p: {
           <Amount money={valor} currency={s} size="xl" />
           <span className="k">
             {cant > 0n
-              ? `${unidades(activo, cantTxt, cant === uno)} en ${y(plats)}${peso !== null ? `, el ${unDecimal(peso)} % de lo invertido` : ""}`
+              ? `${unidades(activo, cantTxt, cant === UNO)} en ${y(plats)}${peso !== null ? `, el ${unDecimal(peso)} % de lo invertido` : ""}`
               : "Ya no tenés: lo vendiste todo"}
           </span>
         </div>
@@ -670,22 +662,7 @@ function Detalle(p: {
       )}
 
       {/* 4. Las operaciones del activo */}
-      <section className="sec inv-ultima">
-        <div className="sec__head">
-          <h2 className="h2">Operaciones</h2>
-          <Link to="/inversiones" className="lnk">
-            Ver todas las operaciones
-          </Link>
-        </div>
-        <Table
-          caption={`Compras, ventas y cobros de ${activo.nombre}`}
-          columns={colsOps}
-          rows={filasOps}
-          onRowClick={(r) => r.op && p.editar(r.op)}
-          rowClickable={(r) => !!r.op && r.op.tipo !== "comision" && r.op.tipo !== "cambio_ratio"}
-          animateRows
-        />
-      </section>
+      <OperacionesDelActivo ops={ops} nombre={activo.nombre} moneda={moneda} editar={p.editar} />
       {conPlazos && (
         <PanelPlazo
           apertura={apPlazo}
@@ -701,3 +678,58 @@ function Detalle(p: {
     </div>
   );
 }
+
+/** Las operaciones del activo. Con `memo`: no cambian con cada precio en vivo. */
+const OperacionesDelActivo = memo(function OperacionesDelActivo(p: {
+  ops: readonly FilaLista[];
+  nombre: string;
+  moneda: Currency;
+  editar: (op: NonNullable<FilaLista["op"]>) => void;
+}) {
+  const s = sim(p.moneda);
+  const filasOps: FilaO[] = p.ops.map((o) => {
+    const q = o.op?.cantidad ? cantidad(o.op.cantidad) : 0n;
+    const precio =
+      o.op && q > 0n && o.monto && (o.op.tipo === "compra" || o.op.tipo === "venta")
+        ? {
+            amount: ((o.monto.amount < 0n ? -o.monto.amount : o.monto.amount) * UNO) / q,
+            currency: o.monto.currency,
+          }
+        : null;
+    return { ...o, dia: o.pagos > 1 ? o.desc : fechaCorta(o.fecha), precio };
+  });
+  const colsOps: TableColumn<FilaO>[] = [
+    { key: "dia", label: "Fecha", lead: {} },
+    { key: "tipo", label: "Operación", tag: true, width: 130 },
+    { key: "cantidad", label: "Cantidad", muted: true, align: "right", width: 120, mobile: false },
+    { key: "precio", label: "Precio", amount: true, width: 160, currency: s, mobile: false },
+    {
+      key: "monto",
+      label: "Monto",
+      amount: true,
+      tone: "auto",
+      sign: "always",
+      width: 180,
+      currency: s,
+    },
+  ];
+
+  return (
+    <section className="sec inv-ultima">
+      <div className="sec__head">
+        <h2 className="h2">Operaciones</h2>
+        <Link to="/inversiones" className="lnk">
+          Ver todas las operaciones
+        </Link>
+      </div>
+      <Table
+        caption={`Compras, ventas y cobros de ${p.nombre}`}
+        columns={colsOps}
+        rows={filasOps}
+        onRowClick={(r) => r.op && p.editar(r.op)}
+        rowClickable={(r) => !!r.op && r.op.tipo !== "comision" && r.op.tipo !== "cambio_ratio"}
+        animateRows
+      />
+    </section>
+  );
+});
