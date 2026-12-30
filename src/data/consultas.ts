@@ -172,19 +172,23 @@ export const consultas = {
   /** Catálogo de activos (CEDEARs, fondos, cripto): global, con sus ids en cada proveedor. */
   activos: () => lista("activos", { orden: [["ticker", "asc"]] }),
   /** Todas las operaciones de inversión: la tenencia y el resultado salen de la historia entera. */
-  operaciones: () => lista("operaciones", { orden: [["fecha", "desc"]] }),
+  operaciones: () => lista("operaciones", { orden: [["fecha", "desc"]] }, 2),
   /** Los plazos fijos (el fixed de Nexo): lo bloqueado sigue en la tenencia, esto marca cuánto, hasta cuándo y a qué tasa. */
   plazosFijos: () => lista("plazos_fijos", { orden: [["desde", "desc"]] }),
   /** El dólar MEP de cada día desde una fecha (cada operación en dólares se lleva a pesos con el de su día). */
   mepDesde: (desde: Fecha) =>
-    lista("cotizaciones", {
-      eq: { tipo: "mep", de: "USD", a: "ARS" },
-      desde: { fecha: desde },
-      orden: [["fecha", "asc"]],
-    }),
+    lista(
+      "cotizaciones",
+      {
+        eq: { tipo: "mep", de: "USD", a: "ARS" },
+        desde: { fecha: desde },
+        orden: [["fecha", "asc"]],
+      },
+      2,
+    ),
   /** Cierres diarios de todos los activos desde una fecha (la evolución de hasta 6 meses). */
   cierresDesde: (desde: Fecha) =>
-    lista("precios", { desde: { fecha: desde }, orden: [["fecha", "asc"]] }),
+    lista("precios", { desde: { fecha: desde }, orden: [["fecha", "asc"]] }, 3),
   /** El último cierre de cada mes de todos los activos (la evolución de un año o de todo el historial). */
   cierresMensuales: () => lista("precios_mensuales", { orden: [["fecha", "asc"]] }),
   /** Los ingresos que salieron de retirar plata de una inversión (cada uno con su `operacion_id`). */

@@ -87,11 +87,20 @@ export function useInversiones({ enVivo = false }: { enVivo?: boolean } = {}) {
     [plataformas.data, activos.data, operaciones.data],
   );
 
-  const mercado = useMemo<Mercado>(() => {
+  // cada parte por su lado: con cripto en vivo `mercado` cambia cada 3 segundos, pero los cierres y el dólar son los mismos
+  const todosLosCierres = useMemo<Mercado["cierres"]>(() => {
     // los cierres de cada día pisan al del mes (es el mismo, o uno más nuevo)
     const porClave = new Map<string, Mercado["cierres"][number]>();
     for (const c of mensuales.data ?? []) porClave.set(`${c.activo_id}|${c.fecha}`, c);
     for (const c of cierres.data ?? []) porClave.set(`${c.activo_id}|${c.fecha}`, c);
+    return [...porClave.values()];
+  }, [mensuales.data, cierres.data]);
+  const mepDeCadaDia = useMemo<Mercado["mep"]>(
+    () => (mep.data ?? []).map((c) => ({ fecha: c.fecha, tasa: c.tasa })),
+    [mep.data],
+  );
+  const mepHoy = dolar.data?.venta ?? null;
+  const mercado = useMemo<Mercado>(() => {
     const v = new Map<string, PrecioVivo>(Object.entries(vivos.data?.porActivo ?? {}));
     if (deBinance) {
       const usdt = usados.find((a) => a.ticker === "USDT" && a.clase === "stable")?.id;
@@ -101,13 +110,8 @@ export function useInversiones({ enVivo = false }: { enVivo?: boolean } = {}) {
         if (t) v.set(id, vivoDe(t, valeUnUsdt));
       }
     }
-    return {
-      cierres: [...porClave.values()],
-      vivos: v,
-      mep: (mep.data ?? []).map((c) => ({ fecha: c.fecha, tasa: c.tasa })),
-      mepHoy: dolar.data?.venta ?? null,
-    };
-  }, [mensuales.data, cierres.data, vivos.data, mep.data, dolar.data, deBinance, pares, usados]);
+    return { cierres: todosLosCierres, vivos: v, mep: mepDeCadaDia, mepHoy };
+  }, [todosLosCierres, mepDeCadaDia, mepHoy, vivos.data, deBinance, pares, usados]);
 
   // un Worker caído devuelve siempre la misma respuesta (y la cache, la misma referencia): sin este reloj, el
   // estado no se recalcularía y la caída no se vería nunca. También hace avanzar «hace 5 minutos».

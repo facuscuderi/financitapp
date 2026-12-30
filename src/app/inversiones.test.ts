@@ -2,18 +2,23 @@ import { describe, expect, it } from "vitest";
 import { cantidad } from "../domain";
 import {
   type ActivoF,
+  baseDeCartera,
   cartera,
   conInteresesJuntos,
+  costosDe,
   type Datos,
   evolucion,
   filasDeOps,
   formatoCantidad,
+  fotosDe,
   juntasPorActivo,
   type Mercado,
   type Op,
   type PlataformaF,
   puntosDe,
   puntosDelDia,
+  serieDeActivo,
+  tablaDe,
   tenenciasEn,
 } from "./inversiones";
 
@@ -349,6 +354,53 @@ describe("evolución", () => {
     const h = puntosDe("historico", HOY, "2025-04-16");
     expect(h[0]?.fecha).toBe("2025-04-30");
     expect(h.at(-1)?.fecha).toBe(HOY);
+  });
+});
+
+describe("con precios en vivo", () => {
+  it("con la base ya hecha da lo mismo que rehacer todo, aunque cambie el precio", () => {
+    const tabla = tablaDe(mercado, HOY);
+    const puntos = puntosDe("1m", HOY, null);
+    const fotos = fotosDe(datos, puntos);
+    for (const precio of ["0.9", "1.37"]) {
+      const m: Mercado = {
+        ...mercado,
+        vivos: new Map([["nexo", { precio, moneda: "USD", variacion: 1 }]]),
+      };
+      for (const moneda of ["ARS", "USD"] as const) {
+        for (const vista of ["total", "trad", "cripto"] as const) {
+          const base = baseDeCartera(datos, vista, moneda, HOY, tabla);
+          expect(cartera(datos, m, vista, moneda, HOY, tabla, base)).toEqual(
+            cartera(datos, m, vista, moneda, HOY),
+          );
+        }
+        expect(evolucion(datos, m, puntos, moneda, HOY, tabla, fotos)).toEqual(
+          evolucion(datos, m, puntos, moneda, HOY),
+        );
+        const costos = costosDe(datos, "nexo", puntos, moneda, tabla);
+        expect(serieDeActivo(datos, m, "nexo", puntos, moneda, HOY, tabla, costos)).toEqual(
+          serieDeActivo(datos, m, "nexo", puntos, moneda, HOY),
+        );
+      }
+    }
+  });
+
+  it("la misma base sirve para el precio que sigue: la cartera no la cambia", () => {
+    const tabla = tablaDe(mercado, HOY);
+    const base = baseDeCartera(datos, "cripto", "USD", HOY, tabla);
+    const con = (precio: string) =>
+      cartera(
+        datos,
+        { ...mercado, vivos: new Map([["nexo", { precio, moneda: "USD", variacion: 1 }]]) },
+        "cripto",
+        "USD",
+        HOY,
+        tabla,
+        base,
+      );
+    const primera = con("1");
+    expect(con("2").total.amount).toBeGreaterThan(primera.total.amount);
+    expect(con("1")).toEqual(primera);
   });
 });
 

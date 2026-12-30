@@ -59,7 +59,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   después revalida atrás. La guardada lleva el id de quien la guardó: en otra cuenta no se abre. Al cerrar sesión se borra. Si cambia la forma de una fila, subir `VERSION` en `cache.ts`.
 - Filas: `Fila<"movimientos">` (`tablas.ts`) es la fila como viaja: sin `owner_id` ni `updated_at` y **la plata como texto**
   (`monto::text`). Así se persiste sin floats ni `bigint`. Columna nueva en una migración → sumarla en `COLUMNAS` (no compila hasta hacerlo).
-- Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas). El filtro (`eq`, `en`, `no`, `desde`, `hasta`, `orden`, `limite`)
+- Listas: `lista(tabla, filtro)` da las `queryOptions` (trae todas las páginas, juntas: las de la última vez o, sin nada guardado, las del tercer
+  argumento; una lista nueva de más de 1000 filas lo lleva). El filtro (`eq`, `en`, `no`, `desde`, `hasta`, `orden`, `limite`)
   es la clave de la cache y también la regla con que un cambio decide si una fila entra o sale de esa lista. Las listas con nombre
   van en `consultas.ts` (`consultas.aConfirmar()`, `consultas.movimientosDelMes(mes)`…): dos pantallas que piden lo mismo comparten cache.
   Un filtro que no existe se suma en `lista.ts`, en la query y en `cumple`, igual en los dos.
@@ -219,6 +220,9 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   Supabase) y pisa los precios al minuto del Worker, que quedan de respaldo. Solo con `useInversiones({ enVivo: true })` (Inversiones y Activo) y la
   pestaña a la vista; avisa cada 3 segundos porque cada cambio recalcula la cartera. Entran las de `CRIPTO_DEL_MERCADO` (`cripto.ts`); el USDT no,
   porque Binance cotiza en USDT: su precio en dólares sale del Worker y multiplica a las demás.
+- Cada precio en vivo rehace la cartera: lo que sale solo de las operaciones y del dólar (libros, tenencias, costos, lista de operaciones) va aparte y
+  se guarda (`useBaseDeCartera`, `fotosDe`, `costosDe`), y `cartera`, `evolucion` y `serieDeActivo` lo reciben hecho. Un `useMemo` nuevo de esas
+  pantallas no depende de `mercado` entero si solo usa el dólar (`DolarDelMercado`).
 - Con precios en vivo nada se mueve de lugar (pedido de Facu, 24/12/2026): el orden de tenencias y plataformas sale del cierre de ayer, no del
   precio de ahora; una columna que cambia sola guarda el lugar del valor más largo con `Molde` (`pages/Molde.tsx`); `Table` con `holdOrder` no
   reordena sola, y `LineChart` mantiene la escala mientras el último punto entre. Lo nuevo que muestre un precio en vivo sigue lo mismo.
@@ -424,6 +428,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   FCP de `/` 2356 → 2036 ms, `/movimientos` 2300 → 1840, `/gasto-del-mes` 2344 → 1995, `/inversiones` 2380 → 1970;
   JS bajado hasta el LCP 370 → 233-253 kB. Para medir: `npm run build && node scripts/medir-carga.mjs` (entra con
   `sesion-dev.mjs`, necesita Chrome; opcional `[carpeta] [corridas] [rutas]`).
+- Inversiones (29/12/2026, CPU 4× más lenta, precios simulados cada segundo, dos corridas): trabajo por cada aviso de precio 602 y 1023 → 256 y 431 ms;
+  detalle de NEXO, 1185 y 940 → 234 y 340. Primera carga sin nada guardado, con 210 ms de ida y vuelta: 1541 y 1409 → 1158 y 1104 ms.
 - Pantalla nueva: `lazyRouteComponent(() => import("./X"), "X")` en `pages/paginas.ts` (o en `router.tsx`). El router
   la precarga al pasar el mouse por el link y `precargarPantallaActual()` (`main.tsx`) baja la de entrada mientras se
   restaura la cache. Lo pesado que no es una pantalla (unpdf, jsQR, el panel de facturas) va con `import()` o `lazy`.

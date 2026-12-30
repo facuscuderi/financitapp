@@ -29,6 +29,7 @@ import {
   type ActivoF,
   cartera,
   conInteresesJuntos,
+  costosDe,
   type Datos,
   decimalesDe,
   type FilaLista,
@@ -43,7 +44,6 @@ import {
   precios,
   puntosDe,
   serieDeActivo,
-  tablaDe,
 } from "../inversiones";
 import { ochos, PERIODOS, paraDibujar, pctTexto, sim, unDecimal } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
@@ -59,6 +59,7 @@ import {
   tasaTexto,
 } from "../plazos";
 import { useCargar } from "../shell/cargar";
+import { useBaseDeCartera } from "../useBaseDeCartera";
 import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
@@ -211,9 +212,10 @@ function Detalle(p: {
   const s = sim(moneda);
   const dec = decimalesDe(activo.clase);
 
+  const { dolar, tabla, base } = useBaseDeCartera(datos, mercado, "total", moneda, hoyF);
   const c = useMemo(
-    () => cartera(datos, mercado, "total", moneda, hoyF),
-    [datos, mercado, moneda, hoyF],
+    () => cartera(datos, mercado, "total", moneda, hoyF, tabla, base),
+    [datos, mercado, moneda, hoyF, tabla, base],
   );
   const filas = c.filas.filter((f) => f.activoId === activo.id);
   const cant = filas.reduce((t, f) => t + f.cantidad, 0n);
@@ -222,7 +224,6 @@ function Detalle(p: {
   const costo = libro?.costo ?? { amount: 0n, currency: moneda };
   const peso = porciento(valor.amount, c.total.amount);
 
-  const tabla = useMemo(() => tablaDe(mercado, hoyF), [mercado, hoyF]);
   const precioDe = useMemo(() => precios(mercado, hoyF), [mercado, hoyF]);
   const uno = 10n ** 12n;
   const pHoy = precioDe(activo.id, hoyF);
@@ -313,9 +314,13 @@ function Detalle(p: {
     [periodo, hoyF, datos.operaciones, activo.id],
   );
   const puntos = horas.puntos ?? porFecha;
+  const costos = useMemo(
+    () => costosDe(datos, activo.id, puntos, moneda, tabla),
+    [datos, activo.id, puntos, moneda, tabla],
+  );
   const serie = useMemo(
-    () => serieDeActivo(datos, horas.mercado, activo.id, puntos, moneda, hoyF),
-    [datos, horas.mercado, activo.id, puntos, moneda, hoyF],
+    () => serieDeActivo(datos, horas.mercado, activo.id, puntos, moneda, hoyF, tabla, costos),
+    [datos, horas.mercado, activo.id, puntos, moneda, hoyF, tabla, costos],
   );
   // el gráfico arranca donde hay precio (un activo nuevo no tiene cierres de antes)
   const desde = Math.max(
@@ -367,12 +372,12 @@ function Detalle(p: {
         filasDeOps(
           masNuevas(datos.operaciones.filter((o) => o.activo_id === activo.id)),
           datos,
-          mercado,
+          dolar,
           moneda,
           hoyF,
         ),
       ),
-    [datos, mercado, moneda, hoyF, activo.id],
+    [datos, dolar, moneda, hoyF, activo.id],
   );
   const filasOps: FilaO[] = ops.map((o) => {
     const q = o.op?.cantidad ? cantidad(o.op.cantidad) : 0n;

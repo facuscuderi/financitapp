@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryKey, queryOptions } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import { CLAVE, type Fila, selectDe, type Tabla } from "./tablas";
 
@@ -32,16 +32,34 @@ export const claveDeTabla = (tabla: Tabla) => ["filas", tabla] as const;
 const PAGINA = 1000; // el tope de filas por pedido de PostgREST en Supabase
 
 /**
+ * Todas las páginas de una lista. Las primeras `juntas` se piden a la vez: una atrás de la otra, cada una espera la
+ * ida y vuelta de la anterior. Si no alcanzaron (la última vino llena), sigue de a una.
+ */
+export async function todasLasPaginas<F>(
+  pedir: (desde: number, hasta: number) => Promise<F[]>,
+  juntas: number,
+): Promise<F[]> {
+  const pagina = (n: number) => pedir(n * PAGINA, (n + 1) * PAGINA - 1);
+  const paginas = await Promise.all(Array.from({ length: juntas }, (_, n) => pagina(n)));
+  while (paginas.at(-1)?.length === PAGINA) paginas.push(await pagina(paginas.length));
+  return paginas.flat();
+}
+
+/** Cuántas páginas pedir juntas: las que hicieron falta la última vez y, sin nada guardado, las que se esperan. */
+export const paginasDe = (anteriores: number | undefined, esperadas: number) =>
+  anteriores === undefined ? esperadas : Math.floor(anteriores / PAGINA) + 1;
+
+/**
  * La lista de una tabla con un filtro: `useQuery(lista("movimientos", { eq: { mes_impacto: "2026-12" } }))`.
  * Trae todas las páginas (la API corta en 1000) y devuelve filas en formato de viaje (plata como texto).
+ * `esperadas`: cuántas páginas suele tener, para pedirlas juntas la primera vez (después se sabe por lo guardado).
  */
-export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}) {
+export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}, esperadas = 1) {
+  const queryKey = [...claveDeTabla(tabla), filtro] as const;
   return queryOptions({
-    queryKey: [...claveDeTabla(tabla), filtro] as const,
-    queryFn: async ({ signal }) => {
-      const filas: Fila<T>[] = [];
-      for (let desde = 0; ; desde += PAGINA) {
-        const hasta = filtro.limite ? filtro.limite - 1 : desde + PAGINA - 1;
+    queryKey,
+    queryFn: async ({ signal, client }) => {
+      const pedir = async (desde: number, hasta: number) => {
         // biome-ignore lint/suspicious/noExplicitAny: el builder tipado no acepta un nombre de tabla genérico (ni tablas y vistas juntas)
         let q: any = (supabase as unknown as { from: (t: string) => any })
           .from(tabla)
@@ -58,9 +76,11 @@ export function lista<T extends Tabla>(tabla: T, filtro: Filtro<T> = {}) {
           q = q.order(c, { ascending: dir === "asc", nullsFirst: false });
         const { data, error } = await q.range(desde, hasta);
         if (error) throw new Error(error.message);
-        filas.push(...(data as Fila<T>[]));
-        if (filtro.limite || data.length < PAGINA) return filas;
-      }
+        return data as Fila<T>[];
+      };
+      if (filtro.limite) return pedir(0, filtro.limite - 1);
+      const antes = client.getQueryData<Fila<T>[]>(queryKey as QueryKey)?.length;
+      return todasLasPaginas(pedir, paginasDe(antes, esperadas));
     },
   });
 }

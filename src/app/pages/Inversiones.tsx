@@ -21,6 +21,7 @@ import {
   evolucion,
   type FilaLista,
   filasDeOps,
+  fotosDe,
   logoDe,
   type Mercado,
   masNuevas,
@@ -40,6 +41,7 @@ import {
 } from "../inversionesUi";
 import { type AperturaOperacion, PanelOperacion } from "../panel/PanelOperacion";
 import { useCargar } from "../shell/cargar";
+import { useBaseDeCartera } from "../useBaseDeCartera";
 import { useIntradia } from "../useIntradia";
 import { type EstadoDePrecios, useInversiones } from "../useInversiones";
 import { Encabezado } from "./Encabezado";
@@ -203,9 +205,10 @@ function Contenido(p: {
   const [cuantas, setCuantas] = useState(MAS);
   const s = sim(moneda);
 
+  const { dolar, tabla, base } = useBaseDeCartera(datos, mercado, vista, moneda, hoyF);
   const c: Cartera = useMemo(
-    () => cartera(datos, mercado, vista, moneda, hoyF),
-    [datos, mercado, vista, moneda, hoyF],
+    () => cartera(datos, mercado, vista, moneda, hoyF, tabla, base),
+    [datos, mercado, vista, moneda, hoyF, tabla, base],
   );
   const deVista = useMemo(() => datosDeVista(datos, vista), [datos, vista]);
   const tenidos = useMemo(() => {
@@ -215,14 +218,15 @@ function Contenido(p: {
   const horas = useIntradia(tenidos, mercado, periodo === "24h");
   const porFecha = useMemo(() => puntosDe(periodo, hoyF, c.desde), [periodo, hoyF, c.desde]);
   const puntos = horas.puntos ?? porFecha;
+  const fotos = useMemo(() => fotosDe(deVista, puntos), [deVista, puntos]);
   const serie = useMemo(
-    () => evolucion(deVista, horas.mercado, puntos, moneda, hoyF),
-    [deVista, horas.mercado, puntos, moneda, hoyF],
+    () => evolucion(deVista, horas.mercado, puntos, moneda, hoyF, tabla, fotos),
+    [deVista, horas.mercado, puntos, moneda, hoyF, tabla, fotos],
   );
   const ops = useMemo(
     () =>
-      conInteresesJuntos(filasDeOps(masNuevas(deVista.operaciones), datos, mercado, moneda, hoyF)),
-    [deVista, datos, mercado, moneda, hoyF],
+      conInteresesJuntos(filasDeOps(masNuevas(deVista.operaciones), datos, dolar, moneda, hoyF)),
+    [deVista, datos, dolar, moneda, hoyF],
   );
 
   const mesHoy = MESES[partesDeFecha(hoyF).mes - 1];

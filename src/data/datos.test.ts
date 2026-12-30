@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitDecimal } from "../app/ds/format";
 import { money } from "../domain";
 import { aplicarALista, borrar, crear, editar, inverso, inversos } from "./cambios";
-import { cumple, type Filtro, ordenar } from "./lista";
+import { cumple, type Filtro, ordenar, paginasDe, todasLasPaginas } from "./lista";
 import { dinero, mesDeImpactoDe, miParteDeMovimiento, repartoDe } from "./motor";
 import { type Fila, selectDe } from "./tablas";
 
@@ -42,6 +42,62 @@ describe("tablas", () => {
     expect(s).toContain("monto::text");
     expect(s).not.toContain("owner_id");
     expect(selectDe("operaciones")).toContain("cantidad::text");
+  });
+});
+
+describe("las páginas de una lista", () => {
+  /** Una tabla de `total` filas que contesta como la API, y cuántos pedidos hubo a la vez. */
+  function tabla(total: number) {
+    const pedidos: number[] = [];
+    let abiertos = 0;
+    let aLaVez = 0;
+    const pedir = async (desde: number, hasta: number) => {
+      pedidos.push(desde);
+      abiertos += 1;
+      aLaVez = Math.max(aLaVez, abiertos);
+      // la primera es la que más tarda: el orden no puede salir de cuál llega antes
+      await new Promise((r) => setTimeout(r, desde === 0 ? 10 : 1));
+      abiertos -= 1;
+      const n = Math.max(0, Math.min(total, hasta + 1) - desde);
+      return Array.from({ length: n }, (_, i) => desde + i);
+    };
+    return { pedir, pedidos, maximo: () => aLaVez };
+  }
+  const filas = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("pide juntas las que se esperan y las deja en orden", async () => {
+    const t = tabla(2311);
+    expect(await todasLasPaginas(t.pedir, 3)).toEqual(filas(2311));
+    expect(t.pedidos).toEqual([0, 1000, 2000]);
+    expect(t.maximo()).toBe(3);
+  });
+
+  it("si hay más de las que se esperaban, sigue hasta el final", async () => {
+    const t = tabla(3500);
+    expect(await todasLasPaginas(t.pedir, 2)).toEqual(filas(3500));
+    expect(t.pedidos).toEqual([0, 1000, 2000, 3000]);
+  });
+
+  it("si hay menos, o la última viene justa, no falta ni sobra nada", async () => {
+    for (const total of [0, 5, 1000, 2000])
+      for (const juntas of [1, 2, 3])
+        expect(await todasLasPaginas(tabla(total).pedir, juntas)).toEqual(filas(total));
+  });
+
+  it("si una falla, falla la lista entera", async () => {
+    const pedir = async (desde: number) => {
+      if (desde === 1000) throw new Error("sin red");
+      return filas(1000);
+    };
+    await expect(todasLasPaginas(pedir, 3)).rejects.toThrow("sin red");
+  });
+
+  it("cuántas juntas: las de la última vez, o las que se esperan", () => {
+    expect(paginasDe(undefined, 3)).toBe(3);
+    expect(paginasDe(0, 3)).toBe(1);
+    expect(paginasDe(999, 3)).toBe(1);
+    expect(paginasDe(1000, 1)).toBe(2);
+    expect(paginasDe(2311, 1)).toBe(3);
   });
 });
 

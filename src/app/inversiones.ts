@@ -74,6 +74,9 @@ export interface Mercado {
   >;
 }
 
+/** Del mercado, solo el dólar: lo que no cambia con cada precio en vivo. */
+export type DolarDelMercado = Pick<Mercado, "mep" | "mepHoy">;
+
 export interface Datos {
   plataformas: readonly PlataformaF[];
   activos: readonly ActivoF[];
@@ -296,7 +299,7 @@ export function libros(ops: readonly Op[], moneda: Currency, tabla: TablaDeCambi
 // ---------- precios y cambio ----------
 
 /** El MEP de cada día, el de ahora, y el USDT a la par del dólar (Binance opera en USDT). */
-export function tablaDe(mercado: Mercado, hoyF: Fecha): TablaDeCambio {
+export function tablaDe(mercado: DolarDelMercado, hoyF: Fecha): TablaDeCambio {
   const cot: Cotizacion[] = [{ fecha: "2000-01-01", de: "USDT", a: "USD", tasa: "1" }];
   for (const c of mercado.mep)
     cot.push({ fecha: c.fecha, de: "USD", a: "ARS", tasa: limpio(c.tasa) });
@@ -473,21 +476,25 @@ export function puntosDe(periodo: Periodo, hoyF: Fecha, primera: Fecha | null): 
   }
 }
 
-/** Valor de lo invertido en cada punto. */
+/** Lo que había en cada punto del gráfico: no depende de los precios. */
+export const fotosDe = (datos: Datos, puntos: readonly Punto[]) =>
+  tenenciasEn(
+    datos.operaciones,
+    datos.plataformas,
+    puntos.map((p) => p.fecha),
+  );
+
+/** Valor de lo invertido en cada punto. Con precios en vivo, `tabla` y `fotos` se pasan ya hechas (ver `BaseDeCartera`). */
 export function evolucion(
   datos: Datos,
   mercado: Mercado,
   puntos: readonly Punto[],
   moneda: Currency,
   hoyF: Fecha,
+  tabla: TablaDeCambio = tablaDe(mercado, hoyF),
+  fotos: readonly ReadonlyMap<string, Tenencia>[] = fotosDe(datos, puntos),
 ): bigint[] {
-  const tabla = tablaDe(mercado, hoyF);
   const precio = precios(mercado, hoyF);
-  const fotos = tenenciasEn(
-    datos.operaciones,
-    datos.plataformas,
-    puntos.map((p) => p.fecha),
-  );
   return fotos.map((foto, i) => {
     const { fecha, rueda = fecha, ms } = puntos[i] as Punto;
     let total = 0n;
@@ -679,36 +686,72 @@ function queHay(filas: FilaTenencia[], tradicional: boolean): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Todo lo de la pantalla para una vista y una moneda, a hoy. */
+/**
+ * Lo de la cartera que sale solo de las operaciones y del dólar. Es casi todo el trabajo (recorre la historia entera), y
+ * con cripto en vivo la cartera se rehace cada 3 segundos: la pantalla lo guarda y solo vuelve a valuar.
+ */
+export interface BaseDeCartera {
+  plats: PlataformaF[];
+  mesAnterior: Fecha;
+  /** Lo que había al cierre del mes anterior y lo que hay hoy. */
+  antes: Map<string, Tenencia>;
+  ahora: Map<string, Tenencia>;
+  libs: ReturnType<typeof libros>;
+  /** Los mismos libros como los cuenta Balanz, sin comisiones. */
+  sinComisiones: ReturnType<typeof libros>;
+  desde: Fecha | null;
+}
+
+export function baseDeCartera(
+  datos: Datos,
+  vista: Vista,
+  moneda: Currency,
+  hoyF: Fecha,
+  tabla: TablaDeCambio,
+): BaseDeCartera {
+  const plats = datos.plataformas.filter((p) => !p.borrada_at && enVista(p, vista));
+  const enVistaIds = new Set(plats.map((p) => p.id));
+  const ops = datos.operaciones.filter((o) => enVistaIds.has(o.plataforma_id));
+  const mesAnterior = finDeMes(sumarMeses(mesDe(hoyF), -1));
+  const [antes, ahora] = tenenciasEn(ops, plats, [mesAnterior, hoyF]) as [
+    Map<string, Tenencia>,
+    Map<string, Tenencia>,
+  ];
+  return {
+    plats,
+    mesAnterior,
+    antes,
+    ahora,
+    libs: libros(ops, moneda, tabla),
+    sinComisiones: libros(
+      ops.filter((o) => o.tipo !== "comision").map((o) => ({ ...o, comision: null })),
+      moneda,
+      tabla,
+    ),
+    desde: ops.reduce<Fecha | null>((d, o) => (d === null || o.fecha < d ? o.fecha : d), null),
+  };
+}
+
+/**
+ * Todo lo de la pantalla para una vista y una moneda, a hoy. `tabla` y `base` se pasan ya hechas donde hay precios en
+ * vivo; tienen que ser de los mismos datos, vista, moneda y día.
+ */
 export function cartera(
   datos: Datos,
   mercado: Mercado,
   vista: Vista,
   moneda: Currency,
   hoyF: Fecha,
+  tabla: TablaDeCambio = tablaDe(mercado, hoyF),
+  base: BaseDeCartera = baseDeCartera(datos, vista, moneda, hoyF, tabla),
 ): Cartera {
-  const plats = datos.plataformas.filter((p) => !p.borrada_at && enVista(p, vista));
-  const enVistaIds = new Set(plats.map((p) => p.id));
-  const ops = datos.operaciones.filter((o) => enVistaIds.has(o.plataforma_id));
-  const tabla = tablaDe(mercado, hoyF);
+  const { plats, mesAnterior, antes, ahora, libs, sinComisiones } = base;
   const precio = precios(mercado, hoyF);
   const activos = new Map(datos.activos.map((a) => [a.id, a]));
   const cero = (): Money => ({ amount: 0n, currency: moneda });
   const mon = (amount: bigint): Money => ({ amount, currency: moneda });
 
   const enUsd = (v: Money) => tabla.convertir(v, "USD", hoyF).amount;
-
-  const mesAnterior = finDeMes(sumarMeses(mesDe(hoyF), -1));
-  const [antes, ahora] = tenenciasEn(ops, plats, [mesAnterior, hoyF]) as [
-    Map<string, Tenencia>,
-    Map<string, Tenencia>,
-  ];
-  const libs = libros(ops, moneda, tabla);
-  const sinComisiones = libros(
-    ops.filter((o) => o.tipo !== "comision").map((o) => ({ ...o, comision: null })),
-    moneda,
-    tabla,
-  );
 
   // cantidad total de cada activo en la vista, para repartir el costo del libro entre plataformas
   const totalDe = new Map<string, Cantidad>();
@@ -743,9 +786,9 @@ export function cartera(
         ? tabla.convertir(valorar(pow10(DECIMALES_CANTIDAD), pr), moneda, hoyF)
         : null;
       const resultado = costo ? mon(valor.amount - costo.amount) : null;
-      const base = p.tipo === "tradicional" ? sinComisiones.get(id) : undefined;
+      const deBalanz = p.tipo === "tradicional" ? sinComisiones.get(id) : undefined;
       const inicial =
-        base && base.cantidad > 0n ? mon((inicialComoBalanz(base) * c) / total) : costo;
+        deBalanz && deBalanz.cantidad > 0n ? mon((inicialComoBalanz(deBalanz) * c) / total) : costo;
       const fino = (porUnidad: string, de: Currency): PorUnidad =>
         tabla.convertir(valorar(MILLON, { porUnidad, moneda: de }), moneda, hoyF);
       const hoyU = pr ? fino(pr.porUnidad, pr.moneda) : null;
@@ -863,7 +906,7 @@ export function cartera(
     dividendos: mon(dividendos),
     intereses: mon(intereses),
     historica: mon(sinRealizar + realizada + dividendos + intereses),
-    desde: ops.reduce<Fecha | null>((d, o) => (d === null || o.fecha < d ? o.fecha : d), null),
+    desde: base.desde,
     libros: libs,
     sinPrecio: [...new Set(sinPrecio)],
   };
@@ -957,7 +1000,7 @@ export interface FilaOp {
 export function filasDeOps(
   ops: readonly Op[],
   datos: Datos,
-  mercado: Mercado,
+  mercado: DolarDelMercado,
   moneda: Currency,
   hoyF: Fecha,
 ): FilaOp[] {
@@ -1082,7 +1125,32 @@ export function conInteresesJuntos(filas: readonly FilaOp[]): FilaLista[] {
 
 const UNO = 10n ** BigInt(DECIMALES_CANTIDAD);
 
-/** Precio de 1 y tu costo promedio en cada punto (el costo, de lo que tenías ese día). */
+/** Tu costo promedio en cada punto, de lo que tenías ese día: un libro por punto, que no depende de los precios. */
+export function costosDe(
+  datos: Datos,
+  activoId: string,
+  puntos: readonly Punto[],
+  moneda: Currency,
+  tabla: TablaDeCambio,
+): (Money | null)[] {
+  const ops = datos.operaciones.filter((o) => o.activo_id === activoId);
+  return puntos.map((pt) => {
+    try {
+      const l = libros(
+        ops.filter((o) => o.fecha <= pt.fecha),
+        moneda,
+        tabla,
+      ).get(activoId);
+      return l && l.cantidad > 0n
+        ? { amount: (l.costo.amount * UNO) / l.cantidad, currency: moneda }
+        : null;
+    } catch {
+      return null;
+    }
+  });
+}
+
+/** Precio de 1 y tu costo promedio en cada punto. Con precios en vivo, `tabla` y `costos` se pasan ya hechos. */
 export function serieDeActivo(
   datos: Datos,
   mercado: Mercado,
@@ -1090,29 +1158,17 @@ export function serieDeActivo(
   puntos: readonly Punto[],
   moneda: Currency,
   hoyF: Fecha,
+  tabla: TablaDeCambio = tablaDe(mercado, hoyF),
+  costos: readonly (Money | null)[] = costosDe(datos, activoId, puntos, moneda, tabla),
 ): { precio: Money | null; costoProm: Money | null }[] {
-  const tabla = tablaDe(mercado, hoyF);
   const precio = precios(mercado, hoyF);
-  const ops = datos.operaciones.filter((o) => o.activo_id === activoId);
-  return puntos.map((pt) => {
+  return puntos.map((pt, i) => {
     // antes del primer cierre guardado no hay precio (el buscador devuelve el primero que hay)
     const dia = pt.rueda ?? pt.fecha;
     const pr0 = precio(activoId, dia, pt.ms);
     const pr = pr0?.fecha && pr0.fecha > pt.fecha ? null : pr0;
     const unidad = pr ? tabla.convertir(valorar(UNO, pr), moneda, dia) : null;
-    let costoProm: Money | null = null;
-    try {
-      const l = libros(
-        ops.filter((o) => o.fecha <= pt.fecha),
-        moneda,
-        tabla,
-      ).get(activoId);
-      if (l && l.cantidad > 0n)
-        costoProm = { amount: (l.costo.amount * UNO) / l.cantidad, currency: moneda };
-    } catch {
-      costoProm = null;
-    }
-    return { precio: unidad, costoProm };
+    return { precio: unidad, costoProm: costos[i] ?? null };
   });
 }
 
