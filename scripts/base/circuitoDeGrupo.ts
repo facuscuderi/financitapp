@@ -4,12 +4,14 @@
  * repetido, un pago, la papelera, el historial y las pantallas que muestran una fila del grupo.
  */
 import type { PGlite } from "@electric-sql/pglite";
-import { type Currency, mesDe, sumarMeses } from "../../src/domain";
+import { mesDe, sumarMeses } from "../../src/domain";
 import { CONTROL_DE_GRUPOS } from "./grupo";
 import { idDe, OTRA, UNA } from "./sembrar";
 
 const HOY = new Intl.DateTimeFormat("sv", { dateStyle: "short" }).format(new Date());
 const MES = mesDe(HOY);
+/** El dólar de la prueba, guardado y en vivo. */
+export const DOLAR = 1500;
 
 /** Vera administra e invitó a Nico. Nico no tiene tarjetas, como quien recién crea su cuenta. */
 export async function sembrarElGrupo(db: PGlite) {
@@ -59,13 +61,14 @@ export async function sembrarElGrupo(db: PGlite) {
       dia_vencimiento,
       orden: i,
     });
-  for (const [moneda, precio] of [["USD", "1500"]] as [Currency, string][])
-    await db
-      .query(
-        "insert into public.cotizaciones (fecha, tipo, moneda, tasa) values ($1, 'mep', $2, $3)",
-        [HOY, moneda, precio],
-      )
-      .catch(() => undefined);
+  await poner("cotizaciones", {
+    tipo: "mep",
+    de: "USD",
+    a: "ARS",
+    fecha: HOY,
+    tasa: DOLAR,
+    fuente: "prueba",
+  });
 }
 
 interface Cuenta {
@@ -377,6 +380,41 @@ export async function circuitoDeGrupo(h: Herramientas): Promise<string[]> {
   await dormir(450);
   await vera.foto("28_afuera");
   await cuadra("Vera saca del grupo el de Nico", "20.000", "Nico");
+
+  // ---- en dólares: entra a la misma cuenta, convertido ----
+  await nico.ir("/compartido/vera");
+  await cargar(nico);
+  await campo(nico, "Concepto", "Almuerzo del hotel");
+  await elegir(nico, "Moneda", "Dólares");
+  await campo(nico, "Monto total", "52");
+  await nico.foto("28b_en_dolares");
+  await guardar(nico);
+  // debía $ 20.000 y ahora Vera le debe US$ 26 a $ 1.500
+  await cuadra("Nico carga US$ 52", "19.000", "Vera");
+  await ver(vera, "US$\u00a052"); // con el espacio duro de los montos
+  await vera.foto("28c_con_dolares");
+  if (!h.enTelefono) {
+    await vera.tocar("[role=tab], [role=radio]", "USD");
+    await dormir(300);
+    await ver(vera, "12,67"); // 19.000 / 1.500
+    await vera.foto("28d_vista_en_dolares");
+  }
+  await vera.ir("/compartido/nico");
+  await cargar(vera);
+  await vera.tocar(".fa-sheet [role=tab]", "Pago");
+  await quieto(vera);
+  await vera.foto("28e_pago_en_pesos");
+  await guardar(vera);
+  await cuadra("Vera le paga en pesos", "0", null);
+  await abrir(vera, "Le pagaste");
+  await vera.tocar(".fa-sheet button", "Borrar");
+  await dormir(600);
+  await vera.ir("/compartido/nico");
+  await abrir(vera, "Almuerzo del hotel");
+  await vera.foto("28f_abierto");
+  await vera.tocar(".fa-sheet button", "Borrar");
+  await dormir(600);
+  await cuadra("Se borran el pago y el de dólares", "20.000", "Nico");
 
   // ---- las demás pantallas ----
   for (const [ruta, foto] of [

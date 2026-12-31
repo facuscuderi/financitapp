@@ -13,7 +13,6 @@ import type {
 import { cuentaDelGrupo } from "../data/grupoCuenta";
 import { dinero } from "../data/motor";
 import {
-  add,
   type Currency,
   isZero,
   type Mes,
@@ -27,55 +26,9 @@ import {
   zero,
 } from "../domain";
 import { fechaCorta, hoy, nombreMes } from "./formato";
+import type { GrupoCon } from "./gruposCon";
 
-// ---------- quién es quién ----------
-
-/** Un grupo visto desde tu cuenta: tu lugar, el de la otra persona y qué ficha tuya es. */
-export interface GrupoCon {
-  id: string;
-  /** El mes en que arrancó: lo de antes es historial. */
-  desde: Mes;
-  /** Tu miembro. */
-  yo: string;
-  tuNombre: string;
-  /** El miembro de la otra persona. */
-  otro: string;
-  /** Su ficha entre tus personas. */
-  persona: string;
-  nombre: string;
-}
-
-export interface TablasDeGrupos {
-  grupos: readonly Fila<"grupos">[];
-  miembros: readonly Fila<"miembros">[];
-  fichas: readonly Fila<"fichas_de_miembros">[];
-  personas: readonly Pick<Fila<"personas">, "id" | "nombre">[];
-}
-
-/** Tus grupos, uno por persona. `usuario`: tu cuenta. */
-export function gruposCon(x: TablasDeGrupos, usuario: string | null): GrupoCon[] {
-  return x.grupos.flatMap((g) => {
-    const suyos = x.miembros.filter((m) => m.grupo_id === g.id);
-    const yo = suyos.find((m) => m.usuario_id === usuario);
-    if (!usuario || !yo) return [];
-    return suyos.flatMap((m) => {
-      const ficha = x.fichas.find((f) => f.miembro_id === m.id);
-      if (m.id === yo.id || !ficha) return [];
-      const nombre = x.personas.find((p) => p.id === ficha.persona_id)?.nombre ?? m.nombre;
-      return [
-        {
-          id: g.id,
-          desde: g.desde,
-          yo: yo.id,
-          tuNombre: yo.nombre,
-          otro: m.id,
-          persona: ficha.persona_id,
-          nombre,
-        },
-      ];
-    });
-  });
-}
+export type { GrupoCon } from "./gruposCon";
 
 // ---------- el saldo en palabras ----------
 
@@ -114,12 +67,21 @@ export interface FilaDeGrupo extends Record<string, unknown> {
   parte: Money;
   /** Una cuota ya arreglada: lo que hubiera movido, para mostrar en gris. */
   saldada: Money | null;
+  /** Lo que se pagó, si fue en dólares: la cuenta va convertida. */
+  original: Money | null;
   /** Null en la fila de lo que venía del mes anterior. */
   linea: LineaDeGrupo | null;
 }
 
 const textoDelPago = (dio: boolean, nombre: string) =>
   dio ? `Le pagaste a ${nombre}` : `${nombre} te pagó`;
+
+/** Cuánto era en dólares lo que entra convertido a la cuenta. Null en lo que está en pesos. */
+function enDolares(l: LineaDeGrupo): Money | null {
+  const m = l.cuota?.monto ?? (l.gasto && dinero(l.gasto.total, l.gasto.moneda));
+  const original = m ?? (l.pago && dinero(l.pago.monto, l.pago.moneda));
+  return original?.currency === "USD" ? original : null;
+}
 
 function filaDe(l: LineaDeGrupo, g: GrupoCon): FilaDeGrupo {
   if (l.pago) {
@@ -131,6 +93,7 @@ function filaDe(l: LineaDeGrupo, g: GrupoCon): FilaDeGrupo {
       pago: dio ? "Vos" : g.nombre,
       parte: l.efecto,
       saldada: null,
+      original: enDolares(l),
       linea: l,
     };
   }
@@ -143,6 +106,7 @@ function filaDe(l: LineaDeGrupo, g: GrupoCon): FilaDeGrupo {
       pago: mio ? "Vos" : g.nombre,
       parte: l.efecto,
       saldada: null,
+      original: null,
       linea: l,
     };
   }
@@ -158,6 +122,7 @@ function filaDe(l: LineaDeGrupo, g: GrupoCon): FilaDeGrupo {
     pago: mio ? "Vos" : g.nombre,
     parte: l.efecto,
     saldada: l.saldada ? (mio ? sub(l.monto, l.miParte) : l.miParte) : null,
+    original: enDolares(l),
     linea: l,
   };
 }
@@ -173,6 +138,7 @@ function filaQueVenia(venia: Money, mes: Mes): FilaDeGrupo[] {
       pago: "",
       parte: venia,
       saldada: null,
+      original: null,
       linea: null,
     },
   ];
@@ -198,7 +164,8 @@ export function ladosDe(c: CuentaDelGrupo, g: GrupoCon, mes: Mes): LadosDelMes {
       ...filas((l) => !!l.cuota),
       ...filas((l) => !!l.gasto && !l.gasto.es_daily && !l.cuota),
     ],
-    sumaDelMes: add(add(c.delMes.efecto, c.pagos), c.venia),
+    // lo que falta para el saldo, y no la suma de sus partes: convertidas a dólares, redondean cada una por su lado
+    sumaDelMes: sub(c.saldo, c.daily.efecto),
   };
 }
 

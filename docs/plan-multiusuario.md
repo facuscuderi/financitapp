@@ -58,7 +58,7 @@ exactos sin cambiar la base.
 - Lo que pagaste menos tu parte, más o menos los pagos, de todo lo que suma **hasta el mes en curso**. Mismo criterio que hoy usa
   `cuentaAl`.
 - Lo del daily suma el día que se paga. Lo de crédito y cada cuota, el mes en que vence: por eso el 1 de cada mes el saldo se mueve solo.
-- La pantalla muestra el saldo y, abajo, cuánto viene del daily y cuánto del mes. Lo que está en dólares lleva su saldo aparte, como hoy.
+- La pantalla muestra el saldo y, abajo, cuánto viene del daily y cuánto del mes. Pesos y dólares van en una sola cuenta desde el 31/12/2026 (antes, un saldo por moneda).
 
 ### Cuotas
 
@@ -208,7 +208,7 @@ Falta:
 - **Crear el grupo desde la app** (`OfrecerGrupo`, en la pestaña de esa persona): solo con alguien que tiene cuenta y con quien no haya nada compartido cargado sin `gasto_id`, porque quedaría en dos
   lugares. El de Agos lo crea `arrancar-grupo`.
 - **Leer:** `consultas.grupos`, `miembros`, `fichasDeMiembros`, `gastosDeGrupo`, `partesDeGrupo`, `pagosDeGrupo`, `historialDeGrupo` y `actividadDeGrupo`. Tu miembro sale
-  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos, historial y líneas de un mes), una por moneda.
+  de `miMiembro`; el saldo, de `cuentaDelGrupo` (saldo, lo que venía, daily, del mes, pagos, historial y líneas de un mes), que con `cambio` junta las dos monedas.
 - **`enGrupo(fila)`** dice si un movimiento o un plan de cuotas es del grupo. Con `gasto_id` y sin `mi_parte` es una fila suelta: el gasto se borró o se sacó, y es solo tuya.
 - **Lo que hay que tocar en las pantallas:** editar y borrar una fila con `enGrupo` va por estas funciones (directo da `del_grupo`; solo medio, MODO y
   nota se pueden cambiar así). `src/app/papelera.ts` suma `pagos_de_grupo`, igual que `pagos_entre_personas`. No dejar borrar la ficha de alguien

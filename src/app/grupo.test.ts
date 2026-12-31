@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DatosDelGrupo, Fila } from "../data";
-import { cuentaDelGrupo } from "../data/grupoCuenta";
-import { type Money, money, toDecimalString } from "../domain";
+import { cuentaDelGrupo, necesitaDolar } from "../data/grupoCuenta";
+import { type Currency, type Money, money, toDecimalString } from "../domain";
+import { cambioDe } from "./cambio";
 import {
   actosDe,
   type GrupoCon,
-  gruposCon,
   historialPorMes,
   ladosDe,
   mesViejo,
@@ -14,6 +14,7 @@ import {
   sumanDesde,
   textoDeFalla,
 } from "./grupo";
+import { gruposCon } from "./gruposCon";
 
 const g: GrupoCon = {
   id: "g",
@@ -164,6 +165,104 @@ describe("un mes del grupo", () => {
     ]);
     expect(sumanDesde(cuentaDelGrupo(solo, "yo", "2026-12", "ARS").lineas)).toBe("2027-01");
     expect(sumanDesde(c.lineas)).toBeNull();
+  });
+});
+
+describe("pesos y dólares en una sola cuenta", () => {
+  const cambio = cambioDe({
+    mep: [
+      { fecha: "2026-11-30", tasa: "1000" },
+      { fecha: "2026-12-14", tasa: "1500.5" },
+    ],
+    hoy: "2026-12-31",
+    mepHoy: "1600",
+  });
+  const usd = (id: string, total: string, x: Partial<Gasto> = {}) =>
+    gasto(id, total, { moneda: "USD", ...x });
+  const pago = (monto: string, x: Partial<Fila<"pagos_de_grupo">> = {}) => ({
+    id: "pago",
+    grupo_id: "g",
+    de: "yo",
+    a: "ella",
+    monto,
+    moneda: "ARS",
+    fecha: "2026-12-31",
+    borrado_at: null,
+    ...x,
+  });
+  const ver = (d: DatosDelGrupo, mes = "2026-12", moneda: Currency = "ARS", yo = "yo") =>
+    cuentaDelGrupo(d, yo, mes, moneda, cambio);
+
+  it("un gasto en dólares suma al saldo en pesos, al dólar de su día, y dice cuánto era", () => {
+    const d = datos([
+      gasto("super", "10000"),
+      usd("almuerzo", "52", { pagado_por: "ella", es_daily: false }),
+    ]);
+    const c = ver(d);
+    // 5.000 a favor y 26 × 1.500,50 en contra
+    expect(n(c.saldo)).toBe("-34013.00");
+    expect(c.saldo.currency).toBe("ARS");
+    const { delMes, daily } = ladosDe(c, g, "2026-12");
+    expect(delMes.map((f) => [f.desc, n(f.parte), f.original && n(f.original)])).toEqual([
+      ["almuerzo", "-39013.00", "52.00"],
+    ]);
+    expect(daily[0]?.original).toBeNull();
+    expect(quePagaron(c.delMes, g)?.otro).toEqual(money("78026", "ARS"));
+  });
+  it("los dos ven el mismo número, también con centavos que no dan justo", () => {
+    const d = datos([usd("a", "33.34"), usd("b", "0.02", { pagado_por: "ella" })]);
+    for (const m of ["ARS", "USD"] as const)
+      expect(ver(d, "2026-12", m).saldo.amount).toBe(-ver(d, "2026-12", m, "ella").saldo.amount);
+  });
+  it("saldada en pesos queda a mano en las dos monedas, aunque el dólar se haya movido", () => {
+    const d = datos([usd("a", "52", { pagado_por: "ella" })], [], [pago("39013")]);
+    expect(ver(d).saldo.amount).toBe(0n);
+    expect(ver(d, "2027-03", "USD").saldo).toEqual(money("0", "USD"));
+  });
+  it("en dólares es la misma cuenta al último dólar, y los dos lados suman el saldo", () => {
+    const d = datos([
+      gasto("super", "33333.34"),
+      gasto("cena", "10000.02", { es_daily: false }),
+      gasto("cine", "10000.02", { es_daily: false, pagado_por: "ella" }),
+    ]);
+    const c = ver(d, "2026-12", "USD");
+    expect(n(c.saldo)).toBe("10.42");
+    expect(c.daily.efecto.amount + ladosDe(c, g, "2026-12").sumaDelMes.amount).toBe(c.saldo.amount);
+  });
+  it("cada cuota va al dólar del día de la compra", () => {
+    const d = datos([usd("vuelo", "600", { cantidad: 3, es_daily: false, mes: "2027-01" })]);
+    expect(n(ver(d).saldo)).toBe("0.00");
+    const c = ver(d, "2027-02");
+    expect([n(c.venia), n(c.saldo)]).toEqual(["150050.00", "300100.00"]);
+    expect(ladosDe(c, g, "2027-02").delMes[1]?.original).toEqual(money("200", "USD"));
+  });
+  it("del historial entra el saldo que dejó cada moneda; sus meses siguen por separado", () => {
+    const d = datos(
+      [],
+      [
+        viejo("mudanza", "2026-11-10", {}),
+        viejo("hotel", "2026-11-11", { total: "10", deuda: "5", moneda: "USD" }),
+      ],
+    );
+    expect(n(ver(d).venia)).toBe("5500.00");
+    expect([n(ver(d, "2026-11").saldo), n(ver(d, "2026-11", "USD").saldo)]).toEqual([
+      "500.00",
+      "5.00",
+    ]);
+  });
+  it("el dólar hace falta si hay algo en dólares o se mira en dólares", () => {
+    const pesos = datos([gasto("super", "10000")]);
+    expect(necesitaDolar(pesos, "yo", "ARS")).toBe(false);
+    expect(necesitaDolar(pesos, "yo", "USD")).toBe(true);
+    expect(necesitaDolar(datos([usd("a", "5")]), "yo", "ARS")).toBe(true);
+    const borrado = datos([usd("a", "5", { borrado_at: "2026-12-15T00:00:00Z" })]);
+    expect(necesitaDolar(borrado, "yo", "ARS")).toBe(false);
+    // el historial en dólares que cerró a mano no lo pide
+    const aMano = [
+      viejo("a", "2026-11-10", { moneda: "USD" }),
+      viejo("b", "2026-11-11", { moneda: "USD", pagado_por: "ella", debe: "yo" }),
+    ];
+    expect(necesitaDolar(datos([], aMano), "yo", "ARS")).toBe(false);
   });
 });
 

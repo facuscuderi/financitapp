@@ -378,6 +378,8 @@ los retoques finos, si hacen falta, después.
     (únicos y cuotas), el saldo y la capa de datos, aplicados en producción (27/12/2026). Las pantallas, publicadas (27/12/2026): lo cargado
     desde diciembre y el historial de Splitwise ya están en el grupo (27/12/2026, `docs/plan-grupo-del-mes.md`). Falta probarlas en el iPhone. Los fijos divididos, después.
     Láminas con «Va a» (Daily o Del mes) y el historial de Splitwise en el canvas, página «Grupo»: validadas por Facu el 27/12/2026.
+- [x] El grupo, con una sola cuenta para pesos y dólares (31/12/2026): lo que está en dólares suma al saldo al MEP de su día y dice cuánto era, y al cargar desde el
+  grupo se elige la moneda. Antes, en ARS no se veía. _Probado en Chrome con dos cuentas de muestra._
 - [ ] Panel de administración en `/admin`: todo el producto, solo para Facu. Plan en `docs/plan-admin.md`.
   - [x] Registro del uso por pantalla y de la última pasada de cada tarea (25/12/2026).
   - [x] Pantallas en el canvas (página «Administración»): validadas por Facu el 26/12/2026, con aceptación optativa.

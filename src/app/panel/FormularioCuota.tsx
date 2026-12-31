@@ -21,6 +21,7 @@ import { textoDeFalla } from "../grupo";
 import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { avisoDeGuardado, useCambiosDeGrupo } from "../useCambiosDeGrupo";
+import { useDolarDelGrupo } from "../useDolarDelGrupo";
 import { useDatosDelGrupo, useGrupos } from "../useGrupo";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { cuandoEntra, mesLargo, resumenDeCuota } from "./cuota";
@@ -115,6 +116,8 @@ export function FormularioCuota({
   const destino = destinoDe(form, c, va.mes, grupos);
   const g = destino && !destino.no ? destino.g : undefined;
   const { datos } = useDatosDelGrupo(g);
+  const vistaDelSaldo = a.base.kind === "nuevo" ? a.base.moneda : "ARS";
+  const dolar = useDolarDelGrupo(datos, g, moneda === "USD" ? moneda : vistaDelSaldo);
   const [id] = useState(nuevaId);
   const cg = g
     ? calcularEnGrupo({
@@ -125,6 +128,8 @@ export function FormularioCuota({
         g,
         abierto: null,
         datos,
+        vista: vistaDelSaldo,
+        cambio: dolar.cambio,
         guardado: tocado ? undefined : guardado,
       })
     : null;

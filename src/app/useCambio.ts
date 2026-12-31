@@ -17,7 +17,7 @@ const DESDE_TODO = "2018-01-01";
 export function useCambio(
   mes: Mes,
   moneda: Currency,
-): { cambio: Dolar | null; esperando: boolean; error: boolean } {
+): { cambio: Dolar | null; esperando: boolean; error: boolean; reintentar: () => void } {
   const hoyF = hoy();
   // el 1 de enero puede no tener cotización: ese mes ya pide para atrás
   const desde = mes > DESDE.slice(0, 7) ? DESDE : DESDE_TODO;
@@ -38,5 +38,6 @@ export function useCambio(
     cambio,
     esperando: moneda === "USD" && !mep.data && mep.isPending,
     error: moneda === "USD" && !mep.data && mep.isError,
+    reintentar: () => void mep.refetch(),
   };
 }

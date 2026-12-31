@@ -26,7 +26,7 @@ import { atender } from "./api";
 import { abrir, elUltimo } from "./archivos";
 import { datosDeLaCuenta, tokenDe } from "./auth";
 import { atenderInvitacion, circuito, MAIL_INVITADO } from "./circuito";
-import { circuitoDeGrupo, sembrarElGrupo } from "./circuitoDeGrupo";
+import { circuitoDeGrupo, DOLAR, sembrarElGrupo } from "./circuitoDeGrupo";
 import { DONDE, probarGestos, probarPanel, sembrarGestos } from "./gestos";
 import { baseLocal, migraciones, migrar } from "./local";
 import { restaurar } from "./restaurar";
@@ -44,6 +44,8 @@ mkdirSync(carpeta, { recursive: true });
 const PRIMERA = (process.env.PRIMERA ?? "Cocos,MELI").split(",") as [string, string];
 
 const CHROME = [
+  // `CHROME=/ruta/al/navegador` donde no está en ninguno de estos lugares
+  process.env.CHROME ?? "",
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
 ].find(existsSync);
@@ -131,6 +133,13 @@ const TIPOS: Record<string, string> = {
 };
 const servidor = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", base);
+  if (quien === "grupo" && url.pathname === "/api/precios/dolar") {
+    // fijo, para saber cuánto tiene que dar lo que está en dólares
+    const mep = { compra: String(DOLAR), venta: String(DOLAR), fecha: new Date().toISOString() };
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ actualizado: mep.fecha, datos: { mep } }));
+    return;
+  }
   if (url.pathname.startsWith("/api/precios")) {
     const r = await fetch(`https://financitapp.com${url.pathname}${url.search}`).catch(() => null);
     res.writeHead(r?.status ?? 502, { "content-type": "application/json" });

@@ -62,6 +62,23 @@ export function ParteDeFila({ r, corta }: { r: FilaDeGrupo; corta?: boolean }) {
   );
 }
 
+/** Lo que se pagó en dólares, sin centavos si no tiene: «US$ 52». */
+const Original = ({ m }: { m: Money }) => (
+  <Amount money={m} currency={simboloDe(m.currency)} size="sm" decimals={m.amount % 100n ? 2 : 0} />
+);
+
+/** Quién pagó y cuánto era: «Agos, US$ 52». */
+export const PagoEnDolares = ({ r }: { r: FilaDeGrupo }) => (
+  <span className="pagaron">
+    {r.pago}
+    {r.original && (
+      <>
+        , <Original m={r.original} />
+      </>
+    )}
+  </span>
+);
+
 /** Las filas en el teléfono: la etiqueta, el concepto y lo que mueve. Se toca entera. */
 export function ListaDeFilas(p: { filas: FilaDeGrupo[]; onFila: (r: FilaDeGrupo) => void }) {
   return (
@@ -71,6 +88,11 @@ export function ListaDeFilas(p: { filas: FilaDeGrupo[]; onFila: (r: FilaDeGrupo)
           <button type="button" className="grupo-item" onClick={() => p.onFila(r)}>
             <span className="fa-tag">{r.tag}</span>
             <span className="grupo-item__desc">{r.desc}</span>
+            {r.original && (
+              <span className="k pagaron grupo-item__original">
+                <Original m={r.original} />
+              </span>
+            )}
             <ParteDeFila r={r} corta />
           </button>
         </li>

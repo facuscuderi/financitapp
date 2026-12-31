@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { DatosDelGrupo } from "../../data";
 import { cuentaDelGrupo } from "../../data/grupoCuenta";
 import { type Currency, isZero, type Mes, type Money, mesDe, sumarMeses } from "../../domain";
+import type { Dolar } from "../cambio";
 import { alDia, type Linea, lineasDe, type Persona, saldoDe } from "../compartido";
 import {
   Amount,
@@ -31,6 +32,7 @@ import { type Apertura, PanelMovimiento } from "../panel/PanelMovimiento";
 import { type AperturaSaldar, PanelSaldar } from "../panel/PanelSaldar";
 import { useCargar } from "../shell/cargar";
 import { useCompartido } from "../useCompartido";
+import { useDolarDelGrupo } from "../useDolarDelGrupo";
 import { useDatosDelGrupo } from "../useGrupo";
 import { useTelefono } from "../useTelefono";
 import { Actividad } from "./ActividadDeGrupo";
@@ -40,7 +42,7 @@ import { Encabezado } from "./Encabezado";
 import { Historial, MesViejo } from "./HistorialDeGrupo";
 import { MesNav } from "./MesNav";
 import { MonedaTabs } from "./MonedaTabs";
-import { ListaDeFilas, Pagaron, ParteDeFila, SaldoDelGrupo } from "./PiezasDeGrupo";
+import { ListaDeFilas, Pagaron, PagoEnDolares, ParteDeFila, SaldoDelGrupo } from "./PiezasDeGrupo";
 import "./grupo.css";
 
 let vez = 0;
@@ -63,6 +65,7 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
   const telefono = useTelefono();
   const navigate = useNavigate();
   const { datos, error, reintentar } = useDatosDelGrupo(g);
+  const dolar = useDolarDelGrupo(datos, g, moneda);
   const antes = useCuentaDeAntes(persona, mes, moneda);
 
   const hash = useRouterState({ select: (s) => s.location.hash });
@@ -93,7 +96,8 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
     !datos.historial.length &&
     !datos.pagos.length &&
     !datos.gastos.some((x) => !x.borrado_at);
-  const conSaldo = vista === "grupo" && !!datos && !viejo;
+  const conSaldo =
+    vista === "grupo" && !!datos && !viejo && (nuevo || (!dolar.esperando && !dolar.error));
 
   function cargar() {
     vez += 1;
@@ -102,7 +106,8 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
       modo: "nuevo",
       titulo: "Nuevo movimiento",
       vez,
-      pago: { persona, moneda, grupo: { g } },
+      // la cuenta es una y va en pesos: un pago en pesos la deja justo a mano, y uno en dólares se movería con el dólar
+      pago: { persona, moneda: "ARS", grupo: { g } },
     });
   }
   function abrirPago(pago: DatosDelGrupo["pagos"][number]) {
@@ -173,15 +178,7 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
         {vista === "actividad" ? (
           <Actividad g={g} />
         ) : vista === "antes" ? null : error ? (
-          <EmptyState
-            size="page"
-            tone="error"
-            illustration="error"
-            title="No se pudo traer el grupo"
-            actions={[{ label: "Probar de nuevo", icon: "refresh", onClick: reintentar }]}
-          >
-            Revisá la conexión y probá de nuevo. Lo que cargaron no se perdió.
-          </EmptyState>
+          <NoCargo reintentar={reintentar} />
         ) : !datos ? (
           <CargandoGrupo nombre={g.nombre} telefono={telefono} />
         ) : vista === "historial" ? (
@@ -190,8 +187,13 @@ export function ConGrupo({ g, persona }: { g: GrupoCon; persona: Persona }) {
           <MesViejo datos={datos} g={g} mes={mes} moneda={moneda} onMes={setMes} />
         ) : nuevo ? (
           <GrupoNuevo g={g} cargar={cargar} />
+        ) : dolar.error ? (
+          <NoCargo reintentar={dolar.reintentar} />
+        ) : dolar.esperando ? (
+          <CargandoGrupo nombre={g.nombre} telefono={telefono} />
         ) : (
           <DelGrupo
+            cambio={dolar.cambio}
             datos={datos}
             g={g}
             mes={mes}
@@ -249,6 +251,20 @@ function useCuentaDeAntes(persona: Persona, mes: Mes, moneda: Currency) {
   }, [datos, cat, persona, mes, moneda]);
 }
 
+function NoCargo({ reintentar }: { reintentar: () => void }) {
+  return (
+    <EmptyState
+      size="page"
+      tone="error"
+      illustration="error"
+      title="No se pudo traer el grupo"
+      actions={[{ label: "Probar de nuevo", icon: "refresh", onClick: reintentar }]}
+    >
+      Revisá la conexión y probá de nuevo. Lo que cargaron no se perdió.
+    </EmptyState>
+  );
+}
+
 function CargandoGrupo({ nombre, telefono }: { nombre: string; telefono: boolean }) {
   const lado = (titulo: string) => (
     <section className="lado">
@@ -296,7 +312,13 @@ function GrupoNuevo({ g, cargar }: { g: GrupoCon; cargar: () => void }) {
 
 const COLUMNAS: TableColumn<FilaDeGrupo>[] = [
   { key: "desc", label: "Concepto", lead: { pre: (r) => r.tag } },
-  { key: "pago", label: "Pagó", muted: true, width: 72 },
+  {
+    key: "pago",
+    label: "Pagó",
+    muted: true,
+    width: 72,
+    render: (_, r) => (r.original ? <PagoEnDolares r={r} /> : r.pago),
+  },
   {
     key: "parte",
     label: "Parte",
@@ -305,11 +327,17 @@ const COLUMNAS: TableColumn<FilaDeGrupo>[] = [
     render: (_, r) => <ParteDeFila r={r} />,
   },
 ];
+/** Con algo en dólares, quién pagó dice también cuánto era: «Agos, US$ 1.250,50». */
+const columnasDe = (cols: TableColumn<FilaDeGrupo>[], filas: readonly FilaDeGrupo[]) =>
+  filas.some((r) => r.original)
+    ? cols.map((c) => (c.key === "pago" ? { ...c, width: 148 } : c))
+    : cols;
 /** «Saldada $ 37.500,00» es más larga que un monto con signo. */
 const COLUMNAS_DEL_MES = COLUMNAS.map((c) => (c.key === "parte" ? { ...c, width: 184 } : c));
 
 function DelGrupo(p: {
   datos: DatosDelGrupo;
+  cambio: Dolar | null;
   g: GrupoCon;
   mes: Mes;
   moneda: Currency;
@@ -319,8 +347,11 @@ function DelGrupo(p: {
   onParte: (x: Parte) => void;
   onFila: (r: FilaDeGrupo) => void;
 }) {
-  const { datos, g, mes, moneda, telefono } = p;
-  const c = useMemo(() => cuentaDelGrupo(datos, g.yo, mes, moneda), [datos, g, mes, moneda]);
+  const { datos, g, mes, moneda, telefono, cambio } = p;
+  const c = useMemo(
+    () => cuentaDelGrupo(datos, g.yo, mes, moneda, cambio),
+    [datos, g, mes, moneda, cambio],
+  );
   const lados = useMemo(() => ladosDe(c, g, mes), [c, g, mes]);
   const nombre = nombreMes(mes);
   const desde = sumanDesde(c.lineas);
@@ -345,7 +376,7 @@ function DelGrupo(p: {
             ? " Lo que pagues vos va tapando lo que debés."
             : ""
       }`,
-      columnas: COLUMNAS,
+      columnas: columnasDe(COLUMNAS, lados.daily),
       caption: `Daily con ${g.nombre} en ${nombre}`,
     },
     {
@@ -358,7 +389,7 @@ function DelGrupo(p: {
         (desde ? `Las cuotas suman desde ${nombreMes(desde)}` : "Sin gastos todavía"),
       filas: lados.delMes,
       vacio: `Todavía no hay cuotas ni únicos en ${nombre}.`,
-      columnas: COLUMNAS_DEL_MES,
+      columnas: columnasDe(COLUMNAS_DEL_MES, lados.delMes),
       caption: `Únicos y cuotas con ${g.nombre} en ${nombre}`,
     },
   ];

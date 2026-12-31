@@ -126,7 +126,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   resumen; si todavía no llegó, el último dólar (se mueve hasta ese día). Siempre al MEP, también lo de la tarjeta (nunca
   el dólar tarjeta): Facu compra dólares y paga el resumen con eso, y los impuestos se los devuelven al mes siguiente. Las tablas las da `useCambio(mes, moneda)` y van como `cambio` a `gastoDelMes`, `fijosDelMes`, `planesDesde`,
   `loQueSeViene` y `filasDeMovimientos`; sin `cambio`, lo de la otra moneda no va. En pesos, el Medio dice cuánto era («Visa Santander,
-  US$ 11,17», `conOriginal`). Los paneles reciben siempre la fila original, en su moneda. Compartido sigue con una cuenta por moneda.
+  US$ 11,17», `conOriginal`). Los paneles reciben siempre la fila original, en su moneda. Con alguien
+  sin grupo, Compartido sigue con una cuenta por moneda; el grupo tiene una sola (ver «Grupo»).
 - Un fijo compartido se carga con su total y el reparto (Netflix: $ 27.254, paga Agustina, a medias), nunca con tu parte sola.
 - Quién pagó y cómo se divide: siempre el bloque `QuienPago` (`src/app/panel/`), un `FieldPair` del DS (dos campos unidos) con dos
   `Select`: «Quién pagó» (Yo o una persona) y «Cómo se divide» (Mío, Con Agos…; «De Agos» si sacás tu parte; cerrado dice «Todo mío»), donde se marcan una o más (`values`, `text` y la
@@ -387,6 +388,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
   en `planes_de_cuotas` si es en cuotas (`docs/plan-grupo-del-mes.md`). `mi_parte` se lee solo en `miParteDe` y, por cuota, en `miParteDeCuota`. Lo compartido se escribe solo por funciones de la base, desde `src/data/grupo.ts`: un trigger rechaza cambiarlo directo.
 - Una función del grupo empieza por `entrar_al_grupo` (o `quitar_gasto`, que lo hace), y a la cuenta de otra persona le toca solo filas con ese `gasto_id`.
   Pruebas: `scripts/base/grupo.test.ts` (permisos, intrusos, casos) y `grupoEnLaApp.test.ts` (la cache, el cliente y el Worker contra la base local).
+- Una sola cuenta con las dos monedas (pedido de Facu, 31/12/2026), en pesos: lo que está en dólares entra al MEP de su fecha y ahí queda, así los dos ven lo mismo. En
+  USD es esa misma cuenta con una sola tasa, la última: si están a mano en una moneda, lo están en la otra. Lo hace `cuentaDelGrupo` con `cambio`, que sale de
+  `useDolarDelGrupo`; si el dólar hace falta y no está, la pantalla espera o da error, nunca un saldo al que le falta algo. Un pago nuevo va siempre en pesos. Los
+  meses de antes del grupo siguen por moneda. Lo cargado en dólares dice cuánto era («Agos, US$ 52»).
 - Pantallas (27/12/2026): `/compartido/<nombre>` es `ConGrupo` si hay un grupo con esa persona y la cuenta de siempre (`CuentaConPersona`) si no. Las piezas están
   en `PiezasDeGrupo`, `HistorialDeGrupo` y `ActividadDeGrupo`; la lógica pura, con tests, en `src/app/grupo.ts`; los datos, en `useGrupos` y `useDatosDelGrupo`.
 - Guardar algo del grupo es siempre `useCambiosDeGrupo` (aviso, «Deshacer» y el texto de cada `FallaDeGrupo`, `textoDeFalla`), nunca `useCambios`. Un movimiento o una

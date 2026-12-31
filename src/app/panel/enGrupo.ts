@@ -4,9 +4,10 @@
  * `useCambiosDeGrupo`, nunca con `cambiosDe`.
  */
 import type { DatosDelGrupo, Fila, GastoAGuardar, MiFila } from "../../data";
-import { cuentaDelGrupo } from "../../data/grupoCuenta";
+import { cuentaDelGrupo, necesitaDolar } from "../../data/grupoCuenta";
 import { dinero } from "../../data/motor";
 import {
+  type Currency,
   diasEntre,
   dividirEnGrupo,
   type Fecha,
@@ -23,6 +24,7 @@ import {
   toDecimalString,
   zero,
 } from "../../domain";
+import type { Dolar } from "../cambio";
 import { hoy, MESES, mesConAnio, nombreDelDia, nombreMes } from "../formato";
 import type { GastoAbierto } from "../gastoAbierto";
 import type { GrupoCon } from "../grupo";
@@ -202,6 +204,9 @@ export function calcularEnGrupo(x: {
   abierto: GastoAbierto | null;
   /** Lo del grupo, para decir cómo queda el saldo. */
   datos: DatosDelGrupo | null;
+  /** La moneda en que se dice el saldo: la de la pantalla, aunque el gasto esté en la otra. */
+  vista?: Currency;
+  cambio?: Dolar | null;
   guardado?: Guardado;
   enDaily?: boolean;
   hoyF?: Fecha;
@@ -300,7 +305,14 @@ function resumenEnGrupo(
   va: Va,
   partes: ParteDeGrupo[] | null,
   x: GastoAGuardar | null,
-  o: { id: string; datos: DatosDelGrupo | null; soloOtro: Money | null; hoyF: Fecha },
+  o: {
+    id: string;
+    datos: DatosDelGrupo | null;
+    soloOtro: Money | null;
+    hoyF: Fecha;
+    vista?: Currency;
+    cambio?: Dolar | null;
+  },
 ): Linea[] {
   const cero = zero(c.moneda);
   const n = c.cuotas;
@@ -343,16 +355,17 @@ function resumenEnGrupo(
   // lo de un mes que viene no mueve el saldo de hoy: entra solo, el 1 de ese mes
   const mesHoy = mesDe(o.hoyF);
   const con = conEsteGasto(o.datos, x, o.id);
+  const vista = o.vista ?? "ARS";
+  // sin el dólar, mejor no decir un saldo que mentir uno
+  if (!o.cambio && necesitaDolar(con, g.yo, vista)) return out;
+  const cuenta = (m: Mes) => cuentaDelGrupo(con, g.yo, m, vista, o.cambio);
   const saldado = con.gastos.find((y) => y.id === o.id)?.saldado_hasta;
   const entra = saldado && saldado >= va.mes ? sumarMeses(saldado, 1) : va.mes;
   if (entra > mesHoy) {
-    const l = cuentaDelGrupo(con, g.yo, entra, c.moneda).lineas.find((y) => y.gasto?.id === o.id);
+    const l = cuenta(entra).lineas.find((y) => y.gasto?.id === o.id);
     const dia = `${n > 1 ? "Desde el" : "El"} 1 de ${nombreMes(entra)},`;
     if (l) out.push({ label: "Entra al saldo", value: l.efecto, antes: dia });
-  } else
-    out.push(
-      lineaDeSaldo("El saldo queda", cuentaDelGrupo(con, g.yo, mesHoy, c.moneda).saldo, g.nombre),
-    );
+  } else out.push(lineaDeSaldo("El saldo queda", cuenta(mesHoy).saldo, g.nombre));
   return out;
 }
 

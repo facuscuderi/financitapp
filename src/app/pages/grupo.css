@@ -149,6 +149,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.grupo-item__original {
+  flex: none;
+}
 .grupo-vacio {
   margin: 0;
   padding: 20px 0;

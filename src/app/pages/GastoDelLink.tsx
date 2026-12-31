@@ -41,7 +41,7 @@ export function GastoDelLink() {
         }
         vez += 1;
         setMov({
-          base: { kind: "gasto", id, moneda: x.gasto.moneda === "USD" ? "USD" : "ARS" },
+          base: { kind: "gasto", id, moneda: "ARS" },
           modo: "editar",
           titulo: x.gasto.descripcion,
           vez,

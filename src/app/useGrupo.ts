@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { consultas, type DatosDelGrupo, type Fila } from "../data";
 import { usuarioGuardado } from "../data/supabase";
 import type { PagoDeGrupo } from "./filas";
-import { type GrupoCon, gruposCon } from "./grupo";
+import { type GrupoCon, gruposCon } from "./gruposCon";
 
 /** Tus grupos, y si ya se sabe (`listo`). Las personas de cada uno salen de tu catálogo. */
 export function useGrupos() {

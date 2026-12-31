@@ -81,7 +81,7 @@ algo de Splitwise se parece a algo de la app, y controla que nada más cambie y 
 Gasto del mes, Cuotas, Dashboard y Daily leen solo las filas propias; el grupo, solo las suyas. No hay de dónde sumar dos veces. Tu parte de una cuota sale
 siempre de `miParteDeCuota`.
 
-`cuentaDelGrupo(datos, yo, mes, moneda)` da lo que pide la pantalla: `saldo`, `venia` (con cuánto terminó el mes anterior), `daily` y `delMes` (cada uno con
+`cuentaDelGrupo(datos, yo, mes, moneda, cambio)` da lo que pide la pantalla: `saldo`, `venia` (con cuánto terminó el mes anterior), `daily` y `delMes` (cada uno con
 su efecto y cuánto pagó cada miembro), `pagos`, `historial` y las `lineas` del mes, con su `cuota` si es una. Una línea del historial trae `viejo` en lugar de `gasto` o `pago`.
 
 ## Editar, borrar y permisos

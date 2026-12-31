@@ -33,6 +33,7 @@ import { type GrupoCon, textoDeFalla } from "../grupo";
 import { useCambio } from "../useCambio";
 import { useCambios } from "../useCambios";
 import { avisoDeGuardado, useCambiosDeGrupo } from "../useCambiosDeGrupo";
+import { useDolarDelGrupo } from "../useDolarDelGrupo";
 import { useDatosDelGrupo, useGrupos } from "../useGrupo";
 import { MONEDAS, opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import {
@@ -252,10 +253,25 @@ function Formulario(p: Props & { grupo?: DelGrupo; tabs?: ReactNode; pago?: EnPa
   const destino = ga ? null : destinoDe(form, c, vaEnGrupo.mes, grupos);
   const g = p.grupo?.g ?? (destino && !destino.no ? destino.g : undefined);
   const { datos } = useDatosDelGrupo(g);
+  // el saldo se dice en la moneda de la pantalla del grupo, aunque el gasto esté en la otra
+  const vista = a.base.kind === "nuevo" || a.base.kind === "gasto" ? a.base.moneda : "ARS";
+  const dolar = useDolarDelGrupo(datos, g, moneda === "USD" ? moneda : vista);
   const [idNuevo] = useState(nuevaId);
   const id = ga?.gasto.id ?? idNuevo;
   const cg = g
-    ? calcularEnGrupo({ id, f: form, c, cat, g, abierto: ga, datos, guardado: respeta, enDaily })
+    ? calcularEnGrupo({
+        id,
+        f: form,
+        c,
+        cat,
+        g,
+        abierto: ga,
+        datos,
+        vista,
+        cambio: dolar.cambio,
+        guardado: respeta,
+        enDaily,
+      })
     : null;
 
   // lo que está en dólares, cuánto es en pesos el día que se paga (o al dólar de hoy, si todavía falta)
@@ -832,10 +848,10 @@ function Formulario(p: Props & { grupo?: DelGrupo; tabs?: ReactNode; pago?: EnPa
             )}
             <div className="panel-form">
               {campos.concepto}
-              <div className={a.daily || desdeElGrupo ? undefined : "panel-f2"}>
+              <div className={a.daily ? undefined : "panel-f2"}>
                 {campos.monto}
-                {/* el daily sale de tu saldo en pesos; en el grupo, la moneda es la de la pantalla */}
-                {!a.daily && !desdeElGrupo && (
+                {/* el daily sale de tu saldo en pesos */}
+                {!a.daily && (
                   <Select
                     label="Moneda"
                     options={MONEDAS}

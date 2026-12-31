@@ -20,6 +20,7 @@ import type { GrupoCon } from "../grupo";
 import { useCambios } from "../useCambios";
 import { useCambiosDeGrupo } from "../useCambiosDeGrupo";
 import { useCompartido } from "../useCompartido";
+import { useDolarDelGrupo } from "../useDolarDelGrupo";
 import { useDatosDelGrupo } from "../useGrupo";
 import { opcionDeMedio, simbolo, useCatalogo } from "./catalogo";
 import { aFecha, CUENTAS } from "./formulario";
@@ -124,15 +125,16 @@ function DelGrupo(p: { a: DeQuienEsElPago; x: NonNullable<DeQuienEsElPago["grupo
   const cambios = useCambiosDeGrupo();
   const mios = useQuery(consultas.misPagosDeGrupo());
   const mio = pago && mios.data?.find((m) => m.pago_id === pago.id);
-  // guardar sin saber lo tuyo lo borraría
-  if (!datos || (pago && !mios.data)) return null;
   const moneda = (pago?.moneda as Currency | undefined) ?? p.a.moneda;
+  const dolar = useDolarDelGrupo(datos, g, moneda);
+  // guardar sin saber lo tuyo lo borraría
+  if (!datos || dolar.esperando || dolar.error || (pago && !mios.data)) return null;
   const sinEste = { ...datos, pagos: datos.pagos.filter((x) => x.id !== pago?.id) };
   return p.children({
     persona: p.a.persona,
     moneda,
     pago: pago && pagoDelGrupo(pago, mio, g.yo),
-    saldoAl: (mes) => cuentaDelGrupo(sinEste, g.yo, mes, moneda).saldo,
+    saldoAl: (mes) => cuentaDelGrupo(sinEste, g.yo, mes, moneda, dolar.cambio).saldo,
     grupo: g,
     onGuardar: (f) => {
       const x = pagoAGuardar(f, g, moneda, pago?.id ?? nuevaId());

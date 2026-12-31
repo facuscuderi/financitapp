@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DatosDelGrupo, Fila } from "../../data";
 import { toDecimalString } from "../../domain";
+import { cambioDe, type Dolar } from "../cambio";
 import type { GastoAbierto } from "../gastoAbierto";
 import type { GrupoCon } from "../grupo";
 import {
@@ -93,6 +94,35 @@ const linea = (r: { resumen: Linea[] }, label: string) => {
   const v = l?.value;
   return [l?.antes, typeof v === "string" ? v : v && toDecimalString(v)].filter(Boolean).join(" ");
 };
+
+describe("un gasto en dólares", () => {
+  const cambio = cambioDe({ mep: [{ fecha: "2026-12-18", tasa: "1500" }], hoy: "2026-12-20" });
+  const saldo = (vista: "ARS" | "USD", dolar: Dolar | null) => {
+    const f = form({ monto: 52, quien: "nico" });
+    const c = calcular(f, cat, "USD", undefined, true);
+    const r = calcularEnGrupo({
+      id: "x",
+      f,
+      c,
+      cat,
+      g,
+      abierto: null,
+      datos: vacio,
+      vista,
+      cambio: dolar,
+      enDaily: true,
+      hoyF: "2026-12-20",
+    });
+    return [r.x?.total.currency, linea(r, "El saldo queda")];
+  };
+  it("se guarda en dólares y el saldo se dice en la moneda de la pantalla", () => {
+    expect(saldo("ARS", cambio)).toEqual(["USD", "Vos le debés -39000.00"]);
+    expect(saldo("USD", cambio)).toEqual(["USD", "Vos le debés -26.00"]);
+  });
+  it("sin el dólar no dice un saldo", () => {
+    expect(saldo("ARS", null)).toEqual(["USD", ""]);
+  });
+});
 
 describe("si entra al grupo", () => {
   const va = (x: Partial<Form>, mes = "2026-12") => {
