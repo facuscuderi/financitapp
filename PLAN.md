@@ -357,6 +357,7 @@ los retoques finos, si hacen falta, después.
 - [x] En el celu, la barra de arriba sin degradé y los paneles se cierran arrastrándolos para abajo (28/12/2026). _Probado en Chrome con toques; falta el iPhone de Facu._
 - [x] En el celu, sin el difuminado que iOS 26 dibuja arriba de la app instalada (2/1/2027). _La causa sale del código de WebKit; falta verlo en el iPhone de Facu._
 - [x] La app se pasa sola a cada versión nueva, sin cerrarla (2/1/2027). _Probado en Chrome con dos versiones y el service worker de verdad; falta el iPhone de Facu._
+- [x] Sin barra de scroll en el teléfono, en ninguna pantalla ni panel (2/1/2027).
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026.
   - [ ] Etapa 1: un aviso de prueba, la pestaña Avisos de Configuración, las bajas y la privacidad. Codeada y probada en Chrome (27/12/2026);
     base y clave en producción. Llegó al iPhone de Facu (28/12/2026). Falta la compu.

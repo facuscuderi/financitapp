@@ -192,10 +192,6 @@ body {
   [data-cargar] .hoja > .fa-scroll__vp {
     padding-bottom: calc(var(--tabbar-alto) + 72px);
   }
-  .hoja > .fa-scroll__bar--y {
-    top: calc(var(--tope-alto) + 4px);
-    bottom: var(--tabbar-alto);
-  }
   .hoja-marco::after {
     content: "";
     position: absolute;

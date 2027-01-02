@@ -385,6 +385,8 @@ export async function probarPanel(h: Herramientas): Promise<string[]> {
       await h.foto(`Panel_${que}`.replace(/[^a-zA-Zá-ú]+/g, "_"));
     }
   }
+  // con el panel abierto, la pantalla ya cargó
+  await abrir();
   // con máscara en la hoja, iOS no ve la barra de arriba y le dibuja encima su difuminado (shell.css, .borde-ios)
   const mascara = await leer<string | null>(`(() => {
     for (let e = document.querySelector(".tope"); e; e = e.parentElement)
@@ -395,6 +397,14 @@ export async function probarPanel(h: Herramientas): Promise<string[]> {
     `${mascara ? "✗" : "✓"} Barra de arriba: sin máscara${mascara ? `: ${mascara}` : ""}`,
   );
   if (mascara) mal.push(`Barra de arriba, con máscara: ${mascara}`);
+
+  // en el teléfono no hay barra de scroll, tampoco adentro del panel
+  const scroll = await leer<string>(`[...document.querySelectorAll("*")].filter((e) => {
+    const s = getComputedStyle(e);
+    return e.matches(".fa-scroll__bar") ? s.display !== "none" : s.scrollbarWidth !== "none";
+  }).map((e) => e.className || e.tagName).slice(0, 3).join(", ")`);
+  console.log(`${scroll ? "✗" : "✓"} Sin barra de scroll${scroll ? `: ${scroll}` : ""}`);
+  if (scroll) mal.push(`Con barra de scroll: ${scroll}`);
 
   const barra = (c: NonNullable<Caja>) => [c.w / 2, c.y + 20] as const;
   // debajo de las tabs (Gasto / Pago): esas sí se deslizan de costado

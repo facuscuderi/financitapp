@@ -105,6 +105,8 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Desde iOS 26 la app instalada lleva arriba un difuminado del sistema, que ningún meta apaga. WebKit lo saca si encuentra en el borde algo fijo, a
   todo el ancho y con color de fondo: es `.borde-ios` (Shell). Además, la hoja no lleva máscara en el teléfono: con ella WebKit no ve la barra de arriba
   (lo mira `npm run recorrer -- gestos`). Nunca `apple-mobile-web-app-status-bar-style: black-translucent`: con ese meta no se va con nada.
+- En el teléfono no hay barra de scroll en ningún lado, ni la de `ScrollArea` ni la del navegador (pedido de Facu, 2/1/2027): la apaga `components.css`
+  en el corte de mobile y lo mira `npm run recorrer -- gestos`.
 - Los meses en el teléfono son una tira (`MonthStrip` del DS, pedido de Facu, 28/12/2026) adentro de la barra de arriba, debajo del título: un toque por mes y el
   elegido queda en el medio. Con la tira, `--tope-alto` mide 104 px en vez de 60: lo que va pegado arriba usa esa variable. Freelance pasa `anio` en vez de `mes`.
 - Todo `Sheet` se cierra en el teléfono arrastrándolo para abajo (`ds/bajar.ts`, con tests; el gesto lo prueba `npm run recorrer -- gestos`). Con el

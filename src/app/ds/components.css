@@ -1090,6 +1090,13 @@ a.fa-btn { text-decoration: none; }
   .fa-tabbar__vidrio { background: var(--tab-tono); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
+/* En el teléfono nunca hay barra de scroll, ni la nuestra ni la del navegador (pedido de Facu, 2/1/2027). */
+@media (max-width: 767px), (max-width: 1023px) and (pointer: coarse) {
+  .fa-scroll__bar { display: none; }
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+}
+
 /* En pantallas táctiles los campos van a 16 px: menos, y el teléfono hace zoom al tocarlos. */
 @media (pointer: coarse) {
   .fa-input__el, .fa-select__trigger, .fa-select__q, .fa-amountinput--md { font-size: 16px; }
