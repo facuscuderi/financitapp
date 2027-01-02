@@ -1,6 +1,7 @@
 import { AuthClient, isAuthRetryableFetchError, type Session } from "@supabase/auth-js";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import type { Database } from "./database.types";
+import { anotando } from "./escrituras";
 import { PUBLISHABLE_KEY, URL_SUPABASE as URL } from "./proyecto";
 
 // Si este navegador pidió un link, PKCE dejó guardado su verificador. Se lee antes de crear el cliente, que lo
@@ -28,6 +29,7 @@ const auth = new AuthClient({
   detectSessionInUrl: true,
   persistSession: true,
   autoRefreshToken: true,
+  fetch: anotando((input, init) => fetch(input, init)),
 });
 
 /** Cada pedido a las tablas va con el token de la sesión (o la clave publicable, sin sesión). RLS hace el resto. */
@@ -43,7 +45,7 @@ const conSesion: typeof fetch = async (input, init) => {
 
 const rest = new PostgrestClient<Database>(`${URL}/rest/v1`, {
   schema: "public",
-  fetch: conSesion,
+  fetch: anotando(conSesion),
 });
 
 export const supabase = { auth, from: rest.from.bind(rest), rpc: rest.rpc.bind(rest) };

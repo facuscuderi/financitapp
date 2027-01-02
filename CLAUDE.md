@@ -489,6 +489,10 @@ Todo en `src/data/` (exporta desde `src/data/index.ts`); ejemplo completo en `sr
 - Una sola dirección: `financitapp.com` (dominio propio del Worker, en `wrangler.jsonc`). `workers.dev` y las previews están apagados.
 - Todo va por https: lo que llega por http lo redirige el Worker (`aHttps`, por eso `/` está en `run_worker_first`) y `public/_headers`
   manda HSTS. Por http el navegador dice «No seguro» y no hay passkey ni service worker (pasó hasta el 24/12/2026).
+- La app se pasa sola a la versión nueva (`src/app/actualizar.ts`, con tests; pedido de Facu, 2/1/2027): busca al volver a ella y al cambiar de pantalla, una
+  vez por minuto como mucho, y se recarga en el acto si está recién abierta y sin tocar, o al ir a otra pantalla si está en uso. Nunca con algo abierto
+  (`ABIERTO`: un panel, una lista, un aviso), guardándose (`src/data/escrituras.ts`, por donde pasa todo `fetch` a Supabase) ni afuera del Shell. Un overlay
+  nuevo que no lleve `role="dialog"` ni esas clases se suma ahí.
 - Un archivo del build que no está responde 404, nunca la app (`worker/app.ts`): con el 200 de `single-page-application`, el service
   worker guardaba HTML como JS en medio de un deploy y la app quedaba en blanco al refrescar (con Shift + F5 andaba). Si una copia
   guardada queda rota, cambiar `cacheId` en `vite.config.ts`: todos la bajan de cero.
