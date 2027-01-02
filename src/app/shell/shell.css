@@ -182,6 +182,10 @@ body {
   }
   .hoja > .fa-scroll__vp {
     padding-bottom: calc(var(--tabbar-alto) + 24px);
+  }
+  /* Sin máscara, y con las clases que hacen falta para ganarle a la de ScrollArea. Con máscara, la barra de arriba queda
+     adentro de la hoja para WebKit, que no la ve, y iOS le dibuja encima su propio difuminado (ver .borde-ios). */
+  .hoja.fa-scroll.is-fade > .fa-scroll__vp {
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -202,7 +206,30 @@ body {
     pointer-events: none;
     height: calc(var(--tabbar-alto) + 8px);
     background: linear-gradient(to top, var(--surface), transparent);
-    opacity: 0.85;
+  }
+}
+
+/* Desde iOS 26, la app instalada lleva un difuminado del sistema arriba de todo, sobre la hora y la barra. No hay meta ni CSS
+   que lo apague: WebKit lo saca solo si, 4 px debajo del borde, encuentra algo fijo, a todo el ancho, de más de 10 px y con
+   color de fondo, y pinta la hora de ese color. Es esta franja, afuera de lo que scrollea: dice el color y no dibuja nada,
+   porque el fondo va recortado a un texto que no tiene. */
+.borde-ios {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (max-width: 767px),
+    (display-mode: standalone) and (max-width: 1023px) and (pointer: coarse) {
+    .borde-ios {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 21;
+      height: max(env(safe-area-inset-top), 12px);
+      pointer-events: none;
+      background-color: var(--surface);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
   }
 }
 

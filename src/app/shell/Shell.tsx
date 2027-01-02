@@ -124,6 +124,7 @@ export function Shell() {
   return (
     <FacturaProvider>
       <div className="app">
+        <div className="borde-ios" aria-hidden="true" />
         <aside className="menu" aria-label="Menú">
           <Menu />
         </aside>

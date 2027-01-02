@@ -355,6 +355,7 @@ los retoques finos, si hacen falta, después.
 - [x] Botón flotante para cargar desde cualquier pantalla (27/12/2026; láminas en la página «Botón para cargar» del canvas): en el celu va arriba de la barra y en Cuentas dice «Cargar movimiento». La pantalla nueva del grupo tiene que usar este mismo (`useCargar`). En su iPhone el teclado sube solo (27/12/2026).
 - [x] Barra de arriba en el celu (volver, título centrado y una sola cosa a la derecha): láminas en el canvas (página «La barra de arriba, en el celu», 27/12/2026). Validada por Facu: el mes va dentro de la barra y los ajustes abren con la tuerca, nunca con tres puntos. Codeada el 27/12/2026: falta probarla en el iPhone.
 - [x] En el celu, la barra de arriba sin degradé y los paneles se cierran arrastrándolos para abajo (28/12/2026). _Probado en Chrome con toques; falta el iPhone de Facu._
+- [x] En el celu, sin el difuminado que iOS 26 dibuja arriba de la app instalada (2/1/2027). _La causa sale del código de WebKit; falta verlo en el iPhone de Facu._
 - [ ] Avisos push de lo que comparten: plan en `docs/plan-avisos.md` y láminas en el canvas (página «Avisos»), validadas por Facu el 27/12/2026.
   - [ ] Etapa 1: un aviso de prueba, la pestaña Avisos de Configuración, las bajas y la privacidad. Codeada y probada en Chrome (27/12/2026);
     base y clave en producción. Llegó al iPhone de Facu (28/12/2026). Falta la compu.

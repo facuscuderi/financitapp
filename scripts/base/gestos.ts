@@ -385,6 +385,17 @@ export async function probarPanel(h: Herramientas): Promise<string[]> {
       await h.foto(`Panel_${que}`.replace(/[^a-zA-Zá-ú]+/g, "_"));
     }
   }
+  // con máscara en la hoja, iOS no ve la barra de arriba y le dibuja encima su difuminado (shell.css, .borde-ios)
+  const mascara = await leer<string | null>(`(() => {
+    for (let e = document.querySelector(".tope"); e; e = e.parentElement)
+      if (getComputedStyle(e).maskImage !== "none") return e.className;
+    return document.querySelector(".tope") ? null : "no está";
+  })()`);
+  console.log(
+    `${mascara ? "✗" : "✓"} Barra de arriba: sin máscara${mascara ? `: ${mascara}` : ""}`,
+  );
+  if (mascara) mal.push(`Barra de arriba, con máscara: ${mascara}`);
+
   const barra = (c: NonNullable<Caja>) => [c.w / 2, c.y + 20] as const;
   // debajo de las tabs (Gasto / Pago): esas sí se deslizan de costado
   const cuerpo = (c: NonNullable<Caja>) => [c.w / 2, c.y + 115] as const;
